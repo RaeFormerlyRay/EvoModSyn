@@ -162,10 +162,72 @@ const LogicMods = (() => {
     return m;
   }
 
+  // ======================= FLIP (Phase 2) =======================
+  // two channels of one-bit memory: toggles, D / T / JK flip-flops and set-reset latches
+  function Flip(id) {
+    const m = new M(id, { name: 'Flip', sub: 'flip-flops · latches · ×2', width: 260, stripe: STRIPE, family: 'logic' });
+    base(m);
+    for (const c of [1, 2]) m.p('mode' + c, { label: 'Mode ' + c, steps: C.FLIP_MODES, def: 0 });
+    const node = C.flipNode(ioFor(m, { mode: c => m.params['mode' + c].choice }));
+    const ins = [['RST', 'reset: both channels low (wins over a clock at the same instant)']];
+    for (const c of [1, 2]) ins.push(['CLK' + c, `clock ${c}: TOGGLE flips here, D/T/JK read their inputs here (SR ignores it)`], ['D' + c, `D / T / J / S for channel ${c}`], ['K' + c, `K / R for channel ${c} (JK and SR modes)`]);
+    attach(m, node, ins);
+    for (const c of [1, 2]) { m.outEvent('Q' + c, `fires when channel ${c} turns on`); m.outEvent('NQ' + c, `fires when channel ${c} turns off`); }
+    for (const c of [1, 2]) { m.levels['L' + c] = levelOut(m, 'L' + c, `channel ${c} as a 0/1 level (drop it on a knob)`); m.levels['NL' + c] = levelOut(m, 'NL' + c, `channel ${c} inverted, 0/1`, 1); }
+    node.initLevels(now());
+    m.layout = [{ custom: 'flip' }, { k: ['mode1', 'mode2'], cls: 'kgrid c' }];
+    return m;
+  }
+
+  // ======================= COUNT (Phase 2) =======================
+  // counts any event stream: binary bits, divide by N, a carry at the wrap and a stepped voltage
+  const NS = Array.from({ length: 15 }, (_, i) => String(i + 2));
+  function Count(id) {
+    const m = new M(id, { name: 'Count', sub: 'counter · divider · steps', width: 260, stripe: STRIPE, family: 'logic' });
+    base(m);
+    m.p('n', { label: 'Modulo', steps: NS, def: 2 / 14 });
+    m.p('width', { label: 'DIV width', steps: ['TRIG', 'HALF', 'FOLLOW'], def: 0, small: true });
+    const node = C.countNode(ioFor(m, { mod: () => +m.params.n.choice, width: () => m.params.width.choice }));
+    attach(m, node, [['CLK', 'count one per event (any stream: clocks, notes, Geiger clicks)'], ['RST', 'back to before step one: the next clock lands on 0'], ['DIR', 'while high, count down']]);
+    for (const b of [1, 2, 4, 8]) m.outEvent('B' + b, `fires when bit ${b} of the count turns on (every ${2 * b} counts)`);
+    m.outEvent('DIV', 'fires every N counts (when the count lands on 0)'); m.outEvent('CARRY', 'fires as the count wraps around');
+    for (const b of [1, 2, 4, 8]) m.levels['G' + b] = levelOut(m, 'G' + b, `bit ${b} as a 0/1 level`);
+    m.levels.STEP = levelOut(m, 'STEP', 'the count as a 0..1 staircase: drop it on a knob for stepped sweeps');
+    node.initLevels(now());
+    m.layout = [{ custom: 'count' }, { k: ['n', 'width'], cls: 'kgrid c' }];
+    return m;
+  }
+
+  // ======================= TIMING (Phase 2) =======================
+  // delays, stretches, one-shots, ratchets and step masks for gates
+  const SYNCS = ['FREE', '1/32', '1/16', '1/8', '1/4', '1/2', '1 BAR'], SYNC16 = { '1/32': 0.5, '1/16': 1, '1/8': 2, '1/4': 4, '1/2': 8, '1 BAR': 16 };
+  function Timing(id) {
+    const m = new M(id, { name: 'Timing', sub: 'delay · one-shot · ratchet · mask', width: 260, stripe: STRIPE, family: 'logic' });
+    base(m);
+    const free = v => 0.001 * Math.pow(2000, v);
+    m.p('mode', { label: 'Mode', steps: C.TIMING_MODES, def: 0 });
+    m.p('time', { label: 'Time', min: 0, max: 1, def: 0.55, fmt: v => secs(free(v)) });
+    m.p('sync', { label: 'Sync', steps: SYNCS, def: 2 / 6, small: true });
+    m.p('count', { label: 'Count', steps: ['2', '3', '4', '5', '6', '8'], def: 1 / 5 });
+    m.p('mask', { label: 'Mask', steps: C.MASKS, def: 1 / (C.MASKS.length - 1) });
+    m.p('retrig', { label: 'Retrig', steps: ['OFF', 'ON'], def: 0, small: true });
+    m.seconds = () => { const s = m.params.sync.choice; return s === 'FREE' ? free(m.v('time')) : E.sixteenth() * SYNC16[s]; };
+    const node = C.timingNode(ioFor(m, { mode: () => m.params.mode.choice, time: m.seconds, retrig: () => !!m.v('retrig'), count: () => +m.params.count.choice, mask: () => m.params.mask.choice }));
+    attach(m, node, [['IN', 'the gates, triggers or notes to shape (notes pass through)'], ['CLK', 'clock: moves the mask one step (MASK) and sets the ratchet period'], ['RST', 'clears queued gates and puts the mask before step one']]);
+    m.outEvent('OUT', 'the shaped gates (with the input\'s notes)'); m.outEvent('EOG', 'fires as each output gate ends');
+    m.levels.GATE = levelOut(m, 'GATE', 'the output as a 0/1 level');
+    node.initLevels(now());
+    m.layout = [{ custom: 'timing' }, { k: ['mode', 'time', 'sync', 'count', 'mask', 'retrig'], cls: 'kgrid' }];
+    return m;
+  }
+
   Object.assign(Mods.TYPES, {
     Logic: { label: 'Logic gate (AND OR XOR)', desc: 'combines gate/trigger/note streams A, B (and optional C) with AND, OR, XOR or ONEHOT; OUT fires when the function turns on and carries A\'s notes, INV when it turns off (NAND, NOR, XNOR; OR with only A patched = NOT); GATE/NGATE are 0/1 control signals for knobs. Use it to merge two trigger sources into one input (OR), make a new rhythm where two rhythms disagree (XOR), or only let notes through while a gate is open (AND)', prefix: 'logic', make: id => Logic(id) },
     Compare: { label: 'Compare (signals to logic)', desc: 'compares signal A with B, or with the Thresh knob while B is empty: GT, LT, WIN are 0/1 control signals (sample-exact), UP and DOWN are triggers when A crosses (Hyst stops chatter; Snap puts them on the 16th grid). Turns an LFO, attractor or Follower envelope into gates and fills', prefix: 'cmp', make: id => Compare(id) },
-    Edge: { label: 'Edge detector / pulse shaper', desc: 'finds the edges of a gate or note stream: RISE when it turns on, FALL when it turns off (note-offs), BOTH on every change; Width turns those triggers into gates of a set length; GATE is the input as a 0/1 control signal', prefix: 'edge', make: id => Edge(id) }
+    Edge: { label: 'Edge detector / pulse shaper', desc: 'finds the edges of a gate or note stream: RISE when it turns on, FALL when it turns off (note-offs), BOTH on every change; Width turns those triggers into gates of a set length; GATE is the input as a 0/1 control signal', prefix: 'edge', make: id => Edge(id) },
+    Flip: { label: 'Flip (flip-flops and latches)', desc: 'two channels of one-bit memory. Mode TOGGLE flips on every CLK (clock.BAR into CLK1 = a gate that alternates every bar; a toggle halves any clock), D copies D at the clock, T flips while D is high, JK (D = J, K = K), SR latch (D sets, K resets). Q fires on, NQ fires off, L1/L2 are 0/1 levels for knobs. RST forces both low', prefix: 'flip', make: id => Flip(id) },
+    Count: { label: 'Count (counter / divider)', desc: 'counts CLK events modulo N (2-16): DIV fires every N counts (clock.BAR with N 4 = once per 4-bar phrase; clock.BEAT with N 3 or 5 = polyrhythms), CARRY at each wrap, B1 B2 B4 B8 bits as events and G1-G8 as 0/1 levels, STEP a 0..1 staircase to drop on a knob for stepped sweeps; DIR high counts down; RST restarts it. Counts any stream (notes, Geiger clicks), unlike Workout', prefix: 'count', make: id => Count(id) },
+    Timing: { label: 'Timing (delay, ratchet, mask)', desc: 'shapes gates: DELAY (flams, echoes of a rhythm), STRETCH (minimum length), ONESHOT (fixed length; Retrig), RATCHET (each hit becomes Count hits across one clock: rolls), MASK (lets gates through only on the steps of the Mask pattern, moving one step per CLK: a clock-controlled gate). Time is free or synced to the tempo. Notes pass through; EOG fires as each gate ends', prefix: 'timing', make: id => Timing(id) }
   });
 
   // ---------------- panels ----------------
@@ -254,5 +316,53 @@ const LogicMods = (() => {
     });
   };
 
-  return { Logic, Edge, Compare, compareGraph, nodes };
+  UI.customs.flip = (m, el) => {
+    const lcd = h('div', 'lcd'), c = h('canvas', 'scr'), lp = lamps(['Q1', 'Q2']);
+    el.append(lcd, c, lp.row);
+    let cx = null;
+    UI.anim(() => {
+      trim(m);
+      const t = now(), q1 = levelAt(m.trace.L1, t), q2 = levelAt(m.trace.L2, t);
+      lp.set('Q1', q1); lp.set('Q2', q2);
+      lcd.textContent = `1 ${m.params.mode1.choice} · 2 ${m.params.mode2.choice}`;
+      if (!cx) cx = fit(c, 54);
+      strip(cx.g, cx.w, cx.h, [['D1', 'D1', '#e9e6dc'], ['Q1', 'L1', '#ffb03b'], ['Q2', 'L2', '#7fc2a8']], m);
+    });
+  };
+  UI.customs.count = (m, el) => {
+    const top = h('div', 'lgtop'), num = h('div', 'lgnum', '0'), lcd = h('div', 'lcd'), lp = lamps(['8', '4', '2', '1']), c = h('canvas', 'scr');
+    top.append(num, lcd); el.append(top, lp.row, c);
+    let cx = null;
+    UI.anim(() => {
+      trim(m);
+      const t = now(), N = +m.params.n.choice; let k = 0;
+      for (const b of [1, 2, 4, 8]) { const v = levelAt(m.trace['G' + b], t); lp.set(String(b), v); if (v) k += b; }
+      num.textContent = String(k);
+      lcd.textContent = `÷${N} · ${m.params.width.choice}`;
+      if (!cx) cx = fit(c, 40);
+      const { g, w, h: H } = cx; g.clearRect(0, 0, w, H);
+      // the count as a staircase: one cell per step, the live one lit
+      const cw = (w - 4) / N;
+      for (let i = 0; i < N; i++) { const y = H - 4 - (N > 1 ? i / (N - 1) : 0) * (H - 10); g.fillStyle = i === k ? '#ffb03b' : '#ffffff22'; g.fillRect(2 + i * cw + 1, y, Math.max(2, cw - 2), H - 2 - y); }
+      if (recent(m, 'DIV', 0.12)) { g.fillStyle = '#9ef0b7'; g.font = MONO; g.fillText('DIV', w - 22, 10); }
+    });
+  };
+  UI.customs.timing = (m, el) => {
+    const lcd = h('div', 'lcd'), mask = h('div', 'lgmask'), c = h('canvas', 'scr'), lp = lamps(['IN', 'OUT']);
+    el.append(lcd, mask, c, lp.row);
+    let cx = null, shown = '';
+    UI.anim(() => {
+      trim(m);
+      const mode = m.params.mode.choice, t = now(), pat = m.params.mask.choice, pos = m.logic.node.pos();
+      lcd.textContent = mode === 'RATCHET' ? `RATCHET ×${m.params.count.choice}` : mode === 'MASK' ? 'MASK · one step per clock' : `${mode} ${secs(m.seconds())}${m.v('retrig') ? ' · retrig' : ''}`;
+      const key = mode === 'MASK' ? pat + ':' + pos : '';
+      if (key !== shown) { shown = key; mask.innerHTML = mode === 'MASK' ? [...pat].map((ch, i) => `<i class="${ch === 'x' ? 'on' : ''}${i === pos % pat.length ? ' now' : ''}"></i>`).join('') : ''; mask.style.display = mode === 'MASK' ? '' : 'none'; }
+      lp.set('IN', levelAt(m.trace.IN, t)); lp.set('OUT', levelAt(m.trace.GATE, t));
+      if (!cx) cx = fit(c, 46);
+      strip(cx.g, cx.w, cx.h, [['IN', 'IN', '#e9e6dc'], ['OUT', 'GATE', '#ffb03b']], m);
+    });
+  };
+
+
+  return { Logic, Edge, Compare, Flip, Count, Timing, compareGraph, nodes };
 })();
