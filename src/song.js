@@ -252,7 +252,7 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
   }
   // the SC-808 changes with the song too: its rows come and go per section, pattern B plays in the big ones
   function sc808Scene(s, t) {
-    if (!window.SC808) return;
+    if (typeof SC808 === 'undefined') return;
     for (const id of E.order) {
       const m = E.mods[id]; if (m.kind !== 'SC808' || !AI.routed(id)) continue;
       const want = new Set(SC808.ROLE_ROWS[s.role] || SC808.ROLE_ROWS.verse), mute = m.INST.map(ins => !want.has(ins));

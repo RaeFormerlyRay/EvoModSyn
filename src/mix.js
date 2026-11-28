@@ -9,9 +9,9 @@ const Mix = (() => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const M = { on: true, last: [null, null], lastPass: [0, 0], want: [0, 0], shrill: {}, strikes: {}, busy: false };
   // where each kind of part sits, in dB relative to the drums
-  const TARGET = { drums: 0, bass: -1.5, lead: -3, arp: -8, texture: -11, fx: -13, other: -6 };
-  const WHY = { drums: 'the drums anchor the mix', bass: 'the bass sits just under the kick', lead: 'the lead sits up front', arp: 'the arp tucks in behind the lead', texture: 'texture belongs in the back', fx: 'noises and effects stay in the background', other: 'a supporting part, behind the lead' };
-  const ORDER = ['drums', 'bass', 'lead', 'arp', 'other', 'texture', 'fx'];
+  const TARGET = { drums: 0, perc: -5, bass: -1.5, lead: -3, arp: -8, texture: -11, fx: -13, other: -6 };
+  const WHY = { drums: 'the drums anchor the mix', perc: 'the 808 percussion sits under the main drums', bass: 'the bass sits just under the kick', lead: 'the lead sits up front', arp: 'the arp tucks in behind the lead', texture: 'texture belongs in the back', fx: 'noises and effects stay in the background', other: 'a supporting part, behind the lead' };
+  const ORDER = ['drums', 'perc', 'bass', 'lead', 'arp', 'other', 'texture', 'fx'];
 
   // loudness weighting per FFT bin (K-weighting: high-pass near 40 Hz and a +4 dB shelf above ~2 kHz)
   const N = 1024, W = new Float32Array(N), sr = E.ctx.sampleRate;
@@ -27,7 +27,8 @@ const Mix = (() => {
     const m = E.mods[id]; if (!m || depth > 4) return 'other';
     const k = m.kind;
     if (k === 'Tape') return null;
-    if (k === 'Drums' || k === 'SC808') return 'drums';
+    if (k === 'Drums') return 'drums';
+    if (k === 'SC808') return E.order.some(x => E.mods[x].kind === 'Drums' && E.cables.some(c => c.from.mod === x)) ? 'perc' : 'drums'; // under the main drums, or the main drums
     if (k === 'Geiger') return 'fx';
     if (k === 'Grains') return 'texture';
     if (k === 'Titan') return 'bass';
@@ -206,7 +207,7 @@ const Mix = (() => {
       M.last[L] = meas;
       for (const c of meas.chs) {
         const key = `${L}.${c.mix}.${c.ch}`;
-        const shrill = c.active && c.role !== 'drums' && c.hiShare > 0.32 && c.db > meas.ref - 16;
+        const shrill = c.active && c.role !== 'drums' && c.role !== 'perc' && c.hiShare > 0.32 && c.db > meas.ref - 16;
         M.shrill[key] = shrill ? (M.shrill[key] || 0) + 3 : 0;
         if (M.shrill[key] >= 9) { // a high, repeating sound left on for 9 seconds: fix it now
           M.shrill[key] = 0;
@@ -214,10 +215,10 @@ const Mix = (() => {
           AI.log('mix', `${esc(c.name)} has been high-pitched and repeating for a while (${Math.round(c.hiShare * 100)}% of it above 3 kHz): fixing it before it grates`);
           if (L === AI.viewTarget() && AI.busy) AI.runAll(acts, 1); else E.within(L, () => applyNow(acts));
         }
-        if (c.role === 'drums' && c.active && performance.now() - (E.layers[L].mods[c.voice]?._hiTame || 0) > 20000) { const d = E.layers[L].mods[c.voice]; if (d) { d._hiTame = performance.now(); tameHighDrums(d); } }
-        if (c.role === 'drums' && c.active && c.hiShare > 0.6) { // all sizzle and no thump: pull the hats back a little
+        if ((c.role === 'drums' || c.role === 'perc') && c.active && performance.now() - (E.layers[L].mods[c.voice]?._hiTame || 0) > 20000) { const d = E.layers[L].mods[c.voice]; if (d) { d._hiTame = performance.now(); tameHighDrums(d); } }
+        if ((c.role === 'drums' || c.role === 'perc') && c.active && c.hiShare > 0.6) { // all sizzle and no thump: pull the hats back a little
           const d = E.layers[L].mods[c.voice];
-          if (d?.lvl && performance.now() - (d._hatFix || 0) > 30000) { d._hatFix = performance.now(); ['CH', 'OH', 'CY', 'CB', 'RS'].forEach(ins => { const i = d.INST.indexOf(ins); if (i >= 0) d.lvl[i] = Math.max(0.35, d.lvl[i] * 0.8); }); AI.log('mix', 'the hi-hats were sizzling over everything: pulled them back'); }
+          if (d?.lvl && performance.now() - (d._hatFix || 0) > 30000) { d._hatFix = performance.now(); ['CH', 'OH', 'CY', 'CB', 'RS', 'CL', 'MA'].forEach(ins => { const i = d.INST.indexOf(ins); if (i >= 0) d.lvl[i] = Math.max(0.35, d.lvl[i] * 0.8); }); AI.log('mix', 'the hi-hats were sizzling over everything: pulled them back'); }
         }
       }
     }

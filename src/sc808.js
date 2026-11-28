@@ -200,7 +200,7 @@ const SC808 = (() => {
   const GROOVES = {
     tumbao: { why: 'a conga tumbao: low conga on the and of two, high conga slaps on four', rows: { LC: '......x.......x.', MC: '..x.......x.....', HC: '...x...X...x...X', MA: '..x...x...x...x.' } },
     electro: { why: 'electro toms answering the kick, rimshot off the beat', rows: { LT: '..........x..x..', MT: '.......x........', HT: '...x............', RS: '..x...x...x....x' } },
-    miami: { why: 'Miami-bass congas and a long boom under the kick', rows: { LC: 'x.....x.........', MC: '...x......x.x...', HC: '.x.......x....x.', CP: '....x.......x...' } },
+    miami: { why: 'Miami-bass congas bouncing around the kick', rows: { LC: 'x.....x.........', MC: '...x......x.x...', HC: '.x.......x....x.' } },
     toms: { why: 'a falling tom melody across the bar', rows: { HT: 'x.......x.......', MT: '...x.......x....', LT: '......x.......xx', RS: '....x.......x...' } },
     clave: { why: 'a son-clave shape on the rimshot, congas filling the gaps', rows: { RS: 'x..x..x...x.x...', LC: '.......x.......x', HC: '.x...x.....x....', CL: '............x...' } },
     shuffle: { why: 'conga shuffle in the gaps of the hats', rows: { LC: 'x..x....x..x....', MC: '......x.......x.', HC: '..x.x.....x.x...' } },

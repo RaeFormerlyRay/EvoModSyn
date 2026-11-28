@@ -406,7 +406,7 @@ const AI = (() => {
     const gk = (Genres.get(p.genre)?.kits || Mods.KITS.slice(0, 4)).filter(k => k !== E.mods.drums?.params.kit.choice);
     if (E.mods.drums && routed('drums') && gk.length) acts.push(K('drums', 'kit', pick(gk), 'a different kit for this layer'), K('drums', 'drive', clamp(E.mods.drums.params.drive.n + 0.1), 'a bit more punch'));
     if (E.mods.mixer) acts.push(K('mixer', 'verb', clamp(E.mods.mixer.params.verb.n + 0.08), 'a wider space'), K('mixer', 'dtime', pick(['1/8', '3/16', '1/4']), 'a different echo'));
-    if (E.mods.sc808 && routed('sc808')) { const name = pick(Object.keys(SC808.GROOVES).filter(k => k !== 'sparse')), G = SC808.GROOVES[name]; acts.push({ do: 'drumbank', mod: 'sc808', pat: 'A', rows: Object.fromEntries(Object.entries(G.rows).map(([k, v]) => [k, roughen(v, p.tr.chaos * 0.5)])), why: `a new 808 groove for this layer: ${G.why}` }, K('sc808', 'congas', clamp(E.mods.sc808.params.congas.n + (rnd() - 0.5) * 0.3), 'retune the congas for this layer')); }
+    if (E.mods.sc808 && routed('sc808')) { const name = pick(Object.keys(SC808.GROOVES).filter(k => k !== 'sparse')), G = SC808.GROOVES[name]; acts.push(...sc808Groove(name, p.tr.chaos * 0.5, `a new 808 groove for this layer: ${G.why}`), K('sc808', 'congas', clamp(E.mods.sc808.params.congas.n + (rnd() - 0.5) * 0.3), 'retune the congas for this layer')); }
     if (E.order.length < 24 && rnd() < 0.5) acts.push(...newLayer(p, new Set(CORE_IDS), false));
     else if (E.order.length < 22 && rnd() < (Genres.get(p.genre)?.fam === 'edm' ? 0.4 : 0.2)) acts.push(...weaveLayer(p));
     return acts;
@@ -570,6 +570,14 @@ const AI = (() => {
     sparse: { RS: 'x.....x.....x...', CH: '........x.......' },
     house: { BD: 'x...x...x...x...', CP: '....x.......x...', CH: 'x.x.x.x.x.x.x.x.', OH: '..X...X...X...X.' }
   };
+  // an SC-808 groove as two pattern writes: A as written (roughened by chaos), and a busier B for the big sections
+  // with ghost notes on the congas and a tom answer at the end of the bar
+  function sc808Groove(name, ch, why) {
+    const G = SC808.GROOVES[name], rows = Object.fromEntries(Object.entries(G.rows).map(([k, v]) => [k, roughen(v, ch)]));
+    const rowsB = { ...rows }; for (const k of ['LC', 'MC', 'HC']) if (rowsB[k]) rowsB[k] = rowsB[k].split('').map((c, i) => c === '.' && rnd() < 0.18 && i % 2 ? 'x' : c).join('');
+    rowsB.HT = (rowsB.HT || '................').slice(0, 13) + 'x..'; rowsB.LT = (rowsB.LT || '................').slice(0, 14) + 'x.';
+    return [{ do: 'drumbank', mod: 'sc808', pat: 'A', rows, why: why || G.why }, { do: 'drumbank', mod: 'sc808', pat: 'B', rows: rowsB, why: 'a busier version for the big sections' }];
+  }
   const roughen = (pat, ch) => !pat ? pat : pat.split('').map(c => (c === '.' && rnd() < ch * 0.15) ? 'x' : c).join('');
   function drumActs(style, p) {
     const pat = DR[style], acts = [];
@@ -678,15 +686,11 @@ const AI = (() => {
     // Congas, toms and rimshot carry it; claves and maracas stay quiet; never a cowbell (the module has none).
     sc808(p, o = {}) {
       const byGenre = { house: ['tumbao', 'clave', 'shuffle'], deephouse: ['tumbao', 'shuffle'], techhouse: ['clave', 'toms'], disco: ['tumbao', 'shuffle'], funk: ['shuffle', 'tumbao'], electro: ['electro', 'miami', 'toms'], breakbeat: ['electro', 'toms'], hiphop: ['miami', 'electro', 'sparse'], trap: ['miami', 'toms', 'sparse'], drill: ['toms', 'sparse'], techno: ['toms', 'sparse', 'electro'], acid: ['electro', 'toms', 'clave'], afrobeats: ['clave', 'tumbao', 'shuffle'], reggaeton: ['clave', 'tumbao'], moombahton: ['clave', 'tumbao'], bossa: ['clave', 'tumbao'], latin: ['tumbao', 'clave'], synthwave: ['toms', 'electro'], dubstep: ['sparse', 'toms'], dnb: ['shuffle', 'sparse'], lofi: ['sparse', 'shuffle'], ambient: ['sparse'], noise: ['electro', 'toms'] };
-      const name = o.groove || pick(byGenre[p.genre] || Object.keys(SC808.GROOVES)), G = SC808.GROOVES[name], ch = p.tr.chaos;
-      const rows = Object.fromEntries(Object.entries(G.rows).map(([k, v]) => [k, roughen(v, ch * 0.6)]));
-      // a busier B pattern for the big sections: ghost notes on the congas and a tom answer at the end of the bar
-      const rowsB = { ...rows }; for (const k of ['LC', 'MC', 'HC']) if (rowsB[k]) rowsB[k] = rowsB[k].split('').map((c, i) => c === '.' && rnd() < 0.18 && i % 2 ? 'x' : c).join('');
-      rowsB.HT = (rowsB.HT || '................').slice(0, 13) + 'x..'; rowsB.LT = (rowsB.LT || '................').slice(0, 14) + 'x.';
+      const name = o.groove || pick(byGenre[p.genre] || Object.keys(SC808.GROOVES)), G = SC808.GROOVES[name];
       const dark = p.tr.dark > 0, calm = p.tr.calm;
       return [{ do: 'say', text: `Adding the SC-808, a TR-808 ported from Yoshinosuke Horiuchi's SuperCollider code: ${G.why}.` },
         { do: 'add', type: 'SC808', id: 'sc808', why: 'classic 808 congas, toms and rim on top of the drums' }, P('clock.CLK', 'sc808.CLK', 'the SC-808 follows the master clock'),
-        { do: 'drumbank', mod: 'sc808', pat: 'A', rows, why: G.why }, { do: 'drumbank', mod: 'sc808', pat: 'B', rows: rowsB, why: 'a busier version for the big sections' },
+        ...sc808Groove(name, p.tr.chaos * 0.6),
         K('sc808', 'congas', clamp((dark ? 0.3 : 0.5) + rnd() * 0.3), 'tune the congas to the track'), K('sc808', 'toms', clamp((dark ? 0.25 : 0.45) + rnd() * 0.3), 'tune the toms'),
         K('sc808', 'bddecay', clamp(0.2 + rnd() * 0.3)), K('sc808', 'snappy', clamp(0.45 + p.tr.aggression * 0.3)),
         K('sc808', 'hicut', clamp(0.62 - calm * 0.15 + (Genres.get(p.genre)?.bright ?? 0.5) * 0.1), 'keep the top end soft'), K('sc808', 'accent', clamp(0.4 + p.tr.aggression * 0.3)),
@@ -1269,7 +1273,7 @@ const AI = (() => {
     'helix soften': { fx: { bright: -0.4, energy: -0.2 }, ok: () => routed('helix') && E.mods.helix.params.timbre.n > 0.15, make: () => [nudge('helix', 'timbre', -0.12, 'fewer folds, rounder tone', 1500), nudge('helix', 'fm', -0.06)] },
     'helix ratio': { fx: { novelty: 0.8 }, ok: () => routed('helix'), make: () => [K('helix', 'ratio', pick(['1', '3/2', '2', '5/2', '3', '7/2'].filter(r => r !== E.mods.helix.params.ratio.choice)), 'a new modulator ratio, a new set of overtones')] },
     'add 808 percussion': { fx: { novelty: 1.2, motion: 0.8, energy: 0.4 }, ok: () => canAdd() && !E.mods.sc808 && drumsOn(), make: () => { A.lastAdd = performance.now(); return L.sc808(A.prof); } },
-    '808 new groove': { fx: { novelty: 1, motion: 0.6 }, ok: () => routed('sc808'), make: () => { const name = pick(Object.keys(SC808.GROOVES)), G = SC808.GROOVES[name]; return [{ do: 'say', text: `New SC-808 groove: ${G.why}.` }, { do: 'drumbank', mod: 'sc808', rows: Object.fromEntries(Object.entries(G.rows).map(([k, v]) => [k, roughen(v, A.prof.tr.chaos * 0.5)])), why: G.why }]; } },
+    '808 new groove': { fx: { novelty: 1, motion: 0.6 }, ok: () => routed('sc808'), make: () => { const name = pick(Object.keys(SC808.GROOVES)), G = SC808.GROOVES[name]; return [{ do: 'say', text: `New SC-808 groove: ${G.why}.` }, ...sc808Groove(name, A.prof.tr.chaos * 0.5)]; } },
     '808 retune': { fx: { novelty: 0.6, bright: 0.1 }, ok: () => routed('sc808'), make: () => { const k = pick(['toms', 'congas']); return [K('sc808', k, clamp(E.mods.sc808.params[k].n + (rnd() < 0.5 ? -1 : 1) * (0.12 + rnd() * 0.15)), `retune the 808 ${k}`, 1800)]; } },
     '808 tom fill': { fx: { energy: 0.5, motion: 0.8 }, ok: () => routed('sc808'), make: () => { const m = E.mods.sc808, row = ins => m.pat[m.INST.indexOf(ins)].map(v => v === 2 ? 'X' : v ? 'x' : '.').join(''); return [{ do: 'drums', mod: 'sc808', inst: 'HT', pattern: row('HT').slice(0, 12) + 'x...', why: 'tom fill at the end of the bar' }, { do: 'drums', mod: 'sc808', inst: 'MT', pattern: row('MT').slice(0, 13) + 'x..' }, { do: 'drums', mod: 'sc808', inst: 'LT', pattern: row('LT').slice(0, 14) + 'xx' }]; } },
     '808 thin': { fx: { energy: -0.5, motion: -0.6 }, ok: () => routed('sc808') && E.mods.sc808.mute.filter(x => !x).length > 3, make: () => { const m = E.mods.sc808, on = m.INST.filter((ins, r) => !m.mute[r] && m.pat[r].some(Boolean)); return on.length > 1 ? [{ do: 'mute', mod: 'sc808', inst: pick(on), on: true, why: 'thin the 808 percussion out' }] : []; } },
