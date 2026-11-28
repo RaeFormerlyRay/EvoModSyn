@@ -244,6 +244,168 @@ const LogicCore = (() => {
     return n;
   }
 
+  // ---------------- Phase 2: memory, counting and time ----------------
+  // a node's own timer: an entry in its inbox that the settle loop reaches in time order, like any input
+  function timer(n, t, data) { const e = { t, o: 2, pri: 5, port: null, kind: 'timer', data }; insert(n, e); return e; }
+  // move an entry already in an inbox to a new time
+  function retime(n, e, t) { const i = n.inbox.indexOf(e); if (i < 0) return false; n.inbox.splice(i, 1); e.t = t; insert(n, e); return true; }
+  // the raw length of an event as a gate: a clock tick reads as half its period, a trigger as TRIG
+  const gateLen = ev => { const e = toEdge(ev); return e ? e.dur : TRIG; };
+  // period of a clock: from a tick's dur when it has one, otherwise from the last interval
+  class ClockTrack {
+    constructor() { this.last = null; this.period = 0; }
+    feed(ev, t) {
+      if (ev && ev.kind === 'tick' && fin(ev.dur) && ev.dur > 0) this.period = ev.dur;
+      else if (this.last != null && t - this.last > EPS) this.period = t - this.last;
+      this.last = t; return this.period;
+    }
+  }
+  // an output gate whose end is not known yet: logic receivers get the real end later (endGate)
+  function gateOut(io, port, payload, t, dur, list) { const o = markOpen(outEvent(payload, t, dur)); list.push(o); io.emit(port, o); return o; }
+  const closeAll = (list, t) => { for (const ev of list) endGate(ev, t); list.length = 0; };
+
+  // FLIP: two channels of one-bit memory. Modes: TOGGLE (flips on every CLK), D (Q = D at the clock), T (flips at
+  // the clock while D/T is high), JK (D = J, K = K: set, reset, hold, J+K toggles), SR (level-driven: D sets, K
+  // resets, both high holds). RST forces both channels low and wins over everything at the same instant. Data
+  // inputs are read with every same-time edge applied, so a data edge exactly on the clock counts (data before clock).
+  // io = { emit, level, mode(ch) → 'TOGGLE'|'D'|'T'|'JK'|'SR' }
+  const FLIP_MODES = ['TOGGLE', 'D', 'T', 'JK', 'SR'];
+  function flipNode(io) {
+    const q = [false, false], open = [[], []], ck = [new ClockTrack(), new ClockTrack()];
+    const ports = { RST: { type: 'edge', pri: 0 } };
+    for (const c of [1, 2]) { ports['D' + c] = { type: 'level', pri: 1 }; ports['K' + c] = { type: 'level', pri: 1 }; ports['CLK' + c] = { type: 'edge', pri: 2 }; }
+    const set = (c, v, t, src) => {
+      const i = c - 1; if (q[i] === v) return;
+      q[i] = v; closeAll(open[i], t);
+      io.level('L' + c, v ? 1 : 0, t); io.level('NL' + c, v ? 0 : 1, t);
+      const guess = io.mode(c) === 'SR' || !ck[i].period ? UNKNOWN_DUR : ck[i].period;
+      gateOut(io, (v ? 'Q' : 'NQ') + c, payloadOf(src), t, guess, open[i]);
+    };
+    const n = makeNode(ports, (t, batch, n) => {
+      if (batch.some(e => e.port === 'RST')) { set(1, false, t, null); set(2, false, t, null); return; }
+      for (const c of [1, 2]) {
+        const i = c - 1, mode = io.mode(c), clk = batch.find(e => e.port === 'CLK' + c), D = n.level('D' + c), K = n.level('K' + c);
+        if (mode === 'SR') { const src = batch.find(e => e.kind === 'rise' && (e.port === 'D' + c || e.port === 'K' + c))?.ev; if (D && !K) set(c, true, t, src); else if (K && !D) set(c, false, t, src); continue; }
+        if (!clk) continue;
+        ck[i].feed(clk.ev, t);
+        const v = mode === 'TOGGLE' ? !q[i] : mode === 'D' ? D : mode === 'T' ? (D ? !q[i] : q[i]) : (D && K ? !q[i] : D ? true : K ? false : q[i]);
+        set(c, v, t, clk.ev);
+      }
+    }, { name: 'flip' });
+    n.q = () => q.slice();
+    n.initLevels = t => { for (const c of [1, 2]) { io.level('L' + c, 0, t); io.level('NL' + c, 1, t); } };
+    return n;
+  }
+
+  // COUNT: counts clock edges modulo N (2..16). Bits B1 B2 B4 B8 (events on rise, levels G1..G8), DIV every N counts
+  // (when the count lands on 0), CARRY at each wrap, STEP = count / (N-1) as a 0..1 staircase. DIR high counts down.
+  // RST puts it "before step one": the next clock (also one at the same instant) lands on 0.
+  // io = { emit, level, mod() → N, width() → 'TRIG'|'HALF'|'FOLLOW' }
+  function countNode(io) {
+    let count = 0, fresh = false; const ck = new ClockTrack(), open = { 1: [], 2: [], 4: [], 8: [] };
+    const write = (t, src, N, landed, wrapped) => {
+      const per = ck.period || 0.125;
+      for (const b of [1, 2, 4, 8]) {
+        const v = (count & b) ? 1 : 0, was = n.bits[b];
+        if (v === was) continue;
+        n.bits[b] = v; io.level('G' + b, v, t); closeAll(open[b], t);
+        if (v) gateOut(io, 'B' + b, payloadOf(src), t, per * b, open[b]);
+      }
+      io.level('STEP', N > 1 ? Math.min(1, count / (N - 1)) : 0, t);
+      if (!landed) return;
+      if (count === 0) { const w = io.width(), dur = w === 'HALF' ? per * N / 2 : w === 'FOLLOW' ? gateLen(src) : undefined; io.emit('DIV', outEvent(payloadOf(src), t, dur)); }
+      if (wrapped) io.emit('CARRY', outEvent(payloadOf(src), t));
+    };
+    const n = makeNode({ RST: { type: 'edge', pri: 0 }, DIR: { type: 'level', pri: 1 }, CLK: { type: 'edge', pri: 2 } }, (t, batch, n) => {
+      const N = Math.max(2, Math.min(16, Math.round(io.mod()))), rst = batch.some(e => e.port === 'RST'), clk = batch.find(e => e.port === 'CLK');
+      if (rst) { count = 0; fresh = true; if (!clk) { write(t, null, N, false, false); return; } }
+      if (!clk) return;
+      ck.feed(clk.ev, t);
+      let wrapped = false;
+      if (fresh) { fresh = false; count = 0; }
+      else if (n.level('DIR')) { wrapped = count <= 0; count = count <= 0 ? N - 1 : Math.min(count - 1, N - 1); }
+      else { count = count + 1 >= N ? 0 : count + 1; wrapped = count === 0; }
+      write(t, clk.ev, N, true, wrapped);
+    }, { name: 'count' });
+    n.bits = { 1: 0, 2: 0, 4: 0, 8: 0 };
+    n.count = () => count;
+    n.initLevels = t => { for (const b of [1, 2, 4, 8]) io.level('G' + b, 0, t); io.level('STEP', 0, t); };
+    return n;
+  }
+
+  // TIMING: shapes when and how long gates happen. Modes:
+  //  DELAY   every gate comes out Time later, same length
+  //  STRETCH every gate lasts at least Time (Retrig: a new gate while high restarts the minimum)
+  //  ONESHOT every rise fires one gate of exactly Time (Retrig OFF ignores rises while high)
+  //  RATCHET every rise becomes Count evenly spaced hits across one clock period
+  //  MASK    gates pass only on the steps the mask allows; the mask moves one step per CLK (or per IN while CLK is
+  //          empty). A CLK and an IN at the same instant: the step moves first, then the gate is judged.
+  // OUT carries the input's notes; EOG fires as each output gate ends. RST clears queued outputs and the mask position.
+  // io = { emit, level, mode(), time() → s, retrig() → bool, count() → 2..8, mask() → 'x.x.', patched(port) }
+  const TIMING_MODES = ['DELAY', 'STRETCH', 'ONESHOT', 'RATCHET', 'MASK'];
+  const MAX_PENDING = 64;
+  function timingNode(io) {
+    let hi = 0, pos = -1, minEnd = -Infinity, offE = null; const open = [], ck = new ClockTrack(), inT = new ClockTrack();
+    const pending = n => n.inbox.reduce((k, e) => k + (e.kind === 'timer'), 0);
+    const later = (n, t, data) => { if (pending(n) >= MAX_PENDING) return null; return timer(n, t, data); };
+    const on = (t, ev, dur) => {
+      hi++; if (hi === 1) io.level('GATE', 1, t);
+      gateOut(io, 'OUT', payloadOf(ev), t, dur, open);
+    };
+    const off = t => {
+      if (hi <= 0) return; hi--;
+      if (hi === 0) { io.level('GATE', 0, t); closeAll(open, t); io.emit('EOG', outEvent({}, t)); }
+    };
+    const n = makeNode({ RST: { type: 'edge', pri: 0 }, IN: { type: 'level', pri: 1 }, CLK: { type: 'edge', pri: 2 } }, (t, batch, n) => {
+      const mode = io.mode(), T = Math.max(0.001, io.time());
+      const rst = batch.some(e => e.port === 'RST');
+      if (rst) {
+        n.inbox = n.inbox.filter(e => e.kind !== 'timer'); offE = null; pos = -1; minEnd = -Infinity;
+        while (hi > 0) off(t);
+      }
+      const clk = batch.find(e => e.port === 'CLK');
+      if (clk) ck.feed(clk.ev, t);
+      // timers first: they were scheduled earlier for this instant
+      if (!rst) for (const e of batch) if (e.kind === 'timer') {
+        const d = e.data;
+        if (d.k === 'on') { on(t, d.ev, d.dur); if (d.off != null) later(n, t + d.off, { k: 'off' }); }
+        else if (d.k === 'off') off(t);
+        else if (d.k === 'chk') { if (e === offE) offE = null; if (hi && !n.level('IN') && t >= minEnd - EPS) off(t); }
+      }
+      const len = io.mask().length;
+      if (mode === 'MASK' && clk && io.patched('CLK')) pos = (pos + 1) % len;
+      for (const e of batch) {
+        if (e.port !== 'IN') continue;
+        const ev = e.ev, dur = gateLen(ev);
+        if (e.kind === 'rise') {
+          inT.feed(ev, t);
+          if (mode === 'DELAY') later(n, t + T, { k: 'on', ev, dur: e.trig ? undefined : dur, off: dur });
+          else if (mode === 'STRETCH') {
+            if (!hi) { minEnd = t + T; on(t, ev, Math.max(dur, T)); offE = later(n, minEnd, { k: 'chk' }); }
+            else if (io.retrig()) { minEnd = t + T; if (offE) retime(n, offE, minEnd); else offE = later(n, minEnd, { k: 'chk' }); }
+          } else if (mode === 'ONESHOT') {
+            if (!hi) { on(t, ev, T); offE = later(n, t + T, { k: 'off' }); }
+            else if (io.retrig() && offE) retime(n, offE, t + T);
+          } else if (mode === 'RATCHET') {
+            const k = Math.max(2, Math.min(8, Math.round(io.count())));
+            const W = ev.kind === 'tick' && fin(ev.dur) && ev.dur > 0 ? ev.dur : io.patched('CLK') && ck.period ? ck.period : fin(ev.dur) && ev.dur > 0 ? ev.dur : inT.period || 0.25;
+            for (let i = 0; i < k; i++) later(n, t + i * W / k, { k: 'on', ev, dur: W / k / 2, off: W / k / 2 });
+          } else if (mode === 'MASK') {
+            if (!io.patched('CLK')) pos = (pos + 1) % len;
+            if (io.mask()[Math.max(0, pos) % len] === 'x') { on(t, ev, e.trig ? undefined : dur); later(n, t + dur, { k: 'off' }); }
+          }
+        } else if (e.kind === 'fall') {
+          if (mode === 'DELAY') { /* the delayed copy ends on its own timer */ }
+          else if (mode === 'STRETCH' && hi && !n.level('IN') && t >= minEnd - EPS) off(t);
+        }
+      }
+    }, { name: 'timing' });
+    n.pos = () => pos; n.high = () => hi > 0;
+    n.initLevels = t => io.level('GATE', 0, t);
+    return n;
+  }
+  const MASKS = ['xxxx', 'x.x.', 'x...', '.x.x', 'xx.x', 'x..x..x.', 'x.xx.x..', '.xxx', 'x.......', 'xxxxxxxxxxxx.x.x', 'x...x...x...xxxx'];
+
   // ---------------- timing-diagram fixtures (tests and docs) ----------------
   // "1.1.1..." → events at step times; a run of 1s is one gate spanning those steps
   function rowToEvents(row, stepDur = 0.125, t0 = 0, gates = false) {
@@ -262,6 +424,7 @@ const LogicCore = (() => {
     return s;
   }
 
-  return { TRIG, EPS, FB_DELAY, MAX_EVENTS, THRESH, HYST, UNKNOWN_DUR, FUNCS, toEdge, payloadOf, outEvent, makeNode, deliver, endGate, closePort, poke, step, until, durUntil, rankNodes, settle, evalFn, truth, Schmitt, rng, stepCurve, windowCurve, logicNode, edgeNode, rowToEvents, levelsToRow };
+  return { TRIG, EPS, FB_DELAY, MAX_EVENTS, THRESH, HYST, UNKNOWN_DUR, FUNCS, toEdge, payloadOf, outEvent, makeNode, deliver, endGate, closePort, poke, step, until, durUntil, rankNodes, settle, evalFn, truth, Schmitt, rng, stepCurve, windowCurve, logicNode, edgeNode, rowToEvents, levelsToRow,
+    timer, retime, gateLen, ClockTrack, FLIP_MODES, flipNode, countNode, TIMING_MODES, MASKS, MAX_PENDING, timingNode };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LogicCore;

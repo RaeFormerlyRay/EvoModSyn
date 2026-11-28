@@ -134,17 +134,48 @@ test('browser', { skip: !chromium && 'playwright is not installed' }, async t =>
       assert.equal(r.copied, 'XOR', 'the layer copy kept the function');
     });
 
-    await t.test('AI: a song design always patches Logic, Edge and Compare, and every section sets them', async () => {
+    await t.test('live: clock → COUNT → FLIP and TIMING ratchets play in time, and survive a layer copy', async () => {
+      const r = await page.evaluate(async () => {
+        const E = Engine; await E.ctx.resume(); E.start();
+        const cn = UI.createModule('Count'), fl = UI.createModule('Flip'), tm = UI.createModule('Timing');
+        const C = E.mods[cn], F = E.mods[fl], T = E.mods[tm];
+        C.params.n.setNorm(C.params.n.normOf('4')); T.params.mode.setNorm(T.params.mode.normOf('RATCHET')); T.params.count.setNorm(T.params.count.normOf('2'));
+        E.connect({ mod: 'clock', port: 'CLK' }, { mod: cn, port: 'CLK' });
+        E.connect({ mod: cn, port: 'DIV' }, { mod: fl, port: 'CLK1' });
+        E.connect({ mod: 'clock', port: 'BEAT' }, { mod: tm, port: 'IN' });
+        E.connect({ mod: 'clock', port: 'CLK' }, { mod: tm, port: 'CLK' });
+        const got = { DIV: [], Q: [], NQ: [], OUT: [], late: 0 };
+        const watch = (m, port, key) => m.outs[port].targets.push({ handler: e => { got[key].push(e.time); if (e.time < E.ctx.currentTime) got.late++; } });
+        watch(C, 'DIV', 'DIV'); watch(F, 'Q1', 'Q'); watch(F, 'NQ1', 'NQ'); watch(T, 'OUT', 'OUT');
+        await new Promise(r => setTimeout(r, 3000));
+        Layers.duplicate(0, 1);
+        const copied = E.within(1, () => E.mods[tm] && E.mods[tm].params.mode.choice + '/' + E.mods[cn].params.n.choice);
+        const six = E.sixteenth();
+        Layers.clear(1); [cn, fl, tm].forEach(id => UI.removeModule(id, true)); E.stop();
+        const gaps = a => a.slice(1).map((t, i) => t - a[i]);
+        return { six, div: gaps(got.DIV), q: got.Q.length, nq: got.NQ.length, flipAt: [...got.Q, ...got.NQ].sort((a, b) => a - b), divT: got.DIV, out: gaps(got.OUT), nOut: got.OUT.length, late: got.late, copied };
+      });
+      assert.ok(r.div.length >= 3, `DIV fired ${r.div.length + 1} times`);
+      assert.ok(r.div.every(g => Math.abs(g - 4 * r.six) < 1e-6), 'COUNT ÷4 of the 16ths: one DIV per beat');
+      assert.ok(Math.abs(r.q - r.nq) <= 1 && r.q >= 1, 'FLIP toggles on every DIV');
+      assert.ok(r.flipAt.every((t, i) => Math.abs(t - r.divT[i]) < 1e-9), 'each flip lands exactly on its DIV');
+      assert.ok(r.nOut >= 6 && r.out.every(g => Math.abs(g / (r.six / 2) - Math.round(g / (r.six / 2))) < 1e-6), 'RATCHET ×2 of a beat lands on the 32nd grid');
+      assert.equal(r.late, 0, 'no output was sent after its own time');
+      assert.equal(r.copied, 'RATCHET/4', 'the layer copy kept the settings');
+    });
+
+    await t.test('AI: a song design always patches all six logic modules, and every section sets them', async () => {
       await page.evaluate(() => { UI.speed = 0.02; window.__run = AI.perform('Make a techno song', 'a curious producer', 'local'); });
       await page.waitForFunction(() => /logic for /.test(document.querySelector('#log').innerText), null, { timeout: 180000 });
       const r = await page.evaluate(() => {
         const E = Engine, by = k => E.order.filter(id => E.mods[id].kind === k && E.cablesFrom(id).length);
         const shift = AI.logicShift('break', 'test').filter(a => a.do === 'knob').map(a => `${a.mod}.${a.key}`);
-        return { logic: by('Logic'), edge: by('Edge'), cmp: by('Compare'), drums: E.findCable('drums', 'TRIG')?.from.mod, shift };
+        return { logic: by('Logic'), edge: by('Edge'), cmp: by('Compare'), flip: by('Flip'), count: by('Count'), timing: by('Timing'), drums: E.findCable('drums', 'TRIG')?.from.mod, into: E.findCable(by('Timing')[0], 'IN')?.from.mod, shift };
       });
       await page.evaluate(() => { AI.abort = true; Song.stop(); });
       assert.equal(r.logic.length, 1, 'one patched Logic'); assert.equal(r.edge.length, 1, 'one patched Edge'); assert.equal(r.cmp.length, 1, 'one patched Compare');
-      assert.equal(r.drums, r.logic[0], 'Logic plays the drums');
+      assert.equal(r.timing.length, 1, 'one patched Timing'); assert.equal(r.count.length, 1, 'one patched Count'); assert.equal(r.flip.length, 1, 'one patched Flip');
+      assert.equal(r.drums, r.timing[0], 'Timing plays the drums'); assert.equal(r.into, r.logic[0], 'Logic feeds Timing');
       assert.ok(r.shift.some(k => k.endsWith('.fn')) || r.shift.length, 'a section change turns logic knobs');
     });
 

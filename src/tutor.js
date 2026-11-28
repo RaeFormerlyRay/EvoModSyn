@@ -173,6 +173,9 @@ const Tutor = (() => {
       Logic: 'A logic gate: it watches two (or three) rhythms and fires only when they line up the way its Function says. AND needs both on, OR either one, XOR exactly one of them. INV fires the opposite moments, so one module gives all the classic gates.',
       Compare: 'A comparator: it watches a moving voltage and says yes or no. GT is on while the voltage is above the threshold, LT while it is below, and UP and DOWN fire a trigger at the moment it crosses, which turns smooth movement into rhythm.',
       Edge: 'An edge detector: it notices the moment a gate starts (RISE) and the moment it ends (FALL). That lets a note ending trigger a sound, and Width turns short clicks into longer gates.',
+      Flip: 'Two flip-flops: each remembers one bit, on or off. In TOGGLE mode it flips every time its clock ticks, so a bar clock gives a gate that is on one bar and off the next. Its L outputs can switch a knob back and forth.',
+      Count: 'A counter: it counts the events coming in and starts over after N. DIV fires once every N counts (every 4 bars, say), and STEP climbs like a staircase as it counts, so a knob can rise in steps across a phrase.',
+      Timing: 'Shapes when gates happen: it can delay them, make them a set length, turn one hit into a quick roll (RATCHET), or let hits through only on chosen steps (MASK). The song uses it to thin the drums in verses and roll them into choruses.',
     }[type];
     return own || (t.label ? `${t.label}${t.desc ? ': ' + t.desc : ''}.` : type);
   }

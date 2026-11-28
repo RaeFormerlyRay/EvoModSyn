@@ -308,7 +308,7 @@ const AI = (() => {
     E.setModDepth(mod, key, d);
     if (el) setTimeout(() => el.classList.remove('ai'), 1200);
   }
-  const FXK = new Set(Object.keys(FX.TYPES)), MODK = new Set(Object.keys(LFO.TYPES)), LOGK = new Set(['Logic', 'Edge', 'Compare']);
+  const FXK = new Set(Object.keys(FX.TYPES)), MODK = new Set(Object.keys(LFO.TYPES)), LOGK = new Set(['Logic', 'Edge', 'Compare', 'Flip', 'Count', 'Timing']);
   const isFx = id => FXK.has(E.mods[id]?.kind);
   function freeChannel() { for (let i = 1; i <= 8; i++) if (!E.findCable('mixer', 'IN' + i)) return i; return 8; }
   const patIx = v => typeof v === 'number' ? (v >= 0 && v < 8 ? v | 0 : -1) : 'ABCDEFGH'.indexOf(String(v || '').toUpperCase().trim());
@@ -893,7 +893,9 @@ const AI = (() => {
       const room = () => 32 - E.order.length - acts.filter(a => a.do === 'add').length;
       const seqs = activeSeqs(), bassSeq = seqs.find(id => E.cablesFrom(id, 'NOTE').some(c => ['Titan', 'Analog'].includes(E.mods[c.to.mod]?.kind) && /titan|acid|bass/.test(c.to.mod))) || seqs[0];
       const calm = p.tr.calm, ag = agg(p);
-      let lg = used('Logic'), lgC = false;
+      let lg = used('Logic'), lgC = false, lgDrums = !!(lg && E.findCable('drums', 'TRIG')?.from.mod === lg);
+      // knobs this pack drops a 0/1 or stepped level on, one each (modTargets() does not know about this plan yet)
+      const taken = new Set(), knobFor = (not) => { const k = modTargets().filter(([m, kk]) => !taken.has(m + '.' + kk) && !(not && not.test(m))).sort(() => rnd() - 0.5)[0]; if (k) taken.add(k[0] + '.' + k[1]); return k; };
       // 1. LOGIC: two rhythms in, a third out
       if (!lg && drumsOn() && room() >= 1) {
         lg = E.newId('logic');
@@ -910,8 +912,37 @@ const AI = (() => {
           K(lg, 'pass', exSrc ? 'LAST' : 'A', exSrc ? 'keep each hit\'s own drum' : null), K(lg, 'fn', fn, `${fn} for now; the sections will change it`));
         if (!exSrc) acts.push(K('drums', 'trigv', pick(['RS', 'LT', 'CP', 'HT', 'SD']), 'a mid or low drum, never the cowbell'));
         acts.push(P(`${lg}.OUT`, 'drums.TRIG', 'the combined rhythm plays the drums'));
-        lgC = true;
+        lgC = true; lgDrums = true;
       } else if (lg && !E.findCable(lg, 'C')) lgC = true;
+      // 1b. TIMING: between Logic and the drums, a step mask that each section changes (and ratchet rolls for fills)
+      let tm = used('Timing');
+      if (!tm && lgDrums && room() >= 1) {
+        tm = E.newId('timing');
+        acts.push({ do: 'say', text: 'Timing: the logic rhythm goes through a step mask on the 16ths before it reaches the drums. Verses thin it, choruses open it, fills turn it into ratchet rolls.' },
+          { do: 'add', type: 'Timing', id: tm, why: 'a clock-controlled gate: only chosen steps pass' },
+          { do: 'unpatch', to: 'drums.TRIG', why: 'Timing goes in between' }, P(`${lg}.OUT`, `${tm}.IN`, 'the logic rhythm'), P('clock.CLK', `${tm}.CLK`, 'one mask step per 16th'),
+          K(tm, 'mode', 'MASK', 'mask mode'), K(tm, 'mask', calm > 0.5 ? 'x.x.' : pick(['x.xx.x..', 'xx.x', 'x..x..x.']), 'a pattern of open steps'), P(`${tm}.OUT`, 'drums.TRIG', 'the masked rhythm plays the drums'));
+      } else if (tm && !E.findCable(tm, 'CLK')) tm = null;
+      // 1c. COUNT: counts bars into phrases; STEP climbs across the phrase on a knob, DIV realigns the mask
+      let cnt = used('Count');
+      if (!cnt && room() >= 1) {
+        cnt = E.newId('count'); const k = knobFor(/^cmp|^count|^flip/);
+        acts.push({ do: 'say', text: `Count: it counts bars into 4-bar phrases${k ? `, and its staircase raises ${E.mods[k[0]].name} ${E.mods[k[0]].params[k[1]].label} one step per bar` : ''}. Each section sets the phrase length.` },
+          { do: 'add', type: 'Count', id: cnt, why: 'a bar counter: phrases, steps and divisions' }, P('clock.BAR', `${cnt}.CLK`, 'one count per bar'), K(cnt, 'n', '4', 'four-bar phrases'));
+        if (k) acts.push({ do: 'mod', from: `${cnt}.STEP`, to: `${k[0]}.${k[1]}`, depth: safeDepth(k[0], k[1], k[2]), why: 'a stepped rise across each phrase' });
+        if (tm) acts.push(P(`${cnt}.DIV`, `${tm}.RST`, 'the mask starts over on every phrase'));
+      }
+      // 1d. FLIP: one channel alternates every bar, the other every phrase; each flips a knob
+      if (!used('Flip') && room() >= 1) {
+        const fl = E.newId('flip'), k1 = knobFor(/^cmp|^count|^flip/), k2 = cnt ? knobFor(/^cmp|^count|^flip/) : null;
+        if (k1 || k2) {
+          acts.push({ do: 'say', text: `Flip: a toggle that alternates every bar${cnt ? ' and another that alternates every phrase' : ''}, each switching a knob back and forth${k1 ? ` (${E.mods[k1[0]].name} ${E.mods[k1[0]].params[k1[1]].label})` : ''}.` },
+            { do: 'add', type: 'Flip', id: fl, why: 'flip-flops: on one bar, off the next' }, K(fl, 'mode1', 'TOGGLE'), K(fl, 'mode2', 'TOGGLE'), P('clock.BAR', `${fl}.CLK1`, 'flips every bar'));
+          if (cnt) acts.push(P(`${cnt}.DIV`, `${fl}.CLK2`, 'flips every phrase'));
+          if (k1) acts.push({ do: 'mod', from: `${fl}.L1`, to: `${k1[0]}.${k1[1]}`, depth: safeDepth(k1[0], k1[1], k1[2]), why: 'on one bar, off the next' });
+          if (k2) acts.push({ do: 'mod', from: `${fl}.L2`, to: `${k2[0]}.${k2[1]}`, depth: safeDepth(k2[0], k2[1], k2[2]), why: 'phrase A, phrase B' });
+        }
+      }
       // 2. EDGE: the bass or lead line's note-offs (and onsets) become hits
       if (!used('Edge') && bassSeq && room() >= 1) {
         const ed = E.newId('edge'), tgt = [lgC && `${lg}.C`, freeIn('slope.TRIG') && E.mods.slope && 'slope.TRIG', E.mods.grains && freeIn('grains.TRIG') && 'grains.TRIG'].filter(Boolean);
@@ -933,7 +964,7 @@ const AI = (() => {
         }
         const tg = [lgC && `${lg}.C`, E.mods.prime && freeIn('prime.NEXT') && 'prime.NEXT', ...E.order.filter(id => E.mods[id].kind === 'Stutter' && freeIn(id + '.TRIG')).map(id => id + '.TRIG'),
           E.mods.grains && freeIn('grains.TRIG') && 'grains.TRIG', E.mods.slope && freeIn('slope.TRIG') && 'slope.TRIG'].filter(Boolean);
-        const knob = modTargets().filter(([m]) => !/^cmp/.test(m)).sort(() => rnd() - 0.5)[0];
+        const knob = knobFor(/^cmp|^count|^flip/);
         if (src && (tg.length || knob)) {
           const cmp = E.newId('cmp'), lvl = 0.15 + rnd() * 0.25, to = tg[0];
           const what = !to ? '' : to.endsWith('.C') ? 'Logic\'s third input' : to === 'prime.NEXT' ? 'the rhythm generator, stepping it to the next base rhythm' : E.mods[to.split('.')[0]].name;
@@ -1260,6 +1291,10 @@ const AI = (() => {
     'logic busier': { fx: { energy: 0.5, motion: 0.5, novelty: 0.6 }, ok: () => logicMods('Logic').some(id => !['OR', 'XOR'].includes(E.mods[id].params.fn.choice)), make: () => { const id = pick(logicMods('Logic').filter(id => !['OR', 'XOR'].includes(E.mods[id].params.fn.choice))), fn = pick(['OR', 'XOR']); return [K(id, 'fn', fn, fn === 'OR' ? 'OR: every hit of both rhythms' : 'XOR: the off-beats between them')]; } },
     'logic sparser': { fx: { energy: -0.4, motion: -0.2, novelty: 0.5 }, ok: () => logicMods('Logic').some(id => !['AND', 'ONEHOT'].includes(E.mods[id].params.fn.choice)), make: () => { const id = pick(logicMods('Logic').filter(id => !['AND', 'ONEHOT'].includes(E.mods[id].params.fn.choice))), fn = pick(['AND', 'ONEHOT']); return [K(id, 'fn', fn, fn === 'AND' ? 'AND: only where they agree' : 'ONEHOT: one at a time')]; } },
     'move compare line': { fx: { novelty: 0.6, motion: 0.6, chaos: 0.3 }, ok: () => logicMods('Compare').length, make: () => { const id = pick(logicMods('Compare')), p = E.mods[id].params.thr, d = (rnd() < 0.5 ? -1 : 1) * (0.06 + rnd() * 0.1); return [K(id, 'thr', clamp(p.n + d, 0.3, 0.97), d < 0 ? 'lower the line: the switch stays on longer' : 'raise the line: fewer, later hits', 1500)]; } },
+    'drum roll': { fx: { energy: 0.6, motion: 0.6, novelty: 0.7 }, ok: () => logicMods('Timing').some(id => E.mods[id].params.mode.choice !== 'RATCHET'), make: () => { const id = pick(logicMods('Timing')), c = pick(['2', '3', '4']); return [K(id, 'count', c), K(id, 'mode', 'RATCHET', `each logic hit becomes a ${c}-hit roll`)]; } },
+    'new mask': { fx: { novelty: 0.8, motion: 0.4 }, ok: () => logicMods('Timing').length, make: () => { const id = pick(logicMods('Timing')), m = E.mods[id], mk = pick(LogicCore.MASKS.filter(x => x !== m.params.mask.choice)); return [K(id, 'mode', 'MASK', 'back to a step mask'), K(id, 'mask', mk, `mask ${mk}`)]; } },
+    'phrase length': { fx: { novelty: 0.5, motion: 0.3 }, ok: () => logicMods('Count').length, make: () => { const id = pick(logicMods('Count')), n = pick(['2', '4', '8'].filter(x => x !== E.mods[id].params.n.choice)); return [K(id, 'n', n, `phrases of ${n} bars`)]; } },
+    'flip mode': { fx: { novelty: 0.6, chaos: 0.3 }, ok: () => logicMods('Flip').length, make: () => { const id = pick(logicMods('Flip')), md = E.mods[id].params.mode1.choice === 'TOGGLE' ? 'D' : 'TOGGLE'; return [K(id, 'mode1', md, md === 'D' ? 'D mode: holds still until its input changes' : 'toggle again: alternates every bar')]; } },
     'edge width': { fx: { novelty: 0.5, motion: 0.4, energy: 0.1 }, ok: () => logicMods('Edge').length, make: () => { const id = pick(logicMods('Edge')), w = E.mods[id].params.width.n; return [K(id, 'width', w > 0.2 ? 0 : 0.3 + rnd() * 0.3, w > 0.2 ? 'back to short triggers' : 'stretch the edges into gates')]; } },
     'add complex oscillator': { fx: { novelty: 1.3, motion: 0.4, bright: 0.1 }, ok: () => canAdd() && !E.mods.helix, make: () => {
       A.lastAdd = performance.now(); const seq = E.newId('seq', new Set(CORE_IDS)), base = melody(A.prof);
@@ -1383,13 +1418,14 @@ const AI = (() => {
   }, 250);
 
   // how each kind of section sets the logic: sparse and spacious for intros and breaks, syncopated for verses, busy for drops
+  // tm/mask/rc: the Timing module's mode, step mask and ratchet count; n: Count's phrase length in bars
   const LOGIC_ROLE = {
-    intro: { fn: 'AND', thr: 0.9, w: 0, inv: 'OFF', snap: '1/8' }, verse: { fn: 'ONEHOT', thr: 0.4, w: 0, inv: 'OFF', snap: '1/8' },
-    pre: { fn: 'XOR', thr: 0.15, w: 0.3, inv: 'OFF', snap: '1/16' }, build: { fn: 'XOR', thr: 0.1, w: 0.3, inv: 'OFF', snap: '1/16' },
-    chorus: { fn: 'OR', thr: 0, w: 0.4, inv: 'OFF', snap: '1/16' }, drop: { fn: 'OR', thr: -0.2, w: 0.45, inv: 'OFF', snap: '1/16' },
-    post: { fn: 'XOR', thr: 0.1, w: 0.3, inv: 'OFF', snap: '1/16' }, peak: { fn: 'OR', thr: -0.25, w: 0.5, inv: 'OFF', snap: '1/16' },
-    solo: { fn: 'XOR', thr: 0.2, w: 0.35, inv: 'ON', snap: '1/16' }, bridge: { fn: 'ONEHOT', thr: 0.5, w: 0.55, inv: 'ON', snap: '1/8' },
-    break: { fn: 'AND', thr: 0.95, w: 0.6, inv: 'ON', snap: '1/8' }, outro: { fn: 'AND', thr: 0.9, w: 0, inv: 'OFF', snap: '1/8' }
+    intro: { fn: 'AND', thr: 0.9, w: 0, inv: 'OFF', snap: '1/8', tm: 'MASK', mask: 'x...', n: '4' }, verse: { fn: 'ONEHOT', thr: 0.4, w: 0, inv: 'OFF', snap: '1/8', tm: 'MASK', mask: 'x.xx.x..', n: '4' },
+    pre: { fn: 'XOR', thr: 0.15, w: 0.3, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xx.x', n: '2' }, build: { fn: 'XOR', thr: 0.1, w: 0.3, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xxxx', n: '8' },
+    chorus: { fn: 'OR', thr: 0, w: 0.4, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xxxx', n: '2' }, drop: { fn: 'OR', thr: -0.2, w: 0.45, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xxxxxxxxxxxx.x.x', n: '2' },
+    post: { fn: 'XOR', thr: 0.1, w: 0.3, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xx.x', n: '4' }, peak: { fn: 'OR', thr: -0.25, w: 0.5, inv: 'OFF', snap: '1/16', tm: 'RATCHET', rc: '2', n: '2' },
+    solo: { fn: 'XOR', thr: 0.2, w: 0.35, inv: 'ON', snap: '1/16', tm: 'MASK', mask: 'x..x..x.', n: '4' }, bridge: { fn: 'ONEHOT', thr: 0.5, w: 0.55, inv: 'ON', snap: '1/8', tm: 'MASK', mask: '.x.x', n: '8' },
+    break: { fn: 'AND', thr: 0.95, w: 0.6, inv: 'ON', snap: '1/8', tm: 'MASK', mask: 'x.......', n: '8' }, outro: { fn: 'AND', thr: 0.9, w: 0, inv: 'OFF', snap: '1/8', tm: 'MASK', mask: 'x...', n: '8' }
   };
   A.LOGIC_ROLE = LOGIC_ROLE;
   const logicMods = k => E.order.filter(id => E.mods[id].kind === k && E.cablesFrom(id).length);
@@ -1400,7 +1436,9 @@ const AI = (() => {
     for (const id of logicMods('Logic')) set(id, 'fn', R.fn, { AND: 'AND: only where the rhythms agree, sparse', OR: 'OR: every hit of both, busy', XOR: 'XOR: only where they disagree, syncopated', ONEHOT: 'ONEHOT: where exactly one is on' }[R.fn]);
     for (const id of logicMods('Compare')) { set(id, 'thr', (R.thr + 1) / 2, R.thr > 0.7 ? 'line raised high: hardly any crossings' : R.thr < 0 ? 'line lowered: long switch-ons' : 'line in the middle'); set(id, 'snap', R.snap, 'snap to ' + R.snap); }
     for (const id of logicMods('Edge')) { set(id, 'width', R.w, R.w ? 'longer gates from the edges' : 'short triggers'); set(id, 'inv', R.inv, R.inv === 'ON' ? 'flip it: the gaps become the hits' : 'edges the right way up'); }
-    if (acts.length) acts.unshift({ do: 'say', text: `Logic for the ${role}: ${R.fn}${logicMods('Compare').length ? `, comparator line at ${R.thr.toFixed(2)}` : ''}${logicMods('Edge').length && R.inv === 'ON' ? ', edges inverted' : ''}.` });
+    for (const id of logicMods('Timing')) { set(id, 'mode', R.tm, R.tm === 'RATCHET' ? 'ratchet: every hit becomes a roll' : 'a step mask on the logic rhythm'); if (R.mask) set(id, 'mask', R.mask, `mask ${R.mask}`); if (R.rc) set(id, 'count', R.rc, `${R.rc} hits per step`); }
+    for (const id of logicMods('Count')) set(id, 'n', R.n, `${R.n}-bar phrases`);
+    if (acts.length) acts.unshift({ do: 'say', text: `Logic for the ${role}: ${R.fn}${logicMods('Timing').length ? `, Timing ${R.tm === 'RATCHET' ? 'ratchets' : 'mask ' + R.mask}` : ''}${logicMods('Compare').length ? `, comparator line at ${R.thr.toFixed(2)}` : ''}${logicMods('Edge').length && R.inv === 'ON' ? ', edges inverted' : ''}.` });
     return acts;
   }
   A.logicShift = logicShift;
@@ -1475,7 +1513,7 @@ ACTIONS (JSON objects):
 {"do":"fire","mod":"stut2","type":"REPEAT|REVERSE|STOP|SPIN"}  (a glitch right now)
 {"do":"say","text":"short first-person narration of your intent"}
 
-ADDABLE MODULE TYPES: ${Object.entries(Mods.TYPES).map(([k, t]) => `${k} (${t.label}${t.desc ? ': ' + t.desc : ''}, ids like ${t.prefix}3)`).join('; ')}. CV outputs swing about -1..1 (Contour 0..1); a voice CUT input moves the cutoff 2 octaves per unit. Modulation modules (Contour, Swarm, Toolbox) make complex patches: patch their outputs into CUT, FOLD, CV, POS and similar inputs. Workout and Marbles outputs are events (ev) for TRIG/CLK/NOTE inputs. Logic modules: Logic combines two or three event streams (AND, OR, XOR, ONEHOT; OUT on, INV off) and is the way to merge two trigger sources into one input or to make a new rhythm out of two; Edge gives RISE/FALL/BOTH triggers from gates and notes; Compare turns a CV (an LFO, attractor or Follower ENV) into UP/DOWN triggers and 0/1 GT/LT/WIN signals. Their GATE outputs are 0/1 control signals you can drop on knobs. ALWAYS USE THE LOGIC MODULES, in every design and every song: (1) add a Logic and patch two rhythms into it (for example the drums' current TRIG source or a sequencer GATE into A, clock.BEAT or another sequencer GATE into B; unpatch drums.TRIG first if something already plays it), then logic.OUT into drums.TRIG with "pass" LAST; (2) add an Edge on the bass sequencer's NOTE and patch edge.FALL into logic.C so the note-offs shape the rhythm too; (3) add a Compare watching a slow Orbit or Attractor output (cmp.A), patch cmp.UP to a trigger input (prime.NEXT, a Stutter TRIG, grains.TRIG or slope.TRIG) and drop cmp.GT on a knob with "mod" as a 0/1 switch. Then use them to build the song's structure: every section's actions must turn at least one logic knob: Logic fn AND for intros, breaks and outros (sparse), ONEHOT or XOR for verses (syncopated), OR for choruses and drops (busy); raise Compare thr (0.9-0.97 normalized) for quiet sections and lower it (0.4-0.5) for big ones; Edge width 0 for verses, 0.3-0.6 for choruses, inv ON for breaks and bridges. Effects (Halls, Echoes, Ensemble, Phaser, Heat, Bode, Sympathy, Vowel, Pump, Stutter, Prism, Cassette, Horizon, Twin) go in with "insert". Modulation sources (Orbit, Performer, Attractor, Macros, Follower, Swarm, Contour) should be used OFTEN: drop their outputs onto synth, filter and effect knobs with "mod", subtle depths (0.05-0.2) for verses, dramatic ones (0.3-0.6) for drops and choruses. USE THE SC-808 (type SC808, id sc808) in most designs for congas, toms and rimshot under the main drums: patch clock.CLK to sc808.CLK, write its rows with {"do":"drumbank","mod":"sc808","rows":{"LC":"x.....x...","HC":"..x..."}} or {"do":"drums","mod":"sc808","inst":"MT","pattern":"..."}, route it at about 0.5, and change it per section with {"do":"mute","mod":"sc808","inst":"HC","on":true}. Do not use the cowbell (CB) or bells more than rarely, and keep high repeating sounds low in the mix. Vary the instruments: do not default to the Bodies bell. You may add as many as the music needs (rack limit 32 modules). A new voice needs a sequencer (or ent/geiger) feeding its NOTE input and a "route" to be heard; "route" finds a free mixer channel and adds a mixer when all are taken.
+ADDABLE MODULE TYPES: ${Object.entries(Mods.TYPES).map(([k, t]) => `${k} (${t.label}${t.desc ? ': ' + t.desc : ''}, ids like ${t.prefix}3)`).join('; ')}. CV outputs swing about -1..1 (Contour 0..1); a voice CUT input moves the cutoff 2 octaves per unit. Modulation modules (Contour, Swarm, Toolbox) make complex patches: patch their outputs into CUT, FOLD, CV, POS and similar inputs. Workout and Marbles outputs are events (ev) for TRIG/CLK/NOTE inputs. Logic modules: Logic combines two or three event streams (AND, OR, XOR, ONEHOT; OUT on, INV off) and is the way to merge two trigger sources into one input or to make a new rhythm out of two; Edge gives RISE/FALL/BOTH triggers from gates and notes; Compare turns a CV (an LFO, attractor or Follower ENV) into UP/DOWN triggers and 0/1 GT/LT/WIN signals. Their GATE outputs are 0/1 control signals you can drop on knobs. ALWAYS USE THE LOGIC MODULES, in every design and every song: (1) add a Logic and patch two rhythms into it (for example the drums' current TRIG source or a sequencer GATE into A, clock.BEAT or another sequencer GATE into B; unpatch drums.TRIG first if something already plays it), then logic.OUT into drums.TRIG with "pass" LAST; (2) add an Edge on the bass sequencer's NOTE and patch edge.FALL into logic.C so the note-offs shape the rhythm too; (3) add a Compare watching a slow Orbit or Attractor output (cmp.A), patch cmp.UP to a trigger input (prime.NEXT, a Stutter TRIG, grains.TRIG or slope.TRIG) and drop cmp.GT on a knob with "mod" as a 0/1 switch. Then use them to build the song's structure: every section's actions must turn at least one logic knob: Logic fn AND for intros, breaks and outros (sparse), ONEHOT or XOR for verses (syncopated), OR for choruses and drops (busy); raise Compare thr (0.9-0.97 normalized) for quiet sections and lower it (0.4-0.5) for big ones; Edge width 0 for verses, 0.3-0.6 for choruses, inv ON for breaks and bridges. ALSO ALWAYS USE THE PHASE 2 LOGIC: (4) a Timing between logic.OUT and drums.TRIG (logic.OUT -> timing.IN, clock.CLK -> timing.CLK, timing.OUT -> drums.TRIG, mode MASK), whose "mask" each section changes (x... for intros and outros, x.xx.x.. for verses, xxxx for choruses, x....... for breaks) and which goes to mode RATCHET with count 3 or 4 for fills and peaks; (5) a Count on clock.BAR (n 4) whose STEP is dropped on a knob with "mod" (a stepped rise across each phrase) and whose DIV goes to timing.RST; set n per section (8 for builds and breaks, 2 for choruses); (6) a Flip with mode1 TOGGLE on clock.BAR and CLK2 from count.DIV, its L1 and L2 dropped on knobs with "mod" so parts alternate every bar and every phrase. Effects (Halls, Echoes, Ensemble, Phaser, Heat, Bode, Sympathy, Vowel, Pump, Stutter, Prism, Cassette, Horizon, Twin) go in with "insert". Modulation sources (Orbit, Performer, Attractor, Macros, Follower, Swarm, Contour) should be used OFTEN: drop their outputs onto synth, filter and effect knobs with "mod", subtle depths (0.05-0.2) for verses, dramatic ones (0.3-0.6) for drops and choruses. USE THE SC-808 (type SC808, id sc808) in most designs for congas, toms and rimshot under the main drums: patch clock.CLK to sc808.CLK, write its rows with {"do":"drumbank","mod":"sc808","rows":{"LC":"x.....x...","HC":"..x..."}} or {"do":"drums","mod":"sc808","inst":"MT","pattern":"..."}, route it at about 0.5, and change it per section with {"do":"mute","mod":"sc808","inst":"HC","on":true}. Do not use the cowbell (CB) or bells more than rarely, and keep high repeating sounds low in the mix. Vary the instruments: do not default to the Bodies bell. You may add as many as the music needs (rack limit 32 modules). A new voice needs a sequencer (or ent/geiger) feeding its NOTE input and a "route" to be heard; "route" finds a free mixer channel and adds a mixer when all are taken.
 
 Reply with JSON only:
 {"summary":"one sentence","targets":{"energy":0-1,"brightness":0-1},
@@ -1587,7 +1625,7 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
       if (/envelope|maths|contour|pluck|function gen/i.test(t) && !E.mods.contour && envTargets().length) await runAll(L.contourEnv(...pick(envTargets())));
       if (/euclid|polyrhythm|workout|clock div/i.test(t) && !E.mods.work && drumsOn()) await runAll(L.workoutDrums('RS', '1/16', 5, 0.85));
       if (/sample.?(and|&|n).?hold|s&h|toolbox|utilit/i.test(t) && !E.mods.tools && freeCV().length) await runAll(L.shTo(pick(freeCV()), 'clock.BEAT'));
-      if (/logic|boolean|\bxor\b|\band gate|\bor gate|one.?hot|compar|threshold|edge|note.?off|gate/i.test(t)) { const lp = L.logicPack(p, { fn: /\bxor\b/i.test(t) ? 'XOR' : /one.?hot/i.test(t) ? 'ONEHOT' : /\band\b/i.test(t) ? 'AND' : null }); if (lp.length) await runAll(lp); else await runAll(logicShift(/sparse|less|calm/i.test(t) ? 'break' : /busy|more|big|drop|chorus/i.test(t) ? 'drop' : 'verse', 'as asked')); }
+      if (/logic|boolean|\bxor\b|\band gate|\bor gate|one.?hot|compar|threshold|edge|note.?off|gate|flip|toggle|latch|count|divid|ratchet|roll|mask|timing|one.?shot|delay the/i.test(t)) { const lp = L.logicPack(p, { fn: /\bxor\b/i.test(t) ? 'XOR' : /one.?hot/i.test(t) ? 'ONEHOT' : /\band\b/i.test(t) ? 'AND' : null }); if (lp.length) await runAll(lp); else await runAll(logicShift(/sparse|less|calm/i.test(t) ? 'break' : /busy|more|big|drop|chorus/i.test(t) ? 'drop' : 'verse', 'as asked')); }
       if (!E.running) await run({ do: 'transport', run: true });
     }
     if (A.abort) return finish();

@@ -181,6 +181,47 @@ Every design now patches all three, and the song arrangement is heard through th
 - The AI adds Weave with one or two voices (never the chip voice), changes its patterns and chord colours, and slows it down when it gets busy. The shrill guard lowers an arp's octave if it gets too high.
 - **Module lock:** the LOCK button on a module's title bar locks every knob on that module, so the AI leaves the whole sound alone.
 
+## Logic modules, Phase 2 (28 November 2026)
+
+Three more modules in the logic family:
+
+- **Flip** has two channels of one-bit memory. Each channel can be a toggle, a D, T or JK flip-flop, or a set-reset latch.
+  - **Q / NQ** fire when a channel turns on or off.
+  - **L1 / L2** are 0/1 levels you can drop on knobs.
+  - **RST** wins over a clock at the same instant.
+- **Count** counts any event stream modulo N (2 to 16).
+  - **B1 B2 B4 B8** fire as the count's bits turn on; **G1 to G8** are the bits as 0/1 levels.
+  - **DIV** fires every N counts, and **CARRY** fires at the wrap.
+  - **STEP** is a 0..1 staircase, and **DIR** high counts down.
+  - **RST** puts it before step one, so a clock at the same instant lands on 0.
+- **Timing** shapes gates. Its modes are DELAY, STRETCH, ONESHOT (with or without retrigger), RATCHET (Count hits across one clock period) and MASK (only the mask's steps pass, one step per CLK).
+  - Time is free (1 ms to 2 s) or synced to the tempo.
+  - Notes pass through, and **EOG** fires as each gate ends.
+
+### How the AI uses them
+
+Every design adds all three alongside Logic, Edge and Compare:
+
+- **Timing** sits between Logic and the drums as a 16th-note step mask.
+- **Count** counts bars into phrases. Its STEP climbs a knob across each phrase, and its DIV restarts the mask.
+- **Flip** toggles one knob every bar and another every phrase.
+
+Each song section sets them on its downbeat:
+
+| Sections | Timing | Count |
+|---|---|---|
+| Intro, outro | mask x... | 4 or 8 bars |
+| Verse | mask x.xx.x.. | 4 bars |
+| Chorus, drop | mask open | 2 bars |
+| Break | mask x....... | 8 bars |
+| Peak | RATCHET ×2 | 2 bars |
+
+- The count restarts at every section, so phrases line up with the song.
+- Fill bars turn Timing into a ratchet roll, and builds double into ratchets halfway through.
+- Live moves (drum roll, new mask, phrase length, flip mode) vary them inside a section.
+
+Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, COUNT for N = 2 to 16 and over 10,000 clocks, every TIMING mode, live in-time playback, and a full AI song design.
+
 ## SC-808 drum machine (28 November 2026)
 
 - **SC-808** (`src/sc808.js`) is a port of [SC-808](https://www.patreon.com/4H) by **Yoshinosuke Horiuchi**, a free, open-source TR-808 emulation written in SuperCollider ([CDM write-up](https://cdm.link/the-best-tr-news-is-this-free-808-emulator-made-in-supercollider/)). SuperCollider cannot run in a browser, so each SynthDef (bd, sn, cpRaw + cpReverb, LT/MT/HT, LC/MC/HC, rimshot, claves, maracas, hat, openhihat, cymbal) is translated oscillator for oscillator and filter for filter into Web Audio, with the SC-808 GUI's knob ranges. The original carries no formal licence text; the author released it free for anyone to learn from and modify (Sonic Pi bundles adaptations on the same terms). Credit for the voice designs is his.
