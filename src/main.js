@@ -87,8 +87,8 @@
     $('#tapbpm').textContent = 'Tap'; AI.log?.('sys', `you tapped the tempo: ${bpm.toFixed(1)} BPM`);
   };
   // remember which layers the AI may use
-  try { const v = localStorage.getItem('patchmind.layermode'); if (v) $('#layermode').value = v; } catch (e) { /* no storage */ }
-  $('#layermode').addEventListener('change', () => { try { localStorage.setItem('patchmind.layermode', $('#layermode').value); } catch (e) { /* no storage */ } });
+  // every start is "AI uses Layer A only" (Rae, 28 Nov 2026); switch to A + B in the console for a session
+  $('#layermode').value = 'a';
   $('#resetpatch').onclick = starter;
   const addSel = $('#addmod');
   Object.entries(Mods.TYPES).forEach(([k, t]) => { const o = document.createElement('option'); o.value = k; o.textContent = t.label; addSel.append(o); });

@@ -498,7 +498,7 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
       </select>
     </div>
     <div class="row">
-      <select id="layermode" aria-label="Which layers the AI may use" title="Which layers the AI may use"><option value="ab">AI uses Layers A + B</option><option value="a">AI uses Layer A only</option></select>
+      <select id="layermode" aria-label="Which layers the AI may use" title="Which layers the AI may use"><option value="a" selected>AI uses Layer A only</option><option value="ab">AI uses Layers A + B</option></select>
       <label class="check"><input type="checkbox" id="automix" checked> Auto-mix</label>
       <button class="btn" type="button" id="mixnow">Mix now</button>
       <button class="btn" type="button" id="likeai" title="Tell the AI its last move was good; it will make moves like it more often">Good move</button>
@@ -10118,8 +10118,8 @@ const Tutor = (() => {
     $('#tapbpm').textContent = 'Tap'; AI.log?.('sys', `you tapped the tempo: ${bpm.toFixed(1)} BPM`);
   };
   // remember which layers the AI may use
-  try { const v = localStorage.getItem('patchmind.layermode'); if (v) $('#layermode').value = v; } catch (e) { /* no storage */ }
-  $('#layermode').addEventListener('change', () => { try { localStorage.setItem('patchmind.layermode', $('#layermode').value); } catch (e) { /* no storage */ } });
+  // every start is "AI uses Layer A only" (Rae, 28 Nov 2026); switch to A + B in the console for a session
+  $('#layermode').value = 'a';
   $('#resetpatch').onclick = starter;
   const addSel = $('#addmod');
   Object.entries(Mods.TYPES).forEach(([k, t]) => { const o = document.createElement('option'); o.value = k; o.textContent = t.label; addSel.append(o); });
