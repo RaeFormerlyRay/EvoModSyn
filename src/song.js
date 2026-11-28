@@ -191,6 +191,7 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
     AI.target.energy = s.energy;
     scene(s, t);
     try { logicScene(s, t); } catch (e) { console.error(e); }
+    try { sc808Scene(s, t); } catch (e) { console.error(e); }
     try { genreScene(s, t, S.sections[i + 1]); } catch (e) { console.error(e); }
     if (s.final && !S.lift && rnd() < 0.5) lift(t);
     E.at(t, () => {
@@ -248,6 +249,17 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
     }
     if (ch.length) E.at(t, () => log(`${esc(why)}: ${esc(ch.join(', '))}`));
     return ch.length;
+  }
+  // the SC-808 changes with the song too: its rows come and go per section, pattern B plays in the big ones
+  function sc808Scene(s, t) {
+    if (!window.SC808) return;
+    for (const id of E.order) {
+      const m = E.mods[id]; if (m.kind !== 'SC808' || !AI.routed(id)) continue;
+      const want = new Set(SC808.ROLE_ROWS[s.role] || SC808.ROLE_ROWS.verse), mute = m.INST.map(ins => !want.has(ins));
+      const slot = ['chorus', 'drop', 'peak', 'build'].includes(s.role) && m.hasNotes(1) ? 1 : 0;
+      E.at(t, () => { m.mute = mute; if (!m.songOn) m.queue(slot); m.ui?.renderGrid(); });
+      E.at(t, () => log(`${esc(m.name)} for ${esc(s.name)}: ${want.size >= m.INST.length ? 'all voices' : esc([...want].join(' '))}${slot ? ', busier pattern B' : ''}`));
+    }
   }
   function logicScene(s, t) { const R = AI.LOGIC_ROLE?.[s.role] || AI.LOGIC_ROLE?.verse; if (R) logicSet(R, t, `logic for ${s.name}`); }
   function restart(bar, t) { S.startBar = bar; S.sections.forEach(s => { if (s.role !== 'intro') s.planned = s.written = false; }); const i = Math.max(0, S.sections.findIndex(x => x.role === 'verse')); S.startBar = bar - S.sections[i].start; enter(i, t, bar * 16); }
@@ -318,15 +330,15 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
 
   // ======================= ANTI-SAMENESS =======================
   // count the bars each part has looped unchanged; past its patience, change it before it gets annoying
-  const sig = id => { const m = E.mods[id]; if (!m) return ''; return id === 'drums' ? m.cur + JSON.stringify(m.pats[m.cur]) : m.cur + JSON.stringify(m.pats[m.cur].map(x => x.g ? x.n : '.')); };
+  const sig = id => { const m = E.mods[id]; if (!m) return ''; return m.INST ? m.cur + JSON.stringify(m.pats[m.cur]) : m.cur + JSON.stringify(m.pats[m.cur].map(x => x.g ? x.n : '.')); };
   const lastSig = {};
   function freshness(bar) {
     if (!(S.on || (AI.busy && AI.prof?.mode === 'perform'))) return;
-    const ids = [...AI.activeSeqs(), ...(AI.routed('drums') ? ['drums'] : [])];
+    const ids = [...AI.activeSeqs(), ...(AI.routed('drums') ? ['drums'] : []), ...(AI.routed('sc808') ? ['sc808'] : [])];
     for (const id of ids) {
       const g = sig(id); if (lastSig[id] !== g) { lastSig[id] = g; S.fresh[id] = 0; continue; }
       S.fresh[id] = (S.fresh[id] || 0) + 1;
-      const kind = id === 'drums' ? 'drums' : S.parts[id] || 'lead', pat = Math.round(PATIENCE[kind] * (S.p?.genre === 'techno' || S.p?.genre === 'ambient' ? 1.5 : 1));
+      const kind = E.mods[id].INST ? 'drums' : S.parts[id] || 'lead', pat = Math.round(PATIENCE[kind] * (S.p?.genre === 'techno' || S.p?.genre === 'ambient' ? 1.5 : 1));
       if (S.fresh[id] < pat) continue;
       // how much is left of this section: no point varying right before it changes anyway
       const s = S.sections[S.cur]; if (s && S.on && s.start + s.bars - bar <= 2) continue;
@@ -336,11 +348,12 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
   }
   function freshen(id, kind, bars) {
     const m = E.mods[id]; let acts;
-    if (id === 'drums') {
-      const ins = pick(['CH', 'OH', 'RS', 'CP', 'SD', 'LT', 'HT']), r = m.INST.indexOf(ins), cur = m.pats[m.cur][r].map(v => v === 2 ? 'X' : v ? 'x' : '.').join('');
+    if (m.INST) {
+      const used = m.INST.filter((x, r) => m.pats[m.cur][r].some(Boolean) && x !== 'BD');
+      const ins = id === 'drums' ? pick(['CH', 'OH', 'RS', 'CP', 'SD', 'LT', 'HT']) : pick(used.length ? used : ['LC', 'MC', 'RS']), r = m.INST.indexOf(ins), cur = m.pats[m.cur][r].map(v => v === 2 ? 'X' : v ? 'x' : '.').join('');
       const how = pick(['add ghost notes', 'shift the accents', 'drop a few hits']);
       const nx = how === 'add ghost notes' ? cur.split('').map(c => c === '.' && rnd() < 0.2 ? 'x' : c).join('') : how === 'drop a few hits' ? cur.split('').map(c => c !== '.' && rnd() < 0.3 ? '.' : c).join('') : cur.slice(2) + cur.slice(0, 2);
-      acts = [{ do: 'drums', inst: ins, pattern: nx, why: `the drums looped ${bars} bars unchanged: ${how} on ${ins}` }];
+      acts = [{ do: 'drums', mod: id, inst: ins, pattern: nx, why: `the ${id === 'drums' ? 'drums' : m.name} looped ${bars} bars unchanged: ${how} on ${ins}` }];
     } else {
       const v = AI.variation(m.pats[m.cur].map(x => x.g ? x.n : null), pick(['B', 'B', 'C']));
       acts = [{ do: 'steps', mod: id, notes: v.notes, ratchets: v.ratchets, accents: m.pats[m.cur].map((x, i) => x.a ? i : -1).filter(i => i >= 0), why: `${kind} looped ${bars} bars unchanged, getting same-y: ${v.why}` }];

@@ -194,25 +194,26 @@ const AI = (() => {
         }
         case 'drums': case 'drumbank': {
           // one instrument ("drums") or a whole bank ("drumbank": rows {BD: 'x...'}; missing rows are cleared)
-          const m = E.mods.drums; if (!m) break;
+          const did = a.mod && E.mods[a.mod]?.INST ? a.mod : 'drums', m = E.mods[did]; if (!m) break;
           const bi = a.pat == null ? (m.view ?? m.cur) : patIx(a.pat); if (bi < 0) break;
           const rows = a.do === 'drumbank' ? Object.fromEntries(m.INST.map(ins => [ins, (a.rows || {})[ins] || ''])) : { [String(a.inst).toUpperCase()]: a.pattern };
           const changed = [];
           for (const [ins, txt] of Object.entries(rows)) { const r = m.INST.indexOf(ins); if (r < 0) continue; const pat = String(txt || '').padEnd(16, '.').slice(0, 16); for (let s = 0; s < 16; s++) { const v = pat[s] === 'X' ? 2 : (pat[s] === 'x' || pat[s] === 'o') ? 1 : 0; if (v !== m.pats[bi][r][s]) changed.push([r, s, v]); } }
           if (!changed.length) break;
           const L = 'ABCDEFGH'[bi], other = bi !== m.cur;
-          if (other) { await HU.aiPoint(m.ui.pbs[bi], 'drums', `edit drum pattern ${L}`); m.view = bi; m.ui.renderGrid(); }
-          await HU.aiCells(changed.map(([r, s]) => m.ui.cells[r][s]), 'drums', a.do === 'drumbank' ? `write drum pattern ${L}` : `write ${a.inst} pattern`, i => { const [r, s, v] = changed[i]; m.pats[bi][r][s] = v; m.ui.renderGrid(); }, a.fast ? 25 : 70);
+          if (other) { await HU.aiPoint(m.ui.pbs[bi], did, `edit drum pattern ${L}`); m.view = bi; m.ui.renderGrid(); }
+          await HU.aiCells(changed.map(([r, s]) => m.ui.cells[r][s]), did, a.do === 'drumbank' ? `write drum pattern ${L}` : `write ${a.inst} pattern`, i => { const [r, s, v] = changed[i]; m.pats[bi][r][s] = v; m.ui.renderGrid(); }, a.fast ? 25 : 70);
           if (other) { m.view = null; m.ui.renderGrid(); }
-          A.log('act', a.do === 'drumbank' ? `<b>drums</b> pattern ${L}: ${esc(Object.entries(rows).filter(([, v]) => v && /[xX]/.test(v)).map(([k]) => k).join(' '))}${a.why ? ' · ' + esc(a.why) : ''}` : `<b>drums</b> ${esc(a.inst)} ${esc(rows[String(a.inst).toUpperCase()])}${a.why ? ' · ' + esc(a.why) : ''}`);
+          A.log('act', a.do === 'drumbank' ? `<b>${did === 'drums' ? 'drums' : esc(m.name)}</b> pattern ${L}: ${esc(Object.entries(rows).filter(([, v]) => v && /[xX]/.test(v)).map(([k]) => k).join(' '))}${a.why ? ' · ' + esc(a.why) : ''}` : `<b>${did === 'drums' ? 'drums' : esc(m.name)}</b> ${esc(a.inst)} ${esc(rows[String(a.inst).toUpperCase()])}${a.why ? ' · ' + esc(a.why) : ''}`);
           break;
         }
         case 'mute': {
-          const m = E.mods.drums, r = m.INST.indexOf(String(a.inst).toUpperCase()); if (r < 0) break;
+          const did = a.mod && E.mods[a.mod]?.INST ? a.mod : 'drums', m = E.mods[did]; if (!m) break;
+          const r = m.INST.indexOf(String(a.inst).toUpperCase()); if (r < 0) break;
           if (m.mute[r] === !!a.on) break;
-          await HU.aiPoint(m.ui.labels[r], 'drums', `${a.on ? 'mute' : 'unmute'} ${a.inst}`);
+          await HU.aiPoint(m.ui.labels[r], did, `${a.on ? 'mute' : 'unmute'} ${a.inst}${did === 'drums' ? '' : ' on ' + m.name}`);
           m.mute[r] = !!a.on; m.ui.renderGrid();
-          A.log('act', `<b>${a.on ? 'mute' : 'unmute'}</b> ${esc(a.inst)}${a.why ? ' · ' + esc(a.why) : ''}`);
+          A.log('act', `<b>${a.on ? 'mute' : 'unmute'}</b> ${esc(a.inst)}${did === 'drums' ? '' : ' (' + esc(m.name) + ')'}${a.why ? ' · ' + esc(a.why) : ''}`);
           break;
         }
         case 'transport': {
@@ -405,6 +406,7 @@ const AI = (() => {
     const gk = (Genres.get(p.genre)?.kits || Mods.KITS.slice(0, 4)).filter(k => k !== E.mods.drums?.params.kit.choice);
     if (E.mods.drums && routed('drums') && gk.length) acts.push(K('drums', 'kit', pick(gk), 'a different kit for this layer'), K('drums', 'drive', clamp(E.mods.drums.params.drive.n + 0.1), 'a bit more punch'));
     if (E.mods.mixer) acts.push(K('mixer', 'verb', clamp(E.mods.mixer.params.verb.n + 0.08), 'a wider space'), K('mixer', 'dtime', pick(['1/8', '3/16', '1/4']), 'a different echo'));
+    if (E.mods.sc808 && routed('sc808')) { const name = pick(Object.keys(SC808.GROOVES).filter(k => k !== 'sparse')), G = SC808.GROOVES[name]; acts.push({ do: 'drumbank', mod: 'sc808', pat: 'A', rows: Object.fromEntries(Object.entries(G.rows).map(([k, v]) => [k, roughen(v, p.tr.chaos * 0.5)])), why: `a new 808 groove for this layer: ${G.why}` }, K('sc808', 'congas', clamp(E.mods.sc808.params.congas.n + (rnd() - 0.5) * 0.3), 'retune the congas for this layer')); }
     if (E.order.length < 24 && rnd() < 0.5) acts.push(...newLayer(p, new Set(CORE_IDS), false));
     else if (E.order.length < 22 && rnd() < (Genres.get(p.genre)?.fam === 'edm' ? 0.4 : 0.2)) acts.push(...weaveLayer(p));
     return acts;
@@ -671,6 +673,24 @@ const AI = (() => {
         ...kit.map((d, i) => K('prime', 'i' + (i + 1), d)), K('prime', 'f1', clamp(0.3 + rnd() * 0.3)), K('prime', 'f2', rnd()), K('prime', 'f3', clamp(0.2 + rnd() * 0.3)), K('prime', 'f4', clamp(0.1 + p.tr.chaos * 0.4)),
         K('prime', 'prob', clamp(0.95 - p.tr.chaos * 0.25), 'a little chance keeps it human'),
         P('prime.ALL', 'drums.TRIG', 'all four channels play the drum machine')];
+    },
+    // SC-808 (sc808.js): 808 percussion from Yoshinosuke Horiuchi's SuperCollider voices, written around the main drums.
+    // Congas, toms and rimshot carry it; claves and maracas stay quiet; never a cowbell (the module has none).
+    sc808(p, o = {}) {
+      const byGenre = { house: ['tumbao', 'clave', 'shuffle'], deephouse: ['tumbao', 'shuffle'], techhouse: ['clave', 'toms'], disco: ['tumbao', 'shuffle'], funk: ['shuffle', 'tumbao'], electro: ['electro', 'miami', 'toms'], breakbeat: ['electro', 'toms'], hiphop: ['miami', 'electro', 'sparse'], trap: ['miami', 'toms', 'sparse'], drill: ['toms', 'sparse'], techno: ['toms', 'sparse', 'electro'], acid: ['electro', 'toms', 'clave'], afrobeats: ['clave', 'tumbao', 'shuffle'], reggaeton: ['clave', 'tumbao'], moombahton: ['clave', 'tumbao'], bossa: ['clave', 'tumbao'], latin: ['tumbao', 'clave'], synthwave: ['toms', 'electro'], dubstep: ['sparse', 'toms'], dnb: ['shuffle', 'sparse'], lofi: ['sparse', 'shuffle'], ambient: ['sparse'], noise: ['electro', 'toms'] };
+      const name = o.groove || pick(byGenre[p.genre] || Object.keys(SC808.GROOVES)), G = SC808.GROOVES[name], ch = p.tr.chaos;
+      const rows = Object.fromEntries(Object.entries(G.rows).map(([k, v]) => [k, roughen(v, ch * 0.6)]));
+      // a busier B pattern for the big sections: ghost notes on the congas and a tom answer at the end of the bar
+      const rowsB = { ...rows }; for (const k of ['LC', 'MC', 'HC']) if (rowsB[k]) rowsB[k] = rowsB[k].split('').map((c, i) => c === '.' && rnd() < 0.18 && i % 2 ? 'x' : c).join('');
+      rowsB.HT = (rowsB.HT || '................').slice(0, 13) + 'x..'; rowsB.LT = (rowsB.LT || '................').slice(0, 14) + 'x.';
+      const dark = p.tr.dark > 0, calm = p.tr.calm;
+      return [{ do: 'say', text: `Adding the SC-808, a TR-808 ported from Yoshinosuke Horiuchi's SuperCollider code: ${G.why}.` },
+        { do: 'add', type: 'SC808', id: 'sc808', why: 'classic 808 congas, toms and rim on top of the drums' }, P('clock.CLK', 'sc808.CLK', 'the SC-808 follows the master clock'),
+        { do: 'drumbank', mod: 'sc808', pat: 'A', rows, why: G.why }, { do: 'drumbank', mod: 'sc808', pat: 'B', rows: rowsB, why: 'a busier version for the big sections' },
+        K('sc808', 'congas', clamp((dark ? 0.3 : 0.5) + rnd() * 0.3), 'tune the congas to the track'), K('sc808', 'toms', clamp((dark ? 0.25 : 0.45) + rnd() * 0.3), 'tune the toms'),
+        K('sc808', 'bddecay', clamp(0.2 + rnd() * 0.3)), K('sc808', 'snappy', clamp(0.45 + p.tr.aggression * 0.3)),
+        K('sc808', 'hicut', clamp(0.62 - calm * 0.15 + (Genres.get(p.genre)?.bright ?? 0.5) * 0.1), 'keep the top end soft'), K('sc808', 'accent', clamp(0.4 + p.tr.aggression * 0.3)),
+        { do: 'route', mod: 'sc808', level: 0.5, send: 0.14 }];
     },
     // put a voice through a low-pass gate pinged by its own sequencer: plucked, woody notes
     lpgOn(voice) {
@@ -945,7 +965,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'sc808'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1248,6 +1268,12 @@ const AI = (() => {
     'helix fold': { fx: { bright: 0.3, energy: 0.3 }, ok: () => routed('helix') && E.mods.helix.params.timbre.n < 0.7, make: () => [nudge('helix', 'timbre', 0.12, 'fold the wave further', 1500)] },
     'helix soften': { fx: { bright: -0.4, energy: -0.2 }, ok: () => routed('helix') && E.mods.helix.params.timbre.n > 0.15, make: () => [nudge('helix', 'timbre', -0.12, 'fewer folds, rounder tone', 1500), nudge('helix', 'fm', -0.06)] },
     'helix ratio': { fx: { novelty: 0.8 }, ok: () => routed('helix'), make: () => [K('helix', 'ratio', pick(['1', '3/2', '2', '5/2', '3', '7/2'].filter(r => r !== E.mods.helix.params.ratio.choice)), 'a new modulator ratio, a new set of overtones')] },
+    'add 808 percussion': { fx: { novelty: 1.2, motion: 0.8, energy: 0.4 }, ok: () => canAdd() && !E.mods.sc808 && drumsOn(), make: () => { A.lastAdd = performance.now(); return L.sc808(A.prof); } },
+    '808 new groove': { fx: { novelty: 1, motion: 0.6 }, ok: () => routed('sc808'), make: () => { const name = pick(Object.keys(SC808.GROOVES)), G = SC808.GROOVES[name]; return [{ do: 'say', text: `New SC-808 groove: ${G.why}.` }, { do: 'drumbank', mod: 'sc808', rows: Object.fromEntries(Object.entries(G.rows).map(([k, v]) => [k, roughen(v, A.prof.tr.chaos * 0.5)])), why: G.why }]; } },
+    '808 retune': { fx: { novelty: 0.6, bright: 0.1 }, ok: () => routed('sc808'), make: () => { const k = pick(['toms', 'congas']); return [K('sc808', k, clamp(E.mods.sc808.params[k].n + (rnd() < 0.5 ? -1 : 1) * (0.12 + rnd() * 0.15)), `retune the 808 ${k}`, 1800)]; } },
+    '808 tom fill': { fx: { energy: 0.5, motion: 0.8 }, ok: () => routed('sc808'), make: () => { const m = E.mods.sc808, row = ins => m.pat[m.INST.indexOf(ins)].map(v => v === 2 ? 'X' : v ? 'x' : '.').join(''); return [{ do: 'drums', mod: 'sc808', inst: 'HT', pattern: row('HT').slice(0, 12) + 'x...', why: 'tom fill at the end of the bar' }, { do: 'drums', mod: 'sc808', inst: 'MT', pattern: row('MT').slice(0, 13) + 'x..' }, { do: 'drums', mod: 'sc808', inst: 'LT', pattern: row('LT').slice(0, 14) + 'xx' }]; } },
+    '808 thin': { fx: { energy: -0.5, motion: -0.6 }, ok: () => routed('sc808') && E.mods.sc808.mute.filter(x => !x).length > 3, make: () => { const m = E.mods.sc808, on = m.INST.filter((ins, r) => !m.mute[r] && m.pat[r].some(Boolean)); return on.length > 1 ? [{ do: 'mute', mod: 'sc808', inst: pick(on), on: true, why: 'thin the 808 percussion out' }] : []; } },
+    '808 thicken': { fx: { energy: 0.5, motion: 0.6 }, ok: () => routed('sc808') && E.mods.sc808.mute.some(Boolean), make: () => { const m = E.mods.sc808, off = m.INST.filter((_, r) => m.mute[r]); return [{ do: 'mute', mod: 'sc808', inst: pick(off), on: false, why: 'bring an 808 part back' }]; } },
     'add dual arpeggiator': { fx: { novelty: 1.2, motion: 0.7, energy: 0.3 }, ok: () => canAdd() && !E.mods.weave, make: () => { A.lastAdd = performance.now(); return weaveLayer(A.prof); } },
     'arp pattern': { fx: { novelty: 0.8, motion: 0.3 }, ok: () => E.mods.weave && E.cablesFrom('weave').length, make: () => { const k = rnd() < 0.6 ? 'a' : 'b'; return [K('weave', 'mode' + k, pick(Weave.MODES.filter(x => x !== E.mods.weave.params['mode' + k].choice)), `a new pattern for arp ${k.toUpperCase()}`)]; } },
     'arp calmer': { fx: { energy: -0.4, motion: -0.3 }, ok: () => E.mods.weave && E.cablesFrom('weave').length && (E.mods.weave.params.ratea.choice === '1/16' || E.mods.weave.params.probb.n > 0.5), make: () => E.mods.weave.params.ratea.choice === '1/16' ? [K('weave', 'ratea', '1/8', 'half speed: let the arp breathe')] : [nudge('weave', 'probb', -0.2, 'arp B plays fewer notes')] },
@@ -1374,6 +1400,18 @@ const AI = (() => {
     return acts;
   }
   A.logicShift = logicShift;
+  // the SC-808 per section: which rows play (SC808.ROLE_ROWS) and pattern B for the big sections, as visible hand moves
+  const BIG808 = new Set(['chorus', 'drop', 'peak', 'build']);
+  function sc808Shift(role, why) {
+    const m = E.mods.sc808; if (!m || !routed('sc808')) return [];
+    const want = new Set(SC808.ROLE_ROWS[role] || SC808.ROLE_ROWS.verse), acts = [], tag = why ? ` (${why})` : '';
+    m.INST.forEach((ins, r) => { if (!m.pats[m.cur][r].some(Boolean) && !m.pats[1][r].some(Boolean)) return; const mute = !want.has(ins); if (m.mute[r] !== mute) acts.push({ do: 'mute', mod: 'sc808', inst: ins, on: mute, why: (mute ? `808 ${m.NAMES[ins]} rests in the ${role}` : `808 ${m.NAMES[ins]} in for the ${role}`) + tag }); });
+    const slot = BIG808.has(role) && m.hasNotes(1) ? 1 : 0;
+    if (!m.songOn && m.cur !== slot && m.next !== slot) acts.push({ do: 'select', mod: 'sc808', pat: 'AB'[slot], why: slot ? 'the busier 808 pattern for the big section' : 'back to the main 808 groove' });
+    if (acts.length) acts.unshift({ do: 'say', text: `SC-808 for the ${role}: ${[...want].filter(ins => m.INST.includes(ins)).length === m.INST.length ? 'everything plays' : [...want].join(' ')}.` });
+    return acts;
+  }
+  A.sc808Shift = sc808Shift;
   const secPat = (L, why) => activeSeqs().filter(id => !E.mods[id].songOn && E.mods[id].hasNotes('ABCDEFGH'.indexOf(L))).map(id => ({ do: 'select', mod: id, pat: L, why }));
   const SECTION_MOVES = {
     intro: () => [...secPat('C', 'intro pattern'), { do: 'mute', inst: 'BD', on: true, why: 'start without the kick' }, { do: 'mute', inst: 'SD', on: true }, { do: 'mute', inst: 'CP', on: true }, ...voiceCut().map(([m, k]) => K(m, k, 0.15, 'start dark', 2500))],
@@ -1433,7 +1471,7 @@ ACTIONS (JSON objects):
 {"do":"fire","mod":"stut2","type":"REPEAT|REVERSE|STOP|SPIN"}  (a glitch right now)
 {"do":"say","text":"short first-person narration of your intent"}
 
-ADDABLE MODULE TYPES: ${Object.entries(Mods.TYPES).map(([k, t]) => `${k} (${t.label}${t.desc ? ': ' + t.desc : ''}, ids like ${t.prefix}3)`).join('; ')}. CV outputs swing about -1..1 (Contour 0..1); a voice CUT input moves the cutoff 2 octaves per unit. Modulation modules (Contour, Swarm, Toolbox) make complex patches: patch their outputs into CUT, FOLD, CV, POS and similar inputs. Workout and Marbles outputs are events (ev) for TRIG/CLK/NOTE inputs. Logic modules: Logic combines two or three event streams (AND, OR, XOR, ONEHOT; OUT on, INV off) and is the way to merge two trigger sources into one input or to make a new rhythm out of two; Edge gives RISE/FALL/BOTH triggers from gates and notes; Compare turns a CV (an LFO, attractor or Follower ENV) into UP/DOWN triggers and 0/1 GT/LT/WIN signals. Their GATE outputs are 0/1 control signals you can drop on knobs. ALWAYS USE THE LOGIC MODULES, in every design and every song: (1) add a Logic and patch two rhythms into it (for example the drums' current TRIG source or a sequencer GATE into A, clock.BEAT or another sequencer GATE into B; unpatch drums.TRIG first if something already plays it), then logic.OUT into drums.TRIG with "pass" LAST; (2) add an Edge on the bass sequencer's NOTE and patch edge.FALL into logic.C so the note-offs shape the rhythm too; (3) add a Compare watching a slow Orbit or Attractor output (cmp.A), patch cmp.UP to a trigger input (prime.NEXT, a Stutter TRIG, grains.TRIG or slope.TRIG) and drop cmp.GT on a knob with "mod" as a 0/1 switch. Then use them to build the song's structure: every section's actions must turn at least one logic knob: Logic fn AND for intros, breaks and outros (sparse), ONEHOT or XOR for verses (syncopated), OR for choruses and drops (busy); raise Compare thr (0.9-0.97 normalized) for quiet sections and lower it (0.4-0.5) for big ones; Edge width 0 for verses, 0.3-0.6 for choruses, inv ON for breaks and bridges. Effects (Halls, Echoes, Ensemble, Phaser, Heat, Bode, Sympathy, Vowel, Pump, Stutter, Prism, Cassette, Horizon, Twin) go in with "insert". Modulation sources (Orbit, Performer, Attractor, Macros, Follower, Swarm, Contour) should be used OFTEN: drop their outputs onto synth, filter and effect knobs with "mod", subtle depths (0.05-0.2) for verses, dramatic ones (0.3-0.6) for drops and choruses. Do not use the cowbell (CB) or bells more than rarely, and keep high repeating sounds low in the mix. Vary the instruments: do not default to the Bodies bell. You may add as many as the music needs (rack limit 32 modules). A new voice needs a sequencer (or ent/geiger) feeding its NOTE input and a "route" to be heard; "route" finds a free mixer channel and adds a mixer when all are taken.
+ADDABLE MODULE TYPES: ${Object.entries(Mods.TYPES).map(([k, t]) => `${k} (${t.label}${t.desc ? ': ' + t.desc : ''}, ids like ${t.prefix}3)`).join('; ')}. CV outputs swing about -1..1 (Contour 0..1); a voice CUT input moves the cutoff 2 octaves per unit. Modulation modules (Contour, Swarm, Toolbox) make complex patches: patch their outputs into CUT, FOLD, CV, POS and similar inputs. Workout and Marbles outputs are events (ev) for TRIG/CLK/NOTE inputs. Logic modules: Logic combines two or three event streams (AND, OR, XOR, ONEHOT; OUT on, INV off) and is the way to merge two trigger sources into one input or to make a new rhythm out of two; Edge gives RISE/FALL/BOTH triggers from gates and notes; Compare turns a CV (an LFO, attractor or Follower ENV) into UP/DOWN triggers and 0/1 GT/LT/WIN signals. Their GATE outputs are 0/1 control signals you can drop on knobs. ALWAYS USE THE LOGIC MODULES, in every design and every song: (1) add a Logic and patch two rhythms into it (for example the drums' current TRIG source or a sequencer GATE into A, clock.BEAT or another sequencer GATE into B; unpatch drums.TRIG first if something already plays it), then logic.OUT into drums.TRIG with "pass" LAST; (2) add an Edge on the bass sequencer's NOTE and patch edge.FALL into logic.C so the note-offs shape the rhythm too; (3) add a Compare watching a slow Orbit or Attractor output (cmp.A), patch cmp.UP to a trigger input (prime.NEXT, a Stutter TRIG, grains.TRIG or slope.TRIG) and drop cmp.GT on a knob with "mod" as a 0/1 switch. Then use them to build the song's structure: every section's actions must turn at least one logic knob: Logic fn AND for intros, breaks and outros (sparse), ONEHOT or XOR for verses (syncopated), OR for choruses and drops (busy); raise Compare thr (0.9-0.97 normalized) for quiet sections and lower it (0.4-0.5) for big ones; Edge width 0 for verses, 0.3-0.6 for choruses, inv ON for breaks and bridges. Effects (Halls, Echoes, Ensemble, Phaser, Heat, Bode, Sympathy, Vowel, Pump, Stutter, Prism, Cassette, Horizon, Twin) go in with "insert". Modulation sources (Orbit, Performer, Attractor, Macros, Follower, Swarm, Contour) should be used OFTEN: drop their outputs onto synth, filter and effect knobs with "mod", subtle depths (0.05-0.2) for verses, dramatic ones (0.3-0.6) for drops and choruses. USE THE SC-808 (type SC808, id sc808) in most designs for congas, toms and rimshot under the main drums: patch clock.CLK to sc808.CLK, write its rows with {"do":"drumbank","mod":"sc808","rows":{"LC":"x.....x...","HC":"..x..."}} or {"do":"drums","mod":"sc808","inst":"MT","pattern":"..."}, route it at about 0.5, and change it per section with {"do":"mute","mod":"sc808","inst":"HC","on":true}. Do not use the cowbell (CB) or bells more than rarely, and keep high repeating sounds low in the mix. Vary the instruments: do not default to the Bodies bell. You may add as many as the music needs (rack limit 32 modules). A new voice needs a sequencer (or ent/geiger) feeding its NOTE input and a "route" to be heard; "route" finds a free mixer channel and adds a mixer when all are taken.
 
 Reply with JSON only:
 {"summary":"one sentence","targets":{"energy":0-1,"brightness":0-1},
@@ -1515,6 +1553,8 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
       { const f = Theory.unfart('sound design check: no farty synths'); if (f.length && !A.abort) { A.log('sys', 'checking the sound design: avoiding farty, blatty synth settings'); await runAll(f); } }
       // effects and modulation on almost every design: tidy away unused ones first, then pick fresh ones
       if (!A.abort) { const idle = E.order.filter(id => (FXK.has(E.mods[id].kind) || MODK.has(E.mods[id].kind) || LOGK.has(E.mods[id].kind)) && !E.cables.some(c => c.from.mod === id || c.to.mod === id)); for (const id of idle) { if (A.abort) break; await run({ do: 'remove', mod: id, why: 'not part of this patch' }); } }
+      // the SC-808 joins most designs (always when the brief asks for 808s, congas or toms); Claude's plan may already have it
+      if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 28 && (/808|conga|bongo|\btoms?\b|latin|percussion|electro|miami/i.test(task + ' ' + persona) || rnd() < ({ house: 0.85, trap: 0.8, acid: 0.7, techno: 0.65 }[p.genre] ?? 0.6))) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
       if (!plan && !A.abort && rnd() < 0.9) await runAll(L.fxPack(p));
       if (!plan && !A.abort && rnd() < 0.85) await runAll(L.modPack(p));
       if (!plan && !A.abort && p.mode === 'perform' && rnd() < 0.6) await runAll(L.macroPack());
@@ -1583,7 +1623,8 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
           curSec = s; A.stateName = `Performing · ${s.name}`; target.energy = s.energy;
           A.log('sys', `— <b>${esc(s.name)}</b> (energy target ${Math.round(s.energy * 100)}%) —`);
           const key = s.name.toLowerCase().replace(/[^a-z]/g, '');
-          const scripted = [...(s.acts && s.acts.length ? s.acts : (SECTION_MOVES[Object.keys(SECTION_MOVES).find(k => key.includes(k))] || (() => []))()), ...logicShift(Object.keys(LOGIC_ROLE).find(k => key.includes(k)) || (s.energy > 0.75 ? 'drop' : s.energy < 0.4 ? 'break' : 'verse'), s.name)];
+          const role808 = Object.keys(LOGIC_ROLE).find(k => key.includes(k)) || (s.energy > 0.75 ? 'drop' : s.energy < 0.4 ? 'break' : 'verse');
+          const scripted = [...(s.acts && s.acts.length ? s.acts : (SECTION_MOVES[Object.keys(SECTION_MOVES).find(k => key.includes(k))] || (() => []))()), ...logicShift(role808, s.name), ...sc808Shift(role808, s.name)];
           A.think(A.stateName, `Entering ${s.name}. Aiming for ${Math.round(s.energy * 100)}% energy.`);
           await runAll(scripted);
           continue;

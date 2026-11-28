@@ -71,6 +71,7 @@ PANELS = {
     'edge':    (220, 'enamel',    (22, 58, 40),    0.65, 0.35, False),
     'helix':   (430, 'enamel',    (34, 44, 92),    0.62, 0.45, False),  # cobalt enamel
     'weave':   (440, 'brushed',   (150, 118, 60),  0.58, 0.42, False),  # brushed brass
+    'sc808':   (740, 'enamel',    (44, 42, 40),    0.80, 0.55, False),  # charcoal 808 case, worn through to the primer
 }
 
 

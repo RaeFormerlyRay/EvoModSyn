@@ -674,7 +674,8 @@ const Mods = (() => {
   function make(type, id, o = {}) {
     const m = E.build(() => TYPES[type] ? TYPES[type].make(id, o) : ALL[type](id, ...(o.args || [])));
     m.kind = type;
-    if (TYPES[type] && type !== 'StepSeq' && /\d+$/.test(id)) m.name += ' ' + id.match(/\d+$/)[0];
+    const pre = TYPES[type]?.prefix, tail = pre && id.startsWith(pre) ? id.slice(pre.length) : id; // "sc808" is SC-808 itself, "sc8082" its copy 2
+    if (TYPES[type] && type !== 'StepSeq' && /\d+$/.test(tail)) m.name += ' ' + tail.match(/\d+$/)[0];
     return m;
   }
   return { TYPES, make, Clock, StepSeq, Entropy, Geiger, Slope, Fold, VCFQ, Drums, Analog, Titan, Chip, Bodies, Mixer, Monitor, INST, KITS, MODELS, DIVS, SOURCES };

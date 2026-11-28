@@ -4,7 +4,7 @@
 const Layers = (() => {
   const E = Engine, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const dataOf = m => m.kind === 'StepSeq' ? { pats: m.pats, cur: m.cur, song: m.song, songOn: m.songOn }
-    : m.kind === 'Drums' ? { pats: m.pats, cur: m.cur, song: m.song, songOn: m.songOn, mute: m.mute, lvl: m.lvl } : null;
+    : m.kind === 'Drums' || m.kind === 'SC808' ? { pats: m.pats, cur: m.cur, song: m.song, songOn: m.songOn, mute: m.mute, lvl: m.lvl } : null;
   const SKIP = new Set(['Tape']); // the timeline's tape belongs to the timeline, not to a layer
 
   // everything needed to rebuild a layer: modules, knob positions, patterns and cables
@@ -35,7 +35,7 @@ const Layers = (() => {
         if (s.extra && m.setData) m.setData(JSON.parse(JSON.stringify(s.extra)));
         const d = s.data && JSON.parse(JSON.stringify(s.data));
         if (d && m.kind === 'StepSeq') { m.pats = d.pats; m.cur = d.cur; m.song = d.song; m.songOn = d.songOn; m.next = null; m.ui?.renderAll(); }
-        if (d && m.kind === 'Drums') { m.pats = d.pats; m.cur = d.cur; m.song = d.song; m.songOn = d.songOn; m.mute = d.mute; if (d.lvl) m.lvl = d.lvl; m.next = null; m.ui?.renderGrid(); }
+        if (d && (m.kind === 'Drums' || m.kind === 'SC808')) { m.pats = d.pats; m.cur = d.cur; m.song = d.song; m.songOn = d.songOn; m.mute = d.mute; if (d.lvl) m.lvl = d.lvl; m.next = null; m.ui?.renderGrid(); }
       }
       for (const c of snap.cables) { E.connect(c.from, c.to, { color: c.color }); if (c.to.port[0] === '@') { const p = E.mods[c.to.mod]?.params[c.to.port.slice(1)]; if (p) E.setModDepth(c.to.mod, c.to.port.slice(1), p.modDepth); } }
     });

@@ -27,7 +27,7 @@ const Mix = (() => {
     const m = E.mods[id]; if (!m || depth > 4) return 'other';
     const k = m.kind;
     if (k === 'Tape') return null;
-    if (k === 'Drums') return 'drums';
+    if (k === 'Drums' || k === 'SC808') return 'drums';
     if (k === 'Geiger') return 'fx';
     if (k === 'Grains') return 'texture';
     if (k === 'Titan') return 'bass';
@@ -50,7 +50,7 @@ const Mix = (() => {
   // the voice behind a channel (follows filters and folders upstream)
   function voiceOf(id, depth = 0) {
     const m = E.mods[id]; if (!m || depth > 4) return id;
-    if (m.ins.NOTE || ['Drums', 'Geiger', 'Grains', 'Titan'].includes(m.kind)) return id;
+    if (m.ins.NOTE || ['Drums', 'SC808', 'Geiger', 'Grains', 'Titan'].includes(m.kind)) return id;
     const up = E.cables.find(c => c.to.mod === id && m.ins[c.to.port]?.jt === 'audio');
     return up ? voiceOf(up.from.mod, depth + 1) : id;
   }
@@ -170,7 +170,7 @@ const Mix = (() => {
     return acts;
   }
   // high drums that repeat (cowbell, cymbal, rimshot, hats) sit low; the cowbell lowest of all
-  const HI_CAP = { CB: 0.32, CY: 0.45, RS: 0.55, CH: 0.6, OH: 0.6, HT: 0.75 };
+  const HI_CAP = { CB: 0.32, CY: 0.45, RS: 0.55, CH: 0.6, OH: 0.6, HT: 0.75, CL: 0.35, MA: 0.4, HC: 0.7 };
   function tameHighDrums(d, quiet) {
     if (!d?.lvl || !d.pats) return [];
     const pat = d.pats[d.cur] || [], fixed = [];
@@ -186,6 +186,7 @@ const Mix = (() => {
   function ungrate(why = 'nothing high-pitched should be left grating') {
     const acts = [];
     if (E.mods.drums) tameHighDrums(E.mods.drums);
+    if (E.mods.sc808) tameHighDrums(E.mods.sc808);
     for (const id of E.order) {
       const m = E.mods[id]; if (!m || !E.cables.some(c => c.from.mod === id)) continue;
       if (m.kind === 'Analog' && m.params.res.n > 0.85 && m.params.cutoff.n > 0.7) acts.push(K(id, 'res', 0.5, 'a resonant peak this high screams'));
