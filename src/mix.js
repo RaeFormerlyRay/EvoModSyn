@@ -163,6 +163,7 @@ const Mix = (() => {
       if (m.kind === 'Helix') { if (m.params.tone.n > 0.35) acts.push(K(v, 'tone', m.params.tone.n - 0.2, 'close the tone on the folds')); if (m.params.timbre.n > 0.3) acts.push(K(v, 'timbre', m.params.timbre.n - 0.15, 'fewer folds, less fizz')); }
       if (m.kind === 'Geiger') acts.push(K(v, 'tone', Math.max(0, m.params.tone.n - 0.3), 'duller clicks'), K(v, 'vol', m.params.vol.n * 0.6, 'quieter clicks'));
       const nc = E.findCable(v, 'NOTE'), seq = nc && E.mods[nc.from.mod];
+      if (seq?.kind === 'Weave') { const k = nc.from.port === 'NOTE2' ? 'b' : 'a', fl = seq.params['floor' + k], rg = seq.params['range' + k]; if (fl.value > 0) acts.push(K(seq.id, 'floor' + k, stepDown(fl), `arp ${k.toUpperCase()} an octave down, it was too high`)); else if (rg.value > 0) acts.push(K(seq.id, 'range' + k, stepDown(rg), `arp ${k.toUpperCase()} over a smaller range`)); if (seq.params['rate' + k].choice === '1/16') acts.push(K(seq.id, 'rate' + k, '1/8', 'a slower arp grates less')); }
       if (seq?.kind === 'StepSeq' && +seq.params.oct.choice >= 5) acts.push(K(seq.id, 'oct', stepDown(seq.params.oct), `${seq.name} an octave down, it was too high`));
     }
     acts.push(K(c.mix, c.key, clamp(c.level.n * Math.pow(10, -5 / 40), 0.05, 1), `${c.name} down 5 dB: a high, repeating sound grates when it is left on`));

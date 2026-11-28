@@ -432,3 +432,5 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .knob.locked{position:relative}
 .knob.locked .dial{outline:1px dashed var(--warn);outline-offset:2px;border-radius:50%}
 .knob.locked::after{content:'LOCK';position:absolute;top:-2px;right:-2px;font:8px var(--f-mono);color:var(--warn);letter-spacing:.06em}
+.mod-h .modlock{margin-left:auto;border:1px solid #ffffff22;background:#00000055;color:var(--ink-dim);font:9px var(--f-mono);letter-spacing:.08em;padding:1px 5px;border-radius:3px;cursor:pointer}
+.mod-h .modlock.on{color:var(--warn);border-color:var(--warn)}

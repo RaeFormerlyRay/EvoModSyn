@@ -46,8 +46,9 @@ const UI = (() => {
     let depthDrag = false, sd = 0;
     // right-click: pulls a modulation cable off the knob if it has one, otherwise locks the knob so the AI leaves it alone
     const lock = on => { p.locked = on; el.classList.toggle('locked', on); dial.title = on ? 'Locked: the AI will not turn this knob (right-click or L to unlock)' : ''; };
-    dial.addEventListener('contextmenu', e => { e.preventDefault(); const c = linkOf(); if (c) { E.within(+el.closest('.mod').dataset.layer, () => E.disconnect(c)); return; } lock(!p.locked); });
-    dial.addEventListener('keydown', e => { if (e.key === 'l' || e.key === 'L') lock(!p.locked); });
+    p.setLock = on => { lock(on); mod.syncLock?.(); }; if (p.locked) lock(true);
+    dial.addEventListener('contextmenu', e => { e.preventDefault(); const c = linkOf(); if (c) { E.within(+el.closest('.mod').dataset.layer, () => E.disconnect(c)); return; } p.setLock(!p.locked); });
+    dial.addEventListener('keydown', e => { if (e.key === 'l' || e.key === 'L') p.setLock(!p.locked); });
     dial.addEventListener('pointerdown', e => { if ((e.altKey || e.ctrlKey || e.metaKey) && linkOf()) { depthDrag = true; sy = e.clientY; sd = p.modDepth; dial.setPointerCapture(e.pointerId); e.preventDefault(); showDepth(e, p); return; } drag = true; sy = e.clientY; sn = p.n; dial.setPointerCapture(e.pointerId); showReadout(e, p); e.preventDefault(); });
     dial.addEventListener('pointermove', e => { if (depthDrag) { E.within(+el.closest('.mod').dataset.layer, () => E.setModDepth(mod.id, key, sd + (sy - e.clientY) / 170)); showDepth(e, p); return; } if (!drag) return; const k = e.shiftKey ? 0.15 : 1; p.setNorm(sn + (sy - e.clientY) / 170 * k * (p.steps ? Math.max(1, 8 / p.steps.length) : 1)); showReadout(e, p); });
     const up = () => { drag = false; depthDrag = false; readout.style.display = 'none'; };
@@ -327,6 +328,11 @@ const UI = (() => {
     const pk = Panels.key(m); if (pk) { el.style.setProperty('--panel-img', `url("${Panels.url(pk)}")`); el.classList.add('worn'); if (Panels.light(pk)) el.classList.add('light'); }
     el.innerHTML = `<div class="mod-h"><span class="nm">${m.name}</span><span class="sub">${m.sub}</span></div>`;
     if (!FIXED.has(id)) { const x = h('button', 'modx', '×'); x.type = 'button'; x.title = `Remove ${m.name} from the rack`; const LL = E.L; x.onclick = () => E.within(LL, () => U.removeModule(id)); el.querySelector('.mod-h').append(x); }
+    // lock every knob on the module at once, so the AI leaves the whole sound alone
+    { const lk = h('button', 'modlock', 'LOCK'); lk.type = 'button'; lk.title = `Lock every knob on ${m.name} so the AI leaves it alone`;
+      const sync = () => { const all = m.paramOrder.every(k => m.params[k].locked); lk.classList.toggle('on', all); lk.setAttribute('aria-pressed', all); };
+      lk.onclick = () => { const on = !m.paramOrder.every(k => m.params[k].locked); m.paramOrder.forEach(k => { const p = m.params[k]; p.setLock ? p.setLock(on) : (p.locked = on); }); sync(); };
+      el.querySelector('.mod-h').append(lk); m.syncLock = sync; }
     const body = h('div', 'mod-b'); el.append(body);
     for (const sec of m.layout) {
       if (sec.custom) { const box = h('div', 'cust'); box.style.display = 'flex'; box.style.flexDirection = 'column'; box.style.gap = '5px'; body.append(box); customs[sec.custom](m, box); }

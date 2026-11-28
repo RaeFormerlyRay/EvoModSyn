@@ -67,6 +67,7 @@ PANELS = {
     'comper':  (420, 'enamel',    (40, 84, 72),    0.55, 0.35, False),  # jade green
     'twin':    (330, 'hammer',    (32, 78, 74),    0.60, 0.40, False),  # sea-green hammertone
     'helix':   (430, 'enamel',    (34, 44, 92),    0.62, 0.45, False),  # cobalt enamel
+    'weave':   (440, 'brushed',   (150, 118, 60),  0.58, 0.42, False),  # brushed brass
 }
 
 
