@@ -406,6 +406,7 @@ const AI = (() => {
     if (E.mods.drums && routed('drums') && gk.length) acts.push(K('drums', 'kit', pick(gk), 'a different kit for this layer'), K('drums', 'drive', clamp(E.mods.drums.params.drive.n + 0.1), 'a bit more punch'));
     if (E.mods.mixer) acts.push(K('mixer', 'verb', clamp(E.mods.mixer.params.verb.n + 0.08), 'a wider space'), K('mixer', 'dtime', pick(['1/8', '3/16', '1/4']), 'a different echo'));
     if (E.order.length < 24 && rnd() < 0.5) acts.push(...newLayer(p, new Set(CORE_IDS), false));
+    else if (E.order.length < 22 && rnd() < (Genres.get(p.genre)?.fam === 'edm' ? 0.4 : 0.2)) acts.push(...weaveLayer(p));
     return acts;
   }
   // duplicate the finished Layer A into Layer B, then make B its own system
@@ -944,7 +945,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1042,6 +1043,28 @@ const AI = (() => {
       K(id, 'oct', low ? '-1' : '0'), K(id, 'level', 0.6)];
   }
   A.helixPatch = helixPatch;
+  // two arpeggios on the song's chords from the dual arpeggiator: arp A on a new plucky voice (or an idle one), arp B
+  // slower and an octave up on a second voice. Rates stay at 1/8 or slower for B and the floors stay mid-keyboard.
+  function weaveLayer(p) {
+    const taken = new Set([...CORE_IDS, ...E.order]), idle = idleVoices();
+    const ag = p.tr?.aggression ?? 0.4, calm = p.tr?.calm ?? 0.4, ch = p.tr?.chaos ?? 0.3;
+    const acts = [{ do: 'say', text: 'Adding a dual arpeggiator: two patterns weaving through the same chords.' }, { do: 'add', type: 'Weave', id: 'weave', why: 'two arpeggios that share one chord' },
+      P('clock.CLK', 'weave.CLK'), K('weave', 'root', keyRoot(p)), K('weave', 'scale', keyScale(p)), K('weave', 'follow', 'SONG', 'follow the song\'s chords'),
+      K('weave', 'chord', pick(p.tr.dark > 0 ? ['TRIAD', '7TH', 'SUS2', 'OPEN'] : ['TRIAD', 'ADD9', 'SUS4', 'OPEN'])),
+      K('weave', 'modea', pick(['UP', 'UPDN', 'CONVERGE', 'WALK'])), K('weave', 'ratea', calm > 0.6 ? '1/8' : pick(['1/8', '1/16', '1/8T'])), K('weave', 'floora', '3'), K('weave', 'rangea', pick(['1', '2'])), K('weave', 'gatea', clamp(0.3 + calm * 0.4)),
+      K('weave', 'modeb', pick(['DOWN', 'RANDOM', 'UPDN', 'WALK'])), K('weave', 'rateb', pick(['1/4', '1/8', '1/8T'])), K('weave', 'floorb', '3'), K('weave', 'rangeb', '1'), K('weave', 'gateb', 0.7), K('weave', 'probb', clamp(0.55 + calm * 0.3), 'arp B leaves gaps')];
+    let va = idle[0];
+    if (!va) { va = E.newId('arpv', taken); taken.add(va); const helix = rnd() < 0.55;
+      acts.push({ do: 'add', type: helix ? 'Helix' : 'Analog', id: va, model: helix ? undefined : pick(['PROPHECY', 'ODYSSEY', 'JOVE']), why: 'a plucky voice for arp A' });
+      if (helix) acts.push(...helixPatch(va, p, false), K(va, 'decay', 0.22, 'short plucks for the arp')); else acts.push(K(va, 'cutoff', 0.42), K(va, 'res', 0.25), K(va, 'decay', 0.25), K(va, 'env', 0.4)); }
+    acts.push(P('weave.NOTE1', `${va}.NOTE`, 'arp A plays it'), { do: 'route', mod: va, level: 0.38, send: 0.35 });
+    const vb = idle.slice(1).find(v => v !== 'chip'); // no chip arpeggios: too easy to turn grating
+    if (vb) acts.push(P('weave.NOTE2', `${vb}.NOTE`, 'arp B plays it'), { do: 'route', mod: vb, level: 0.32, send: 0.45 });
+    else if (rnd() < 0.6 && E.order.length < 24) { const id = E.newId('arpv', taken); acts.push({ do: 'add', type: 'Reel', id, why: 'a soft tape voice for arp B' }, K(id, 'tape', pick(['FLUTE', 'STRINGS', 'CHOIR'])), K(id, 'sus', 0.3), K(id, 'oct', '0'), P('weave.NOTE2', `${id}.NOTE`, 'arp B plays the tapes'), { do: 'route', mod: id, level: 0.3, send: 0.5 }); }
+    void ag; void ch;
+    return acts;
+  }
+  A.weaveLayer = weaveLayer;
   const nudge = (mod, key, d, why, ms) => { const p = E.mods[mod].params[key]; return K(mod, key, clamp(p.n + d), why, ms); };
   const drumsOn = () => routed('drums');
   const canAdd = () => E.order.length <= 26 && performance.now() - (A.lastAdd || 0) > 40000;
@@ -1225,6 +1248,11 @@ const AI = (() => {
     'helix fold': { fx: { bright: 0.3, energy: 0.3 }, ok: () => routed('helix') && E.mods.helix.params.timbre.n < 0.7, make: () => [nudge('helix', 'timbre', 0.12, 'fold the wave further', 1500)] },
     'helix soften': { fx: { bright: -0.4, energy: -0.2 }, ok: () => routed('helix') && E.mods.helix.params.timbre.n > 0.15, make: () => [nudge('helix', 'timbre', -0.12, 'fewer folds, rounder tone', 1500), nudge('helix', 'fm', -0.06)] },
     'helix ratio': { fx: { novelty: 0.8 }, ok: () => routed('helix'), make: () => [K('helix', 'ratio', pick(['1', '3/2', '2', '5/2', '3', '7/2'].filter(r => r !== E.mods.helix.params.ratio.choice)), 'a new modulator ratio, a new set of overtones')] },
+    'add dual arpeggiator': { fx: { novelty: 1.2, motion: 0.7, energy: 0.3 }, ok: () => canAdd() && !E.mods.weave, make: () => { A.lastAdd = performance.now(); return weaveLayer(A.prof); } },
+    'arp pattern': { fx: { novelty: 0.8, motion: 0.3 }, ok: () => E.mods.weave && E.cablesFrom('weave').length, make: () => { const k = rnd() < 0.6 ? 'a' : 'b'; return [K('weave', 'mode' + k, pick(Weave.MODES.filter(x => x !== E.mods.weave.params['mode' + k].choice)), `a new pattern for arp ${k.toUpperCase()}`)]; } },
+    'arp calmer': { fx: { energy: -0.4, motion: -0.3 }, ok: () => E.mods.weave && E.cablesFrom('weave').length && (E.mods.weave.params.ratea.choice === '1/16' || E.mods.weave.params.probb.n > 0.5), make: () => E.mods.weave.params.ratea.choice === '1/16' ? [K('weave', 'ratea', '1/8', 'half speed: let the arp breathe')] : [nudge('weave', 'probb', -0.2, 'arp B plays fewer notes')] },
+    'arp wider': { fx: { energy: 0.3, novelty: 0.4 }, ok: () => E.mods.weave && E.cablesFrom('weave').length && E.mods.weave.params.rangea.value < 1, make: () => [K('weave', 'rangea', '2', 'arp A climbs over two octaves')] },
+    'arp chord colour': { fx: { novelty: 0.7 }, ok: () => E.mods.weave && E.cablesFrom('weave').length, make: () => [K('weave', 'chord', pick(Object.keys(Weave.CHORDS).filter(c => c !== E.mods.weave.params.chord.choice && c !== 'POWER')), 'a new chord colour for both arps')] },
     'add tape keyboard': { fx: { novelty: 1.2, energy: 0.1, bright: -0.1 }, ok: () => canAdd() && !E.mods.reel, make: () => { A.lastAdd = performance.now(); return L.reelLayer(A.prof); } },
     'add low-pass gate': { fx: { novelty: 1.1, motion: 0.5, energy: -0.1 }, ok: () => canAdd() && !E.mods.lpg && lpgTargets().length, make: () => { A.lastAdd = performance.now(); const t = lpgTargets(); return L.lpgOn(t.includes('reel') ? 'reel' : pick(t)); } },
     'change tape': { fx: { novelty: 0.9 }, ok: () => routed('reel'), make: () => [K('reel', 'tape', pick(Object.keys(Reel.TAPES).filter(t => t !== E.mods.reel.params.tape.choice)), 'swap the tape for another instrument')] },

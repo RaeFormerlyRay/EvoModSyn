@@ -173,3 +173,9 @@ Every design now patches all three, and the song arrangement is heard through th
 - Fills switch Logic's function for one bar. A build's pull bar thins it to AND.
 - Live moves (logic busier, logic sparser, move compare line, edge width) vary them inside a section.
 - Claude's planner is told to do the same in every section it writes.
+
+## Weave dual arpeggiator and module lock (daily run, 28 November 2026)
+
+- **Weave** is a dual arpeggiator, inspired by the Trilling Synth DARP. Two arps share one chord: the song's chord, or Weave's own root, scale and chord (triad, 7th, sus, add9, power, open). Each arp has its own pattern (up, down, up-down, converge, random, walk), rate (1/4 to 1/16, including 1/8 triplets), floor octave, range, gate and chance. NOTE1 and NOTE2 go to voices. GATE1 and GATE2 fire on every note, WRAP1 and WRAP2 fire when a pattern starts again, and ADV1 and ADV2 let a trigger step an arp instead of the clock. Rates stop at 1/16 and the floors stay mid-keyboard, so the arps don't turn grating.
+- The AI adds Weave with one or two voices (never the chip voice), changes its patterns and chord colours, and slows it down when it gets busy. The shrill guard lowers an arp's octave if it gets too high.
+- **Module lock:** the LOCK button on a module's title bar locks every knob on that module, so the AI leaves the whole sound alone.
