@@ -46,31 +46,43 @@ const SC808 = (() => {
     // shared sources: one looping white noise and the six-oscillator metal bank (always running, very cheap)
     const nz = ctx.createBufferSource(); nz.buffer = E.noise; nz.loop = true; nz.start();
     const metal = gain(0.5); METAL.forEach(f => { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f; o.start(); o.connect(metal); });
+    // taps: each voice's filter chain is plugged into the shared sources only while that voice sounds, so idle chains
+    // cost no audio processing (the browser skips nodes that nothing reaches). A hit plugs its tap in when it is
+    // scheduled, ahead of the sound; a sweep unplugs taps whose tails have died away.
+    const taps = {};
+    const tap = (name, src) => { const g = gain(1); taps[name] = { src, g, until: 0, on: false }; return g; };
+    const wake = (name, t, dur) => { const k = taps[name]; k.until = Math.max(k.until, t + dur); if (!k.on) { k.src.connect(k.g); k.on = true; } };
+    const sweep = setInterval(() => {
+      if (m.disposed) { clearInterval(sweep); return; }
+      const now0 = ctx.currentTime; for (const k of Object.values(taps)) if (k.on && now0 > k.until + 0.3) { try { k.src.disconnect(k.g); } catch (e) { /* already apart */ } k.on = false; }
+    }, 1000);
 
     // ---- SN: noise HPF 1800 → LPF 8850 × snappy, two cosines at tone2/tone; everything through HPF 340
     const snHP = filt('highpass', 340, BW); snHP.connect(voice.SD);
-    const snNoise = gain(0); chain(nz, filt('highpass', 1800, BW), filt('lowpass', 8850, BW), snNoise, snHP);
+    const snNoise = gain(0); chain(tap('sn', nz), filt('highpass', 1800, BW), filt('lowpass', 8850, BW), snNoise, snHP);
     // ---- CP: cpRaw (noise HPF 500 → BPF 1062 rq 0.5) and cpReverb (noise HPF 500 → LPF 1000)
     const cpRaw = gain(0), cpRev = gain(0);
-    chain(nz, filt('highpass', 500, BW), cpRaw, filt('highpass', 500, BW), filt('bandpass', 1062, 2), gain(1.5), voice.CP);
-    chain(nz, cpRev, filt('highpass', 500, BW), filt('lowpass', 1000, BW), voice.CP);
+    const cpTap = tap('cp', nz); chain(cpTap, filt('highpass', 500, BW), cpRaw, filt('highpass', 500, BW), filt('bandpass', 1062, 2), gain(1.5), voice.CP);
+    chain(cpTap, cpRev, filt('highpass', 500, BW), filt('lowpass', 1000, BW), voice.CP);
     // ---- MA: noise HPF 5500
-    const maV = gain(0); chain(nz, maV, filt('highpass', 5500, BW), voice.MA);
+    const maV = gain(0); chain(tap('ma', nz), maV, filt('highpass', 5500, BW), voice.MA);
     // ---- RS: peak EQ 464 (+8 dB, rq 0.44) → HPF 315 → LPF 7300; the noise part taps the shared noise
     const rsIn = gain(1); chain(rsIn, filt('peaking', 464, 1 / 0.44, 8), filt('highpass', 315, BW), filt('lowpass', 7300, BW), voice.RS);
-    const rsNoise = gain(0); chain(nz, rsNoise, rsIn);
+    const rsNoise = gain(0); chain(tap('rs', nz), rsNoise, rsIn);
     // ---- CH (hat): two parallel band chains summed, peak EQ 9700
     const chV = gain(0), chSum = gain(1);
-    chain(metal, filt('bandpass', 8900, 1), filt('highpass', 9000, BW), chSum);
-    chain(metal, filt('bandpass', 8900, 1.78), filt('highpass', 9000, 1 / 0.3), chSum);
+    const chTap = tap('ch', metal);
+    chain(chTap, filt('bandpass', 8900, 1), filt('highpass', 9000, BW), chSum);
+    chain(chTap, filt('bandpass', 8900, 1.78), filt('highpass', 9000, 1 / 0.3), chSum);
     chain(chSum, filt('peaking', 9700, 1 / 0.8, 0.7), chV, voice.CH);
     // ---- OH: low shelf 990 −3 → BPF 7700 → peak 7200 +5 → 4-pole HPF 8100 → high shelf 9400 +5; two envelopes; LPF 4000
-    const ohSig = chain(metal, filt('lowshelf', 990, null, -3), filt('bandpass', 7700, 1), filt('peaking', 7200, 2, 5), filt('highpass', 8100, 1 / 0.7), filt('highpass', 8100, 1 / 0.7), filt('highshelf', 9400, null, 5));
+    const ohSig = chain(tap('oh', metal), filt('lowshelf', 990, null, -3), filt('bandpass', 7700, 1), filt('peaking', 7200, 2, 5), filt('highpass', 8100, 1 / 0.7), filt('highpass', 8100, 1 / 0.7), filt('highshelf', 9400, null, 5));
     const ohA = gain(0), ohB = gain(0), ohOut = gain(2); ohSig.connect(ohA); ohSig.connect(ohB); [ohA, ohB].forEach(g => g.connect(ohOut)); chain(ohOut, filt('lowpass', 4000, BW), voice.OH);
     // ---- CY: three bands of the metal bank with four envelopes, summed through LPF 4000
-    const cy1 = chain(metal, filt('lowshelf', 2000, null, 5), filt('bandpass', 3000, 1), filt('peaking', 2400, 2, 5), filt('highpass', 1550, 1 / 0.7), filt('lowpass', 3000, BW));
-    const cy2 = chain(metal, filt('lowshelf', 990, null, -5), filt('bandpass', 7400, 1), filt('peaking', 7200, 2, 5), filt('highpass', 6800, 1 / 0.7), filt('highpass', 6800, 1 / 0.7), filt('highshelf', 10000, null, -4));
-    const cy3 = chain(metal, filt('lowshelf', 990, null, -15), filt('bandpass', 6500, 1), filt('peaking', 7400, 1 / 0.35, 10), filt('highpass', 10500, 1 / 0.8), filt('highpass', 10500, 1 / 0.8));
+    const cyTap = tap('cy', metal);
+    const cy1 = chain(cyTap, filt('lowshelf', 2000, null, 5), filt('bandpass', 3000, 1), filt('peaking', 2400, 2, 5), filt('highpass', 1550, 1 / 0.7), filt('lowpass', 3000, BW));
+    const cy2 = chain(cyTap, filt('lowshelf', 990, null, -5), filt('bandpass', 7400, 1), filt('peaking', 7200, 2, 5), filt('highpass', 6800, 1 / 0.7), filt('highpass', 6800, 1 / 0.7), filt('highshelf', 10000, null, -4));
+    const cy3 = chain(cyTap, filt('lowshelf', 990, null, -15), filt('bandpass', 6500, 1), filt('peaking', 7400, 1 / 0.35, 10), filt('highpass', 10500, 1 / 0.8), filt('highpass', 10500, 1 / 0.8));
     const cyE1 = gain(0), cyE2a = gain(0), cyE2b = gain(0), cyE3 = gain(0), cyOut = gain(1);
     cy1.connect(cyE1); cy2.connect(cyE2a); cy2.connect(cyE2b); cy3.connect(cyE3); [cyE1, cyE2a, cyE2b, cyE3].forEach(g => g.connect(cyOut)); chain(cyOut, filt('lowpass', 4000, BW), voice.CY);
     // ---- BD: summed parts → ×2.5 → limiter
@@ -120,6 +132,8 @@ const SC808 = (() => {
       INST.forEach((ins, i) => { const v = this.pat[i][p]; if (v && !this.mute[i]) this.hit(ins, t, v === 2 ? 1 : 0.7); });
     }, 'clock in (plays the grid)');
     m.inEvent('TRIG', function (e) { const ins = e.inst === 'SN' ? 'SD' : e.inst; this.hit(ins && INST.includes(ins) ? ins : this.params.trigv.choice, e.time, e.vel ?? 0.8); }, 'trigger one voice (or the instrument a rhythm generator names)');
+    // one trigger input per drum, for external sequencers, rhythm generators and logic
+    INST.forEach(ins => m.inEvent(ins, function (e) { this.hit(ins, e.time, e.vel ?? 0.8); }, `trigger the ${NAMES[ins]}`));
     m.outAudio('OUT', out, 'SC-808 mix');
 
     // ---- the voices, one per SynthDef
@@ -174,14 +188,14 @@ const SC808 = (() => {
       },
       OH(t, a) { // \openhihat
         const d = m.v('ohdecay');
-        const p = ohA.gain; p.cancelScheduledValues(t); p.setValueAtTime(0, t); p.linearRampToValueAtTime(a * 0.6 * 0.6 * 4, t + 0.1); p.setTargetAtTime(0, t + 0.1, d / 3.5);
+        const p = ohA.gain; p.cancelScheduledValues(t); p.setValueAtTime(0, t); p.setTargetAtTime(a * 0.6 * 0.6 * 4 * 1.04, t, 0.1 / 3.2); p.setTargetAtTime(0, t + 0.1, d / 3.5); // Env.perc(0.1, d, curve: -3)
         fall(ohB, t, a * 0.6 * 4, d * 5 / 150);
       },
       CY(t, a) { // \cymbal
         const d = m.v('cydecay'), amp = a * 12, tone = m.v('cytone');
-        const p = cyE1.gain; p.cancelScheduledValues(t); p.setValueAtTime(0, t); p.linearRampToValueAtTime(amp * 0.6 * tone * 100, t + 0.3); p.setTargetAtTime(0, t + 0.3, d / 3.5);
-        const q = cyE2a.gain; q.cancelScheduledValues(t); q.setValueAtTime(0, t); q.linearRampToValueAtTime(amp * 0.6 * 0.6 * 0.3, t + 0.1); q.setTargetAtTime(0, t + 0.1, d * 0.7 / 5);
-        const r = cyE2b.gain; r.cancelScheduledValues(t); r.setValueAtTime(0, t); r.linearRampToValueAtTime(amp * 0.6 * 0.3 * 0.6, t + 0.1); r.setTargetAtTime(0, t + 0.1, d * 20 / 120);
+        const p = cyE1.gain; p.cancelScheduledValues(t); p.setValueAtTime(0, t); p.setTargetAtTime(amp * 0.6 * tone * 100 * 1.04, t, 0.3 / 3.2); p.setTargetAtTime(0, t + 0.3, d / 3.5);
+        const q = cyE2a.gain; q.cancelScheduledValues(t); q.setValueAtTime(0, t); q.setTargetAtTime(amp * 0.6 * 0.6 * 0.3, t, 0.02); q.setTargetAtTime(0, t + 0.1, d * 0.7 / 5);
+        const r = cyE2b.gain; r.cancelScheduledValues(t); r.setValueAtTime(0, t); r.setTargetAtTime(amp * 0.6 * 0.3 * 0.6, t, 0.1 / 120 * 10); r.setTargetAtTime(0, t + 0.1, d * 20 / 120);
         fall(cyE3, t, amp * 0.6, d * 5 / 150);
       }
     };
@@ -189,7 +203,9 @@ const SC808 = (() => {
     m.hit = function (ins, t, vel) {
       const i = INST.indexOf(ins); if (i < 0 || !V[ins]) return;
       const a = vel * (vel >= 1 ? 1 + this.v('accent') * 0.8 : 1) * this.lvl[i];
-      V[ins](Math.max(t, now()), a);
+      const T = Math.max(t, now()), W = { SD: ['sn', 0.4], CP: ['cp', 3], MA: ['ma', 0.15], RS: ['rs', 0.15], CH: ['ch', 0.3], OH: ['oh', this.v('ohdecay') * 3 + 0.5], CY: ['cy', this.v('cydecay') * 5 + 1] }[ins];
+      if (W) wake(W[0], T, W[1]);
+      V[ins](T, a);
       E.at(t, () => this.ui?.flash?.(i));
     };
     m.layout = [{ custom: 'sc808grid' }, { k: ['bdtone', 'bddecay', 'sntone', 'snappy', 'toms', 'congas', 'ohdecay', 'cydecay', 'cytone', 'accent', 'hicut', 'trigv', 'level'], cls: 'kgrid sc808k' }];

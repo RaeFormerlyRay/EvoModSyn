@@ -1439,7 +1439,10 @@ const Engine = (() => {
     return h.chords[((i % n) + n) % n];
   };
   // ---------- Scheduler ----------
-  const LOOK = 0.14;
+  // how far ahead events are scheduled. The page's own work (AI moves, animations, canvases) can stall the 25 ms
+  // timer for 200 ms or more on a busy machine; events scheduled after their time play late and the groove drags,
+  // so the scheduler looks 0.3 s ahead and rides over stalls that long.
+  const LOOK = 0.3;
   function pass() {
     const now = ctx.currentTime;
     const horizon = now + LOOK;
@@ -2109,8 +2112,9 @@ const Mods = (() => {
     m.p('master', { label: 'Master', def: 0.8, fmt: pct, apply: v => smooth(master.gain, v) });
     E.on('bpm', setDT);
     m.outAudio('OUT', master, 'stereo mix');
+    const man = ctx.createAnalyser(); man.fftSize = 1024; man.smoothingTimeConstant = 0; master.connect(man); m.masterAn = man; // master meter
     const keys = []; for (let i = 1; i <= 8; i++) keys.push('l' + i); for (let i = 1; i <= 8; i++) keys.push('s' + i);
-    m.layout = [{ k: keys, cls: 'kgrid mixgrid' }, { k: ['dtime', 'dfb', 'dly', 'verb', 'master'], cls: 'kgrid' }];
+    m.layout = [{ custom: 'mixmeters' }, { k: keys, cls: 'kgrid mixgrid' }, { k: ['dtime', 'dfb', 'dly', 'verb', 'master'], cls: 'kgrid' }];
     return m;
   }
 
@@ -3703,6 +3707,35 @@ const UI = (() => {
       el.append(top, g); render();
       let cur = -1;
       m.ui = { renderGrid: render, cells, labels, pbs, songBtn, cursor: p => { if (cur >= 0) cells.forEach(row => row[cur].classList.remove('cur')); cells.forEach(row => row[p].classList.add('cur')); cur = p; } };
+    },
+    // Mix Desk level meters: one bar per channel (post-fader peak, with a falling peak-hold line) and the master
+    // along the bottom. Green to -12 dB, amber to -3 dB, red above. Draws only while the desk is on screen.
+    mixmeters(m, el) {
+      const c = h('canvas', 'scr mixmeters'); el.append(c); let cx = null;
+      const buf = new Float32Array(2048), lv = new Float32Array(9), hold = new Float32Array(9), held = new Float32Array(9);
+      const db = x => x > 1e-5 ? 20 * Math.log10(x) : -100, pos = d => Math.max(0, Math.min(1, (d + 48) / 51)); // -48..+3 dB
+      const peak = an => { const n = Math.min(an.fftSize, buf.length), b = buf.subarray(0, n); an.getFloatTimeDomainData(b); let p = 0; for (let i = 0; i < n; i++) { const a = Math.abs(b[i]); if (a > p) p = a; } return p; };
+      const col = d => d > -3 ? '#ff4b3a' : d > -12 ? '#ffc246' : '#7be07b';
+      const draw = () => {
+        if (!cx) cx = fitCanvas(c, 34);
+        const { g, w, h: H } = cx, now = performance.now(); g.clearRect(0, 0, w, H);
+        const cw = w / 8, mh = H - 7;
+        for (let i = 0; i < 9; i++) {
+          const an = i < 8 ? m.ch[i].an : m.masterAn, d = db(peak(an));
+          lv[i] = Math.max(d, lv[i] - 1.2); // fall about 36 dB a second
+          if (lv[i] >= hold[i] || now - held[i] > 1200) { hold[i] = lv[i]; held[i] = now; }
+        }
+        for (let i = 0; i < 8; i++) {
+          const x = i * cw + cw * 0.3, bw = cw * 0.4, f = pos(lv[i]);
+          g.fillStyle = '#ffffff10'; g.fillRect(x, 0, bw, mh);
+          for (const [lo, hi] of [[-48, -12], [-12, -3], [-3, 3]]) { const a = pos(lo), b = Math.min(f, pos(hi)); if (b > a) { g.fillStyle = col(hi - 0.1); g.fillRect(x, mh - b * mh, bw, (b - a) * mh); } }
+          if (hold[i] > -48) { g.fillStyle = col(hold[i]); g.fillRect(x, mh - pos(hold[i]) * mh - 1, bw, 2); }
+        }
+        const fm = pos(lv[8]); g.fillStyle = '#ffffff10'; g.fillRect(0, H - 4, w, 4); g.fillStyle = col(lv[8]); g.fillRect(0, H - 4, fm * w, 4);
+        if (hold[8] > -48) g.fillRect(pos(hold[8]) * w - 1, H - 5, 2, 5);
+      };
+      c.title = 'Channel levels (post-fader peak, -48 to +3 dB; red above -3 dB). The bar along the bottom is the master.';
+      U.anim(draw);
     },
     modelinfo(m, el) {
       const row = h('div', 'row'), lcd = h('div', 'lcd grow'), led = h('span', 'led'); row.append(lcd, led); el.append(row);
@@ -6143,31 +6176,43 @@ const SC808 = (() => {
     // shared sources: one looping white noise and the six-oscillator metal bank (always running, very cheap)
     const nz = ctx.createBufferSource(); nz.buffer = E.noise; nz.loop = true; nz.start();
     const metal = gain(0.5); METAL.forEach(f => { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f; o.start(); o.connect(metal); });
+    // taps: each voice's filter chain is plugged into the shared sources only while that voice sounds, so idle chains
+    // cost no audio processing (the browser skips nodes that nothing reaches). A hit plugs its tap in when it is
+    // scheduled, ahead of the sound; a sweep unplugs taps whose tails have died away.
+    const taps = {};
+    const tap = (name, src) => { const g = gain(1); taps[name] = { src, g, until: 0, on: false }; return g; };
+    const wake = (name, t, dur) => { const k = taps[name]; k.until = Math.max(k.until, t + dur); if (!k.on) { k.src.connect(k.g); k.on = true; } };
+    const sweep = setInterval(() => {
+      if (m.disposed) { clearInterval(sweep); return; }
+      const now0 = ctx.currentTime; for (const k of Object.values(taps)) if (k.on && now0 > k.until + 0.3) { try { k.src.disconnect(k.g); } catch (e) { /* already apart */ } k.on = false; }
+    }, 1000);
 
     // ---- SN: noise HPF 1800 → LPF 8850 × snappy, two cosines at tone2/tone; everything through HPF 340
     const snHP = filt('highpass', 340, BW); snHP.connect(voice.SD);
-    const snNoise = gain(0); chain(nz, filt('highpass', 1800, BW), filt('lowpass', 8850, BW), snNoise, snHP);
+    const snNoise = gain(0); chain(tap('sn', nz), filt('highpass', 1800, BW), filt('lowpass', 8850, BW), snNoise, snHP);
     // ---- CP: cpRaw (noise HPF 500 → BPF 1062 rq 0.5) and cpReverb (noise HPF 500 → LPF 1000)
     const cpRaw = gain(0), cpRev = gain(0);
-    chain(nz, filt('highpass', 500, BW), cpRaw, filt('highpass', 500, BW), filt('bandpass', 1062, 2), gain(1.5), voice.CP);
-    chain(nz, cpRev, filt('highpass', 500, BW), filt('lowpass', 1000, BW), voice.CP);
+    const cpTap = tap('cp', nz); chain(cpTap, filt('highpass', 500, BW), cpRaw, filt('highpass', 500, BW), filt('bandpass', 1062, 2), gain(1.5), voice.CP);
+    chain(cpTap, cpRev, filt('highpass', 500, BW), filt('lowpass', 1000, BW), voice.CP);
     // ---- MA: noise HPF 5500
-    const maV = gain(0); chain(nz, maV, filt('highpass', 5500, BW), voice.MA);
+    const maV = gain(0); chain(tap('ma', nz), maV, filt('highpass', 5500, BW), voice.MA);
     // ---- RS: peak EQ 464 (+8 dB, rq 0.44) → HPF 315 → LPF 7300; the noise part taps the shared noise
     const rsIn = gain(1); chain(rsIn, filt('peaking', 464, 1 / 0.44, 8), filt('highpass', 315, BW), filt('lowpass', 7300, BW), voice.RS);
-    const rsNoise = gain(0); chain(nz, rsNoise, rsIn);
+    const rsNoise = gain(0); chain(tap('rs', nz), rsNoise, rsIn);
     // ---- CH (hat): two parallel band chains summed, peak EQ 9700
     const chV = gain(0), chSum = gain(1);
-    chain(metal, filt('bandpass', 8900, 1), filt('highpass', 9000, BW), chSum);
-    chain(metal, filt('bandpass', 8900, 1.78), filt('highpass', 9000, 1 / 0.3), chSum);
+    const chTap = tap('ch', metal);
+    chain(chTap, filt('bandpass', 8900, 1), filt('highpass', 9000, BW), chSum);
+    chain(chTap, filt('bandpass', 8900, 1.78), filt('highpass', 9000, 1 / 0.3), chSum);
     chain(chSum, filt('peaking', 9700, 1 / 0.8, 0.7), chV, voice.CH);
     // ---- OH: low shelf 990 −3 → BPF 7700 → peak 7200 +5 → 4-pole HPF 8100 → high shelf 9400 +5; two envelopes; LPF 4000
-    const ohSig = chain(metal, filt('lowshelf', 990, null, -3), filt('bandpass', 7700, 1), filt('peaking', 7200, 2, 5), filt('highpass', 8100, 1 / 0.7), filt('highpass', 8100, 1 / 0.7), filt('highshelf', 9400, null, 5));
+    const ohSig = chain(tap('oh', metal), filt('lowshelf', 990, null, -3), filt('bandpass', 7700, 1), filt('peaking', 7200, 2, 5), filt('highpass', 8100, 1 / 0.7), filt('highpass', 8100, 1 / 0.7), filt('highshelf', 9400, null, 5));
     const ohA = gain(0), ohB = gain(0), ohOut = gain(2); ohSig.connect(ohA); ohSig.connect(ohB); [ohA, ohB].forEach(g => g.connect(ohOut)); chain(ohOut, filt('lowpass', 4000, BW), voice.OH);
     // ---- CY: three bands of the metal bank with four envelopes, summed through LPF 4000
-    const cy1 = chain(metal, filt('lowshelf', 2000, null, 5), filt('bandpass', 3000, 1), filt('peaking', 2400, 2, 5), filt('highpass', 1550, 1 / 0.7), filt('lowpass', 3000, BW));
-    const cy2 = chain(metal, filt('lowshelf', 990, null, -5), filt('bandpass', 7400, 1), filt('peaking', 7200, 2, 5), filt('highpass', 6800, 1 / 0.7), filt('highpass', 6800, 1 / 0.7), filt('highshelf', 10000, null, -4));
-    const cy3 = chain(metal, filt('lowshelf', 990, null, -15), filt('bandpass', 6500, 1), filt('peaking', 7400, 1 / 0.35, 10), filt('highpass', 10500, 1 / 0.8), filt('highpass', 10500, 1 / 0.8));
+    const cyTap = tap('cy', metal);
+    const cy1 = chain(cyTap, filt('lowshelf', 2000, null, 5), filt('bandpass', 3000, 1), filt('peaking', 2400, 2, 5), filt('highpass', 1550, 1 / 0.7), filt('lowpass', 3000, BW));
+    const cy2 = chain(cyTap, filt('lowshelf', 990, null, -5), filt('bandpass', 7400, 1), filt('peaking', 7200, 2, 5), filt('highpass', 6800, 1 / 0.7), filt('highpass', 6800, 1 / 0.7), filt('highshelf', 10000, null, -4));
+    const cy3 = chain(cyTap, filt('lowshelf', 990, null, -15), filt('bandpass', 6500, 1), filt('peaking', 7400, 1 / 0.35, 10), filt('highpass', 10500, 1 / 0.8), filt('highpass', 10500, 1 / 0.8));
     const cyE1 = gain(0), cyE2a = gain(0), cyE2b = gain(0), cyE3 = gain(0), cyOut = gain(1);
     cy1.connect(cyE1); cy2.connect(cyE2a); cy2.connect(cyE2b); cy3.connect(cyE3); [cyE1, cyE2a, cyE2b, cyE3].forEach(g => g.connect(cyOut)); chain(cyOut, filt('lowpass', 4000, BW), voice.CY);
     // ---- BD: summed parts → ×2.5 → limiter
@@ -6217,6 +6262,8 @@ const SC808 = (() => {
       INST.forEach((ins, i) => { const v = this.pat[i][p]; if (v && !this.mute[i]) this.hit(ins, t, v === 2 ? 1 : 0.7); });
     }, 'clock in (plays the grid)');
     m.inEvent('TRIG', function (e) { const ins = e.inst === 'SN' ? 'SD' : e.inst; this.hit(ins && INST.includes(ins) ? ins : this.params.trigv.choice, e.time, e.vel ?? 0.8); }, 'trigger one voice (or the instrument a rhythm generator names)');
+    // one trigger input per drum, for external sequencers, rhythm generators and logic
+    INST.forEach(ins => m.inEvent(ins, function (e) { this.hit(ins, e.time, e.vel ?? 0.8); }, `trigger the ${NAMES[ins]}`));
     m.outAudio('OUT', out, 'SC-808 mix');
 
     // ---- the voices, one per SynthDef
@@ -6271,14 +6318,14 @@ const SC808 = (() => {
       },
       OH(t, a) { // \openhihat
         const d = m.v('ohdecay');
-        const p = ohA.gain; p.cancelScheduledValues(t); p.setValueAtTime(0, t); p.linearRampToValueAtTime(a * 0.6 * 0.6 * 4, t + 0.1); p.setTargetAtTime(0, t + 0.1, d / 3.5);
+        const p = ohA.gain; p.cancelScheduledValues(t); p.setValueAtTime(0, t); p.setTargetAtTime(a * 0.6 * 0.6 * 4 * 1.04, t, 0.1 / 3.2); p.setTargetAtTime(0, t + 0.1, d / 3.5); // Env.perc(0.1, d, curve: -3)
         fall(ohB, t, a * 0.6 * 4, d * 5 / 150);
       },
       CY(t, a) { // \cymbal
         const d = m.v('cydecay'), amp = a * 12, tone = m.v('cytone');
-        const p = cyE1.gain; p.cancelScheduledValues(t); p.setValueAtTime(0, t); p.linearRampToValueAtTime(amp * 0.6 * tone * 100, t + 0.3); p.setTargetAtTime(0, t + 0.3, d / 3.5);
-        const q = cyE2a.gain; q.cancelScheduledValues(t); q.setValueAtTime(0, t); q.linearRampToValueAtTime(amp * 0.6 * 0.6 * 0.3, t + 0.1); q.setTargetAtTime(0, t + 0.1, d * 0.7 / 5);
-        const r = cyE2b.gain; r.cancelScheduledValues(t); r.setValueAtTime(0, t); r.linearRampToValueAtTime(amp * 0.6 * 0.3 * 0.6, t + 0.1); r.setTargetAtTime(0, t + 0.1, d * 20 / 120);
+        const p = cyE1.gain; p.cancelScheduledValues(t); p.setValueAtTime(0, t); p.setTargetAtTime(amp * 0.6 * tone * 100 * 1.04, t, 0.3 / 3.2); p.setTargetAtTime(0, t + 0.3, d / 3.5);
+        const q = cyE2a.gain; q.cancelScheduledValues(t); q.setValueAtTime(0, t); q.setTargetAtTime(amp * 0.6 * 0.6 * 0.3, t, 0.02); q.setTargetAtTime(0, t + 0.1, d * 0.7 / 5);
+        const r = cyE2b.gain; r.cancelScheduledValues(t); r.setValueAtTime(0, t); r.setTargetAtTime(amp * 0.6 * 0.3 * 0.6, t, 0.1 / 120 * 10); r.setTargetAtTime(0, t + 0.1, d * 20 / 120);
         fall(cyE3, t, amp * 0.6, d * 5 / 150);
       }
     };
@@ -6286,7 +6333,9 @@ const SC808 = (() => {
     m.hit = function (ins, t, vel) {
       const i = INST.indexOf(ins); if (i < 0 || !V[ins]) return;
       const a = vel * (vel >= 1 ? 1 + this.v('accent') * 0.8 : 1) * this.lvl[i];
-      V[ins](Math.max(t, now()), a);
+      const T = Math.max(t, now()), W = { SD: ['sn', 0.4], CP: ['cp', 3], MA: ['ma', 0.15], RS: ['rs', 0.15], CH: ['ch', 0.3], OH: ['oh', this.v('ohdecay') * 3 + 0.5], CY: ['cy', this.v('cydecay') * 5 + 1] }[ins];
+      if (W) wake(W[0], T, W[1]);
+      V[ins](T, a);
       E.at(t, () => this.ui?.flash?.(i));
     };
     m.layout = [{ custom: 'sc808grid' }, { k: ['bdtone', 'bddecay', 'sntone', 'snappy', 'toms', 'congas', 'ohdecay', 'cydecay', 'cytone', 'accent', 'hicut', 'trigv', 'level'], cls: 'kgrid sc808k' }];
@@ -7135,6 +7184,19 @@ const AI = (() => {
     sparse: { RS: 'x.....x.....x...', CH: '........x.......' },
     house: { BD: 'x...x...x...x...', CP: '....x.......x...', CH: 'x.x.x.x.x.x.x.x.', OH: '..X...X...X...X.' }
   };
+  // patch another module's rhythm into one of the SC-808's per-drum trigger inputs: a conga or tom that follows the
+  // bass line's gates, a rhythm generator channel, the Geiger counter or a logic output. chance: how likely to do it
+  function sc808Follow(chance) {
+    if (rnd() > chance) return [];
+    const evOut = (id, port) => E.mods[id]?.outs[port]?.jt === 'ev';
+    const srcs = [['seq2', 'GATE', 'the low conga doubles the bass line'], ['seq1', 'GATE', 'a conga answers every lead note'], ['prime', 'T3', 'a rhythm generator channel plays a tom'], ['work', 'O3', 'a euclidean clock plays a conga'], ['geiger', 'TRIG', 'radioactive decays hit the rimshot'], ['marbles', 'TRIG', 'random gates play a conga'], ['timing', 'OUT', 'the logic rhythm plays a tom too']]
+      .filter(([id, port]) => evOut(id, port) && (id === 'prime' || id === 'work' || id === 'geiger' || id === 'timing' || E.cablesFrom(id, 'NOTE').length));
+    if (!srcs.length) return [];
+    const [id, port, why] = pick(srcs), drum = id === 'seq2' ? 'LC' : id === 'geiger' ? 'RS' : id === 'prime' || id === 'timing' ? pick(['LT', 'MT']) : pick(['MC', 'HC']);
+    if (E.findCable('sc808', drum)) return [];
+    return [{ do: 'say', text: `Patching ${E.mods[id].name} ${port} into the SC-808's ${drum} trigger: ${why}.` }, P(`${id}.${port}`, `sc808.${drum}`, why)];
+  }
+  A.sc808Follow = sc808Follow;
   // an SC-808 groove as two pattern writes: A as written (roughened by chaos), and a busier B for the big sections
   // with ghost notes on the congas and a tom answer at the end of the bar
   function sc808Groove(name, ch, why) {
@@ -7259,7 +7321,7 @@ const AI = (() => {
         K('sc808', 'congas', clamp((dark ? 0.3 : 0.5) + rnd() * 0.3), 'tune the congas to the track'), K('sc808', 'toms', clamp((dark ? 0.25 : 0.45) + rnd() * 0.3), 'tune the toms'),
         K('sc808', 'bddecay', clamp(0.2 + rnd() * 0.3)), K('sc808', 'snappy', clamp(0.45 + p.tr.aggression * 0.3)),
         K('sc808', 'hicut', clamp(0.62 - calm * 0.15 + (Genres.get(p.genre)?.bright ?? 0.5) * 0.1), 'keep the top end soft'), K('sc808', 'accent', clamp(0.4 + p.tr.aggression * 0.3)),
-        { do: 'route', mod: 'sc808', level: 0.5, send: 0.14 }];
+        ...sc808Follow(0.5), { do: 'route', mod: 'sc808', level: 0.5, send: 0.14 }];
     },
     // put a voice through a low-pass gate pinged by its own sequencer: plucked, woody notes
     lpgOn(voice) {
@@ -7874,6 +7936,7 @@ const AI = (() => {
     'helix ratio': { fx: { novelty: 0.8 }, ok: () => routed('helix'), make: () => [K('helix', 'ratio', pick(['1', '3/2', '2', '5/2', '3', '7/2'].filter(r => r !== E.mods.helix.params.ratio.choice)), 'a new modulator ratio, a new set of overtones')] },
     'add 808 percussion': { fx: { novelty: 1.2, motion: 0.8, energy: 0.4 }, ok: () => canAdd() && !E.mods.sc808 && drumsOn(), make: () => { A.lastAdd = performance.now(); return L.sc808(A.prof); } },
     '808 new groove': { fx: { novelty: 1, motion: 0.6 }, ok: () => routed('sc808'), make: () => { const name = pick(Object.keys(SC808.GROOVES)), G = SC808.GROOVES[name]; return [{ do: 'say', text: `New SC-808 groove: ${G.why}.` }, ...sc808Groove(name, A.prof.tr.chaos * 0.5)]; } },
+    '808 follow': { fx: { novelty: 0.9, motion: 0.6, energy: 0.2 }, ok: () => routed('sc808') && E.mods.sc808.INST.filter(ins => E.findCable('sc808', ins)).length < 3, make: () => sc808Follow(1) },
     '808 retune': { fx: { novelty: 0.6, bright: 0.1 }, ok: () => routed('sc808'), make: () => { const k = pick(['toms', 'congas']); return [K('sc808', k, clamp(E.mods.sc808.params[k].n + (rnd() < 0.5 ? -1 : 1) * (0.12 + rnd() * 0.15)), `retune the 808 ${k}`, 1800)]; } },
     '808 tom fill': { fx: { energy: 0.5, motion: 0.8 }, ok: () => routed('sc808'), make: () => { const m = E.mods.sc808, row = ins => m.pat[m.INST.indexOf(ins)].map(v => v === 2 ? 'X' : v ? 'x' : '.').join(''); return [{ do: 'drums', mod: 'sc808', inst: 'HT', pattern: row('HT').slice(0, 12) + 'x...', why: 'tom fill at the end of the bar' }, { do: 'drums', mod: 'sc808', inst: 'MT', pattern: row('MT').slice(0, 13) + 'x..' }, { do: 'drums', mod: 'sc808', inst: 'LT', pattern: row('LT').slice(0, 14) + 'xx' }]; } },
     '808 thin': { fx: { energy: -0.5, motion: -0.6 }, ok: () => routed('sc808') && E.mods.sc808.mute.filter(x => !x).length > 3, make: () => { const m = E.mods.sc808, on = m.INST.filter((ins, r) => !m.mute[r] && m.pat[r].some(Boolean)); return on.length > 1 ? [{ do: 'mute', mod: 'sc808', inst: pick(on), on: true, why: 'thin the 808 percussion out' }] : []; } },
@@ -8078,7 +8141,7 @@ ACTIONS (JSON objects):
 {"do":"fire","mod":"stut2","type":"REPEAT|REVERSE|STOP|SPIN"}  (a glitch right now)
 {"do":"say","text":"short first-person narration of your intent"}
 
-ADDABLE MODULE TYPES: ${Object.entries(Mods.TYPES).map(([k, t]) => `${k} (${t.label}${t.desc ? ': ' + t.desc : ''}, ids like ${t.prefix}3)`).join('; ')}. CV outputs swing about -1..1 (Contour 0..1); a voice CUT input moves the cutoff 2 octaves per unit. Modulation modules (Contour, Swarm, Toolbox) make complex patches: patch their outputs into CUT, FOLD, CV, POS and similar inputs. Workout and Marbles outputs are events (ev) for TRIG/CLK/NOTE inputs. Logic modules: Logic combines two or three event streams (AND, OR, XOR, ONEHOT; OUT on, INV off) and is the way to merge two trigger sources into one input or to make a new rhythm out of two; Edge gives RISE/FALL/BOTH triggers from gates and notes; Compare turns a CV (an LFO, attractor or Follower ENV) into UP/DOWN triggers and 0/1 GT/LT/WIN signals. Their GATE outputs are 0/1 control signals you can drop on knobs. ALWAYS USE THE LOGIC MODULES, in every design and every song: (1) add a Logic and patch two rhythms into it (for example the drums' current TRIG source or a sequencer GATE into A, clock.BEAT or another sequencer GATE into B; unpatch drums.TRIG first if something already plays it), then logic.OUT into drums.TRIG with "pass" LAST; (2) add an Edge on the bass sequencer's NOTE and patch edge.FALL into logic.C so the note-offs shape the rhythm too; (3) add a Compare watching a slow Orbit or Attractor output (cmp.A), patch cmp.UP to a trigger input (prime.NEXT, a Stutter TRIG, grains.TRIG or slope.TRIG) and drop cmp.GT on a knob with "mod" as a 0/1 switch. Then use them to build the song's structure: every section's actions must turn at least one logic knob: Logic fn AND for intros, breaks and outros (sparse), ONEHOT or XOR for verses (syncopated), OR for choruses and drops (busy); raise Compare thr (0.9-0.97 normalized) for quiet sections and lower it (0.4-0.5) for big ones; Edge width 0 for verses, 0.3-0.6 for choruses, inv ON for breaks and bridges. ALSO ALWAYS USE THE PHASE 2 LOGIC: (4) a Timing between logic.OUT and drums.TRIG (logic.OUT -> timing.IN, clock.CLK -> timing.CLK, timing.OUT -> drums.TRIG, mode MASK), whose "mask" each section changes (x... for intros and outros, x.xx.x.. for verses, xxxx for choruses, x....... for breaks) and which goes to mode RATCHET with count 3 or 4 for fills and peaks; (5) a Count on clock.BAR (n 4) whose STEP is dropped on a knob with "mod" (a stepped rise across each phrase) and whose DIV goes to timing.RST; set n per section (8 for builds and breaks, 2 for choruses); (6) a Flip with mode1 TOGGLE on clock.BAR and CLK2 from count.DIV, its L1 and L2 dropped on knobs with "mod" so parts alternate every bar and every phrase. Effects (Halls, Echoes, Ensemble, Phaser, Heat, Bode, Sympathy, Vowel, Pump, Stutter, Prism, Cassette, Horizon, Twin) go in with "insert". Modulation sources (Orbit, Performer, Attractor, Macros, Follower, Swarm, Contour) should be used OFTEN: drop their outputs onto synth, filter and effect knobs with "mod", subtle depths (0.05-0.2) for verses, dramatic ones (0.3-0.6) for drops and choruses. USE THE SC-808 (type SC808, id sc808) in most designs for congas, toms and rimshot under the main drums: patch clock.CLK to sc808.CLK, write its rows with {"do":"drumbank","mod":"sc808","rows":{"LC":"x.....x...","HC":"..x..."}} or {"do":"drums","mod":"sc808","inst":"MT","pattern":"..."}, route it at about 0.5, and change it per section with {"do":"mute","mod":"sc808","inst":"HC","on":true}. Do not use the cowbell (CB) or bells more than rarely, and keep high repeating sounds low in the mix. Vary the instruments: do not default to the Bodies bell. You may add as many as the music needs (rack limit 32 modules). A new voice needs a sequencer (or ent/geiger) feeding its NOTE input and a "route" to be heard; "route" finds a free mixer channel and adds a mixer when all are taken.
+ADDABLE MODULE TYPES: ${Object.entries(Mods.TYPES).map(([k, t]) => `${k} (${t.label}${t.desc ? ': ' + t.desc : ''}, ids like ${t.prefix}3)`).join('; ')}. CV outputs swing about -1..1 (Contour 0..1); a voice CUT input moves the cutoff 2 octaves per unit. Modulation modules (Contour, Swarm, Toolbox) make complex patches: patch their outputs into CUT, FOLD, CV, POS and similar inputs. Workout and Marbles outputs are events (ev) for TRIG/CLK/NOTE inputs. Logic modules: Logic combines two or three event streams (AND, OR, XOR, ONEHOT; OUT on, INV off) and is the way to merge two trigger sources into one input or to make a new rhythm out of two; Edge gives RISE/FALL/BOTH triggers from gates and notes; Compare turns a CV (an LFO, attractor or Follower ENV) into UP/DOWN triggers and 0/1 GT/LT/WIN signals. Their GATE outputs are 0/1 control signals you can drop on knobs. ALWAYS USE THE LOGIC MODULES, in every design and every song: (1) add a Logic and patch two rhythms into it (for example the drums' current TRIG source or a sequencer GATE into A, clock.BEAT or another sequencer GATE into B; unpatch drums.TRIG first if something already plays it), then logic.OUT into drums.TRIG with "pass" LAST; (2) add an Edge on the bass sequencer's NOTE and patch edge.FALL into logic.C so the note-offs shape the rhythm too; (3) add a Compare watching a slow Orbit or Attractor output (cmp.A), patch cmp.UP to a trigger input (prime.NEXT, a Stutter TRIG, grains.TRIG or slope.TRIG) and drop cmp.GT on a knob with "mod" as a 0/1 switch. Then use them to build the song's structure: every section's actions must turn at least one logic knob: Logic fn AND for intros, breaks and outros (sparse), ONEHOT or XOR for verses (syncopated), OR for choruses and drops (busy); raise Compare thr (0.9-0.97 normalized) for quiet sections and lower it (0.4-0.5) for big ones; Edge width 0 for verses, 0.3-0.6 for choruses, inv ON for breaks and bridges. ALSO ALWAYS USE THE PHASE 2 LOGIC: (4) a Timing between logic.OUT and drums.TRIG (logic.OUT -> timing.IN, clock.CLK -> timing.CLK, timing.OUT -> drums.TRIG, mode MASK), whose "mask" each section changes (x... for intros and outros, x.xx.x.. for verses, xxxx for choruses, x....... for breaks) and which goes to mode RATCHET with count 3 or 4 for fills and peaks; (5) a Count on clock.BAR (n 4) whose STEP is dropped on a knob with "mod" (a stepped rise across each phrase) and whose DIV goes to timing.RST; set n per section (8 for builds and breaks, 2 for choruses); (6) a Flip with mode1 TOGGLE on clock.BAR and CLK2 from count.DIV, its L1 and L2 dropped on knobs with "mod" so parts alternate every bar and every phrase. Effects (Halls, Echoes, Ensemble, Phaser, Heat, Bode, Sympathy, Vowel, Pump, Stutter, Prism, Cassette, Horizon, Twin) go in with "insert". Modulation sources (Orbit, Performer, Attractor, Macros, Follower, Swarm, Contour) should be used OFTEN: drop their outputs onto synth, filter and effect knobs with "mod", subtle depths (0.05-0.2) for verses, dramatic ones (0.3-0.6) for drops and choruses. USE THE SC-808 (type SC808, id sc808) in most designs for congas, toms and rimshot under the main drums: patch clock.CLK to sc808.CLK, write its rows with {"do":"drumbank","mod":"sc808","rows":{"LC":"x.....x...","HC":"..x..."}} or {"do":"drums","mod":"sc808","inst":"MT","pattern":"..."}, route it at about 0.5, patch other rhythms (a sequencer GATE, prime.T1-T4, geiger.TRIG, logic or timing OUT) into its per-drum trigger inputs (sc808.LC, sc808.MT, sc808.RS and so on), and change it per section with {"do":"mute","mod":"sc808","inst":"HC","on":true}. Do not use the cowbell (CB) or bells more than rarely, and keep high repeating sounds low in the mix. Vary the instruments: do not default to the Bodies bell. You may add as many as the music needs (rack limit 32 modules). A new voice needs a sequencer (or ent/geiger) feeding its NOTE input and a "route" to be heard; "route" finds a free mixer channel and adds a mixer when all are taken.
 
 Reply with JSON only:
 {"summary":"one sentence","targets":{"energy":0-1,"brightness":0-1},
