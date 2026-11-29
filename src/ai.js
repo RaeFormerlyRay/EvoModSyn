@@ -685,6 +685,19 @@ const AI = (() => {
         { do: 'route', mod: 'reel', level: 0.42, send: 0.45 }];
     },
     // extra percussion from the rhythm generator, played on the drum machine through its TRIG input
+    // a groove from the drum map: either it takes over kick, snare and hats from the drum grid (the grid's lanes are
+    // muted), or it adds a second percussion layer on toms, rimshot and claps
+    terrainDrums(p, lead) {
+      const x = { house: 0.05, techno: 0.25, trance: 0.15, dnb: 0.75, jungle: 0.75, breaks: 0.7, trap: 1, dubstep: 1, hiphop: 0.55, garage: 0.55 }[p.genre] ?? rnd();
+      const insts = lead ? ['BD', 'SD', 'CH'] : pick([['LT', 'RS', 'CH'], ['RS', 'CP', 'OH'], ['HT', 'RS', 'CH']]);
+      const acts = [{ do: 'say', text: lead ? 'Letting a drum map play the kick, snare and hats: I steer the groove by moving around the map.' : 'Adding a drum map for an extra percussion layer.' },
+        { do: 'add', type: 'Terrain', id: 'terrain', why: 'a drum sequencer you play by moving around a map' }, P('clock.CLK', 'terrain.CLK', 'follows the master clock'),
+        K('terrain', 'x', clamp(x + (rnd() - 0.5) * 0.1), 'where on the map: the style of groove'), K('terrain', 'y', clamp(0.25 + (p.tr?.aggression ?? 0.4) * 0.4), 'how busy'),
+        K('terrain', 'chaos', clamp(0.05 + (p.tr?.chaos ?? 0.3) * 0.3)), K('terrain', 'fill1', lead ? 0.55 : 0.35), K('terrain', 'fill2', lead ? 0.5 : 0.35), K('terrain', 'fill3', lead ? 0.55 : 0.4),
+        ...insts.map((d, i) => K('terrain', 'i' + (i + 1), d)), P('terrain.ALL', E.findCable('drums', 'TRIG') ? 'drums.TRIG2' : 'drums.TRIG', 'the map plays the drum machine')];
+      if (lead) acts.push(...['BD', 'SD', 'CH'].map(inst => ({ do: 'mute', inst, on: true, why: 'the map plays this drum now' })));
+      return acts;
+    },
     primeDrums(p) {
       const bank = { house: 'TIMELINE', techno: 'EUCLID', dnb: 'BREAK', trap: 'BREAK', acid: 'NUMERIC', experimental: 'NUMERIC', noise: 'NUMERIC' }[p.genre] || pick(['EUCLID', 'TIMELINE', 'NUMERIC', 'BREAK']);
       const kit = pick([['RS', 'CH', 'LT', 'CP'], ['RS', 'OH', 'HT', 'SD'], ['CH', 'RS', 'LT', 'CY'], ['SD', 'RS', 'CH', 'HT']]);
@@ -1013,7 +1026,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'sc808'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'sc808'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1277,6 +1290,11 @@ const AI = (() => {
     'add clock brain': { fx: { energy: 0.5, motion: 1, novelty: 1.1 }, ok: () => canAdd() && !E.mods.work && drumsOn(), make: () => { A.lastAdd = performance.now(); return [{ do: 'say', text: 'Adding a clock brain for euclidean extra hits.' }, ...L.workoutDrums(pick(['RS', 'CB', 'CP', 'CH']), pick(['1/16', '1/8T', '1/16T']), pick([3, 5, 7, 9]), 0.8)]; } },
     'add random melody': { fx: { novelty: 1.3, chaos: 0.5, energy: 0.3 }, ok: () => canAdd() && !E.mods.marbles && idleVoices().length, make: () => { A.lastAdd = performance.now(); const v = pick(idleVoices()); return [{ do: 'say', text: `Letting a random generator play ${E.mods[v].name}, in key.` }, ...L.marblesLayer(A.prof, v)]; } },
     'add sample and hold': { fx: { novelty: 1, chaos: 0.8, motion: 0.6 }, ok: () => canAdd() && !E.mods.tools && freeCV().length, make: () => { A.lastAdd = performance.now(); const trig = E.mods.marbles ? 'marbles.T2' : E.mods.work ? 'work.O3' : 'clock.BEAT'; return [{ do: 'say', text: 'Adding sample and hold for stepped random movement.' }, ...L.shTo(pick(freeCV()), trig)]; } },
+    'add drum map': { fx: { energy: 0.4, motion: 0.7, novelty: 1.2 }, ok: () => canAdd() && !E.mods.terrain && drumsOn() && (freeIn('drums.TRIG') || freeIn('drums.TRIG2')), make: () => { A.lastAdd = performance.now(); return L.terrainDrums(A.prof, rnd() < 0.5); } },
+    'explore the map': { fx: { novelty: 0.9, motion: 0.6 }, ok: () => E.mods.terrain && E.cablesFrom('terrain').length, make: () => [nudge('terrain', rnd() < 0.6 ? 'x' : 'y', (rnd() < 0.5 ? -1 : 1) * (0.08 + rnd() * 0.1), 'move across the drum map: a related groove', 2000)] },
+    'map busier': { fx: { energy: 0.6, motion: 0.3 }, ok: () => E.mods.terrain && E.cablesFrom('terrain').length && E.mods.terrain.params.y.n < 0.8, make: () => [nudge('terrain', 'y', 0.12, 'a busier part of the map'), nudge('terrain', 'fill3', 0.08)] },
+    'map sparser': { fx: { energy: -0.5, motion: -0.2 }, ok: () => E.mods.terrain && E.cablesFrom('terrain').length && E.mods.terrain.params.y.n > 0.15, make: () => [nudge('terrain', 'y', -0.12, 'a barer part of the map'), nudge('terrain', 'fill2', -0.06)] },
+    'drum rolls': { fx: { chaos: 0.6, energy: 0.3 }, ok: () => E.mods.terrain && E.cablesFrom('terrain').length && E.mods.terrain.params.chaos.n < 0.5, make: () => [nudge('terrain', 'chaos', 0.15, 'more ghost notes and rolls', 1500)] },
     'add rhythm generator': { fx: { energy: 0.5, motion: 0.8, novelty: 1.2 }, ok: () => canAdd() && !E.mods.prime && drumsOn(), make: () => { A.lastAdd = performance.now(); return L.primeDrums(A.prof); } },
     'scroll rhythm': { fx: { novelty: 0.9, motion: 0.5 }, ok: () => E.mods.prime && E.cablesFrom('prime').length, make: () => [nudge('prime', 'prime', (rnd() < 0.5 ? -1 : 1) * (0.06 + rnd() * 0.1), 'scroll to another base rhythm', 1200)] },
     'reshape rhythm': { fx: { novelty: 0.6, motion: 0.6, energy: 0.1 }, ok: () => E.mods.prime && E.cablesFrom('prime').length, make: () => { const f = 'f' + (1 + Math.floor(rnd() * 4)); return [nudge('prime', f, (rnd() - 0.5) * 0.4, 'reshape one percussion line', 1500)]; } },
@@ -1609,13 +1627,13 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
       { const f = Theory.unfart('sound design check: no farty synths'); if (f.length && !A.abort) { A.log('sys', 'checking the sound design: avoiding farty, blatty synth settings'); await runAll(f); } }
       // effects and modulation on almost every design: tidy away unused ones first, then pick fresh ones
       if (!A.abort) { const idle = E.order.filter(id => (FXK.has(E.mods[id].kind) || MODK.has(E.mods[id].kind) || LOGK.has(E.mods[id].kind)) && !E.cables.some(c => c.from.mod === id || c.to.mod === id)); for (const id of idle) { if (A.abort) break; await run({ do: 'remove', mod: id, why: 'not part of this patch' }); } }
-      // the SC-808 joins most designs (always when the brief asks for 808s, congas or toms); Claude's plan may already have it
-      if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 28 && (/808|conga|bongo|\btoms?\b|latin|percussion|electro|miami/i.test(task + ' ' + persona) || rnd() < ({ house: 0.85, trap: 0.8, acid: 0.7, techno: 0.65 }[p.genre] ?? 0.6))) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
       if (!plan && !A.abort && rnd() < 0.9) await runAll(L.fxPack(p));
       if (!plan && !A.abort && rnd() < 0.85) await runAll(L.modPack(p));
       if (!plan && !A.abort && p.mode === 'perform' && rnd() < 0.6) await runAll(L.macroPack());
       // logic on every design (and after Claude's plan if it left any of the three out): the song sections reshape it
       if (!A.abort) { const lp = L.logicPack(p); if (lp.length) { A.stateName = 'Patching logic'; await runAll(lp); } }
+      // the SC-808 joins most designs, after the logic so it never takes their rack space (always when the brief asks for 808s, congas or toms); Claude's plan may already have it
+      if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 31 && (/808|conga|bongo|\btoms?\b|latin|percussion|electro|miami/i.test(task + ' ' + persona) || rnd() < ({ house: 0.85, trap: 0.8, acid: 0.7, techno: 0.65 }[p.genre] ?? 0.6))) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
       { const g = Mix.ungrate(); if (g.length && !A.abort) await runAll(g); }
       if (Mix.on && !A.abort) { A.stateName = 'Mixing'; await Mix.pass({ why: 'balance the new patch' }); }
     } else {

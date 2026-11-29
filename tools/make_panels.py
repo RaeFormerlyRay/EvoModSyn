@@ -75,6 +75,7 @@ PANELS = {
     'count':   (260, 'enamel',    (22, 58, 40),    0.58, 0.44, False),
     'timing':  (260, 'enamel',    (22, 58, 40),    0.66, 0.38, False),
     'sc808':   (740, 'enamel',    (44, 42, 40),    0.80, 0.55, False),  # charcoal 808 case, worn through to the primer
+    'terrain': (400, 'enamel',    (52, 70, 40),    0.66, 0.50, False),  # moss green enamel
 }
 
 

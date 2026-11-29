@@ -222,6 +222,12 @@ Each song section sets them on its downbeat:
 
 Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, COUNT for N = 2 to 16 and over 10,000 clocks, every TIMING mode, live in-time playback, and a full AI song design.
 
+## Terrain drum map and lock memory (daily run, 29 November 2026)
+
+- **Terrain** is a topographic drum sequencer, written after studying the Mutable Instruments Grids manual (wishlist item 11). You don't program steps; you move around a map. Map X runs from four-on-the-floor through driving, broken and breakbeat grooves to half-time, and Map Y runs from bare to busy. Each lane (kick, snare, hats) has a Fill knob that adds notes in order of importance. Chaos adds ghost notes and rolls, and the tallest steps fire the accent outputs. EUCLID mode spreads hits evenly, with a length per lane. ALL plays each lane's chosen drum on the drum machine, which now has a second trigger input (TRIG2) so two rhythm sources can play it at once.
+- The AI adds Terrain either to take over the kick, snare and hats (muting those lanes of the drum grid) or as an extra percussion layer. It then steers the groove by moving around the map, making it busier or sparser and adding rolls.
+- **Lock memory:** knob locks are copied when Layer A is duplicated into Layer B.
+
 ## SC-808 drum machine (28 November 2026)
 
 - **SC-808** (`src/sc808.js`) is a port of [SC-808](https://www.patreon.com/4H) by **Yoshinosuke Horiuchi**, a free, open-source TR-808 emulation written in SuperCollider ([CDM write-up](https://cdm.link/the-best-tr-news-is-this-free-808-emulator-made-in-supercollider/)). SuperCollider cannot run in a browser, so each SynthDef (bd, sn, cpRaw + cpReverb, LT/MT/HT, LC/MC/HC, rimshot, claves, maracas, hat, openhihat, cymbal) is translated oscillator for oscillator and filter for filter into Web Audio, with the SC-808 GUI's knob ranges. The original carries no formal licence text; the author released it free for anyone to learn from and modify (Sonic Pi bundles adaptations on the same terms). Credit for the voice designs is his.
