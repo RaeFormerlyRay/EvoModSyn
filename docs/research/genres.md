@@ -614,6 +614,16 @@ HT ..........x.x...
 
 *Progressions (scale degrees)* verse: I-VI-III-VII, I-IV-VI-V; chorus: VI-VII-I-I, I-VI-IV-V
 
+### Ambient (rewritten 2026-11-28)
+
+Rae found the old ambient recipe bad and asked for Boards of Canada, Tim Hecker and Aphex Twin's Selected Ambient Works Vol. 2. Ambient now has three flavours (genres.js AMBIENT); the brief can name one, otherwise the personality picks (calm leans BoC, aggression and chaos lean Hecker, darkness leans SAW2).
+
+* **Boards of Canada**: 84-96 BPM, a soft swung boom-bap beat pushed far back and low-passed, nostalgic major-7th and add9 chords in major, Dorian, Mixolydian or Lydian, detuned analog pads through a stretched cassette (heavy wow, flutter, warp, hiss) whose wobble itself drifts, a round bass, a simple recorder-like melody with tape echo, vinyl dust. The top end is rolled off.
+* **Tim Hecker**: beatless, 60-72 BPM. Organ, choir or string chords held 4 bars each, driven into tape, tube or fuzz saturation, then a cathedral reverb, a granular cloud with feedback and a chaotic feedback network. Slow LFOs swell the distortion and the cloud density. A held sub underneath. Change through saturation and density, not notes.
+* **Selected Ambient Works II**: beatless, 62-76 BPM, low minor or Phrygian chords that barely move, soft triangle and choir pads under a drifting stereo low-pass, an enormous dark hall, a granular ghost an octave down, a distant voice through cloud echoes, rain. Nothing bright, nothing percussive.
+
+Rules for all three: no bells, no shimmer reverb (it adds a ringing top octave), no sympathetic-string resonator ringing, the high end stays dark.
+
 ## Sources
 
 General and EDM:
