@@ -74,6 +74,7 @@ PANELS = {
     'flip':    (260, 'enamel',    (22, 58, 40),    0.62, 0.42, False),  # logic family green
     'count':   (260, 'enamel',    (22, 58, 40),    0.58, 0.44, False),
     'timing':  (260, 'enamel',    (22, 58, 40),    0.66, 0.38, False),
+    'terrain': (400, 'enamel',    (52, 70, 40),    0.66, 0.50, False),  # moss green enamel
 }
 
 

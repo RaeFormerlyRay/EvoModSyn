@@ -298,6 +298,7 @@ const Mods = (() => {
       INST.forEach((ins, i) => { const v = this.pat[i][p]; if (v && !this.mute[i]) this.hit(ins, t, v === 2 ? 1 : 0.7); });
     }, 'clock in');
     m.inEvent('TRIG', function (e) { this.hit(e.inst && INST.includes(e.inst) ? e.inst : this.params.trigv.choice, e.time, e.vel ?? 0.8); }, 'trigger one voice (or the instrument a rhythm generator names)');
+    m.inEvent('TRIG2', function (e) { this.hit(e.inst && INST.includes(e.inst) ? e.inst : this.params.trigv.choice, e.time, e.vel ?? 0.8); }, 'a second trigger input, so two rhythm sources can play the drums at once');
     m.outAudio('OUT', out, 'drum mix (minus any drum patched on its own)');
     const NAMES = { BD: 'bass drum', SD: 'snare', CP: 'clap', CH: 'closed hat', OH: 'open hat', LT: 'low tom', HT: 'high tom', RS: 'rimshot', CB: 'cowbell', CY: 'cymbal' };
     INST.forEach((ins, i) => m.outAudio(ins, indiv[i], NAMES[ins] + ' only'));

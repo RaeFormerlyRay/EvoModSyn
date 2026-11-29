@@ -220,3 +220,9 @@ Each song section sets them on its downbeat:
 - Live moves (drum roll, new mask, phrase length, flip mode) vary them inside a section.
 
 Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, COUNT for N = 2 to 16 and over 10,000 clocks, every TIMING mode, live in-time playback, and a full AI song design.
+
+## Terrain drum map and lock memory (daily run, 29 November 2026)
+
+- **Terrain** is a topographic drum sequencer, written after studying the Mutable Instruments Grids manual (wishlist item 11). You don't program steps; you move around a map. Map X runs from four-on-the-floor through driving, broken and breakbeat grooves to half-time, and Map Y runs from bare to busy. Each lane (kick, snare, hats) has a Fill knob that adds notes in order of importance. Chaos adds ghost notes and rolls, and the tallest steps fire the accent outputs. EUCLID mode spreads hits evenly, with a length per lane. ALL plays each lane's chosen drum on the drum machine, which now has a second trigger input (TRIG2) so two rhythm sources can play it at once.
+- The AI adds Terrain either to take over the kick, snare and hats (muting those lanes of the drum grid) or as an extra percussion layer. It then steers the groove by moving around the map, making it busier or sparser and adding rolls.
+- **Lock memory:** knob locks are copied when Layer A is duplicated into Layer B.
