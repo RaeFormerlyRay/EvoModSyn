@@ -68,7 +68,7 @@ Priority mixes four things: how strongly the research shows demand, how big the 
 |---|---|---|---|
 | 16 | Sampler / slicer | Squarp Rample, Make Noise Morphagene, Music Thing Radio Music | Load or record a sample, slice to steps. Useful once the mic input exists |
 | 17 | Vocoder | Behringer VC16 (about 400 racks) | Robot vocals over acid and EDM sets. Web Audio filter banks make this straightforward |
-| 18 | 4-operator FM voice | Bogaudio FM-OP, DX7-style | The one classic synthesis family PatchMind lacks |
+| 18 | ✓ **4-operator FM voice** (built 2026-11-30 as Facet) | Bogaudio FM-OP, DX7-style | The one classic synthesis family PatchMind lacks |
 | 19 | Chord / harmony sequencer | ACL Sinfonion, Hampshire Apollo | Feeds chords to poly voices. Needs a poly voice first |
 | 20 | Bus compressor and EQ | 4MS LEQA, Bartender | Mix-glue for long performances; the AI can push "loudness" without the limiter doing all the work |
 | 21 | Resonator | Mutable Rings | Partly covered by Bodies; add a sympathetic-string mode to Bodies instead of a new module |

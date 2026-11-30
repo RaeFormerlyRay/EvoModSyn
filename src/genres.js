@@ -17,7 +17,7 @@ const Genres = (() => {
     house: { label: 'House', fam: 'edm', re: /\bhouse\b(?!.*(deep|tech))|chicago|garage house|piano house/i, bpm: [120, 126], swing: 0.12, sgrid: '16TH', scales: ['MINOR', 'DORIAN', 'MAJOR'], form: 'club',
       kits: ['HOUSE', '909'], drums: { main: D('X...X...X...X...', '', '....X.......X...', 'x.x.x.x.x.x.x.x.', '..X...X...X...X.', { CB: 'x.xxx.xxx.xxx.xx' }), ohFull: true, build: 'roll' },
       progs: { verse: [[0, 3], [0, 5, 3, 4], [0, 6, 5, 6], [1, 4, 0, 0]], chorus: [[0, 3, 5, 4], [5, 3, 0, 4], [0, 6, 5, 3]] }, hr: { verse: 2, chorus: 1 },
-      bass: { v: ['Analog:LADDER', 'Crate:BASS', 'Analog:SEM'], style: 'offbeat', oct: 2 }, chords: { v: ['Crate:PIANO', 'Crate:ORGAN', 'Crate:EPIANO'], style: ['STAB', 'OFFBEAT', 'PUSH'], voicing: ['7TH', '9TH'], oct: 3 },
+      bass: { v: ['Analog:LADDER', 'Crate:BASS', 'Analog:SEM'], style: 'offbeat', oct: 2 }, chords: { v: ['Crate:PIANO', 'Crate:ORGAN', 'Crate:EPIANO', 'Facet:ORGAN'], style: ['STAB', 'OFFBEAT', 'PUSH'], voicing: ['7TH', '9TH'], oct: 3 },
       lead: { v: ['Crate:VOXCHOP', 'Crate:VOX', 'Analog:JOVE'], mel: { verse: 'sparse', chorus: 'hook' }, oct: 3 }, extras: ['pump', 'fx'], fxw: { Halls: 1.4, Echoes: 1.3, Pump: 1.5 }, bright: 0.55,
       notes: 'Four-on-the-floor kick, claps on 2 and 4, open hats on every off-beat, shaker 16ths, a little swing. Piano or organ stabs with 7th and 9th chords, often a two-chord vamp (i - iv in Dorian). Off-beat bass. DJ-friendly 16- and 32-bar phrases; breakdowns drop the kick, the drop brings it back with a sidechain pump.' },
     deephouse: { label: 'Deep house', fam: 'edm', re: /deep house|lo-?fi house/i, bpm: [118, 124], swing: 0.16, sgrid: '16TH', scales: ['DORIAN', 'MINOR'], form: 'club',
@@ -36,7 +36,7 @@ const Genres = (() => {
       kits: ['909', 'HOUSE', 'HARD'], drums: { main: D('X...X...X...X...', '', '....x.......x...', '..x...x...x...x.', '..x...x...x...x.', { RS: '..x..x....x..x..', LT: '.......x.......x' }), ohFull: true, build: 'roll' },
       progs: { verse: [[0], [0, 0, 6, 0]], chorus: [[0], [0, 1]] }, hr: { verse: 4, chorus: 4 },
       bass: { v: ['Analog:LADDER', 'Analog:ACID', 'Titan:reese'], style: 'techbass', oct: 2 }, chords: { v: ['Crate:PLUCK', 'Crate:BRASS'], style: ['STAB', 'PUSH'], voicing: ['SUS4', 'QUARTAL', 'POWER'], oct: 3, p: 0.5 },
-      lead: { v: ['Bodies:MEMBRANE', 'Analog:PROPHECY', 'Crate:PLUCK'], mel: { verse: 'riff', chorus: 'riff' }, oct: 3 }, extras: ['perc', 'fx'], fxw: { Echoes: 1.4, Halls: 1.2, Heat: 1.2 }, bright: 0.45,
+      lead: { v: ['Bodies:MEMBRANE', 'Analog:PROPHECY', 'Crate:PLUCK', 'Facet:PLUCK'], mel: { verse: 'riff', chorus: 'riff' }, oct: 3 }, extras: ['perc', 'fx'], fxw: { Echoes: 1.4, Halls: 1.2, Heat: 1.2 }, bright: 0.45,
       notes: 'Relentless four-on-the-floor, off-beat hats, rim-shot syncopation, rumble on the low toms. Harmony is minimal (one minor or Phrygian chord, stabs in suspended or quartal voicings); development is timbral: filters, delays, adding and removing parts every 8-16 bars.' },
     trance: { label: 'Trance', fam: 'edm', re: /trance|uplifting|euphoric|supersaw/i, bpm: [136, 140], swing: 0, sgrid: '16TH', scales: ['MINOR', 'HARM'], form: 'trance',
       kits: ['909', 'HOUSE'], drums: { main: D('X...X...X...X...', '', '....X.......X...', 'xxxxxxxxxxxxxxxx', '..X...X...X...X.'), ohFull: true, build: 'roll' },
@@ -73,12 +73,12 @@ const Genres = (() => {
       kits: ['ACOUSTIC', 'BOOMBAP'], drums: { main: D('X.........X.....', '....X.......X...', '', '', ''), build: 'fill' },
       progs: { verse: [[0, 6], [0, 3]], chorus: [[0, 5, 6, 0], [0, 6]] }, hr: { verse: 2, chorus: 2 },
       bass: { v: ['Crate:808', 'Titan:reese', 'Analog:SEM'], style: 'jungle', oct: 1 }, chords: { v: ['Crate:ORGAN', 'Reel:STRINGS'], style: ['SKANK', 'PAD'], voicing: ['TRIAD', '7TH'], oct: 3 },
-      lead: { v: ['Crate:VOX', 'Crate:BRASS'], mel: { verse: 'sparse', chorus: 'callresp' }, oct: 3, p: 0.5 }, extras: ['break', 'fx'], breaks: ['BREAK_JUNGLE', 'BREAK_FUNK'], fxw: { Echoes: 1.6, Halls: 1.3, Stutter: 1.4 }, bright: 0.48,
+      lead: { v: ['Crate:VOX', 'Crate:BRASS', 'Facet:BRASS'], mel: { verse: 'sparse', chorus: 'callresp' }, oct: 3, p: 0.5 }, extras: ['break', 'fx'], breaks: ['BREAK_JUNGLE', 'BREAK_FUNK'], fxw: { Echoes: 1.6, Halls: 1.3, Stutter: 1.4 }, bright: 0.48,
       notes: 'Chopped and re-sequenced breakbeats at 160-170, huge sub bass moving at half the speed of the drums, reggae and dub DNA (organ skanks, echo throws), rewinds and stutters.' },
     ukgarage: { label: 'UK garage / 2-step', fam: 'edm', re: /uk ?garage|2.?step|speed garage|ukg/i, bpm: [130, 135], swing: 0.3, sgrid: '16TH', scales: ['MINOR', 'DORIAN'], form: 'club',
       kits: ['HOUSE', '909'], drums: { main: D('X......x..X.....', '....X.......X...', '....x.......x...', '..x...x...x...x.', '', { RS: '.x.....x...x...x', CB: 'x.xx.x.xx.xx.x.x' }), build: 'roll' },
       progs: { verse: [[0, 3, 6, 2], [0, 5, 3, 4]], chorus: [[0, 3, 6, 2], [1, 4, 0, 5]] }, hr: { verse: 1, chorus: 1 },
-      bass: { v: ['Crate:808', 'Analog:LADDER'], style: 'garage', oct: 1 }, chords: { v: ['Crate:ORGAN', 'Crate:EPIANO'], style: ['STAB', 'PUSH'], voicing: ['9TH', '7TH'], oct: 3 },
+      bass: { v: ['Crate:808', 'Analog:LADDER', 'Facet:BASS'], style: 'garage', oct: 1 }, chords: { v: ['Crate:ORGAN', 'Crate:EPIANO'], style: ['STAB', 'PUSH'], voicing: ['9TH', '7TH'], oct: 3 },
       lead: { v: ['Crate:VOXCHOP', 'Crate:VOX'], mel: { verse: 'syncop', chorus: 'hook' }, oct: 3 }, extras: ['fx'], fxw: { Echoes: 1.3, Ensemble: 1.2 }, bright: 0.52,
       notes: 'Skippy, heavily swung 2-step: the kick skips beat 3 (it lands on 1 and the "and" of 3), snares on 2 and 4, shuffled hats and rim shots. Organ and electric-piano stabs with 7th and 9th chords, chopped and pitched vocals, a sub bass that bounces with the kick.' },
     futurebass: { label: 'Future bass', fam: 'edm', re: /future bass|kawaii|melodic bass/i, bpm: [140, 160], swing: 0, sgrid: '16TH', scales: ['MAJOR'], form: 'edm', half: true,
@@ -138,8 +138,9 @@ const Genres = (() => {
     // the original AI recipes (kept, now with genre facts too)
     acid: { label: 'Acid', fam: 'edm', legacy: true, re: /acid|303|squelch/i, bpm: [126, 136], swing: 0.06, scales: ['MINOR', 'PHRYG'], form: 'club', kits: ['909', 'HOUSE'], drums: { build: 'roll', ohFull: true }, bright: 0.55,
       notes: 'A TB-303 line (accents, slides, a resonant filter swept by hand) over a 909 four-on-the-floor; one chord, the filter is the melody.' },
-    ambient: { label: 'Ambient', fam: 'edm', legacy: true, re: /ambient|drone|meditat|soundscape/i, bpm: [70, 90], swing: 0, scales: ['MAJOR', 'DORIAN', 'PENT'], form: 'through', kits: ['808', 'HAND'], drums: { build: 'fill' }, bright: 0.35,
-      notes: 'Slow-changing textures and long reverbs, few or no drums, consonant modal harmony, change measured in minutes.' },
+    // ambient: three flavours (see AMBIENT below); flavour() copies one onto this entry at the start of every design
+    ambient: { label: 'Ambient', fam: 'edm', re: /ambient|drone|meditat|soundscape|boards of canada|\bboc\b|hauntolog|hecker|selected ambient|\bsaw ?(2|ii)\b/i, bpm: [70, 90], swing: 0, scales: ['MAJOR', 'DORIAN'], form: 'through', kits: ['BOOMBAP'], drums: { none: true }, bright: 0.3,
+      notes: 'Slow-changing textures, worn tape, long reverbs, change measured in minutes.' },
     chip: { label: 'Chiptune', fam: 'edm', legacy: true, re: /chip|8[- ]?bit|game ?boy|\bnes\b|retro game|video game/i, bpm: [130, 160], swing: 0, scales: ['MAJOR', 'MINOR'], form: 'verse-chorus', kits: ['LOFI'], drums: { build: 'fill' }, bright: 0.6,
       notes: 'Pulse and triangle waves, fast arpeggios standing in for chords, noise drums, bright major-key game melodies.' },
     noise: { label: 'Noise', fam: 'edm', legacy: true, re: /\bnoise\b|harsh|power electronics|geiger|radiation/i, bpm: [130, 160], swing: 0, scales: ['PHRYG', 'MINOR'], form: 'edm', kits: ['DIRT', 'HARD'], drums: { build: 'roll' }, bright: 0.75, notes: 'Texture, distortion and density over melody.' },
@@ -255,6 +256,46 @@ const Genres = (() => {
       lead: { v: ['Crate:BRASS', 'Crate:HARP', 'Crate:FLUTE', 'Crate:PIANO'], mel: { verse: 'long', chorus: 'hook' }, oct: 3 }, extras: ['fx'], fxw: { Halls: 2.2, Echoes: 0.6, Heat: 0.2 }, bright: 0.4,
       notes: 'Strings, choir and brass in open voicings, ostinatos in the cellos, taiko-like low toms, minor-key progressions with modal mixture (i - VI - III - VII, VI - VII - i), slow builds, impacts and risers, huge halls.' }
   };
+  // ======================= AMBIENT FLAVOURS =======================
+  // Rae (2026-11-28): the old ambient recipe sounded bad; aim for Boards of Canada, Tim Hecker and Aphex Twin's Selected
+  // Ambient Works Vol. 2. Each design picks one (the brief can name it) and copies it onto G.ambient, so the song engine,
+  // the theory writers and the AI all read the same recipe. No bells, no shimmer up top, the high end stays dark.
+  const AMBIENT = {
+    boc: { label: 'Ambient · Boards of Canada style', match: /boards of canada|\bboc\b|hauntolog|nostalg|wobbl|warp(ed)? tape|dusty|vhs|cassette|music has the right/i,
+      bpm: [84, 96], swing: 0.2, sgrid: '16TH', scales: ['MAJOR', 'DORIAN', 'MIXO', 'LYDIAN'], form: 'through',
+      kits: ['BOOMBAP', 'ACOUSTIC'], drums: { main: D('X......x..X.....', '....X.......X...', '', 'x...x.x.x...x.x.', '', { RS: '..........x.....' }), build: 'fill', decay: 0.42, level: 'soft' },
+      progs: { verse: [[0, 3], [0, 5, 3, 4], [3, 0], [0, 2, 3, 3]], chorus: [[3, 4, 0, 5], [5, 3, 0, 0], [0, 3, 5, 4]], bridge: [[5, 3], [1, 4]] }, hr: { verse: 2, chorus: 2, bridge: 4 },
+      bass: { v: ['Analog:SEM', 'Crate:BASS'], style: 'boombap', oct: 2 }, chords: { v: ['Analog:JOVE', 'Analog:PROPHECY', 'Reel:STRINGS'], style: ['PAD', 'HALF'], voicing: ['7TH', 'ADD9', '9TH'], oct: 3 },
+      lead: { v: ['Reel:FLUTE', 'Crate:FLUTE', 'Analog:SEM'], mel: { verse: 'sparse', chorus: 'long', bridge: 'long' }, oct: 3, p: 0.8 }, extras: ['vinyl', 'dust'], tex: 'boc',
+      fxw: { Cassette: 3, Echoes: 1.6, Ensemble: 1.5, Halls: 1.2, Heat: 0.5, Sympathy: 0.2, Prism: 0.2, Stutter: 0.2, Pump: 0.1 }, bright: 0.28,
+      notes: 'Boards of Canada style: nostalgic major-7th and add9 chords on detuned analog pads whose pitch sags and wobbles like a stretched cassette, a soft, swung boom-bap beat at 84-96 BPM pushed far back, a round bass, a simple recorder-like melody, vinyl dust and tape hiss. Everything is warm, worn and slightly out of tune; the top end is rolled off.' },
+    hecker: { label: 'Ambient · Tim Hecker style', match: /hecker|ravedeath|harmony in ultraviolet|virgins|distort\w* drone|dense drone|noise ambient|wall of sound|organ drone|shoegaze ambient/i,
+      bpm: [60, 72], swing: 0, scales: ['MINOR', 'DORIAN', 'LYDIAN'], form: 'through', kits: ['HAND'], drums: { none: true }, beatless: true,
+      progs: { verse: [[0], [0, 5], [0, 3]], chorus: [[5, 3], [0, 6], [3, 0]], bridge: [[5], [1, 4]] }, hr: { verse: 4, chorus: 4, bridge: 4 },
+      bass: { v: ['Analog:SEM', 'Reel:CELLO'], style: 'long', oct: 1 }, chords: { v: ['Crate:PIPES', 'Reel:CHOIR', 'Reel:STRINGS', 'Analog:JOVE'], style: ['PAD'], voicing: ['OPEN', 'SUS2', 'QUARTAL', 'ADD9'], oct: 3 },
+      lead: { v: ['Crate:CELLO', 'Reel:CELLO', 'Crate:VOX'], mel: { verse: 'long', chorus: 'long' }, oct: 3, p: 0.55 }, extras: [], tex: 'hecker',
+      fxw: { Heat: 2.2, Halls: 2.5, Horizon: 2.2, Echoes: 1.2, Cassette: 1.2, Sympathy: 0.2, Prism: 0.3, Stutter: 0, Pump: 0 }, bright: 0.26,
+      notes: 'Tim Hecker style: no beat. Organ and choir chords held for bars at a time, pushed into tape saturation and distortion, then smeared through cathedral reverb and granular clouds until the harmony becomes a dense, blown-out drone that swells and decays. The low end is a held sub; change happens through saturation, density and filtering, not notes.' },
+    saw2: { label: 'Ambient · Selected Ambient Works II style', match: /selected ambient|\bsaw ?(2|ii)\b|aphex|dark ambient|beatless|isolationis|cavern|subterran/i,
+      bpm: [62, 76], swing: 0, scales: ['MINOR', 'PHRYG', 'DORIAN'], form: 'through', kits: ['HAND'], drums: { none: true }, beatless: true,
+      progs: { verse: [[0], [0, 6], [0, 1]], chorus: [[5, 0], [0, 3], [6, 0]], bridge: [[1, 0], [3]] }, hr: { verse: 4, chorus: 4, bridge: 4 },
+      bass: { v: ['Analog:SEM'], style: 'long', oct: 1 }, chords: { v: ['Analog:SEM', 'Analog:JOVE', 'Reel:CHOIR', 'Crate:VOX'], style: ['PAD'], voicing: ['TRIAD', 'OPEN', 'SUS2'], oct: 2 },
+      lead: { v: ['Reel:FLUTE', 'Crate:VOX', 'Reel:CHOIR'], mel: { verse: 'long', chorus: 'long' }, oct: 3, p: 0.45 }, extras: ['rain'], tex: 'saw2',
+      fxw: { Halls: 2.6, Twin: 1.5, Cassette: 1.3, Echoes: 1.2, Ensemble: 1, Heat: 0.3, Sympathy: 0.1, Prism: 0.1, Stutter: 0, Pump: 0 }, bright: 0.18,
+      notes: 'Selected Ambient Works Vol. 2 style: beatless, dark and slow. Soft triangle and choir pads in low minor or Phrygian chords that barely move, a sub drone, a ghostly voice far away, enormous dark reverb, filters that drift open and closed over minutes. Nothing bright, nothing percussive: haunted, submerged and still.' }
+  };
+  // pick a flavour for this brief (named, or by mood) and copy it onto G.ambient
+  function flavour(task = '', persona = '', tr = {}) {
+    const s = task + ' ' + persona;
+    let k = Object.keys(AMBIENT).find(x => AMBIENT[x].match.test(task)) || Object.keys(AMBIENT).find(x => AMBIENT[x].match.test(persona));
+    if (!k) { const ag = tr.aggression ?? 0.3, dk = tr.dark ?? 0, ch = tr.chaos ?? 0.3, r = rnd() * (1.3 + ag + ch * 0.5 + 1 + dk);
+      k = r < 1.3 ? 'boc' : r < 1.3 + ag + ch * 0.5 ? 'hecker' : 'saw2'; }
+    const base = G.ambient, F = AMBIENT[k];
+    ['label', 'bpm', 'swing', 'sgrid', 'scales', 'form', 'kits', 'drums', 'beatless', 'progs', 'hr', 'bass', 'chords', 'lead', 'extras', 'fxw', 'bright', 'notes', 'tex'].forEach(f => { base[f] = F[f]; });
+    base.flavour = k; void s;
+    return k;
+  }
+
   const LIST = Object.keys(G);
   LIST.forEach(k => { G[k].id = k; });
 
@@ -315,6 +356,7 @@ const Genres = (() => {
   function drums(g, role, base, mode, variant) { return noCowbell(drums0(g, role, base, mode, variant)); }
   function drums0(g, role, base, mode, variant) {
     const D0 = g?.drums; if (!D0) return null;
+    if (D0.none) return {}; // beatless: the drums stay silent in every section
     const P = s => String(s || '').padEnd(16, '.').slice(0, 16), out = {};
     const set = (k, v) => { if (v && /[xX]/.test(v)) out[k] = P(v); };
     const main = D0.main ? { ...D0.main } : base;
@@ -343,5 +385,5 @@ const Genres = (() => {
       (g.progs ? ` Typical progressions (0-based degrees): ${Object.entries(g.progs).map(([r, ps]) => `${r} ${ps.map(p => p.join('-')).join(' / ')}`).join('; ')}.` : '') +
       (g.drums?.main ? ` Drum skeleton: ${Object.entries(g.drums.main).filter(([, v]) => v).map(([i, v]) => `${i} ${v}`).join(', ')}.` : '');
   }
-  return { G, LIST, ORDER, detect, get, bpmOf, bassLine, drums, noCowbell, primer, BASS, pick };
+  return { G, LIST, ORDER, detect, get, bpmOf, bassLine, drums, noCowbell, primer, BASS, pick, AMBIENT, flavour };
 })();

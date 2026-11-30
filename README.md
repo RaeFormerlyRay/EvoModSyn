@@ -228,6 +228,12 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - The AI adds Terrain either to take over the kick, snare and hats (muting those lanes of the drum grid) or as an extra percussion layer. It then steers the groove by moving around the map, making it busier or sparser and adding rolls.
 - **Lock memory:** knob locks are copied when Layer A is duplicated into Layer B.
 
+## Facet FM voice and map drawing (daily run, 30 November 2026)
+
+- **Facet** is a four-operator FM voice (wishlist item 18, the one classic synthesis family PatchMind lacked). Four sine operators, each with a Ratio, Level and Decay, are wired by one of eight algorithms (STACK, BRANCH, SPLIT, PAIRS, CROWN, FAN, TRIO, ORGAN). Op 4 can feed back on itself, Brightness scales every modulation index at once, and it plays six voices with oldest-note stealing. Presets: BASS, PLUCK, BRASS, ORGAN, GROWL and WOOD. Bells are designed out: ratios are whole harmonics only, and any modulator at ×3 or above has its decay and sustain cut so it cannot ring.
+- The AI uses Facet as a bass, chord or lead voice in garage, techno, jungle and house designs, as a new layer, and as a wildcard. Live moves change its preset, rewire its algorithm, and make it brighter or rounder. The mix's shrill-fix softens its top end if it gets fizzy.
+- **Terrain map drawing:** click or drag on Terrain's map picture to jump to that point and perform the groove by hand.
+
 ## SC-808 drum machine (28 November 2026)
 
 - **SC-808** (`src/sc808.js`) is a port of [SC-808](https://www.patreon.com/4H) by **Yoshinosuke Horiuchi**, a free, open-source TR-808 emulation written in SuperCollider ([CDM write-up](https://cdm.link/the-best-tr-news-is-this-free-808-emulator-made-in-supercollider/)). SuperCollider cannot run in a browser, so each SynthDef (bd, sn, cpRaw + cpReverb, LT/MT/HT, LC/MC/HC, rimshot, claves, maracas, hat, openhihat, cymbal) is translated oscillator for oscillator and filter for filter into Web Audio, with the SC-808 GUI's knob ranges. The original carries no formal licence text; the author released it free for anyone to learn from and modify (Sonic Pi bundles adaptations on the same terms). Credit for the voice designs is his.

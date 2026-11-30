@@ -100,11 +100,17 @@ const AI = (() => {
   const BELLISH = { Bodies: { model: ['BELL', 'GLASS', 'TUBE'] }, Chip: { wave: ['METAL'] } };
   const BANNED = (m, key, to) => !!BELLISH[m?.kind]?.[key]?.includes(String(to).toUpperCase());
   A.BELLISH = BELLISH;
+  // the built-in modules: when a step needs one that was removed from the rack, it comes back first
+  const CORE_MODS = { seq1: ['StepSeq', { name: 'Sequencer A', stripe: '#f2b632' }], seq2: ['StepSeq', { name: 'Sequencer B', stripe: '#3e8ef0' }], ent: ['Entropy'], drums: ['Drums'], acid: ['Analog', { model: 'ACID', name: 'Voice 303', stripe: '#f2b632' }], lead: ['Analog', { model: 'JOVE', name: 'Voice Poly', stripe: '#3e8ef0' }], geiger: ['Geiger'], titan: ['Titan'], chip: ['Chip'], bodies: ['Bodies'], slope: ['Slope'], fold: ['Fold'], vcfq: ['VCFQ'] };
   async function run(a, h = 0) {
     if (typeof Tutor !== 'undefined' && Tutor.on && !a.tutored && !A.abort) return Tutor.step(a, h, () => run({ ...a, tutored: true }, h)); // Tutor Mode explains each step
     const HU = UI.hand(h);
     if (A.abort) return;
     try {
+      if (!['add', 'remove', 'unpatch', 'say'].includes(a.do)) for (const v of [a.mod, a.from, a.to, a.into]) {
+        const id = typeof v === 'string' && v.split('.')[0];
+        if (id && !E.mods[id] && CORE_MODS[id]) { const [type, o = {}] = CORE_MODS[id]; await run({ do: 'add', type, id, ...o, why: 'this step needs it back in the rack' }, h); }
+      }
       switch (a.do) {
         case 'say': A.think(A.stateName || 'Thinking', a.text); A.log('sys', esc(a.text)); await UI.sleep(500 * UI.speed); break;
         case 'knob': {
@@ -260,6 +266,12 @@ const AI = (() => {
         case 'insert': { // put an effect after a module's output, before wherever that output went
           if (!Mods.TYPES[a.type] || !E.mods[a.into]) { A.log('err', `skipped insert ${esc(a.type)} after ${esc(a.into)}`); break; }
           if (E.order.length >= 32) { A.log('err', 'the rack is full (32 modules), skipped the effect'); break; }
+          if (a.ifBare) { // only if this output still goes straight into the mixer (directive 1B: every sound through an effect)
+            if (PROC.has(E.mods[a.into].kind)) break;
+            const c0 = E.cables.find(c => c.from.mod === a.into && c.from.port === (a.port || 'OUT') && c.to.port[0] !== '@');
+            if (!c0 || E.mods[c0.to.mod]?.kind !== 'Mixer') break;
+            if (a.lazy) { const f = fullFx(a.into, A.prof, a.port); a = { ...a, type: f.type, set: f.set, why: f.why }; }
+          }
           let cur = { mod: a.into, port: a.port || 'OUT' };
           for (let k = 0; k < 6; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && isFx(c.to.mod)); if (!c) break; cur = { mod: c.to.mod, port: 'OUT' }; }
           const dest = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && c.to.port[0] !== '@');
@@ -455,7 +467,8 @@ const AI = (() => {
     const complex = (/complex|layer|rich|dense|epic|full|big|song|arrang|orchestr|massive|huge/i.test(task) ? 2 : 0) + (mode === 'perform' ? 1 : 0) + (tr.chaos > 0.6 ? 1 : 0);
     const songWanted = /song|arrang|structure|verse|chorus/i.test(task);
     const focus = { bass: /bass/i.test(task), lead: /lead|melod/i.test(task), drums: /drum|beat|groove|rhythm/i.test(task), pad: /pad|drone/i.test(task) };
-    return { genre, mode, dur: Math.min(dur, 3 * 3600), tr, focus, task, persona, complex: Math.min(3, complex), songWanted };
+    const flavour = genre === 'ambient' && mode !== 'tweak' ? Genres.flavour(task, persona, tr) : null; // Boards of Canada, Tim Hecker or SAW2
+    return { genre, flavour, mode, dur: Math.min(dur, 3 * 3600), tr, focus, task, persona, complex: Math.min(3, complex), songWanted };
   }
 
   // ======================= PATTERN WRITERS =======================
@@ -760,12 +773,15 @@ const AI = (() => {
       // groove: swing amount and which grid swings
       acts.push(K('clock', 'sgrid', G.sgrid || '16TH', G.sgrid === '8TH' ? 'swing the 8th notes' : null), K('clock', 'swing', G.swing || 0, G.swing ? `${Math.round(G.swing * 100)}% swing: ${G.swing > 0.35 ? 'a lazy, triplet-ish feel' : 'a little push and pull'}` : 'straight, machine-tight time'));
       // drums
-      const kit = gp(G.kits || ['909']);
-      acts.push(P('clock.CLK', 'drums.CLK', 'drum machine follows the master clock'), K('drums', 'kit', kit, `${kit.toLowerCase()} kit for ${G.label.toLowerCase()}`));
-      const main = Genres.noCowbell({ ...(G.drums?.main || {}) }, !Samples.isKit(kit));
-      for (const ins of E.mods.drums.INST) acts.push({ do: 'drums', inst: ins, pattern: roughen(main[ins], p.tr.chaos * 0.5) || '................' });
-      acts.push(...E.mods.drums.INST.map(ins => ({ do: 'mute', inst: ins, on: false })));
-      acts.push(K('drums', 'drive', clamp(0.05 + ag * 0.5)), K('drums', 'decay', G.drums?.decay ?? clamp(0.4 + rnd() * 0.2)), K('drums', 'tune', 0.5), { do: 'route', mod: 'drums', level: G.drums?.level === 'soft' ? 0.58 : 0.72, send: G.fam === 'edm' ? 0.06 : 0.14 });
+      if (G.beatless) acts.push({ do: 'say', text: 'No drums: this one is beatless, all of the movement comes from the textures.' });
+      else {
+        const kit = gp(G.kits || ['909']);
+        acts.push(P('clock.CLK', 'drums.CLK', 'drum machine follows the master clock'), K('drums', 'kit', kit, `${kit.toLowerCase()} kit for ${G.label.toLowerCase()}`));
+        const main = Genres.noCowbell({ ...(G.drums?.main || {}) }, !Samples.isKit(kit));
+        for (const ins of E.mods.drums.INST) acts.push({ do: 'drums', inst: ins, pattern: roughen(main[ins], p.tr.chaos * 0.5) || '................' });
+        acts.push(...E.mods.drums.INST.map(ins => ({ do: 'mute', inst: ins, on: false })));
+        acts.push(K('drums', 'drive', clamp(0.05 + ag * 0.5)), K('drums', 'decay', G.drums?.decay ?? clamp(0.4 + rnd() * 0.2)), K('drums', 'tune', 0.5), { do: 'route', mod: 'drums', level: G.drums?.level === 'soft' ? 0.58 : 0.72, send: G.fam === 'edm' ? 0.06 : 0.14 });
+      }
       // a voice from a spec like "Crate:EPIANO" for a role
       const voice = (spec, role) => {
         const [type, set] = spec.split(':'), a = [];
@@ -788,6 +804,7 @@ const AI = (() => {
             K(id, 'drive', clamp(0.35 + ag * 0.55), growl ? 'drive it hard for the growl' : 'warm saturation on the reese'), K(id, 'level', 0.65));
         } else if (type === 'Reel') { a.push({ do: 'add', type: 'Reel', id }, K(id, 'tape', set), K(id, 'sus', 0.8, 'let the tape notes ring'), K(id, 'chord', 'OFF'), K(id, 'wow', 0.15), K(id, 'oct', role === 'bass' ? '-1' : '0')); }
         else if (type === 'Helix') { a.push({ do: 'add', type: 'Helix', id }, ...helixPatch(id, p, role === 'bass')); }
+        else if (type === 'Facet') { a.push({ do: 'add', type: 'Facet', id }, ...facetPatch(id, p, role, set)); }
         else if (type === 'Chip') a.push(K(id, 'wave', pick(['P25', 'TRI'])), K(id, 'arp', 'OFF'), K(id, 'oct', 0), K(id, 'crush', 4));
         else if (type === 'Bodies') a.push(K(id, 'model', set || bodyModel()), K(id, 'decay', 0.5), K(id, 'bright', 0.45));
         return { id, acts: a, type, set };
@@ -800,8 +817,9 @@ const AI = (() => {
         K('seq2', 'scale', keyScale(p)), K('seq2', 'root', keyRoot(p)), K('seq2', 'oct', bv.type === 'Titan' ? 1 : G.bass.oct ?? 2), K('seq2', 'gate', bl.long ? 0.95 : 0.6), K('seq2', 'len', 16),
         { do: 'steps', mod: 'seq2', ...bl, why: 'bass: ' + bl.idea }, { do: 'route', mod: bv.id, level: 0.68, send: 0.04 });
       // chords: the Comper voices the song's chords on the genre's comping rhythm
+      let chordsId = null, leadId = null;
       if (G.chords && rnd() < (G.chords.p ?? 1)) {
-        const cv = voice(gp(G.chords.v), 'chords'), st = gp(G.chords.style), vc = gp(G.chords.voicing);
+        const cv = voice(gp(G.chords.v), 'chords'); chordsId = cv.id; const st = gp(G.chords.style), vc = gp(G.chords.voicing);
         acts.push({ do: 'say', text: `Chords: a Comper playing ${vc.toLowerCase()} voicings in a ${st.toLowerCase()} rhythm on ${cv.set ? (Samples.INFO[cv.set]?.label || cv.set + ' tapes').toLowerCase() : cv.type}.` },
           { do: 'add', type: 'Comper', id: 'comp', why: 'a chord player that voices the chords' }, ...cv.acts,
           P('clock.CLK', 'comp.CLK'), P('comp.NOTE', `${cv.id}.NOTE`, 'the chord player plays the chord instrument'),
@@ -812,7 +830,7 @@ const AI = (() => {
       }
       // lead: Sequencer A plays the melody in the genre's melodic style
       if (G.lead && rnd() < (G.lead.p ?? 1)) {
-        const lv = voice(gp(G.lead.v), 'lead'), ml = Theory.melodyLine('verse', { G, chaos: p.tr.chaos });
+        const lv = voice(gp(G.lead.v), 'lead'); leadId = lv.id; const ml = Theory.melodyLine('verse', { G, chaos: p.tr.chaos });
         acts.push({ do: 'say', text: `Lead: ${lv.set ? (Samples.INFO[lv.set]?.label || lv.set) : lv.type}, ${ml.idea}.` }, ...lv.acts,
           P('clock.CLK', 'seq1.CLK'), P('seq1.NOTE', `${lv.id}.NOTE`, 'Sequencer A plays the lead'),
           K('seq1', 'scale', keyScale(p)), K('seq1', 'root', keyRoot(p)), K('seq1', 'oct', G.lead.oct ?? 3), K('seq1', 'gate', clamp(0.5 + rnd() * 0.35)), K('seq1', 'len', 16),
@@ -836,14 +854,97 @@ const AI = (() => {
       if (ex.includes('hatrolls')) acts.push({ do: 'say', text: 'Trap hats: rolls in 32nds on top of the 16ths.' }, ...L.workoutDrums('CH', '1/32', pick([5, 7, 9]), 0.45));
       if (ex.includes('pump')) acts.push({ do: 'insert', into: 'mixer', type: 'Pump', set: { glue: 0.3, ott: 0.15, pump: 0.45 + rnd() * 0.15, gain: 0.5 }, why: 'sidechain pump: the mix ducks under every kick' });
       if (ex.includes('dub')) { const tgt = E.mods.keys || acts.some(a => a.id === 'keys') ? 'keys' : null; if (tgt) acts.push({ do: 'insert', into: tgt, type: 'Echoes', set: { mode: 'TAPE', time: 0.5, fb: 0.55, mix: 0.32 }, why: 'dub tape echo on the skank' }); }
+      if (G.tex) acts.push(...L.ambientTex(p, G, { bass: bv.id, chords: chordsId, lead: leadId }));
       return { bpm, exact: true, acts };
+    },
+    // ----- ambient textures (Rae 2026-11-28): what makes each flavour sound like its records, on top of the band -----
+    // boc: detuned pads through a stretched, wobbling cassette, a dulled and saturated beat, tape echo on the melody.
+    // hecker: held chords driven into saturation, a cathedral, a granular cloud and a feedback network: a blown-out drone.
+    // saw2: dark triangle pads under drifting stereo filters, a huge dark hall, a ghost an octave down in the grains.
+    ambientTex(p, G, v) {
+      const acts = [], ag = agg(p), ids = new Set(E.order), nid = pre => { const id = E.newId(pre, ids); ids.add(id); return id; };
+      const kind = id => id && (E.mods[id]?.kind || (acts.find(a => a.do === 'add' && a.id === id)?.type));
+      const c = v.chords, lead = v.lead, bass = v.bass, I = (into, type, set, why, id) => ({ do: 'insert', into, type, set, why, id });
+      const ob = nid('orbit');
+      if (G.tex === 'boc') {
+        acts.push({ do: 'say', text: 'Boards of Canada colours: the pads go out of tune and through a stretched cassette, the beat is dulled and pushed back, the melody gets a tape echo.' });
+        if (c && kind(c) === 'Analog') acts.push(K(c, 'wave', 'SAW'), K(c, 'detune', 0.55, 'detuned oscillators, slightly sour'), K(c, 'cutoff', 0.36, 'warm, the top rolled off'), K(c, 'res', 0.1), K(c, 'env', 0.15), K(c, 'decay', 0.85), K(c, 'glide', 0.12));
+        if (c && kind(c) === 'Reel') acts.push(K(c, 'wow', 0.5, 'the tape sags'), K(c, 'age', 0.5));
+        const tp = nid('tape');
+        if (c) acts.push(I(c, 'Cassette', { age: 0.55, wow: 0.7, flutter: 0.45, warp: 0.5, hiss: 0.25, mix: 0.95 }, 'the stretched-tape pitch wobble', tp));
+        if (lead) acts.push(I(lead, 'Echoes', { mode: 'TAPE', time: 0.57, fb: 0.38, mix: 0.3 }, 'tape echo trailing the melody'));
+        if (!G.beatless) acts.push(I('drums', 'Twin', { mode: 'LP', poles: '12dB', cutoff: 0.4, res: 0.08, spread: 0.1, motion: 0.05, mix: 1 }, 'dull the drums like an old sampler'), I('drums', 'Heat', { model: 'TAPE', drive: 0.3, tone: -0.3, mix: 0.6 }, 'saturated, dusty drums'));
+        if (bass && kind(bass) === 'Analog') acts.push(K(bass, 'cutoff', 0.3, 'a round, soft bass'), K(bass, 'res', 0.05));
+        if (c) acts.push({ do: 'add', type: 'Orbit', id: ob, why: 'a very slow LFO: the tape speed drifts' }, K(ob, 'r1', 0.07), K(ob, 's1', 0), K(ob, 'r2', 0.14), K(ob, 's2', 0.3),
+          { do: 'mod', from: `${ob}.O1`, to: `${tp}.wow`, depth: 0.25, why: 'the wobble comes and goes' }, ...(kind(c) === 'Analog' ? [{ do: 'mod', from: `${ob}.O2`, to: `${c}.detune`, depth: 0.2, why: 'the detune drifts' }] : []));
+        acts.push(K('mixer', 'verb', 0.55), K('mixer', 'dfb', 0.45));
+      } else if (G.tex === 'hecker') {
+        acts.push({ do: 'say', text: 'Tim Hecker colours: the chords are driven into tape saturation, then smeared through a cathedral, a granular cloud and a feedback network until they turn into one dense drone.' });
+        if (c && kind(c) === 'Analog') acts.push(K(c, 'wave', 'SAW'), K(c, 'detune', 0.4), K(c, 'cutoff', 0.42), K(c, 'res', 0.1), K(c, 'env', 0.05), K(c, 'decay', 0.95));
+        if (c && kind(c) === 'Reel') acts.push(K(c, 'sus', 1, 'hold the tapes'), K(c, 'wow', 0.25));
+        const ht = nid('heat'), gr = 'grains';
+        if (c) acts.push(I(c, 'Heat', { model: ag > 0.55 ? 'FUZZ' : pick(['TAPE', 'TUBE']), drive: 0.5 + ag * 0.35, tone: -0.4, mix: 0.85 }, 'saturate the chords until they blur', ht),
+          I(c, 'Halls', { type: 'CATHEDRAL', decay: 0.92, damp: 0.65, shim: 0, mix: 0.6 }, 'a huge, dark cathedral'),
+          ...L.grainsOn(c, { size: 0.92, dens: 0.75, pitch: pick(['0', '-12']), spray: 0.7, fb: 0.55, level: 0.48, send: 0.6 }),
+          I(gr, 'Horizon', { gravity: 0.86 + ag * 0.08, chaos: 0.25, damp: 0.6, mix: 0.45 }, 'a feedback network that thickens the cloud'),
+          { do: 'add', type: 'Orbit', id: ob, why: 'very slow swells' }, K(ob, 'r1', 0.07), K(ob, 's1', 0), K(ob, 'r2', 0.1), K(ob, 's2', 0.5),
+          { do: 'mod', from: `${ob}.O1`, to: `${ht}.drive`, depth: 0.2, why: 'the distortion swells and recedes' }, { do: 'mod', from: `${ob}.O2`, to: `${gr}.dens`, depth: 0.25, why: 'the cloud thickens and thins' });
+        if (lead) acts.push(I(lead, 'Halls', { type: 'HALL', decay: 0.85, damp: 0.6, shim: 0, mix: 0.5 }, 'the cello far back in the room'));
+        if (bass && kind(bass) === 'Analog') acts.push(K(bass, 'wave', 'TRI'), K(bass, 'cutoff', 0.24, 'a held sub under the drone'), K(bass, 'res', 0));
+        acts.push(K('mixer', 'verb', 0.7), K('mixer', 'dfb', 0.4));
+      } else if (G.tex === 'saw2') {
+        acts.push({ do: 'say', text: 'Selected Ambient Works II colours: dark triangle pads, filters that drift open and closed over minutes, an enormous dark hall and a ghost an octave below.' });
+        if (c && kind(c) === 'Analog') acts.push(K(c, 'wave', 'TRI'), K(c, 'detune', 0.25), K(c, 'cutoff', 0.3, 'dark'), K(c, 'res', 0.15), K(c, 'env', 0.08), K(c, 'decay', 0.95), K(c, 'glide', 0.25));
+        if (c && kind(c) === 'Reel') acts.push(K(c, 'wow', 0.2), K(c, 'tone', 0.3, 'dark tapes'));
+        const tw = nid('twin');
+        if (c) acts.push(I(c, 'Twin', { mode: 'LP', poles: '24dB', cutoff: 0.36, res: 0.2, spread: 0.3, motion: 0.35, mix: 1 }, 'a stereo filter drifting left and right', tw),
+          I(c, 'Halls', { type: pick(['HALL', 'BLOOM']), decay: 0.95, damp: 0.75, shim: 0, mix: 0.55 }, 'an enormous, dark hall'),
+          ...L.grainsOn(c, { size: 0.95, dens: 0.35, pitch: '-12', spray: 0.4, fb: 0.3, level: 0.32, send: 0.6 }),
+          { do: 'add', type: 'Orbit', id: ob, why: 'a filter drift measured in minutes' }, K(ob, 'r1', 0.07), K(ob, 's1', 0), K(ob, 'r2', 0.1), K(ob, 's2', 0),
+          { do: 'mod', from: `${ob}.O1`, to: `${tw}.cutoff`, depth: 0.18, why: 'the filter opens and closes over minutes' }, { do: 'mod', from: `${ob}.O2`, to: 'grains.pos', depth: 0.3, why: 'the ghost wanders' });
+        if (lead) acts.push(I(lead, 'Echoes', { mode: 'CLOUD', time: 0.57, fb: 0.45, mix: 0.35 }, 'a voice heard through the walls'));
+        if (bass && kind(bass) === 'Analog') acts.push(K(bass, 'wave', 'TRI'), K(bass, 'cutoff', 0.22, 'a sub drone'), K(bass, 'res', 0));
+        acts.push(K('mixer', 'verb', 0.75), K('mixer', 'dfb', 0.35));
+      }
+      return acts;
+    },
+    // ----- wildcards (Rae 2026-11-28, directive 1A): after the genre recipe, bring in 1-2 modules the recipe did not use,
+    // rotating through the least-used ones so every design hears something different. Reuses the performer's own
+    // "add ..." moves, so the new module is patched in properly and the performance keeps playing it.
+    wildcards(p, n = 1) {
+      const out = [], have = new Set(E.order.filter(id => E.cablesFrom(id).length || E.cables.some(c => c.to.mod === id)).map(id => E.mods[id].kind));
+      for (let k = 0; k < n; k++) {
+        const saved = A.lastAdd; A.lastAdd = 0; // the design is allowed to add straight away
+        const cands = WILD.filter(([mv, kd]) => !have.has(kd) && MOVES[mv] && (() => { try { return MOVES[mv].ok(); } catch (e) { return false; } })());
+        A.lastAdd = saved;
+        if (!cands.length) break;
+        const [mv, kd] = wpick(cands.map(x => [x, 1 / (1 + (wildUse[x[1]] || 0))]));
+        A.lastAdd = 0; let acts = []; try { acts = MOVES[mv].make(); } catch (e) { console.error(e); } A.lastAdd = performance.now();
+        if (!acts.length) continue;
+        have.add(kd); for (const x in wildUse) wildUse[x] *= 0.85; wildUse[kd] = (wildUse[kd] || 0) + 1; try { localStorage.setItem('patchmind.wild', JSON.stringify(wildUse)); } catch (e) { /* no storage */ }
+        out.push({ do: 'say', text: `Wildcard: bringing in ${Mods.TYPES[kd]?.label?.split(' (')[0] || kd}, a module this recipe would not normally reach for.` }, ...acts);
+      }
+      return out;
+    },
+    // ----- every sound through an effect (Rae 2026-11-28, directive 1B): any source still going straight into the mixer
+    // gets a chorus, phaser, ensemble, echo, room or tape, chosen for its role and varied across the rack
+    fxEvery(p) {
+      const acts = [], room = 27 - E.order.length; // leave room for the logic pack that follows
+      const bare = E.cables.filter(c => E.mods[c.to.mod]?.kind === 'Mixer' && !PROC.has(E.mods[c.from.mod]?.kind) && E.mods[c.from.mod]);
+      const seen = new Set(); bare.sort((a, b) => (a.from.mod === 'drums') - (b.from.mod === 'drums'));
+      for (const c of bare) {
+        if (acts.length >= room || seen.has(c.from.mod + c.from.port)) continue; seen.add(c.from.mod + c.from.port);
+        acts.push(fullFx(c.from.mod, p, c.from.port));
+      }
+      if (acts.length) acts.unshift({ do: 'say', text: `Every sound gets an effect: ${acts.map(a => `${Mods.TYPES[a.type].label.split(' (')[0]} on ${E.mods[a.into].name}`).join(', ')}.` });
+      return acts;
     },
     // ----- effects: 1-3 inserts chosen by the personality and genre, never the same few every time -----
     fxPack(p, max) {
       const ag = agg(p), ch = cha(p), calm = p.tr.calm, g = p.genre, acts = [], room = 30 - E.order.length;
       if (room < 2) return acts;
       const bass = ['titan', 'acid'].find(routed) || E.order.find(id => E.mods[id].kind === 'Titan' && routed(id));
-      const leads = E.order.filter(id => routed(id) && ['Analog', 'Chip', 'Bodies', 'Reel', 'LPG', 'Sampler', 'Helix'].includes(E.mods[id].kind) && id !== bass && !(E.mods[id].kind === 'Sampler' && ['bass', 'breaks', 'texture', 'fx'].includes(Samples.INFO[E.mods[id].params.bank.choice]?.family)));
+      const leads = E.order.filter(id => routed(id) && ['Analog', 'Chip', 'Bodies', 'Reel', 'LPG', 'Sampler', 'Helix', 'Facet'].includes(E.mods[id].kind) && id !== bass && !(E.mods[id].kind === 'Sampler' && ['bass', 'breaks', 'texture', 'fx'].includes(Samples.INFO[E.mods[id].params.bank.choice]?.family)));
       const lead = leads.length ? pick(leads) : null, drums = routed('drums') ? 'drums' : null;
       const has = t => E.order.some(id => E.mods[id].kind === t && E.cables.some(c => c.from.mod === id));
       const I = (into, type, set, why, port) => ({ do: 'insert', into, port, type, set, why });
@@ -856,13 +957,13 @@ const AI = (() => {
       }
       if (lead) {
         ideas.push([0.7 + calm * 0.3, () => I(lead, 'Echoes', { mode: pick(['TAPE', 'PINGPONG', 'MULTI', 'CLOUD']), time: pick([0.43, 0.5, 0.57]), fb: 0.35 + ch * 0.25, mix: 0.3 }, 'echoes around the lead')]);
-        ideas.push([0.3 + calm * 0.9 + (g === 'ambient' ? 1 : 0), () => I(lead, 'Halls', { type: pick(['HALL', 'PLATE', 'CATHEDRAL', 'BLOOM', 'SPRING']), decay: 0.45 + calm * 0.3, shim: g === 'ambient' ? 0.35 : 0, mix: 0.35 }, 'a room of its own')]);
+        ideas.push([0.3 + calm * 0.9 + (g === 'ambient' ? 1 : 0), () => I(lead, 'Halls', { type: pick(['HALL', 'PLATE', 'CATHEDRAL', 'BLOOM', 'SPRING']), decay: 0.45 + calm * 0.3, shim: 0, mix: 0.35 }, 'a room of its own')]);
         ideas.push([0.5, () => I(lead, 'Ensemble', { mode: pick(['CHORUS', 'ENSEMBLE', 'DIMENSION', 'FLANGER', 'TZF']), depth: 0.6, mix: 0.5 }, 'width and movement')]);
         ideas.push([0.45 + ch * 0.25, () => I(lead, 'Twin', { mode: pick(['LP', 'BAND', 'BP']), cutoff: 0.5 + rnd() * 0.12, res: 0.2 + ch * 0.2, spread: 0.3 + rnd() * 0.3, motion: 0.2 + calm * 0.3, env: 0.3, mix: 1 }, 'a stereo filter that breathes left and right')]);
         ideas.push([0.35 + ch * 0.3, () => I(lead, 'Phaser', { stages: pick([4, 8, 12]), rate: 0.25, regen: 0.5, mix: 0.6 }, 'a sweeping phaser')]);
         ideas.push([0.25 + calm * 0.4 + ch * 0.3, () => I(lead, 'Prism', { i1: pick([12, 7, 5, -12]), i2: pick([7, 19, -5, 12]), fb: 0.3 + ch * 0.3, mix: 0.3 }, 'cascading harmonies')]);
         ideas.push([g === 'ambient' || calm > 0.5 ? 0.9 : 0.25, () => I(lead, 'Cassette', { age: 0.35 + rnd() * 0.3, wow: 0.35, mix: 0.8 }, 'a worn tape colour')]);
-        ideas.push([g === 'ambient' ? 0.9 : 0.25, () => I(lead, 'Sympathy', { chord: pick(['MIN', 'SUS4', 'MIN9', 'FIFTH']), decay: 0.5, mix: 0.35 }, 'sympathetic strings ringing in key')]);
+        ideas.push([g === 'ambient' ? 0.15 : 0.25, () => I(lead, 'Sympathy', { chord: pick(['MIN', 'SUS4', 'MIN9', 'FIFTH']), decay: 0.5, mix: 0.35 }, 'sympathetic strings ringing in key')]);
         ideas.push([ch * 1.1 + (g === 'experimental' || g === 'noise' ? 0.8 : 0), () => I(lead, 'Horizon', { gravity: 0.85 + ch * 0.18, chaos: ch * 0.6, mix: 0.3 }, 'a chaotic feedback cloud')]);
         ideas.push([ch * 0.6 + ag * 0.3, () => I(lead, 'Bode', { mode: pick(['SINGLE', 'STEREO']), shift: 0.5 + (rnd() - 0.5) * 0.12, fb: 0.5, mix: 0.35 }, 'a barber-pole frequency spiral')]);
       }
@@ -1012,7 +1113,7 @@ const AI = (() => {
     techno: p => ({ bpm: 130, acts: [...L.drums(p, 'techno', '909'), ...L.acid(p), K('acid', 'model', 'LADDER'), K('acid', 'decay', 0.2), ...L.bodies(p, 'MEMBRANE', 1), ...L.slopeTo('acid.CUT'), ...L.workoutDrums(pick(['RS', 'LT', 'CP']), '1/16', 3, 0.9), ...L.grainsOn('bodies', { size: 0.45, dens: 0.4, level: 0.35, send: 0.5 })] }),
     house: p => ({ bpm: 124, acts: [...L.drums(p, 'house', '909'), ...(rnd() < 0.5 ? L.primeDrums(p) : []), ...L.lead(p, 'JOVE'), ...L.contourEnv('lead', 'seq2.GATE'), K('lead', 'cutoff', 0.35, 'closed down so the envelope plucks it'), ...L.acid(p), K('acid', 'model', 'LADDER'), K('acid', 'res', 0.3)] }),
     chip: p => ({ bpm: 150, acts: [...L.drums(p, 'chip', 'LOFI'), ...L.chip(p), ...L.lead(p, 'SEM'), K('seq2', 'oct', 1)] }),
-    ambient: p => ({ bpm: 84, acts: [...L.drums(p, 'sparse', '808'), K('mixer', 'l2', 0.35), ...L.pad(p), ...L.bodies(p, pick(['MARIMBA', 'STRING']), 4), ...L.slopeTo('lead.CUT'), ...L.grainsOn('bodies', { size: 0.85, dens: 0.6, pitch: '+12', spray: 0.6, fb: 0.35, level: 0.55, send: 0.7 }), ...(rnd() < 0.6 ? L.reelLayer(p, pick(['CHOIR', 'STRINGS', 'FLUTE'])) : []), ...L.swarmTo(['grains.POS', 'grains.DENS'], '4 BAR'), K('mixer', 'verb', 0.75), K('mixer', 'dfb', 0.6)] }),
+    // ambient is no longer a legacy recipe: genres.js holds three flavours and L.genre + L.ambientTex build them
     noise: p => ({ bpm: 145, acts: [...L.drums(p, 'noise', 'DIRT'), ...L.geiger(p), ...L.geigerDrums(), ...L.titan(p, true), K('titan', 't1', 'METAL'), P('ent.CV', 'titan.CUT', 'random voltages tear at the bass filter'), P('clock.CLK', 'ent.CLK'), ...L.shTo('fold.FOLD', 'geiger.TRIG'), ...L.grainsOn('titan', { size: 0.3, dens: 0.8, pitch: '-12', spray: 0.8, fb: 0.5, level: 0.4, send: 0.2 })] }),
     trap: p => ({ bpm: 140, acts: [...L.drums(p, 'trap', '808'), K('drums', 'decay', 0.9), K('drums', 'tune', 0.35), ...L.lead(p, 'PROPHECY'), ...L.workoutDrums('CH', '1/32', 11, 0.55)] }),
     experimental: p => ({ bpm: 100, acts: [...L.bodies(p, 'STRING', 1), ...L.geiger(p), P('geiger.TRIG', 'slope.TRIG'), K('slope', 'cycle', 'OFF'), P('ent.CV', 'fold.FOLD', 'noise CV animates the folds'), ...L.chip(p), K('chip', 'wave', 'METAL'), K('mixer', 'l5', 0.35), ...L.marblesLayer(p, 'lead'), K('lead', 'model', 'PROPHECY'), ...L.contourEnv('lead', 'marbles.T1'), K('contour', 'cy2', 'ON'), P('contour.OUT2', 'vcfq.CV', 'cycling function sweeps the filter'), ...L.shTo('lead.FM', 'marbles.T3')] })
@@ -1025,8 +1126,8 @@ const AI = (() => {
   const CUTKEY = { Analog: 'cutoff', Titan: 'cut', VCFQ: 'freq' };
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
-  const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'sc808'];
+  const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1076,10 +1177,35 @@ const AI = (() => {
   const LAYERS = {
     acid: ['Analog:LADDER', 'Reel', 'Chip', 'Analog:SCREAM', 'Titan', 'Bodies'], dubstep: ['Chip', 'Analog:SCREAM', 'Reel', 'Titan', 'Analog:ODYSSEY'], dnb: ['Analog:JOVE', 'Reel', 'Chip', 'Titan', 'Bodies'],
     ambient: ['Reel', 'Analog:JOVE', 'Bodies', 'Analog:SEM', 'Reel', 'Helix'], chip: ['Chip', 'Analog:ODYSSEY', 'Reel'], noise: ['Analog:SCREAM', 'Titan', 'Reel', 'Bodies', 'Chip'],
-    experimental: ['Bodies', 'Chip', 'Analog:PROPHECY', 'Reel', 'Titan', 'Helix'], default: ['Analog:PROPHECY', 'Bodies', 'Chip', 'Analog:SEM', 'Reel', 'Titan', 'Analog:ODYSSEY', 'Helix']
+    experimental: ['Bodies', 'Chip', 'Analog:PROPHECY', 'Reel', 'Titan', 'Helix', 'Facet'], default: ['Analog:PROPHECY', 'Bodies', 'Chip', 'Analog:SEM', 'Reel', 'Titan', 'Analog:ODYSSEY', 'Helix', 'Facet']
   };
+  // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
+  // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
+  const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet']];
+  let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
+  A.wildUse = () => wildUse;
+  // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
+  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor']);
+  // a "fullness" effect for one source, picked for its role, weighted by the genre and away from types the rack already has
+  function fullFx(id, p, port, tally = {}) {
+    const m = E.mods[id], kd = m?.kind, fam = kd === 'Sampler' ? Samples.INFO[m.params.bank?.choice]?.family : null;
+    const drums = kd === 'Drums' || kd === 'SC808' || fam === 'breaks', bass = !drums && (kd === 'Titan' || fam === 'bass' || /bass|titan|acid/.test(id));
+    const tex = fam === 'texture' || fam === 'fx';
+    const opts = drums ? [['Heat', { model: 'TAPE', drive: 0.22, tone: -0.15, mix: 0.4 }, 1.2], ['Ensemble', { mode: 'DIMENSION', depth: 0.3, mix: 0.3 }, 1], ['Halls', { type: 'ROOM', decay: 0.25, shim: 0, mix: 0.14 }, 0.9], ['Phaser', { stages: 4, rate: 0.12, regen: 0.15, mix: 0.2 }, 0.5]]
+      : bass ? [['Ensemble', { mode: 'DIMENSION', depth: 0.25, mix: 0.25 }, 1.2], ['Heat', { model: 'TUBE', drive: 0.2, tone: -0.2, mix: 0.4 }, 1], ['Phaser', { stages: 4, rate: 0.12, regen: 0.2, mix: 0.22 }, 0.6]]
+      : tex ? [['Echoes', { mode: 'TAPE', time: 0.5, fb: 0.25, mix: 0.2 }, 1], ['Halls', { type: 'HALL', decay: 0.5, shim: 0, mix: 0.3 }, 1]]
+      : [['Ensemble', { mode: pick(['CHORUS', 'ENSEMBLE', 'DIMENSION']), depth: 0.5, mix: 0.45 }, 1.4], ['Phaser', { stages: pick([4, 8]), rate: 0.18, regen: 0.35, mix: 0.4 }, 1.1], ['Echoes', { mode: pick(['TAPE', 'PINGPONG']), time: pick([0.43, 0.5, 0.57]), fb: 0.3, mix: 0.22 }, 1],
+        ['Halls', { type: pick(['HALL', 'PLATE', 'BLOOM']), decay: 0.5, shim: 0, mix: 0.25 }, 0.9], ['Cassette', { age: 0.3, wow: 0.25, mix: 0.6 }, 0.7]];
+    const fw = Genres.get(p?.genre)?.fxw || {}, inRack = t => E.order.filter(x => E.mods[x].kind === t).length + (tally[t] || 0);
+    const [type, set] = wpick(opts.map(o => [o, o[2] * (fw[o[0]] ?? 1) / (1 + inRack(o[0]) * 0.8)]));
+    tally[type] = (tally[type] || 0) + 1;
+    return { do: 'insert', into: id, port: port && port !== 'OUT' ? port : undefined, type, set, ifBare: true, why: `${Mods.TYPES[type].label.split(' (')[0]} on ${m?.name || id}: every sound goes through an effect` };
+  }
+  // after a move adds and routes new sources, give each one an effect too
+  const withFx = acts => { const r = (acts || []).filter(a => a.do === 'route' && a.mod), t = {}; return r.length ? acts.concat(r.map(a => ({ ...fullFx(a.mod, A.prof, a.port, t), lazy: true }))) : acts; };
   // ----- variety: remember which instruments the AI has leaned on lately and favour the ones it has not -----
-  const NEWER = { Helix: 1.4, Reel: 1.8, Titan: 1.3, Chip: 1.1, Bodies: 0.45 }; // Bodies is picked less on purpose (and never as a bell)
+  const NEWER = { Facet: 1.5, Helix: 1.4, Reel: 1.8, Titan: 1.3, Chip: 1.1, Bodies: 0.45 }; // Bodies is picked less on purpose (and never as a bell)
   let usage = {}; try { usage = JSON.parse(localStorage.getItem('patchmind.usage') || '{}'); } catch (e) { /* no storage */ }
   const fresh = list => wpick(list.map(k => [k, (NEWER[k.split(':')[0]] ?? 1) / (1 + (usage[k] || 0) * 0.9)]));
   const used = k => { for (const x in usage) usage[x] *= 0.93; usage[k] = (usage[k] || 0) + 1; try { localStorage.setItem('patchmind.usage', JSON.stringify(usage)); } catch (e) { /* no storage */ } };
@@ -1091,6 +1217,7 @@ const AI = (() => {
     const Gn = Genres.get(p.genre), gpal = Gn && !Gn.legacy ? [...[].concat(Gn.lead?.v || []), ...[].concat(Gn.chords?.v || [])].filter(v => !/^Titan|^Reel/.test(v)) : null;
     const pool = gpal?.length ? [...gpal] : [...(LAYERS[p.genre] || LAYERS.default)];
     if (gpal?.length && Gn?.fam === 'edm' && !pool.includes('Helix')) pool.push('Helix'); // the complex oscillator suits electronic styles
+    if (gpal?.length && !pool.some(v => v.startsWith('Facet'))) pool.push('Facet'); // the FM voice fits almost any style
     const spec = fresh(pool); let [type, model] = spec.split(':'); used(spec);
     if (type === 'Crate') type = 'Sampler';
     const seq = E.newId('seq', reserved); reserved.add(seq);
@@ -1110,6 +1237,7 @@ const AI = (() => {
     if (type === 'Chip') acts.push(K(vid, 'arp', pick(['MAJ', 'MIN', 'OCT', 'OFF'])));
     if (type === 'Reel') acts.push(K(vid, 'tape', pick(['STRINGS', 'CHOIR', 'FLUTE', 'CELLO'])), K(vid, 'sus', 0.55, 'let the tape notes ring'), K(seq, 'gate', 0.95));
     if (type === 'Helix') acts.push(...helixPatch(vid, p, low));
+    if (type === 'Facet') acts.push(...facetPatch(vid, p, 'lead', model));
     if (type === 'Sampler') acts.push(K(vid, 'bank', model, 'load the ' + (Samples.INFO[model]?.label || model).toLowerCase()), K(vid, 'rel', 0.5));
     return acts;
   }
@@ -1124,6 +1252,14 @@ const AI = (() => {
       K(id, 'oct', low ? '-1' : '0'), K(id, 'level', 0.6)];
   }
   A.helixPatch = helixPatch;
+  // a patch for the FM voice: a preset that suits the role, then brightness by how aggressive the set is.
+  // Facet itself has no bell ratios and cuts high-ratio modulators short, so no preset here can ring like a bell.
+  function facetPatch(id, p, role, set) {
+    const ag = p.tr?.aggression ?? 0.4, pre = Facet.PRESETS[set] ? set : role === 'bass' ? pick(['BASS', 'BASS', 'GROWL']) : role === 'chords' ? pick(['ORGAN', 'BRASS', 'PLUCK']) : pick(['PLUCK', 'BRASS', 'WOOD', 'PLUCK']);
+    return [K(id, 'patch', pre, `the ${pre.toLowerCase()} FM preset`), K(id, 'bright', clamp((role === 'bass' ? 0.3 : 0.35) + ag * 0.3), 'FM depth by the mood'),
+      K(id, 'tone', role === 'bass' ? 0.42 : 0.55, 'the top end kept soft'), K(id, 'level', role === 'chords' ? 0.5 : 0.6)];
+  }
+  A.facetPatch = facetPatch;
   // two arpeggios on the song's chords from the dual arpeggiator: arp A on a new plucky voice (or an idle one), arp B
   // slower and an octave up on a second voice. Rates stay at 1/8 or slower for B and the floors stay mid-keyboard.
   function weaveLayer(p) {
@@ -1169,7 +1305,7 @@ const AI = (() => {
   const MODT = {
     Analog: [['cutoff', 0.12, 0.3], ['res', 0.1, 0.25], ['detune', 0.15, 0.4], ['drive', 0.12, 0.35]],
     Titan: [['p1', 0.18, 0.45], ['p2', 0.18, 0.45], ['cut', 0.12, 0.3], ['drive', 0.12, 0.3], ['uni', 0.15, 0.4]],
-    Chip: [['vib', 0.15, 0.4]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
+    Chip: [['vib', 0.15, 0.4]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Facet: [['bright', 0.1, 0.25], ['tone', 0.1, 0.2], ['fb', 0.15, 0.3]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
     Heat: [['drive', 0.15, 0.4], ['bias', 0.2, 0.5], ['rate', -0.1, -0.35]], Bode: [['shift', 0.015, 0.06], ['fb', 0.15, 0.35]], Vowel: [['vowel', 0.25, 0.6], ['shift', 0.15, 0.35]],
     Echoes: [['fb', 0.12, 0.3], ['time', 0.02, 0.06], ['tone', 0.15, 0.3]], Halls: [['mix', 0.12, 0.3], ['shim', 0.15, 0.35], ['tone', 0.12, 0.25]],
     Ensemble: [['depth', 0.2, 0.4], ['rate', 0.15, 0.35]], Phaser: [['center', 0.2, 0.45], ['regen', 0.15, 0.3]], Prism: [['fb', 0.15, 0.3], ['mix', 0.15, 0.35]],
@@ -1194,7 +1330,7 @@ const AI = (() => {
   function fxWords(t) {
     const map = [[/reverb|hall|room|space|cathedral/i, 'Halls'], [/delay|echo/i, 'Echoes'], [/chorus|ensemble|flang|dimension/i, 'Ensemble'], [/phaser|phasing/i, 'Phaser'], [/distort|drive|fuzz|crush|bitcrush|saturat|fold/i, 'Heat'], [/frequency shift|bode|ring mod|barber/i, 'Bode'], [/resonat|sympathetic/i, 'Sympathy'], [/vowel|formant|talk|yoi/i, 'Vowel'], [/compress|sidechain|pump|ott|squash|glue/i, 'Pump'], [/stutter|glitch|beat repeat|tape stop|reverse/i, 'Stutter'], [/harmoni|pitch shift|shimmer|octaver/i, 'Prism'], [/cassette|lo-?fi|tape wobble|vhs/i, 'Cassette'], [/feedback network|chaos verb|black hole|drone/i, 'Horizon'], [/stereo filter|filter sweep|wah|twin filter/i, 'Twin']];
     const want = map.filter(([re]) => re.test(t)).map(([, ty]) => ty); if (!want.length) return [];
-    const bass = ['titan', 'acid'].find(routed), lead = E.order.find(id => routed(id) && ['Analog', 'Chip', 'Bodies', 'Reel', 'Helix'].includes(E.mods[id].kind) && id !== bass) || bass;
+    const bass = ['titan', 'acid'].find(routed), lead = E.order.find(id => routed(id) && ['Analog', 'Chip', 'Bodies', 'Reel', 'Helix', 'Facet'].includes(E.mods[id].kind) && id !== bass) || bass;
     const onDrums = { Pump: 1, Stutter: 1 }, onBass = { Heat: 1, Vowel: 1 };
     return want.map(ty => ({ do: 'insert', type: ty, into: onDrums[ty] && routed('drums') ? 'drums' : onBass[ty] && bass ? bass : lead || 'drums', why: 'you asked for it' })).filter(a => E.mods[a.into]);
   }
@@ -1345,6 +1481,17 @@ const AI = (() => {
     '808 tom fill': { fx: { energy: 0.5, motion: 0.8 }, ok: () => routed('sc808'), make: () => { const m = E.mods.sc808, row = ins => m.pat[m.INST.indexOf(ins)].map(v => v === 2 ? 'X' : v ? 'x' : '.').join(''); return [{ do: 'drums', mod: 'sc808', inst: 'HT', pattern: row('HT').slice(0, 12) + 'x...', why: 'tom fill at the end of the bar' }, { do: 'drums', mod: 'sc808', inst: 'MT', pattern: row('MT').slice(0, 13) + 'x..' }, { do: 'drums', mod: 'sc808', inst: 'LT', pattern: row('LT').slice(0, 14) + 'xx' }]; } },
     '808 thin': { fx: { energy: -0.5, motion: -0.6 }, ok: () => routed('sc808') && E.mods.sc808.mute.filter(x => !x).length > 3, make: () => { const m = E.mods.sc808, on = m.INST.filter((ins, r) => !m.mute[r] && m.pat[r].some(Boolean)); return on.length > 1 ? [{ do: 'mute', mod: 'sc808', inst: pick(on), on: true, why: 'thin the 808 percussion out' }] : []; } },
     '808 thicken': { fx: { energy: 0.5, motion: 0.6 }, ok: () => routed('sc808') && E.mods.sc808.mute.some(Boolean), make: () => { const m = E.mods.sc808, off = m.INST.filter((_, r) => m.mute[r]); return [{ do: 'mute', mod: 'sc808', inst: pick(off), on: false, why: 'bring an 808 part back' }]; } },
+    'add FM voice': { fx: { novelty: 1.3, energy: 0.2, bright: 0.1 }, ok: () => canAdd() && !E.mods.facet, make: () => {
+      A.lastAdd = performance.now(); const seq = E.newId('seq', new Set(CORE_IDS)), low = rnd() < 0.4, base = low ? bassLine(A.prof) : melody(A.prof);
+      return [{ do: 'say', text: `Adding a four-operator FM voice${low ? ' for a second bass line' : ''}: sine operators bending each other into new tones.` },
+        { do: 'add', type: 'StepSeq', id: seq, why: 'a sequencer for the FM voice' }, { do: 'add', type: 'Facet', id: 'facet', why: 'an FM voice, a synthesis family the rack had not used' },
+        P('clock.CLK', `${seq}.CLK`), P(`${seq}.NOTE`, 'facet.NOTE'), K(seq, 'scale', keyScale(A.prof)), K(seq, 'root', keyRoot(A.prof)), K(seq, 'oct', low ? 1 : 3), K(seq, 'gate', low ? 0.7 : 0.5), K(seq, 'len', low ? 16 : base.len),
+        { do: 'pattern', mod: seq, pat: 'A', ...base, why: low ? 'a bass line for the FM voice' : 'a melody for the FM voice' }, ...facetPatch('facet', A.prof, low ? 'bass' : 'lead'), { do: 'route', mod: 'facet', level: low ? 0.5 : 0.42, send: low ? 0.1 : 0.3 }];
+    } },
+    'fm preset': { fx: { novelty: 0.9 }, ok: () => routed('facet'), make: () => { const pre = pick(Object.keys(Facet.PRESETS).filter(x => x !== E.mods.facet.params.patch.choice)); return [K('facet', 'patch', pre, `the FM voice switches to its ${pre.toLowerCase()} preset`), K('facet', 'tone', 0.5)]; } },
+    'fm algorithm': { fx: { novelty: 0.8, chaos: 0.2 }, ok: () => routed('facet'), make: () => [K('facet', 'alg', pick(Facet.ALGS.map(a => a.name).filter(x => x !== E.mods.facet.params.alg.choice)), 'rewire the operators: same knobs, a new tone')] },
+    'fm brighter': { fx: { bright: 0.3, energy: 0.3 }, ok: () => routed('facet') && E.mods.facet.params.bright.n < 0.65, make: () => [nudge('facet', 'bright', 0.12, 'more FM, more bite', 1500)] },
+    'fm rounder': { fx: { bright: -0.4, energy: -0.2 }, ok: () => routed('facet') && E.mods.facet.params.bright.n > 0.2, make: () => [nudge('facet', 'bright', -0.12, 'less FM, rounder tone', 1500), nudge('facet', 'fb', -0.1)] },
     'add dual arpeggiator': { fx: { novelty: 1.2, motion: 0.7, energy: 0.3 }, ok: () => canAdd() && !E.mods.weave, make: () => { A.lastAdd = performance.now(); return weaveLayer(A.prof); } },
     'arp pattern': { fx: { novelty: 0.8, motion: 0.3 }, ok: () => E.mods.weave && E.cablesFrom('weave').length, make: () => { const k = rnd() < 0.6 ? 'a' : 'b'; return [K('weave', 'mode' + k, pick(Weave.MODES.filter(x => x !== E.mods.weave.params['mode' + k].choice)), `a new pattern for arp ${k.toUpperCase()}`)]; } },
     'arp calmer': { fx: { energy: -0.4, motion: -0.3 }, ok: () => E.mods.weave && E.cablesFrom('weave').length && (E.mods.weave.params.ratea.choice === '1/16' || E.mods.weave.params.probb.n > 0.5), make: () => E.mods.weave.params.ratea.choice === '1/16' ? [K('weave', 'ratea', '1/8', 'half speed: let the arp breathe')] : [nudge('weave', 'probb', -0.2, 'arp B plays fewer notes')] },
@@ -1487,6 +1634,8 @@ const AI = (() => {
   }
   A.sc808Shift = sc808Shift;
   const secPat = (L, why) => activeSeqs().filter(id => !E.mods[id].songOn && E.mods[id].hasNotes('ABCDEFGH'.indexOf(L))).map(id => ({ do: 'select', mod: id, pat: L, why }));
+  // every move that adds and routes a new sound also gives it an effect (directive 1B)
+  for (const mv of Object.values(MOVES)) { const mk = mv.make; mv.make = (...a) => withFx(mk(...a)); }
   const SECTION_MOVES = {
     intro: () => [...secPat('C', 'intro pattern'), { do: 'mute', inst: 'BD', on: true, why: 'start without the kick' }, { do: 'mute', inst: 'SD', on: true }, { do: 'mute', inst: 'CP', on: true }, ...voiceCut().map(([m, k]) => K(m, k, 0.15, 'start dark', 2500))],
     build: () => [...secPat('A', 'build pattern'), { do: 'mute', inst: 'CH', on: false }, { do: 'mute', inst: 'SD', on: false }, { do: 'mute', inst: 'CP', on: false }, ...voiceCut().slice(0, 1).map(([m, k]) => nudge(m, k, 0.2, 'rising filter for the build', 6000))],
@@ -1609,7 +1758,7 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
         for (let i = 0; i < nLayers; i++) acts = acts.concat(newLayer(p, reserved, songOn || p.songWanted));
       }
       // Bring back any built-in module the plan needs that was removed from the rack
-      const CORE = { seq1: ['StepSeq', { name: 'Sequencer A', stripe: '#f2b632' }], seq2: ['StepSeq', { name: 'Sequencer B', stripe: '#3e8ef0' }], ent: ['Entropy'], drums: ['Drums'], acid: ['Analog', { model: 'ACID', name: 'Voice 303', stripe: '#f2b632' }], lead: ['Analog', { model: 'JOVE', name: 'Voice Poly', stripe: '#3e8ef0' }], geiger: ['Geiger'], titan: ['Titan'], chip: ['Chip'], bodies: ['Bodies'], slope: ['Slope'], fold: ['Fold'], vcfq: ['VCFQ'] };
+      const CORE = CORE_MODS;
       const used = new Set(); const addIds = new Set(acts.filter(a => a.do === 'add').map(a => a.id));
       acts.forEach(a => { [a.mod, a.from, a.to].forEach(v => { if (typeof v === 'string') used.add(v.split('.')[0]); }); });
       for (const id of used) if (!E.mods[id] && CORE[id] && !addIds.has(id)) { if (A.abort) break; const [type, o = {}] = CORE[id]; await run({ do: 'add', type, id, ...o, why: 'this patch needs it back' }); }
@@ -1625,15 +1774,24 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
       await runAll(acts);
       if (!E.running) await run({ do: 'transport', run: true });
       { const f = Theory.unfart('sound design check: no farty synths'); if (f.length && !A.abort) { A.log('sys', 'checking the sound design: avoiding farty, blatty synth settings'); await runAll(f); } }
+      // make room: built-in voices this patch does not use leave the rack (they come back when a step needs them)
+      if (!A.abort && E.order.length > 18) { const idle = ['geiger', 'fold', 'vcfq', 'chip', 'titan', 'acid', 'bodies', 'lead', 'slope', 'ent'].filter(id => E.mods[id] && !E.cables.some(c => c.from.mod === id || c.to.mod === id)); for (const id of idle.slice(0, E.order.length - 18)) { if (A.abort) break; await run({ do: 'remove', mod: id, why: 'not used in this patch: room for wildcards and effects' }); } }
       // effects and modulation on almost every design: tidy away unused ones first, then pick fresh ones
       if (!A.abort) { const idle = E.order.filter(id => (FXK.has(E.mods[id].kind) || MODK.has(E.mods[id].kind) || LOGK.has(E.mods[id].kind)) && !E.cables.some(c => c.from.mod === id || c.to.mod === id)); for (const id of idle) { if (A.abort) break; await run({ do: 'remove', mod: id, why: 'not part of this patch' }); } }
+      A._want808 = (/808|conga|bongo|\btoms?\b|latin|percussion|electro|miami/i.test(task + ' ' + persona) || rnd() < ({ house: 0.85, trap: 0.8, acid: 0.7, techno: 0.65 }[p.genre] ?? 0.6));
+      if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 25 && A._want808) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
       if (!plan && !A.abort && rnd() < 0.9) await runAll(L.fxPack(p));
       if (!plan && !A.abort && rnd() < 0.85) await runAll(L.modPack(p));
       if (!plan && !A.abort && p.mode === 'perform' && rnd() < 0.6) await runAll(L.macroPack());
+      // wildcards: one or two modules this recipe would not normally use, rotating through the least-used (directive 1A)
+      if (!A.abort) { const w = L.wildcards(p, 1 + (rnd() < 0.45 + p.tr.chaos * 0.3 ? 1 : 0)); if (w.length) { A.stateName = 'Wildcard modules'; await runAll(w); } }
+      // every sound source through at least one effect: chorus, phaser, ensemble, echo, room or tape (directive 1B)
+      if (!A.abort) { const fe = L.fxEvery(p); if (fe.length) { A.stateName = 'Effects on every sound'; await runAll(fe); } }
       // logic on every design (and after Claude's plan if it left any of the three out): the song sections reshape it
       if (!A.abort) { const lp = L.logicPack(p); if (lp.length) { A.stateName = 'Patching logic'; await runAll(lp); } }
-      // the SC-808 joins most designs, after the logic so it never takes their rack space (always when the brief asks for 808s, congas or toms); Claude's plan may already have it
-      if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 31 && (/808|conga|bongo|\btoms?\b|latin|percussion|electro|miami/i.test(task + ' ' + persona) || rnd() < ({ house: 0.85, trap: 0.8, acid: 0.7, techno: 0.65 }[p.genre] ?? 0.6))) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
+      // the SC-808 joins most designs, ahead of the effects while the rack has room for the six logic modules,
+      // otherwise right after the logic (always when the brief asks for 808s, congas or toms); Claude's plan may already have it
+      if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 32 && A._want808) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
       { const g = Mix.ungrate(); if (g.length && !A.abort) await runAll(g); }
       if (Mix.on && !A.abort) { A.stateName = 'Mixing'; await Mix.pass({ why: 'balance the new patch' }); }
     } else {
