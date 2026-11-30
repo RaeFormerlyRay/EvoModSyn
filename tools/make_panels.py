@@ -75,6 +75,7 @@ PANELS = {
     'count':   (260, 'enamel',    (22, 58, 40),    0.58, 0.44, False),
     'timing':  (260, 'enamel',    (22, 58, 40),    0.66, 0.38, False),
     'terrain': (400, 'enamel',    (52, 70, 40),    0.66, 0.50, False),  # moss green enamel
+    'facet':   (430, 'enamel',    (70, 34, 78),    0.60, 0.46, False),  # plum enamel
 }
 
 

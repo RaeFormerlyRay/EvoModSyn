@@ -73,11 +73,18 @@ const Terrain = (() => {
 
   // how busy each region of the map is at half fill (all three lanes), for the map picture
   const DENS = []; for (let gx = 0; gx < 12; gx++) for (let gy = 0; gy < 12; gy++) { let d = 0; for (let l = 0; l < 3; l++) for (let s = 0; s < 16; s++) if (height(l, s, gx / 11, 1 - gy / 11) >= 0.5) d++; DENS.push(d); }
-  // panel: the map with the current point on the left, the three lanes' heights and what plays on the right
+  // panel: the map with the current point on the left (click or drag it to move), the three lanes' heights and what plays on the right
   UI.customs.terrain = (m, el) => {
     const c = UI.h('canvas', 'scr'); el.append(c);
     let cx = null, cur = -1;
     m.ui = Object.assign(m.ui || {}, { cursor: s => { cur = s; } });
+    // click or drag on the map to jump there (the Map X and Map Y knobs follow)
+    let drag = false;
+    const go = ev => { const r = c.getBoundingClientRect(), x = (ev.clientX - r.left) / r.height, y = 1 - (ev.clientY - r.top) / r.height; if (x > 1.02) return false; m.params.x.setNorm(clamp(x)); m.params.y.setNorm(clamp(y)); return true; };
+    c.addEventListener('pointerdown', ev => { if (go(ev)) { drag = true; c.setPointerCapture?.(ev.pointerId); ev.preventDefault(); } });
+    c.addEventListener('pointermove', ev => { if (drag) go(ev); });
+    c.addEventListener('pointerup', () => { drag = false; }); c.addEventListener('pointercancel', () => { drag = false; });
+    c.style.cursor = 'crosshair'; c.title = 'click or drag on the map to move the groove';
     UI.anim(() => {
       if (!cx) cx = UI.fitCanvas(c, 74);
       const { g, w, h: H } = cx; g.clearRect(0, 0, w, H);
