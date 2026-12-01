@@ -698,6 +698,21 @@ const AI = (() => {
         K('prime', 'prob', clamp(0.95 - p.tr.chaos * 0.25), 'a little chance keeps it human'),
         P('prime.ALL', 'drums.TRIG', 'all four channels play the drum machine')];
     },
+    // two voices through the Lattice matrix mixer: each keeps its own channel (and effects) but bleeds into the other's,
+    // and with fb a third output loops back into input 3 through the Loop delay for a feedback texture under both
+    latticeOn(a, b, fb) {
+      const A1 = mixEnd(a), B1 = mixEnd(b), n = v => 0.5 + v / 2; if (!A1 || !B1) return [];
+      const acts = [{ do: 'say', text: `Patching ${E.mods[a].name} and ${E.mods[b].name} through a matrix mixer, so they bleed into each other${fb ? ' over a feedback loop' : ''}.` },
+        { do: 'add', type: 'Lattice', id: 'lattice', why: 'a 4×4 matrix mixer' },
+        { do: 'unpatch', to: `${A1.dest.to.mod}.${A1.dest.to.port}`, why: 'the matrix takes over this channel' }, { do: 'unpatch', to: `${B1.dest.to.mod}.${B1.dest.to.port}`, why: 'and this one' },
+        P(`${A1.cur.mod}.${A1.cur.port}`, 'lattice.IN1', `${E.mods[a].name} into matrix input 1`), P(`${B1.cur.mod}.${B1.cur.port}`, 'lattice.IN2', `${E.mods[b].name} into matrix input 2`),
+        P('lattice.OUT1', `${A1.dest.to.mod}.${A1.dest.to.port}`, 'output 1 back into the first channel'), P('lattice.OUT2', `${B1.dest.to.mod}.${B1.dest.to.port}`, 'output 2 back into the second channel'),
+        K('lattice', 'x21', n(0.2 + rnd() * 0.2), `a little of ${E.mods[b].name} in the first channel`), K('lattice', 'x12', n(0.15 + rnd() * 0.2), `a little of ${E.mods[a].name} in the second`)];
+      if (fb) acts.push(P('lattice.OUT3', 'lattice.IN3', 'output 3 patched back into input 3: a feedback loop'), K('lattice', 'x13', n(0.5)), K('lattice', 'x23', n(0.4)),
+        K('lattice', 'x33', n(0.5 + rnd() * 0.15), 'how much the loop feeds itself'), K('lattice', 'loop', rnd() * 0.7), K('lattice', 'tone', 0.55, 'the loop kept dark'),
+        K('lattice', 'x31', n(0.25), 'the loop under the first voice'), K('lattice', 'x32', n(0.2)));
+      return acts;
+    },
     // put a voice through a low-pass gate pinged by its own sequencer: plucked, woody notes
     lpgOn(voice) {
       const nc = E.findCable(voice, 'NOTE'), srcM = nc && E.mods[nc.from.mod], trig = srcM ? (srcM.outs.GATE ? `${srcM.id}.GATE` : srcM.outs.TRIG ? `${srcM.id}.TRIG` : null) : null;
@@ -1090,7 +1105,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1145,11 +1160,11 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
-  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor']);
+  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice']);
   // a "fullness" effect for one source, picked for its role, weighted by the genre and away from types the rack already has
   function fullFx(id, p, port, tally = {}) {
     const m = E.mods[id], kd = m?.kind, fam = kd === 'Sampler' ? Samples.INFO[m.params.bank?.choice]?.family : null;
@@ -1263,6 +1278,9 @@ const AI = (() => {
   const grainSources = () => ['bodies', 'lead', 'acid', 'chip', 'titan'].filter(routed);
   const idleVoices = () => ['bodies', 'chip', 'lead', 'reel'].filter(v => E.mods[v] && !E.findCable(v, 'NOTE'));
   // voices played by a sequencer and heard through a mixer channel: candidates for the low-pass gate
+  // where a module's sound enters the mixer: the end of its effects chain and the mixer cable it takes
+  const mixEnd = id => { let cur = { mod: id, port: 'OUT' }; for (let k = 0; k < 6; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && isFx(c.to.mod)); if (!c) break; cur = { mod: c.to.mod, port: 'OUT' }; } const dest = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && E.mods[c.to.mod]?.kind === 'Mixer'); return dest ? { cur, dest } : null; };
+  const latticeTargets = () => E.order.filter(id => [...VOICE_KINDS, 'Sampler', 'Helix', 'Facet'].includes(E.mods[id]?.kind) && mixEnd(id));
   const lpgTargets = () => ['reel', 'bodies', 'chip', 'lead'].filter(v => E.mods[v] && E.findCable(v, 'NOTE') && E.cables.some(c => c.from.mod === v && c.from.port === 'OUT' && E.mods[c.to.mod]?.kind === 'Mixer'));
   // knobs worth modulating on parts you can hear: [module, knob, subtle depth, dramatic depth]
   const MODT = {
@@ -1454,6 +1472,17 @@ const AI = (() => {
     'arp wider': { fx: { energy: 0.3, novelty: 0.4 }, ok: () => E.mods.weave && E.cablesFrom('weave').length && E.mods.weave.params.rangea.value < 1, make: () => [K('weave', 'rangea', '2', 'arp A climbs over two octaves')] },
     'arp chord colour': { fx: { novelty: 0.7 }, ok: () => E.mods.weave && E.cablesFrom('weave').length, make: () => [K('weave', 'chord', pick(Object.keys(Weave.CHORDS).filter(c => c !== E.mods.weave.params.chord.choice && c !== 'POWER')), 'a new chord colour for both arps')] },
     'add tape keyboard': { fx: { novelty: 1.2, energy: 0.1, bright: -0.1 }, ok: () => canAdd() && !E.mods.reel, make: () => { A.lastAdd = performance.now(); return L.reelLayer(A.prof); } },
+    'add matrix mixer': { fx: { novelty: 1.1, motion: 0.3, chaos: 0.3 }, ok: () => canAdd() && !E.mods.lattice && latticeTargets().length >= 2, make: () => {
+      A.lastAdd = performance.now(); const t = latticeTargets(), a = pick(t), b = pick(t.filter(x => x !== a));
+      return L.latticeOn(a, b, rnd() < 0.25 + (A.prof?.tr?.chaos ?? 0.3) * 0.5);
+    } },
+    'matrix blend': { fx: { novelty: 0.5, motion: 0.3 }, ok: () => E.mods.lattice && E.findCable('lattice', 'IN2'), make: () => [K('lattice', 'x21', 0.5 + rnd() * 0.25, 'a new blend between the two voices'), K('lattice', 'x12', 0.5 + rnd() * 0.25)] },
+    'matrix swap': { fx: { novelty: 0.9, energy: 0.1 }, ok: () => E.mods.lattice && E.findCable('lattice', 'IN2'), make: () => {
+      const sw = E.mods.lattice.params.x11.n < 0.75; // swapped now? put them back
+      return sw ? [K('lattice', 'x11', 1, 'the voices go back to their own channels'), K('lattice', 'x22', 1), K('lattice', 'x21', 0.6), K('lattice', 'x12', 0.6)]
+        : [K('lattice', 'x21', 0.95, 'the voices trade channels, and each other\'s effects'), K('lattice', 'x12', 0.95), K('lattice', 'x11', 0.58), K('lattice', 'x22', 0.58)];
+    } },
+    'matrix feedback': { fx: { chaos: 0.5, motion: 0.4, novelty: 0.5 }, ok: () => E.mods.lattice && E.findCable('lattice', 'IN3'), make: () => [nudge('lattice', 'x33', (rnd() - 0.45) * 0.15, 'more or less loop feeding itself', 1500), K('lattice', 'loop', rnd() * 0.8, 'a new loop time, a new feedback pitch')] },
     'add low-pass gate': { fx: { novelty: 1.1, motion: 0.5, energy: -0.1 }, ok: () => canAdd() && !E.mods.lpg && lpgTargets().length, make: () => { A.lastAdd = performance.now(); const t = lpgTargets(); return L.lpgOn(t.includes('reel') ? 'reel' : pick(t)); } },
     'change tape': { fx: { novelty: 0.9 }, ok: () => routed('reel'), make: () => [K('reel', 'tape', pick(Object.keys(Reel.TAPES).filter(t => t !== E.mods.reel.params.tape.choice)), 'swap the tape for another instrument')] },
     'tape wobble': { fx: { novelty: 0.5, chaos: 0.4, motion: 0.3 }, ok: () => routed('reel'), make: () => [nudge('reel', 'wow', rnd() < 0.5 ? 0.15 : -0.15, 'more or less tape wobble', 1500)] },

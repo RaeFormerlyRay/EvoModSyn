@@ -62,6 +62,12 @@ const Terrain = (() => {
       }
       E.at(t, () => this.ui?.cursor?.(s));
     }, 'clock in (16ths)');
+    // groove capture: write what the three lanes play now into the drum machine's current pattern (each lane on its Drum's row)
+    m.capture = function () {
+      const d = E.mods.drums; if (!d?.setRow) return false;
+      for (let c = 0; c < 3; c++) { const r = d.INST.indexOf(this.params['i' + (c + 1)].choice); if (r < 0) continue; d.setRow(r, Array.from({ length: 16 }, (_, s) => this.at(c, s, this.bar))); if (d.mute) d.mute[r] = false; }
+      d.ui?.renderGrid?.(); return true;
+    };
     m.inEvent('RST', function () { this.pos = -1; this.bar = 0; }, 'back to step 1');
     for (let i = 1; i <= 3; i++) m.outEvent('T' + i, ['kick', 'snare', 'hat'][i - 1] + ' lane triggers');
     for (let i = 1; i <= 3; i++) m.outEvent('A' + i, ['kick', 'snare', 'hat'][i - 1] + ' lane accents');
@@ -85,6 +91,10 @@ const Terrain = (() => {
     c.addEventListener('pointermove', ev => { if (drag) go(ev); });
     c.addEventListener('pointerup', () => { drag = false; }); c.addEventListener('pointercancel', () => { drag = false; });
     c.style.cursor = 'crosshair'; c.title = 'click or drag on the map to move the groove';
+    const cap = UI.h('button', 'pb', '→ GRID'); cap.type = 'button'; cap.title = 'Copy the groove playing now into the drum machine grid, so you can edit it step by step';
+    cap.style.cssText = 'position:absolute;right:14px;top:44px;flex:none;padding:1px 5px;z-index:2';
+    cap.onclick = () => { if (m.capture()) UI.flashMsg?.('Groove copied into the drum grid'); };
+    el.style.position = 'relative'; el.append(cap);
     UI.anim(() => {
       if (!cx) cx = UI.fitCanvas(c, 74);
       const { g, w, h: H } = cx; g.clearRect(0, 0, w, H);
