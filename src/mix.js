@@ -23,7 +23,7 @@ const Mix = (() => {
   const HI = Math.round(3000 / (sr / 2) * N); // "high-pitched" = energy above 3 kHz
 
   // ---------- who plays what ----------
-  function roleOf(id, depth = 0) {
+  function roleOf(id, depth = 0, port) {
     const m = E.mods[id]; if (!m || depth > 4) return 'other';
     const k = m.kind;
     if (k === 'Tape') return null;
@@ -44,16 +44,20 @@ const Mix = (() => {
       if (src.kind === 'Comper') return 'other'; // chords sit behind the lead
       return (k === 'Bodies' && src.kind === 'Geiger') ? 'texture' : 'arp';
     }
-    // a processor (filter, folder): it plays whatever feeds it
-    const up = E.cables.find(c => c.to.mod === id && m.ins[c.to.port]?.jt === 'audio');
-    return up ? roleOf(up.from.mod, depth + 1) : 'other';
+    // a processor (filter, folder): it plays whatever feeds it (a matrix output plays mostly its own-numbered input)
+    const up = upstream(id, port);
+    return up ? roleOf(up.from.mod, depth + 1, up.from.port) : 'other';
   }
   // the voice behind a channel (follows filters and folders upstream)
-  function voiceOf(id, depth = 0) {
+  function upstream(id, port) {
+    const m = E.mods[id], own = m?.kind === 'Lattice' && /^OUT\d$/.test(port || '') && E.findCable(id, 'IN' + port.slice(3));
+    return own || E.cables.find(c => c.to.mod === id && m.ins[c.to.port]?.jt === 'audio');
+  }
+  function voiceOf(id, depth = 0, port) {
     const m = E.mods[id]; if (!m || depth > 4) return id;
     if (m.ins.NOTE || ['Drums', 'SC808', 'Geiger', 'Grains', 'Titan'].includes(m.kind)) return id;
-    const up = E.cables.find(c => c.to.mod === id && m.ins[c.to.port]?.jt === 'audio');
-    return up ? voiceOf(up.from.mod, depth + 1) : id;
+    const up = upstream(id, port);
+    return up ? voiceOf(up.from.mod, depth + 1, up.from.port) : id;
   }
   function channels() {
     const out = [];
@@ -61,9 +65,9 @@ const Mix = (() => {
       const mx = E.mods[mid]; if (mx.kind !== 'Mixer') continue;
       for (let i = 1; i <= 8; i++) {
         const c = E.findCable(mid, 'IN' + i); if (!c) continue;
-        const role = roleOf(c.from.mod); if (!role) continue;
-        const src = c.from.mod;
-        out.push({ mix: mid, ch: i, key: 'l' + i, src, voice: voiceOf(src), name: E.mods[src].name, role, an: mx.ch[i - 1].an, level: mx.params['l' + i], send: mx.params['s' + i] });
+        const role = roleOf(c.from.mod, 0, c.from.port); if (!role) continue;
+        const src = c.from.mod, voice = voiceOf(src, 0, c.from.port), via = E.mods[src].kind === 'Lattice' && E.mods[voice];
+        out.push({ mix: mid, ch: i, key: 'l' + i, src, voice, name: via ? via.name + ' (matrix)' : E.mods[src].name, role, an: mx.ch[i - 1].an, level: mx.params['l' + i], send: mx.params['s' + i] });
       }
     }
     return out;

@@ -243,3 +243,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Lighter on the CPU:** each voice's filter chain is plugged into the shared noise and metal oscillators only while it sounds.
 - **Timing:** the scheduler now looks 0.3 s ahead (was 0.14 s), so busy moments on the page no longer make hits land late and the groove drag.
 - **Mix Desk meters:** a peak meter per channel (green, amber from -12 dB, red from -3 dB, with peak hold) and a master meter along the bottom.
+
+## Lattice matrix mixer and groove capture (daily run, 1 December 2026)
+
+- **Lattice** is a 4×4 matrix mixer (wishlist item 13). Every input reaches every output through its own crosspoint knob, from −100% (inverted) through off to +100%, so two voices can blend, trade channels or partly cancel. Every input has a short delay, and inputs 3 and 4 use the Loop time, so an output can be patched straight back in for the classic feedback patch. Each output has a soft clipper, a DC blocker and a Tone low-pass so loops stay warm instead of screaming. Click a cell in the grid picture to switch it on or off, or drag it up and down.
+- The AI patches two voices through Lattice (each keeps its own channel and effects but bleeds into the other's), sometimes with a feedback loop underneath. Live moves blend them, swap their channels and play the loop. The mixer's ears follow each matrix output back to its own-numbered input, so the auto-mix still knows which voice it is hearing.
+- **Groove capture:** Terrain's new → GRID button copies the groove it is playing into the drum machine's grid, so you can edit it step by step.
