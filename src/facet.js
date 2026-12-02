@@ -69,6 +69,7 @@ const Facet = (() => {
     }
     m.p('fb', { label: 'Feedback', def: 0.2, fmt: pct });
     m.p('bright', { label: 'Brightness', def: 0.45, fmt: pct });
+    m.p('velfm', { label: 'Vel→FM', def: 0.4, fmt: pct, small: true }); // how much harder notes open the FM (soft notes rounder)
     m.p('atk', { label: 'Attack', min: 0.001, max: 1.5, curve: 'exp', def: 0.1, fmt: secs });
     m.p('sus', { label: 'Sustain', def: 0.5, fmt: pct });
     m.p('rel', { label: 'Release', min: 0.02, max: 3, curve: 'exp', def: 0.3, fmt: secs });
@@ -83,7 +84,7 @@ const Facet = (() => {
       this.voices = this.voices.filter(v => v.end > now());
       while (this.voices.length >= MAXV) kill(this.voices.shift(), t, 0.008);
       const A = this.alg(), f0 = mtof(e.midi + 12 * this.params.oct.choice);
-      const atk = this.v('atk'), sus = this.v('sus'), rel = this.v('rel'), br = this.v('bright') * (0.6 + 0.4 * vel);
+      const atk = this.v('atk'), sus = this.v('sus'), rel = this.v('rel'), br = this.v('bright') * (1 - this.v('velfm') * (1 - vel));
       const dur = Math.max(0.03, e.dur || 0.25), nc = A.c.length, amp = 0.42 * (0.5 + vel * 0.5) / Math.sqrt(nc);
       const ops = [1, 2, 3, 4].map(i => {
         const osc = ctx.createOscillator(), g = gain(0), r = this.params['r' + i].choice;
@@ -115,7 +116,7 @@ const Facet = (() => {
     };
     m.inEvent('NOTE', function (e) { if (e.kind === 'note') this.note(e); else this.note({ ...e, midi: this.last || 48, dur: 0.2 }); }, 'notes in (six voices)');
     m.outAudio('OUT', out, 'FM voice out');
-    m.layout = [{ custom: 'facet' }, { k: ['patch', 'alg', 'fb', 'bright', 'atk', 'sus', 'rel', 'tone', 'oct', 'level', 'r1', 'r2', 'r3', 'r4', 'l1', 'l2', 'l3', 'l4', 'd1', 'd2', 'd3', 'd4'], cls: 'kgrid' }];
+    m.layout = [{ custom: 'facet' }, { k: ['patch', 'alg', 'fb', 'bright', 'atk', 'sus', 'rel', 'tone', 'oct', 'level', 'velfm', 'r1', 'r2', 'r3', 'r4', 'l1', 'l2', 'l3', 'l4', 'd1', 'd2', 'd3', 'd4'], cls: 'kgrid grid8' }];
     return m;
   }
   Mods.TYPES.Facet = { label: 'Facet FM voice', desc: '4-operator FM voice, 6 voices: Preset (BASS PLUCK BRASS ORGAN GROWL WOOD), Algorithm (STACK BRANCH SPLIT PAIRS CROWN FAN TRIO ORGAN), per-operator Ratio (whole harmonics ×0.5..6), Level and Decay, Feedback on op 4, Brightness scales all FM, Attack/Sustain/Release, Tone low-pass; NOTE in, OUT', prefix: 'facet', make: id => FacetVoice(id) };

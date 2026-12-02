@@ -74,6 +74,7 @@ Priority mixes four things: how strongly the research shows demand, how big the 
 | 21 | Resonator | Mutable Rings | Partly covered by Bodies; add a sympathetic-string mode to Bodies instead of a new module |
 | 22 | Joystick / gesture recorder | Tesseract Compass, Bela Trails, Manifold Cloud Chamber | Lets the user record a gesture the AI can then play back and vary |
 | 23 | Chaos generator | Lorenz/Rössler attractors, Hyrlo | Fits the noise-musician personality; small to build |
+| 24 | ✓ **Multi-tape looper** (built 2026-12-02 as Spools) | norns oooooo, Frippertronics | Six drifting loops of different lengths; found on lines 2026-12-02, scored 10 |
 
 ## What this means for the AI
 
