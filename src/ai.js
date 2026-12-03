@@ -966,7 +966,7 @@ const AI = (() => {
     // ----- every sound through an effect (Rae 2026-11-28, directive 1B): any source still going straight into the mixer
     // gets a chorus, phaser, ensemble, echo, room or tape, chosen for its role and varied across the rack
     fxEvery(p) {
-      const acts = [], room = 27 - E.order.length; // leave room for the logic pack that follows
+      const acts = [], room = 25 - E.order.length; // leave room for the logic pack that follows (it adds 7 modules, the rack holds 32)
       const bare = E.cables.filter(c => E.mods[c.to.mod]?.kind === 'Mixer' && !PROC.has(E.mods[c.from.mod]?.kind) && E.mods[c.from.mod]);
       const seen = new Set(); bare.sort((a, b) => (a.from.mod === 'drums') - (b.from.mod === 'drums'));
       for (const c of bare) {
@@ -1850,7 +1850,7 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
       if (!plan && !A.abort && rnd() < 0.85) await runAll(L.modPack(p));
       if (!plan && !A.abort && p.mode === 'perform' && rnd() < 0.6) await runAll(L.macroPack());
       // wildcards: one or two modules this recipe would not normally use, rotating through the least-used (directive 1A)
-      if (!A.abort) { const w = L.wildcards(p, 1 + (rnd() < 0.45 + p.tr.chaos * 0.3 ? 1 : 0)); if (w.length) { A.stateName = 'Wildcard modules'; await runAll(w); } }
+      if (!A.abort) { const w = L.wildcards(p, 1 + (E.order.length < 22 && rnd() < 0.45 + p.tr.chaos * 0.3 ? 1 : 0)); if (w.length) { A.stateName = 'Wildcard modules'; await runAll(w); } }
       // every sound source through at least one effect: chorus, phaser, ensemble, echo, room or tape (directive 1B)
       if (!A.abort) { const fe = L.fxEvery(p); if (fe.length) { A.stateName = 'Effects on every sound'; await runAll(fe); } }
       // logic on every design (and after Claude's plan if it left any of the three out): the song sections reshape it
