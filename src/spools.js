@@ -69,6 +69,7 @@ const Spools = (() => {
       m.p('lvl' + k, { label: 'Level ' + k, def: k <= 4 ? 0.6 : 0, fmt: pct, small: true, apply: v => { const L = m.loops?.[k - 1]; if (L) smooth(L.g.gain, v * 1.4, 0.2); } });
     }
     m.p('refresh', { small: true, label: 'Refresh', def: 0.15, fmt: v => Math.round(v * 100) + '%/bar' });
+    m.p('hold', { label: 'Hold', steps: ['NEVER', 'BREAKS'], def: 1, small: true }); // stop refreshing in the song's breaks
     m.p('wow', { small: true, label: 'Wow', def: 0.25, fmt: pct, apply: v => smooth(wowG.gain, v * 18) });
     m.p('tone', { small: true, label: 'Tone', min: 400, max: 6000, curve: 'exp', def: 0.55, fmt: hz, apply: v => smooth(tone.frequency, v) });
     m.p('dry', { small: true, label: 'Dry', def: 0, fmt: pct, apply: v => smooth(dry.gain, v) });
@@ -80,13 +81,16 @@ const Spools = (() => {
       if (((step % 16) + 16) % 16 !== 0) return;
       this.bars++;
       const empty = this.loops.filter(L => !L.src).length;
-      this.loops.forEach((L, k) => { if (this.v('lvl' + (k + 1)) < 0.01) return; if (!L.src ? this.bars >= 2 + k : rnd() < this.v('refresh') * 0.5) this.capture(k, e.time); });
+      // in a breakdown or bridge of the song the loops hold what they have (no refresh), so they carry the quiet part
+      const sec = typeof Song !== 'undefined' && Song.on ? Song.sections?.[Song.cur] : null, hold = this.params.hold.choice === 'BREAKS' && sec && ['break', 'bridge', 'outro'].includes(sec.role);
+      this.held = !!hold;
+      this.loops.forEach((L, k) => { if (this.v('lvl' + (k + 1)) < 0.01) return; if (!L.src ? this.bars >= 2 + k : !hold && rnd() < this.v('refresh') * 0.5) this.capture(k, e.time); });
       if (empty) E.at(e.time, () => this.ui?.flash?.());
     }, 'clock in (16ths): loops fill in one by one, then refresh on the bar');
     m.inEvent('REC', function () { this.captureAll(); }, 'record every loop now');
     m.inEvent('CLR', function () { this.clear(); }, 'stop and empty every loop');
     m.outAudio('OUT', out, 'the loops in stereo');
-    m.layout = [{ custom: 'spools' }, { k: ['len1', 'len2', 'len3', 'len4', 'len5', 'len6', 'refresh', 'wow', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'rate6', 'tone', 'level', 'lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5', 'lvl6', 'dry'], cls: 'kgrid grid8' }];
+    m.layout = [{ custom: 'spools' }, { k: ['len1', 'len2', 'len3', 'len4', 'len5', 'len6', 'refresh', 'wow', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'rate6', 'tone', 'level', 'lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5', 'lvl6', 'dry', 'hold'], cls: 'kgrid grid8' }];
     return m;
   }
   Mods.TYPES.Spools = { label: 'Spools six tape loops', desc: 'six tape loops: IN is kept in a 16 s memory; each loop grabs its own Len (beats) and plays it at its own Speed (-1 reverse, -1/2, 1/2, 1, 2) and Level; loops fill in one by one on the CLK bars and Refresh re-records them; Wow, Tone, Dry; REC records all now, CLR empties; feed it a voice for drifting ambient loops', prefix: 'spools', make: id => SpoolsMod(id) };
@@ -113,6 +117,7 @@ const Spools = (() => {
         if (L.src && L.len) { let ph = ((t - L.t0) * Math.abs(L.rate) / L.len) % 1; if (ph < 0) ph = 0; const x = 2 + ph * (w - 4); g.fillStyle = '#ffffff'; g.fillRect(x, y + 1, 1.5, rh - 2); }
         g.fillStyle = '#ffffffa0'; g.font = '8px "JetBrains Mono", monospace'; g.fillText(`${k + 1} ${m.params['len' + (k + 1)].choice}b ×${m.params['rate' + (k + 1)].choice}`, w - 62, y + 9);
       });
+      if (m.held) { g.fillStyle = '#ffcf8a'; g.font = '8px "JetBrains Mono", monospace'; g.fillText('HOLD', w - 30, H - 3); }
       if (performance.now() - fl < 200) { g.fillStyle = '#ff5a3640'; g.fillRect(0, 0, w, H); }
     });
   };

@@ -725,6 +725,16 @@ const AI = (() => {
         ex ? P('lpg.OUT1', `${ex.to.mod}.${ex.to.port}`, 'the gated voice back into its channel') : { do: 'route', mod: 'lpg', port: 'OUT1', level: 0.5, send: 0.3 });
       return acts;
     },
+    // the vocoder: a talker (vocal samples, else the drums, else the lead) shapes the built-in voice playing the chords
+    cipherOn(o = {}) {
+      const md = o.mod || vocoderMods()[0], nt = o.notes || vocoderNotes()[0]; if (!md || !nt) return [];
+      const talk = E.mods[md]?.kind === 'Drums' ? 'the drums' : E.mods[md]?.name || md, k = (key, v, why) => K('cipher', key, v, why);
+      return [{ do: 'say', text: `Adding a vocoder: ${talk} does the talking, and a built-in voice playing the ${E.mods[nt.mod]?.name || nt.mod} notes gets its shape.` },
+        { do: 'add', type: 'Cipher', id: 'cipher', why: 'a 12-band vocoder' }, P(`${md}.OUT`, 'cipher.MOD', `${talk} into the vocoder's talker input`), P(`${nt.mod}.${nt.port}`, 'cipher.NOTE', 'the same notes play the vocoder voice'),
+        k('wave', E.mods[md]?.kind === 'Drums' ? 'PULSE' : pick(['SAW', 'SAW', 'BUZZ']), 'a bright carrier gives the bands something to shape'), k('oct', pick(['0', '0', '-1'])),
+        k('shift', clamp(0.4 + rnd() * 0.25)), k('q', 0.5), k('react', E.mods[md]?.kind === 'Drums' ? 0.75 : 0.55, 'how fast the bands follow'), k('hiss', 0.25), k('int', 0.75), k('tone', 0.6, 'the robot kept clear of the shrill top'),
+        { do: 'route', mod: 'cipher', level: o.level ?? 0.45, send: o.send ?? 0.3 }];
+    },
     // six drifting tape loops fed from a voice (the voice keeps its own channel; Spools gets a copy of it)
     spoolsOn(src, o = {}) {
       const cl = E.mods.clock ? [P('clock.CLK', 'spools.CLK', 'the loops fill in and refresh on the bar')] : [];
@@ -1117,7 +1127,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1172,11 +1182,11 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
-  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools']);
+  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Cipher']);
   // a "fullness" effect for one source, picked for its role, weighted by the genre and away from types the rack already has
   function fullFx(id, p, port, tally = {}) {
     const m = E.mods[id], kd = m?.kind, fam = kd === 'Sampler' ? Samples.INFO[m.params.bank?.choice]?.family : null;
@@ -1293,6 +1303,9 @@ const AI = (() => {
   // where a module's sound enters the mixer: the end of its effects chain and the mixer cable it takes
   const mixEnd = id => { let cur = { mod: id, port: 'OUT' }; for (let k = 0; k < 6; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && isFx(c.to.mod)); if (!c) break; cur = { mod: c.to.mod, port: 'OUT' }; } const dest = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && E.mods[c.to.mod]?.kind === 'Mixer'); return dest ? { cur, dest } : null; };
   const latticeTargets = () => E.order.filter(id => [...VOICE_KINDS, 'Sampler', 'Helix', 'Facet'].includes(E.mods[id]?.kind) && mixEnd(id));
+  // vocoder talkers: vocal samples first, then the drums, then a melody voice; and note sources that play chords or a melody
+  const vocoderMods = () => { const r = id => routed(id); const voc = E.order.filter(id => E.mods[id]?.kind === 'Sampler' && Samples.INFO[E.mods[id].params.bank.choice]?.family === 'vocal' && r(id)); return [...voc, ...(r('drums') ? ['drums'] : []), ...E.order.filter(id => ['Analog', 'Reel', 'Facet', 'Helix'].includes(E.mods[id]?.kind) && r(id) && id !== 'acid')]; };
+  const vocoderNotes = () => { const cs = E.cables.filter(c => c.to.port === 'NOTE' && E.mods[c.from.mod]?.outs?.[c.from.port]?.kind === 'ev' && !['acid', 'titan', 'cipher'].includes(c.to.mod) && E.mods[c.to.mod]?.kind !== 'Drums'); cs.sort((a, b) => (E.mods[b.from.mod]?.kind === 'Comper') - (E.mods[a.from.mod]?.kind === 'Comper')); return cs.map(c => ({ ...c.from })); };
   const spoolsSources = () => E.order.filter(id => [...VOICE_KINDS, 'Sampler', 'Helix', 'Facet'].includes(E.mods[id]?.kind) && routed(id) && id !== 'acid' && id !== 'titan');
   const lpgTargets = () => ['reel', 'bodies', 'chip', 'lead'].filter(v => E.mods[v] && E.findCable(v, 'NOTE') && E.cables.some(c => c.from.mod === v && c.from.port === 'OUT' && E.mods[c.to.mod]?.kind === 'Mixer'));
   // knobs worth modulating on parts you can hear: [module, knob, subtle depth, dramatic depth]
@@ -1485,6 +1498,10 @@ const AI = (() => {
     'arp wider': { fx: { energy: 0.3, novelty: 0.4 }, ok: () => E.mods.weave && E.cablesFrom('weave').length && E.mods.weave.params.rangea.value < 1, make: () => [K('weave', 'rangea', '2', 'arp A climbs over two octaves')] },
     'arp chord colour': { fx: { novelty: 0.7 }, ok: () => E.mods.weave && E.cablesFrom('weave').length, make: () => [K('weave', 'chord', pick(Object.keys(Weave.CHORDS).filter(c => c !== E.mods.weave.params.chord.choice && c !== 'POWER')), 'a new chord colour for both arps')] },
     'add tape keyboard': { fx: { novelty: 1.2, energy: 0.1, bright: -0.1 }, ok: () => canAdd() && !E.mods.reel, make: () => { A.lastAdd = performance.now(); return L.reelLayer(A.prof); } },
+    'add vocoder': { fx: { novelty: 1.2, motion: 0.4, energy: 0.2 }, ok: () => canAdd() && !E.mods.cipher && vocoderMods().length && vocoderNotes().length, make: () => { A.lastAdd = performance.now(); return L.cipherOn(); } },
+    'vocoder mouth': { fx: { novelty: 0.6, bright: 0.1 }, ok: () => routed('cipher'), make: () => [K('cipher', 'shift', clamp(0.2 + rnd() * 0.6), 'a bigger or smaller mouth'), K('cipher', 'q', clamp(0.35 + rnd() * 0.4))] },
+    'vocoder voice': { fx: { novelty: 0.6 }, ok: () => routed('cipher'), make: () => [K('cipher', 'wave', pick(['SAW', 'PULSE', 'BUZZ'].filter(w => w !== E.mods.cipher.params.wave.choice)), 'a new carrier wave under the words')] },
+    'vocoder whisper': { fx: { bright: 0.2, motion: 0.2 }, ok: () => routed('cipher'), make: () => { const h = E.mods.cipher.params.hiss.n; return [K('cipher', 'hiss', h > 0.4 ? 0.15 : 0.55, h > 0.4 ? 'less breath' : 'more breath on the S and T sounds'), K('cipher', 'react', h > 0.4 ? 0.5 : 0.7)]; } },
     'add tape loops': { fx: { novelty: 1.1, motion: 0.6 }, ok: () => canAdd() && !E.mods.spools && spoolsSources().length, make: () => {
       A.lastAdd = performance.now(); const s = spoolsSources(), g = A.prof?.genre; return L.spoolsOn(pick(s), { slow: g === 'ambient' || (A.prof?.tr?.calm ?? 0) > 0.5 || rnd() < 0.4 });
     } },
