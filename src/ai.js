@@ -1806,8 +1806,14 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
     // where the music comes from
     if (p.fromDeck && Mods.TYPES.CDJ) {
       let c = E.order.find(id => E.mods[id]?.kind === 'CDJ');
-      if (!c) { await run({ do: 'add', type: 'CDJ', id: 'cdj', why: 'decks for the track the band plays along with' }); c = E.order.find(id => E.mods[id]?.kind === 'CDJ'); }
-      if (c) { await run(P(`${c}.OUT`, `${d}.IN`, 'Duet listens to the decks')); await run({ do: 'route', mod: c, level: 0.7, send: 0.05, why: 'the decks into the mix' }); }
+      if (!c) { if (L.cdjOn) await runAll(L.cdjOn()); else await run({ do: 'add', type: 'CDJ', id: 'cdj', why: 'decks for the track the band plays along with' }); c = E.order.find(id => E.mods[id]?.kind === 'CDJ'); }
+      if (c) {
+        const cm = E.mods[c], dk = cm.decks?.find(x => x.track);
+        if (dk && !cm.decks.some(x => x.playing)) await run({ do: 'cdj', mod: c, deck: dk.i, op: 'play', why: 'start the track' });
+        if (!E.cables.some(x => x.from.mod === c && x.to.mod === d)) await run(P(`${c}.OUT`, `${d}.IN`, 'Duet listens to the decks'));
+        if (!routed(c)) await run({ do: 'route', mod: c, level: 0.7, send: 0.05, why: 'the decks into the mix' });
+        if (!dk) A.think(A.stateName, 'Load a track onto a deck (drop a file on it) and press play: the band follows it.');
+      }
       await run(K(d, 'src', 'PATCH', 'listen to the patch, not the interface')); await run(K(d, 'kind', 'TRACK', 'a full track: the kick carries the tempo'));
     } else {
       await run(K(d, 'src', D.micState === 'on' && D.params.src.choice !== 'PATCH' ? D.params.src.choice : 'INTERFACE', 'listen to your audio interface'));
