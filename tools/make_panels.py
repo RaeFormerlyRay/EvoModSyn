@@ -79,6 +79,7 @@ PANELS = {
     'lattice': (420, 'hammer',    (74, 78, 86),    0.58, 0.40, False),  # grey hammertone, like a studio patchbay
     'spools':  (440, 'enamel',    (92, 62, 40),    0.66, 0.48, False),  # tobacco-brown enamel, like an old reel-to-reel
     'cipher':  (400, 'enamel',    (30, 64, 62),    0.60, 0.44, False),  # deep teal enamel, like a 70s studio vocoder
+    'duet':    (470, 'enamel',    (104, 34, 30),   0.72, 0.50, False),  # oxblood enamel, like a gigged-to-death guitar amp
 }
 
 

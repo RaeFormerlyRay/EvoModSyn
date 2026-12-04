@@ -135,6 +135,7 @@ const Engine = (() => {
     E.cables.filter(c => c.from.mod === id || c.to.mod === id).forEach(c => E.disconnect(c));
     for (const s of m._srcs || []) { try { s.stop(); } catch (e) { /* not started */ } try { s.disconnect(); } catch (e) { /* none */ } }
     if (m.lfo) { try { m.lfo.stop(); } catch (e) { /* stopped */ } }
+    if (m.dispose) { try { m.dispose(); } catch (e) { /* gone */ } } // e.g. Duet lets go of the audio interface
     for (const o of Object.values(m.outs)) if (o.node) { try { o.node.disconnect(); } catch (e) { /* none */ } }
     m.disposed = true; m.ui = null;
     delete E.mods[id]; E.order = E.order.filter(x => x !== id);
