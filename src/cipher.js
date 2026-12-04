@@ -28,7 +28,7 @@ const Cipher = (() => {
       mb.type = cb.type = 'bandpass'; mb.frequency.value = cb.frequency.value = f; r.curve = ABS; lp.type = 'lowpass'; lp.Q.value = 0.5; an.fftSize = 32;
       modPre.connect(mb); mb.connect(r); r.connect(lp); lp.connect(amt); amt.connect(vca.gain); lp.connect(an);
       carBus.connect(cb); cb.connect(vca); vca.connect(sum);
-      return { f, mb, lp, cb, an };
+      return { f, mb, lp, cb, an, amt, vca };
     });
     // hiss: noise opened by the top two bands, for the S and T sounds
     if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
@@ -49,6 +49,18 @@ const Cipher = (() => {
     m.p('oct', { label: 'Octave', steps: [-1, 0, 1], def: 0.5 });
     m.p('tone', { label: 'Tone', min: 1500, max: 7000, curve: 'exp', def: 0.7, fmt: hz, apply: v => smooth(tone.frequency, v) });
     m.p('dry', { label: 'Dry', def: 0, fmt: pct, apply: v => smooth(dry.gain, v * 0.8) });
+    // Freeze: cut the bands loose from the talker and hold each at its current opening, so the voice sings one vowel
+    const buf32 = new Float32Array(32);
+    m.freeze = function (on) {
+      this.frozen = !!on;
+      this.bands.forEach(b => {
+        try { b.amt.disconnect(b.vca.gain); } catch (e) { /* not connected */ }
+        b.vca.gain.cancelScheduledValues(now());
+        if (on) { b.an.getFloatTimeDomainData(buf32); let v = 0; for (const x of buf32) v = Math.max(v, x); b.vca.gain.setValueAtTime(0, now()); b.vca.gain.setTargetAtTime(Math.max(0, v) * b.amt.gain.value, now(), 0.05); }
+        else { b.vca.gain.setValueAtTime(0, now()); b.amt.connect(b.vca.gain); }
+      });
+    };
+    m.p('hold', { label: 'Freeze', steps: ['OFF', 'ON'], def: 0, apply: v => { if (m.bands && !!v !== !!m.frozen) m.freeze(!!v); } });
     m.p('level', { label: 'Level', def: 0.7, fmt: pct, apply: v => smooth(out.gain, v * 1.3) });
     // the built-in carrier: up to four saw (or pulse, or buzz) voices, each a slightly detuned pair
     const PW = ctx.createPeriodicWave(new Float32Array(32), Float32Array.from({ length: 32 }, (_, h) => h % 2 ? 1 / h : 0)); // square-ish
@@ -64,11 +76,12 @@ const Cipher = (() => {
       oscs.forEach(o => o.stop(end)); oscs[0].onended = () => { try { g.disconnect(); } catch (x) { /* gone */ } };
       this.voices.push({ g, oscs, end });
     };
+    m.inEvent('FRZ', function (e) { this.params.hold.setNorm(this.frozen ? 0 : 1); }, 'toggle Freeze (hold the current vowel)');
     m.inEvent('NOTE', function (e) { if (e.kind === 'note') this.note(e); }, 'notes for the built-in carrier voice (chords: up to four)');
     m.inAudio('MOD', modIn, 'modulator: the voice that does the talking');
     m.inAudio('CAR', carIn, 'carrier: what gets shaped (adds to the built-in voice)');
     m.outAudio('OUT', out, 'vocoded out');
-    m.layout = [{ custom: 'cipher' }, { k: ['shift', 'q', 'react', 'hiss', 'int', 'wave', 'oct', 'tone', 'dry', 'level'], cls: 'kgrid six' }];
+    m.layout = [{ custom: 'cipher' }, { k: ['shift', 'q', 'react', 'hiss', 'int', 'wave', 'oct', 'tone', 'dry', 'level', 'hold'], cls: 'kgrid six' }];
     setBands();
     return m;
   }
@@ -90,7 +103,7 @@ const Cipher = (() => {
       });
       const sh = Math.log2(m.v('shift')); g.strokeStyle = '#ffcf8a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(4, H - 10 - sh * 6); g.lineTo(w - 4, H - 10 + sh * 6); g.stroke();
       g.fillStyle = '#d8f5ef'; g.font = '9px "JetBrains Mono", monospace';
-      g.fillText(`${E.findCable(m.id, 'MOD') ? 'MOD' : 'no MOD'} · ${m.params.wave.choice} ${m.voices.filter(v => v.end > ctx.currentTime).length}/4 · shift ×${m.v('shift').toFixed(2)}`, 4, H - 2);
+      g.fillText(`${E.findCable(m.id, 'MOD') ? 'MOD' : 'no MOD'} · ${m.params.wave.choice} ${m.voices.filter(v => v.end > ctx.currentTime).length}/4 · shift ×${m.v('shift').toFixed(2)}${m.frozen ? ' · FROZEN' : ''}`, 4, H - 2);
     });
   };
   return { CipherMod, F };

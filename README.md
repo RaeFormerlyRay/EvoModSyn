@@ -251,6 +251,12 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - The AI adds Cipher when there is a talker (vocal samples first, then drums or a melody voice) and a chord or melody line to play the built-in voice. Live moves change the mouth (Shift and Sharp), swap the carrier wave, and add or take away breath.
 - **Spools Hold:** with Hold set to BREAKS (the default), the tape loops stop re-recording during a song's break, bridge and outro, so the loops hang in the air while the band drops out. The panel shows HOLD while it is frozen.
 
+## Glacier time-stretch and vocoder freeze (daily run, 4 December 2026)
+
+- **Glacier** is an extreme time-stretcher, inspired by the Paulstretch modules that just arrived in the VCV Rack library and by the stretched washes on Tim Hecker and Selected Ambient Works II records. Everything that reaches IN is kept in an 8-second memory. GRAB (the button, a trigger, or the clock every 8, 16 or 32 bars) takes the last 1 to 8 seconds and smears them out 2 to 40 times longer. Each slice keeps its spectrum but gets random phases, so chords and melodies lose their attacks and become one still, wide cloud (left and right get different phases). The render runs in small slices between frames, so the rack never stalls, and the cloud loops with long crossfades. Smear sets the window size, Drift adds a slow pitch wobble, and Tone stops at 6 kHz so the cloud stays warm. In a song's break the cloud holds instead of regrabbing.
+- The AI adds Glacier on a voice (further stretched for calm or ambient briefs). The Tim Hecker ambient flavour usually freezes its chords through it, and the Selected Ambient Works II flavour sometimes stretches the melody. Live moves refreeze the cloud, change the stretch and smear, and change its drift and warmth.
+- **Cipher Freeze:** a new Freeze switch (and FRZ trigger input) holds every band at its current opening, so the vocoder voice keeps singing one vowel after the talker stops. The AI has a "vocoder freeze" move.
+
 ## Duet: the band plays along with you (4 December 2026)
 
 - **Duet** is an audio input the AI listens to. Press **Connect interface** to hear a USB audio interface (pick the device and input 1, 2 or both), or patch anything into **IN / IN2** (a CDJ deck, a sampler, the whole mix) and set Source to PATCH. **Listen to** tunes it for a GUITAR, a SYNTH or a full TRACK (AUTO in between).
