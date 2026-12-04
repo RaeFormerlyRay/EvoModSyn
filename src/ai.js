@@ -1822,7 +1822,8 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
     const no = re => new RegExp(`(no|don'?t|do not|without|never)\\s+(\\w+\\s+){0,3}(${re})`, 'i').test(p.task);
     const TG = [['sync', 'tempo|bpm|speed', 'the clock follows your tempo'], ['fkey', 'key', 'the band moves into your key'], ['chords', 'chords?|progression|harmon', 'the chords follow yours'],
       ['groove', 'groove|rhythm|strum', 'drums and bass lock to your strumming'], ['dyn', 'dynamic|energy|volume', 'play harder and the band digs in'], ['space', 'space|answer|call|solo', 'the lead leaves room and answers your gaps']];
-    for (const [k, re, why] of TG) { if (A.abort) return; await run(K(d, k, no(re) ? 'OFF' : 'ON', no(re) ? 'as asked' : why)); }
+    const deckLeads = p.fromDeck && E.order.some(id => E.mods[id]?.kind === 'CDJ' && E.mods[id].params.clock?.choice === 'LEAD');
+    for (const [k, re, why] of TG) { if (A.abort) return; if (k === 'sync' && deckLeads) { await run(K(d, k, 'OFF', 'the deck already leads the clock')); continue; } await run(K(d, k, no(re) ? 'OFF' : 'ON', no(re) ? 'as asked' : why)); }
     const startMode = no('wait|start') || p.fromDeck ? 'OFF' : /lock|count|wait for (the )?(tempo|beat)/i.test(p.task) ? 'LOCKED' : '1ST NOTE';
     // the band: the genre's recipe, in your key when Duet already knows it
     const k0 = D.key && (D.key.steady ?? 0) > 0.5 ? D.key : null;
