@@ -760,6 +760,15 @@ const AI = (() => {
       if (du) { const port = E.findCable(du, 'IN') && E.mods[du].ins.IN2 ? 'IN2' : 'IN', sp = E.mods[du].params.src; acts.push(P('cdj.OUT', `${du}.${port}`, 'Duet listens to the decks')); if (sp) acts.push(K(du, 'src', sp.choice === 'INTERFACE' ? 'BOTH' : 'PATCH', 'Duet hears the patch (the decks)')); }
       return acts;
     },
+    // an extreme time-stretch fed from a voice: every few bars it freezes the last seconds into a slow, wide cloud
+    glacierOn(src, o = {}) {
+      const cl = E.mods.clock ? [P('clock.CLK', 'glacier.CLK', 'a fresh cloud every few bars')] : [], k = (key, v, why) => K('glacier', key, v, why);
+      return [{ do: 'say', text: `Adding Glacier on ${E.mods[src]?.name || src}: it takes the last few seconds and smears them out ${o.stretch > 0.75 ? 'thirty' : 'ten'}-odd times longer, so the notes melt into one still cloud.` },
+        { do: 'add', type: 'Glacier', id: 'glacier', why: 'an extreme time-stretcher' }, P(`${src}.OUT`, 'glacier.IN', `a copy of ${E.mods[src]?.name || src} to stretch`), ...cl,
+        k('stretch', o.stretch ?? clamp(0.5 + rnd() * 0.3), 'how many times longer'), k('win', o.win ?? pick(['SMOOTH', 'VAST'])), k('take', o.take ?? pick(['2', '4'])), k('auto', o.auto ?? pick(['16 BARS', '32 BARS'])),
+        k('fade', 0.7, 'long crossfades between clouds'), k('drift', clamp(0.15 + rnd() * 0.2)), k('tone', o.tone ?? 0.5, 'a warm cloud, the top kept down'), k('dry', 0),
+        { do: 'route', mod: 'glacier', level: o.level ?? 0.4, send: o.send ?? 0.5 }];
+    },
     // six drifting tape loops fed from a voice (the voice keeps its own channel; Spools gets a copy of it)
     spoolsOn(src, o = {}) {
       const cl = E.mods.clock ? [P('clock.CLK', 'spools.CLK', 'the loops fill in and refresh on the bar')] : [];
@@ -915,6 +924,7 @@ const AI = (() => {
           { do: 'add', type: 'Orbit', id: ob, why: 'very slow swells' }, K(ob, 'r1', 0.07), K(ob, 's1', 0), K(ob, 'r2', 0.1), K(ob, 's2', 0.5),
           { do: 'mod', from: `${ob}.O1`, to: `${ht}.drive`, depth: 0.2, why: 'the distortion swells and recedes' }, { do: 'mod', from: `${ob}.O2`, to: `${gr}.dens`, depth: 0.25, why: 'the cloud thickens and thins' });
         if (lead) acts.push(I(lead, 'Halls', { type: 'HALL', decay: 0.85, damp: 0.6, shim: 0, mix: 0.5 }, 'the cello far back in the room'));
+        if (c && !E.mods.glacier && rnd() < 0.6) acts.push(...L.glacierOn(c, { stretch: 0.85, win: 'VAST', take: '4', level: 0.36 }));
         if (bass && kind(bass) === 'Analog') acts.push(K(bass, 'wave', 'TRI'), K(bass, 'cutoff', 0.24, 'a held sub under the drone'), K(bass, 'res', 0));
         acts.push(K('mixer', 'verb', 0.7), K('mixer', 'dfb', 0.4));
       } else if (G.tex === 'saw2') {
@@ -928,6 +938,7 @@ const AI = (() => {
           { do: 'add', type: 'Orbit', id: ob, why: 'a filter drift measured in minutes' }, K(ob, 'r1', 0.07), K(ob, 's1', 0), K(ob, 'r2', 0.1), K(ob, 's2', 0),
           { do: 'mod', from: `${ob}.O1`, to: `${tw}.cutoff`, depth: 0.18, why: 'the filter opens and closes over minutes' }, { do: 'mod', from: `${ob}.O2`, to: 'grains.pos', depth: 0.3, why: 'the ghost wanders' });
         if (lead) acts.push(I(lead, 'Echoes', { mode: 'CLOUD', time: 0.57, fb: 0.45, mix: 0.35 }, 'a voice heard through the walls'));
+        if (lead && !E.mods.glacier && rnd() < 0.4) acts.push(...L.glacierOn(lead, { stretch: 0.7, win: 'SMOOTH', take: '2', level: 0.3, tone: 0.4 }));
         if (bass && kind(bass) === 'Analog') acts.push(K(bass, 'wave', 'TRI'), K(bass, 'cutoff', 0.22, 'a sub drone'), K(bass, 'res', 0));
         acts.push(K('mixer', 'verb', 0.75), K('mixer', 'dfb', 0.35));
       }
@@ -1152,7 +1163,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'cdj'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'cdj'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1207,11 +1218,11 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add cdj decks', 'CDJ']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add cdj decks', 'CDJ']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
-  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Cipher', 'CDJ']);
+  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Glacier', 'Cipher', 'CDJ']);
   // a "fullness" effect for one source, picked for its role, weighted by the genre and away from types the rack already has
   function fullFx(id, p, port, tally = {}) {
     const m = E.mods[id], kd = m?.kind, fam = kd === 'Sampler' ? Samples.INFO[m.params.bank?.choice]?.family : null;
@@ -1549,9 +1560,14 @@ const AI = (() => {
     'arp wider': { fx: { energy: 0.3, novelty: 0.4 }, ok: () => E.mods.weave && E.cablesFrom('weave').length && E.mods.weave.params.rangea.value < 1, make: () => [K('weave', 'rangea', '2', 'arp A climbs over two octaves')] },
     'arp chord colour': { fx: { novelty: 0.7 }, ok: () => E.mods.weave && E.cablesFrom('weave').length, make: () => [K('weave', 'chord', pick(Object.keys(Weave.CHORDS).filter(c => c !== E.mods.weave.params.chord.choice && c !== 'POWER')), 'a new chord colour for both arps')] },
     'add tape keyboard': { fx: { novelty: 1.2, energy: 0.1, bright: -0.1 }, ok: () => canAdd() && !E.mods.reel, make: () => { A.lastAdd = performance.now(); return L.reelLayer(A.prof); } },
+    'add time-stretch': { fx: { novelty: 1.1, motion: 0.3, energy: -0.2 }, ok: () => canAdd() && !E.mods.glacier && spoolsSources().length, make: () => { A.lastAdd = performance.now(); const g = A.prof?.genre, calm = g === 'ambient' || (A.prof?.tr?.calm ?? 0) > 0.5; return L.glacierOn(pick(spoolsSources()), { stretch: calm ? 0.8 : 0.55 }); } },
+    'glacier freeze': { fx: { novelty: 0.7, motion: 0.4 }, ok: () => E.mods.glacier && routed('glacier') && !E.mods.glacier.busy, make: () => { const r = E.mods.glacier.grab(); return [{ do: 'say', text: r === 'ok' ? 'Freezing the last few seconds into a new cloud.' : 'Glacier has nothing to freeze yet.' }]; } },
+    'glacier smear': { fx: { novelty: 0.6, motion: 0.3 }, ok: () => E.mods.glacier && routed('glacier'), make: () => { const st = E.mods.glacier.params.stretch.n; return [K('glacier', 'stretch', st > 0.6 ? clamp(0.35 + rnd() * 0.2) : clamp(0.75 + rnd() * 0.2), st > 0.6 ? 'a shorter stretch: the notes come back a little' : 'stretch further: pure cloud'), K('glacier', 'win', pick(['TIGHT', 'SMOOTH', 'VAST'].filter(x => x !== E.mods.glacier.params.win.choice)))]; } },
+    'glacier drift': { fx: { motion: 0.4 }, ok: () => E.mods.glacier && routed('glacier'), make: () => [K('glacier', 'drift', clamp(rnd() * 0.5), 'the cloud\'s pitch wobble'), K('glacier', 'tone', clamp(0.3 + rnd() * 0.35), 'how warm the cloud is')] },
     'add vocoder': { fx: { novelty: 1.2, motion: 0.4, energy: 0.2 }, ok: () => canAdd() && !E.mods.cipher && vocoderMods().length && vocoderNotes().length, make: () => { A.lastAdd = performance.now(); return L.cipherOn(); } },
     'vocoder mouth': { fx: { novelty: 0.6, bright: 0.1 }, ok: () => routed('cipher'), make: () => [K('cipher', 'shift', clamp(0.2 + rnd() * 0.6), 'a bigger or smaller mouth'), K('cipher', 'q', clamp(0.35 + rnd() * 0.4))] },
     'vocoder voice': { fx: { novelty: 0.6 }, ok: () => routed('cipher'), make: () => [K('cipher', 'wave', pick(['SAW', 'PULSE', 'BUZZ'].filter(w => w !== E.mods.cipher.params.wave.choice)), 'a new carrier wave under the words')] },
+    'vocoder freeze': { fx: { novelty: 0.6, motion: -0.1 }, ok: () => routed('cipher'), make: () => { const on = !E.mods.cipher.frozen; return [K('cipher', 'hold', on ? 'ON' : 'OFF', on ? 'freeze the vowel: the chords hold one mouth shape' : 'let the talker move the mouth again')]; } },
     'vocoder whisper': { fx: { bright: 0.2, motion: 0.2 }, ok: () => routed('cipher'), make: () => { const h = E.mods.cipher.params.hiss.n; return [K('cipher', 'hiss', h > 0.4 ? 0.15 : 0.55, h > 0.4 ? 'less breath' : 'more breath on the S and T sounds'), K('cipher', 'react', h > 0.4 ? 0.5 : 0.7)]; } },
     // ----- CDJ decks -----
     'add cdj decks': { fx: { novelty: 1.2, energy: 0.3, motion: 0.4 }, ok: () => canAdd() && !E.mods.cdj && E.order.length <= 24 && (CDJ.lib.some(t => t.user) || E.running), make: () => { A.lastAdd = performance.now(); return L.cdjOn(); } },
