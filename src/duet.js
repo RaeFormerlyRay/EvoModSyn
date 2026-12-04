@@ -178,7 +178,7 @@ const Duet = (() => {
   async function listDevices() { try { devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch (e) { devices = []; } return devices; }
 
   function DuetMod(id) {
-    const m = new M(id, { name: 'Duet', sub: 'audio in · tempo, key & chord follower · plays along with you', width: 470, stripe: '#e0a15a' });
+    const m = new M(id, { name: 'Duet', sub: 'audio in · follows your tempo, key & chords', width: 470, stripe: '#e0a15a' });
     m.family = 'fx';
     // ---- signal path: interface and/or patch → input gain → analysis taps and the THRU out ----
     const patchIn = gain(1), patchIn2 = gain(1), patchGate = gain(0), micGate = gain(1), pre = gain(1), thru = gain(0), envOut = ctx.createConstantSource(), tempoOut = ctx.createConstantSource();
