@@ -317,6 +317,7 @@ const UI = (() => {
   };
   U.animated = [];
   U.customs = customs; U.fitCanvas = fitCanvas; U.h = h; // other files register panel displays here
+  U.makeKnob = makeKnob; // custom panels that lay out their own knobs (cdj.js)
   let buildingId = null;
   U.anim = f => { f._mod = buildingId; f._layer = E.L; U.animated.push(f); };
   const FIXED = new Set(['clock', 'mixer', 'monitor']);

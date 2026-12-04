@@ -304,6 +304,14 @@ const AI = (() => {
           m.fire(E.ctx.currentTime + 0.05, a.type, a.beats); A.log('act', `<b>glitch</b> ${esc(m.name)} ${esc(a.type || m.params.type.choice)}${a.why ? ' · ' + esc(a.why) : ''}`);
           break;
         }
+        case 'cdj': { // press a button on a CDJ deck (cdj.js): the hand goes to the button, the button lights up
+          const m = E.mods[a.mod || 'cdj'], d = a.deck | 0; if (!m?.djOp) break;
+          const bk = { start: 'play', stop: 'play', hot: 'hot' + (a.arg | 0), delhot: 'hot' + (a.arg | 0), loopoff: 'loop', unroll: 'roll', spin: 'brake', jump: (a.arg || 1) < 0 ? 'jumpb' : 'jumpf', bend: (a.arg || 0) < 0 ? 'bendm' : 'bendp' }[a.op] || a.op;
+          const el = m.ui?.btns?.[d]?.[bk]; await HU.aiPoint(el?.isConnected ? el : UI.modEls[m.id].querySelector('.nm'), m.id, `${m.name} ${'AB'[d]}: ${a.label || a.op}`);
+          const r = m.djOp(d, a.op, a.arg);
+          if (r) A.log('act', `<b>deck ${'AB'[d]}</b> ${esc(r)}${a.why ? ' · ' + esc(a.why) : ''}`);
+          break;
+        }
         case 'wait': await UI.sleep((a.sec || 1) * 1000); break;
         default: A.log('err', `skipped unknown action "${esc(a.do)}"`);
       }
@@ -735,6 +743,23 @@ const AI = (() => {
         k('shift', clamp(0.4 + rnd() * 0.25)), k('q', 0.5), k('react', E.mods[md]?.kind === 'Drums' ? 0.75 : 0.55, 'how fast the bands follow'), k('hiss', 0.25), k('int', 0.75), k('tone', 0.6, 'the robot kept clear of the shrill top'),
         { do: 'route', mod: 'cipher', level: o.level ?? 0.45, send: o.send ?? 0.3 }];
     },
+    // the CDJ decks (Rae 2026-12-04): your own tracks when you have loaded some (the rack then locks to the track's tempo
+    // and beat), otherwise the decks sample the rack and the AI DJs with its own patch: rolls, echo outs, backspins
+    cdjOn(o = {}) {
+      const tr = CDJ.lib.filter(t => t.user), k = (key, v, why, ms) => K('cdj', key, v, why, ms), op = (deck, o2, arg, why) => ({ do: 'cdj', mod: 'cdj', deck, op: o2, arg, why });
+      const acts = [{ do: 'say', text: tr.length ? `Bringing in the CDJ decks with your track "${tr[0].name}" (${tr[0].bpm} BPM, ${CDJ.keyName(tr[0].pc, tr[0].minor)}). The rack locks to its tempo and beat.` : 'Bringing in the CDJ decks. No tracks are loaded, so I sample the rack onto deck B and DJ with its own sound.' },
+        { do: 'add', type: 'CDJ', id: 'cdj', why: 'two decks and a DJ mixer' }, k('tame', 0.4, 'keep the top end of the tracks in check'), k('master', 0.7)];
+      if (tr.length) {
+        const a = tr[Math.floor(rnd() * Math.min(2, tr.length))], b = tr.find(t => t !== a);
+        acts.push(op(0, 'load', a.id, 'your track on deck A'), k('clock', 'LEAD', 'the rack follows the track: same tempo, same beat'), k('xf', 0.06, 'crossfader over to deck A'));
+        if (b) acts.push(op(1, 'load', b.id, 'the next track waits on deck B'), op(1, 'sync', true, 'deck B will match deck A'), ...djKeyMatch(1));
+        acts.push(op(0, 'play', null, 'drop the track'));
+      } else acts.push(k('clock', 'RACK', 'the decks follow the rack clock'), op(1, 'sync', true, 'deck B locks to the rack'), k('volB', 0, 'deck B waits silent'), k('xf', 0.5), op(1, 'rec', o.bars || pick([2, 4, 4]), 'sample the rack onto deck B'));
+      acts.push({ do: 'route', mod: 'cdj', level: o.level ?? (tr.length ? 0.7 : 0.5), send: 0.04 });
+      const du = E.order.find(id => E.mods[id]?.kind === 'Duet');
+      if (du) { const port = E.findCable(du, 'IN') && E.mods[du].ins.IN2 ? 'IN2' : 'IN', sp = E.mods[du].params.src; acts.push(P('cdj.OUT', `${du}.${port}`, 'Duet listens to the decks')); if (sp) acts.push(K(du, 'src', sp.choice === 'INTERFACE' ? 'BOTH' : 'PATCH', 'Duet hears the patch (the decks)')); }
+      return acts;
+    },
     // six drifting tape loops fed from a voice (the voice keeps its own channel; Spools gets a copy of it)
     spoolsOn(src, o = {}) {
       const cl = E.mods.clock ? [P('clock.CLK', 'spools.CLK', 'the loops fill in and refresh on the bar')] : [];
@@ -1127,7 +1152,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'cdj'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1182,11 +1207,11 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add cdj decks', 'CDJ']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
-  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Cipher']);
+  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Cipher', 'CDJ']);
   // a "fullness" effect for one source, picked for its role, weighted by the genre and away from types the rack already has
   function fullFx(id, p, port, tally = {}) {
     const m = E.mods[id], kd = m?.kind, fam = kd === 'Sampler' ? Samples.INFO[m.params.bank?.choice]?.family : null;
@@ -1306,6 +1331,31 @@ const AI = (() => {
   // vocoder talkers: vocal samples first, then the drums, then a melody voice; and note sources that play chords or a melody
   const vocoderMods = () => { const r = id => routed(id); const voc = E.order.filter(id => E.mods[id]?.kind === 'Sampler' && Samples.INFO[E.mods[id].params.bank.choice]?.family === 'vocal' && r(id)); return [...voc, ...(r('drums') ? ['drums'] : []), ...E.order.filter(id => ['Analog', 'Reel', 'Facet', 'Helix'].includes(E.mods[id]?.kind) && r(id) && id !== 'acid')]; };
   const vocoderNotes = () => { const cs = E.cables.filter(c => c.to.port === 'NOTE' && E.mods[c.from.mod]?.outs?.[c.from.port]?.kind === 'ev' && !['acid', 'titan', 'cipher'].includes(c.to.mod) && E.mods[c.to.mod]?.kind !== 'Drums'); cs.sort((a, b) => (E.mods[b.from.mod]?.kind === 'Comper') - (E.mods[a.from.mod]?.kind === 'Comper')); return cs.map(c => ({ ...c.from })); };
+  // CDJ helpers: the module when it is in the mix, its decks, and DJ moves on them
+  const cdjM = () => (E.mods.cdj?.djOp && routed('cdj') ? E.mods.cdj : null);
+  const djOp = (deck, op, arg, why) => ({ do: 'cdj', mod: 'cdj', deck, op, arg, why });
+  const djLoud = (m, d) => m.v('vol' + d.L) * (d.i ? m.v('xf') : 1 - m.v('xf')); // roughly how much of a deck is in the mix
+  const djPlaying = () => { const m = cdjM(); return m ? m.decks.filter(d => d.playing && d.track && djLoud(m, d) > 0.15) : []; };
+  const djIdle = () => { const m = cdjM(); return m ? m.decks.filter(d => d.track && !d.playing && !d.rec) : []; };
+  const camOk = (a, b) => { const na = +a.slice(0, -1), nb = +b.slice(0, -1), la = a.slice(-1), lb = b.slice(-1); return (na === nb) || (la === lb && (Math.abs(na - nb) === 1 || Math.abs(na - nb) === 11)); };
+  // harmonic mixing: shift deck i's key (with key lock) to the nearest key that sits next to the other deck's on the Camelot wheel
+  function djKeyMatch(i) {
+    const m = E.mods.cdj, d = m?.decks[i], o = m?.decks[1 - i]; if (!d?.track || !o?.track) return [];
+    const ko = m.params['key' + o.L].choice, co = CDJ.camelot(o.track.pc + ko, o.track.minor), cd = CDJ.camelot(d.track.pc + m.params['key' + d.L].choice, d.track.minor);
+    if (camOk(cd, co)) return [];
+    for (const s of [0, 1, -1, 2, -2, 3, -3]) { const c = CDJ.camelot(d.track.pc + s, d.track.minor); if (camOk(c, co)) return [djOp(i, 'keylock', true, 'key lock, so the shift keeps the tempo'), K('cdj', 'key' + d.L, String(s), `harmonic mixing: ${cd} → ${c} sits next to ${co} on the Camelot wheel`)]; }
+    return [];
+  }
+  A.djKeyMatch = djKeyMatch;
+  // the song's sections steer the decks: loops and a low-pass in breaks, everything open again on the drop
+  function djSection(role) {
+    const m = cdjM(), d = m && m.masterDeck(); if (!d) return [];
+    if (['break', 'bridge'].includes(role) && !d.loop) return [{ do: 'say', text: 'Break: deck ' + d.L + ' holds a loop under a low-pass.' }, djOp(d.i, 'loop', pick([4, 8]), 'loop through the break'), K('cdj', 'filt' + d.L, 0.3, 'filter down for the break', 2500)];
+    if (['build', 'pre'].includes(role)) return [K('cdj', 'filt' + d.L, 0.62, 'high-pass rising into the drop', 4000)];
+    if (['drop', 'chorus', 'peak'].includes(role)) return [...(d.loop ? [djOp(d.i, 'loopoff', null, 'let the track run for the drop')] : []), K('cdj', 'filt' + d.L, 0.5, 'filter open', 300), K('cdj', 'low' + d.L, 0.5)];
+    return [];
+  }
+  A.djSection = djSection;
   const spoolsSources = () => E.order.filter(id => [...VOICE_KINDS, 'Sampler', 'Helix', 'Facet'].includes(E.mods[id]?.kind) && routed(id) && id !== 'acid' && id !== 'titan');
   const lpgTargets = () => ['reel', 'bodies', 'chip', 'lead'].filter(v => E.mods[v] && E.findCable(v, 'NOTE') && E.cables.some(c => c.from.mod === v && c.from.port === 'OUT' && E.mods[c.to.mod]?.kind === 'Mixer'));
   // knobs worth modulating on parts you can hear: [module, knob, subtle depth, dramatic depth]
@@ -1364,6 +1414,7 @@ const AI = (() => {
       if (!A.busy || L !== viewTarget()) return;
       const drama = ['chorus', 'drop', 'post'].includes(s.role) ? true : ['verse', 'intro', 'outro', 'break', 'bridge'].includes(s.role) ? false : null;
       if (drama == null) return;
+      { const dj = djSection(s.role); if (dj.length) A.fixQueue.push(...dj); }
       const acts = modVariation(drama); if (acts.length) { A.fixQueue.push({ do: 'say', text: drama ? `${s.name}: bigger movement.` : `${s.name}: movement pulled back to a hint.` }, ...acts); A.lastModVar = performance.now(); }
     });
   };
@@ -1502,6 +1553,26 @@ const AI = (() => {
     'vocoder mouth': { fx: { novelty: 0.6, bright: 0.1 }, ok: () => routed('cipher'), make: () => [K('cipher', 'shift', clamp(0.2 + rnd() * 0.6), 'a bigger or smaller mouth'), K('cipher', 'q', clamp(0.35 + rnd() * 0.4))] },
     'vocoder voice': { fx: { novelty: 0.6 }, ok: () => routed('cipher'), make: () => [K('cipher', 'wave', pick(['SAW', 'PULSE', 'BUZZ'].filter(w => w !== E.mods.cipher.params.wave.choice)), 'a new carrier wave under the words')] },
     'vocoder whisper': { fx: { bright: 0.2, motion: 0.2 }, ok: () => routed('cipher'), make: () => { const h = E.mods.cipher.params.hiss.n; return [K('cipher', 'hiss', h > 0.4 ? 0.15 : 0.55, h > 0.4 ? 'less breath' : 'more breath on the S and T sounds'), K('cipher', 'react', h > 0.4 ? 0.5 : 0.7)]; } },
+    // ----- CDJ decks -----
+    'add cdj decks': { fx: { novelty: 1.2, energy: 0.3, motion: 0.4 }, ok: () => canAdd() && !E.mods.cdj && E.order.length <= 24 && (CDJ.lib.some(t => t.user) || E.running), make: () => { A.lastAdd = performance.now(); return L.cdjOn(); } },
+    'dj bring in deck': { fx: { energy: 0.5, novelty: 0.9, motion: 0.4 }, ok: () => cdjM() && djIdle().length, make: () => {
+      const m = E.mods.cdj, d = pick(djIdle()), o = m.decks[1 - d.i], live = o.playing && djLoud(m, o) > 0.15, ac = [djOp(d.i, 'sync', true, 'in time with the master'), ...djKeyMatch(d.i)];
+      if (live) ac.push(K('cdj', 'low' + d.L, 0.12, 'bass cut on the incoming track'), K('cdj', 'vol' + d.L, 0.8), djOp(d.i, 'play', null, 'start it on the beat'), K('cdj', 'xf', 0.5, 'crossfader to the middle: both tracks', 7000), K('cdj', 'low' + o.L, 0.12, 'bass swap: the old bass out…', 400), K('cdj', 'low' + d.L, 0.5, '…the new bass in', 400), K('cdj', 'xf', d.i ? 0.94 : 0.06, `over to deck ${d.L}`, 6000));
+      else ac.push(K('cdj', 'vol' + d.L, 0, null, 200), djOp(d.i, 'play', null, 'start it on the beat'), K('cdj', 'vol' + d.L, d.track.user ? 0.8 : 0.55, 'fade it in', 5000), K('cdj', 'xf', d.i ? 0.75 : 0.25));
+      return ac;
+    } },
+    'dj crossfade': { fx: { novelty: 0.8, motion: 0.6 }, ok: () => { const m = cdjM(); return m && m.decks.every(d => d.playing && d.track); }, make: () => { const m = E.mods.cdj, to = m.v('xf') < 0.5 ? 1 : 0, a = m.decks[1 - to], b = m.decks[to]; return [K('cdj', 'low' + b.L, 0.15, 'bass cut on the incoming side'), K('cdj', 'xf', 0.5, 'blend', 6000), K('cdj', 'low' + a.L, 0.15, 'bass swap', 300), K('cdj', 'low' + b.L, 0.5, null, 300), K('cdj', 'xf', to ? 0.94 : 0.06, `over to deck ${b.L}`, 5000)]; } },
+    'dj take out deck': { fx: { energy: -0.2, novelty: 0.3 }, ok: () => { const m = cdjM(); return m && m.decks.some(d => d.playing && djLoud(m, d) < 0.12) && djPlaying().length; }, make: () => { const m = E.mods.cdj, d = m.decks.find(x => x.playing && djLoud(m, x) < 0.12); return [djOp(d.i, 'stop', null, 'the old track has gone: stop it'), K('cdj', 'low' + d.L, 0.5), K('cdj', 'filt' + d.L, 0.5)]; } },
+    'dj echo out': { fx: { energy: -0.6, novelty: 0.7, motion: 0.4 }, ok: () => djPlaying().length && (djPlaying().length > 1 || E.mods.cdj.decks.some(d => !d.track?.user)), make: () => { const d = pick(djPlaying()); return [K('cdj', 'fx' + d.L, 'ECHO', 'echo out'), K('cdj', 'fxb' + d.L, pick(['1/2', '3/4', '1'])), K('cdj', 'fxw' + d.L, 0.55, null, 400), K('cdj', 'vol' + d.L, 0, `deck ${d.L} fades into its echoes`, 3500), djOp(d.i, 'stop', null, 'echoes only'), { do: 'wait', sec: 2 }, K('cdj', 'fxw' + d.L, 0, null, 1500), K('cdj', 'vol' + d.L, 0.8, null, 200)]; } },
+    'dj loop roll': { fx: { energy: 0.4, novelty: 0.8, chaos: 0.5 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()), b = pick([0.25, 0.25, 0.125, 0.5]); return [djOp(d.i, 'roll', b, 'a loop roll fill'), { do: 'wait', sec: 60 / E.bpm * pick([2, 4]) }, djOp(d.i, 'unroll', null, 'back in where the track would be')]; } },
+    'dj loop': { fx: { energy: -0.1, novelty: 0.5, motion: -0.2 }, ok: () => djPlaying().some(d => !d.loop), make: () => { const d = pick(djPlaying().filter(x => !x.loop)); return [djOp(d.i, 'loop', pick([4, 8, 8, 16]), 'hold this phrase in a loop')]; } },
+    'dj release loop': { fx: { energy: 0.3, novelty: 0.4 }, ok: () => djPlaying().some(d => d.loop && !d.roll && d.track.user), make: () => { const d = pick(djPlaying().filter(x => x.loop && !x.roll && x.track.user)); return [djOp(d.i, 'loopoff', null, 'let the track carry on')]; } },
+    'dj filter sweep': { fx: { motion: 0.8, novelty: 0.6, bright: -0.2 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()), hp = rnd() < 0.5; return [K('cdj', 'filt' + d.L, hp ? 0.78 : 0.2, hp ? 'high-pass sweep up' : 'low-pass sweep down', 3500), { do: 'wait', sec: 1.5 }, K('cdj', 'filt' + d.L, 0.5, 'open again', 2000)]; } },
+    'dj bass kill': { fx: { energy: -0.5, novelty: 0.5 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()); return [K('cdj', 'low' + d.L, 0, 'kill the bass for tension', 200), { do: 'wait', sec: 60 / E.bpm * 8 }, K('cdj', 'low' + d.L, 0.5, 'bass back on the bar', 150)]; } },
+    'dj hot cue': { fx: { novelty: 0.9, chaos: 0.3 }, ok: () => djPlaying().some(d => d.track.cues.filter(c => c != null).length > 1), make: () => { const d = pick(djPlaying()), set = d.track.cues.map((c, i) => c == null ? -1 : i).filter(i => i >= 0); return [djOp(d.i, 'hot', pick(set), 'jump to another part of the track, on the beat')]; } },
+    'dj beat fx': { fx: { novelty: 0.8, motion: 0.6 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()), fx = pick(['FLANGER', 'PHASER', 'GATE', 'ECHO', 'REVERB', 'LOFI']); return [K('cdj', 'fx' + d.L, fx, `beat ${fx.toLowerCase()} on deck ${d.L}`), K('cdj', 'fxb' + d.L, pick(fx === 'GATE' ? ['1/8', '1/4'] : ['1/2', '1', '2', '4'])), K('cdj', 'fxw' + d.L, fx === 'GATE' ? 0.8 : 0.4, null, 1200), { do: 'wait', sec: 60 / E.bpm * 8 }, K('cdj', 'fxw' + d.L, 0, null, 1500)]; } },
+    'dj backspin': { fx: { energy: -0.4, chaos: 0.8, novelty: 1 }, ok: () => djPlaying().length && (A.prof?.tr?.chaos ?? 0) > 0.3 && rnd() < 0.4, make: () => { const d = pick(djPlaying()); return [djOp(d.i, rnd() < 0.5 ? 'spin' : 'brake', null, 'stop the record'), { do: 'wait', sec: 60 / E.bpm * 4 }, djOp(d.i, 'hot', 0, 'and drop it again from the top'), djOp(d.i, 'start', null, 'play')]; } },
+    'dj resample': { fx: { novelty: 0.9, motion: 0.3 }, ok: () => { const m = cdjM(); return m && E.running && m.decks.some(d => !d.rec && (!d.playing || djLoud(m, d) < 0.05) && !d.track?.user); }, make: () => { const m = E.mods.cdj, d = m.decks.find(x => !x.rec && (!x.playing || djLoud(m, x) < 0.05) && !x.track?.user); return [...(d.playing ? [djOp(d.i, 'stop')] : []), djOp(d.i, 'sync', true), djOp(d.i, 'rec', pick([1, 2, 4]), 'sample what the rack plays now onto deck ' + d.L)]; } },
     'add tape loops': { fx: { novelty: 1.1, motion: 0.6 }, ok: () => canAdd() && !E.mods.spools && spoolsSources().length, make: () => {
       A.lastAdd = performance.now(); const s = spoolsSources(), g = A.prof?.genre; return L.spoolsOn(pick(s), { slow: g === 'ambient' || (A.prof?.tr?.calm ?? 0) > 0.5 || rnd() < 0.4 });
     } },
@@ -1792,6 +1863,7 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
       if (!plan && !A.abort && rnd() < 0.85) await runAll(L.modPack(p));
       if (!plan && !A.abort && p.mode === 'perform' && rnd() < 0.6) await runAll(L.macroPack());
       // wildcards: one or two modules this recipe would not normally use, rotating through the least-used (directive 1A)
+      if (!A.abort && /\bdj\b|\bcdj|\bdecks?\b|serato|turntabl|crossfad|beat.?match|my tracks?|my songs?/i.test(task) && !E.mods.cdj) { A.stateName = 'DJ decks'; await runAll(L.cdjOn()); }
       if (!A.abort) { const w = L.wildcards(p, 1 + (rnd() < 0.45 + p.tr.chaos * 0.3 ? 1 : 0)); if (w.length) { A.stateName = 'Wildcard modules'; await runAll(w); } }
       // every sound source through at least one effect: chorus, phaser, ensemble, echo, room or tape (directive 1B)
       if (!A.abort) { const fe = L.fxEvery(p); if (fe.length) { A.stateName = 'Effects on every sound'; await runAll(fe); } }
@@ -1820,13 +1892,15 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
       if (/envelope|maths|contour|pluck|function gen/i.test(t) && !E.mods.contour && envTargets().length) await runAll(L.contourEnv(...pick(envTargets())));
       if (/euclid|polyrhythm|workout|clock div/i.test(t) && !E.mods.work && drumsOn()) await runAll(L.workoutDrums('RS', '1/16', 5, 0.85));
       if (/sample.?(and|&|n).?hold|s&h|toolbox|utilit/i.test(t) && !E.mods.tools && freeCV().length) await runAll(L.shTo(pick(freeCV()), 'clock.BEAT'));
+      if (/\bdj\b|\bcdj|\bdecks?\b|serato|turntabl|crossfad|beat.?match|my tracks?|my songs?/i.test(t)) { if (!E.mods.cdj) await runAll(L.cdjOn()); else { const mv = /crossfad|mix|blend|transition/i.test(t) ? (MOVES['dj crossfade'].ok() ? 'dj crossfade' : 'dj bring in deck') : /roll/i.test(t) ? 'dj loop roll' : /echo/i.test(t) ? 'dj echo out' : /backspin|brake|spin/i.test(t) ? 'dj backspin' : /resampl|sample/i.test(t) ? 'dj resample' : 'dj bring in deck'; if (MOVES[mv]) { try { if (mv === 'dj backspin' || MOVES[mv].ok()) await runAll(MOVES[mv].make()); } catch (e) { console.error(e); } } } }
       if (/logic|boolean|\bxor\b|\band gate|\bor gate|one.?hot|compar|threshold|edge|note.?off|gate|flip|toggle|latch|count|divid|ratchet|roll|mask|timing|one.?shot|delay the/i.test(t)) { const lp = L.logicPack(p, { fn: /\bxor\b/i.test(t) ? 'XOR' : /one.?hot/i.test(t) ? 'ONEHOT' : /\band\b/i.test(t) ? 'AND' : null }); if (lp.length) await runAll(lp); else await runAll(logicShift(/sparse|less|calm/i.test(t) ? 'break' : /busy|more|big|drop|chorus/i.test(t) ? 'drop' : 'verse', 'as asked')); }
       if (!E.running) await run({ do: 'transport', run: true });
     }
     if (A.abort) return finish();
 
     // song structure: plan the form and the first section, then the song engine runs on the bar line
-    const aOnly = $('#layermode')?.value === 'a' || /(only|just)\s+(use\s+)?layer\s*a\b|layer\s*a\s+only|no\s+layer\s*b|without\s+layer\s*b/i.test(task);
+    const djA = !!E.layers[0].mods.cdj?.decks?.some(d => d.track?.user); if (djA) A.log('sys', 'the CDJ decks play your tracks on Layer A, so the song stays on Layer A');
+    const aOnly = djA || $('#layermode')?.value === 'a' || /(only|just)\s+(use\s+)?layer\s*a\b|layer\s*a\s+only|no\s+layer\s*b|without\s+layer\s*b/i.test(task);
     if (aOnly && E.hasLayer(1) && E.layers[1].bus.gain.value > 0.01) { Layers.crossfade(0, 2); A.log('sys', 'Layer A only: faded Layer B out'); }
     const twoLayers = A.songForm && p.mode !== 'tweak' && !aOnly;
     if (twoLayers && !A.abort) await buildLayerB(p);
