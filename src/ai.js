@@ -793,9 +793,11 @@ const AI = (() => {
       if (!strong.includes(0)) strong.push(0);
       const row = f => Array.from({ length: 16 }, (_, i) => f(i)).join('');
       const track = d.params.kind.choice === 'TRACK';
-      a.push({ do: 'say', text: `Locking to your ${track ? 'track' : 'strumming'}: kick${track ? '' : ' and bass'} on your strongest hits (steps ${strong.map(i => i + 1).sort((x, y) => x - y).join(', ')}), hats in your gaps.` });
+      a.push({ do: 'say', text: `Locking to ${track ? 'the track' : 'your playing'}: ${track ? 'bass' : 'kick and bass'} on the strongest hits (steps ${strong.map(i => i + 1).sort((x, y) => x - y).join(', ')}), hats in your gaps.` });
       if (drumsOn()) {
-        a.push({ do: 'drums', inst: 'BD', pattern: row(i => strong.includes(i) ? (n[i] > 0.85 ? 'X' : 'x') : '.'), why: 'kick where you hit hardest' });
+        // a full track brings its own kick: the band leaves it alone and adds hats around it
+        if (!track) a.push({ do: 'drums', inst: 'BD', pattern: row(i => strong.includes(i) ? (n[i] > 0.85 ? 'X' : 'x') : '.'), why: 'kick where you hit hardest' });
+        else a.push({ do: 'drums', inst: 'BD', pattern: '................', why: 'the track has the kick' });
         a.push({ do: 'drums', inst: 'CH', pattern: row(i => i % 2 === 0 && n[i] < 0.3 ? 'x' : i % 4 === 2 && n[i] < 0.6 ? 'x' : '.'), why: 'hats fill the spaces you leave' });
       }
       if (routedSeq('seq2')) a.push({ do: 'steps', mod: 'seq2', notes: Array.from({ length: 16 }, (_, i) => strong.includes(i) ? 0 : n[i] > 0.35 && i % 2 === 0 ? pick([4, 7, 0]) : null), accents: strong.filter(i => n[i] > 0.85), why: 'bass on your strums, root of each chord you play' }, K('seq2', 'follow', 'SONG', 'the bass follows your chords'));
