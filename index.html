@@ -33,6 +33,11 @@
       <textarea id="task" rows="2">Design an acid bass patch</textarea>
       <div class="chips" id="taskchips"></div>
     </div>
+    <div class="field nextfield" id="nextfield">
+      <label for="nextstep">Next step <span class="hint">· one change to the patch that is playing, nothing is wiped</span></label>
+      <div class="row nextrow"><textarea id="nextstep" rows="2" placeholder="Now modulate the pitch of that synth with an LFO"></textarea><button class="btn primary" type="button" id="nextgo" title="Do this step (Enter)">Do it</button></div>
+      <div class="chips" id="nextchips"></div>
+    </div>
     <div class="field">
       <label for="persona">Performer personality</label>
       <textarea id="persona" rows="2">You are a noise musician who loves aggressive, hard hitting EDM</textarea>
@@ -177,6 +182,7 @@
 <script src="src/mix.js"></script>
 <script src="src/layers.js"></script>
 <script src="src/tutor.js"></script>
+<script src="src/nextstep.js"></script>
 <script src="src/main.js"></script>
 <!--BODY-END-->
 </body>

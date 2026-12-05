@@ -410,7 +410,8 @@ const Mods = (() => {
       const md = m.params.model.choice, det = m.v('detune');
       smooth(g2.gain, (md === 'ACID') ? det * 0.2 : 0.15 + det * 0.4);
       smooth(gs.gain, m.v('sub') * 0.6);
-      o2.detune.value = det * 30 + (md === 'ODYSSEY' ? 700 : 0);
+      const tn = m.params.tune ? m.v('tune') * 100 : 0; // the Tune knob bends the whole voice (an LFO on it is vibrato)
+      smooth(o1.detune, tn, 0.01); smooth(sub.detune, tn, 0.01); smooth(o2.detune, det * 30 + (md === 'ODYSSEY' ? 700 : 0) + tn, 0.01);
       m.pmAmt = md === 'PROPHECY' ? 0.6 + det * 2 : 0;
     };
     m.p('model', { label: 'Model', steps: MODELS, def: MODELS.indexOf(model) / 6, apply: () => { voiceShape(); voiceOsc(); m.ui?.modelInfo?.(); } });
@@ -424,6 +425,7 @@ const Mods = (() => {
     m.p('accent', { label: 'Accent', def: 0.6, fmt: pct });
     m.p('drive', { label: 'Drive', def: 0.25, fmt: pct, apply: voiceShape });
     m.p('glide', { label: 'Glide', min: 0, max: 0.5, def: 0, fmt: secs });
+    m.p('tune', { label: 'Tune', min: -12, max: 12, def: 0.5, fmt: v => (v >= 0 ? '+' : '') + v.toFixed(1) + ' st', apply: voiceOsc });
     m.p('level', { label: 'Level', def: 0.7, fmt: pct, apply: v => smooth(out.gain, v * 0.75) });
     m.inEvent('NOTE', function (e) { if (e.kind === 'note') this.note(e); else this.note({ ...e, midi: this.last || 45, dur: 0.12 }); }, 'note in');
     m.inCV('CUT', [lp1.detune, lp2.detune], 2400, 'cutoff CV');
@@ -447,7 +449,7 @@ const Mods = (() => {
       vca.gain.setTargetAtTime(0, t + e.dur, md === 'JOVE' ? 0.12 : 0.012);
       E.at(t, () => this.ui?.gateLed());
     };
-    m.layout = [{ custom: 'modelinfo' }, { k: ['model', 'wave', 'detune', 'sub', 'cutoff', 'res', 'env', 'decay', 'accent', 'drive', 'glide', 'level'], cls: 'kgrid' }];
+    m.layout = [{ custom: 'modelinfo' }, { k: ['model', 'wave', 'detune', 'sub', 'cutoff', 'res', 'env', 'decay', 'accent', 'drive', 'glide', 'tune', 'level'], cls: 'kgrid' }];
     m.MODEL_INFO = MODEL_INFO;
     return m;
   }
