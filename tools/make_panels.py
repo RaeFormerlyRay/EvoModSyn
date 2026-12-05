@@ -81,6 +81,7 @@ PANELS = {
     'cipher':  (400, 'enamel',    (30, 64, 62),    0.60, 0.44, False),  # deep teal enamel, like a 70s studio vocoder
     'glacier': (360, 'brushed',   (58, 82, 104),   0.56, 0.38, False),  # frosted slate-blue brushed aluminium
     'tumbler': (400, 'enamel',    (112, 70, 34),   0.64, 0.46, False),  # burnt-orange enamel, like a 70s sequencer
+    'cdj':     (1000, 'hammer',    (38, 38, 42),    0.70, 0.40, False),  # charcoal hammertone, like a club CDJ that has done a thousand gigs
 }
 
 
