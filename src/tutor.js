@@ -65,7 +65,7 @@ const Tutor = (() => {
   const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const why = a => a.why ? `<p class="tb-why"><b>Why:</b> ${esc(a.why[0].toUpperCase() + a.why.slice(1))}.</p>` : '';
   const nameOf = id => E.mods[id]?.name || id;
-  const DRUM = { BD: 'kick drum', SD: 'snare', CP: 'clap', CH: 'closed hi-hat', OH: 'open hi-hat', LT: 'low tom', HT: 'high tom', RS: 'rimshot', CB: 'cowbell', CY: 'cymbal' };
+  const DRUM = { BD: 'kick drum', SD: 'snare', CP: 'clap', CH: 'closed hi-hat', OH: 'open hi-hat', LT: 'low tom', HT: 'high tom', RS: 'rimshot', CB: 'cowbell', CY: 'cymbal', MT: 'mid tom', LC: 'low conga', MC: 'mid conga', HC: 'high conga', CL: 'claves', MA: 'maracas' };
   // background that is worth reading once per session; later steps skip it so the bubbles stay short
   const taught = new Set();
   const once = (k, html) => taught.has(k) ? '' : (taught.add(k), html);
@@ -215,7 +215,7 @@ const Tutor = (() => {
         return { kind: 'Sequence', title: `Program ${m.name}${a.pat != null ? ' pattern ' + a.pat : ''}`, body: `<p>I am writing a 16-step pattern into <b>${esc(m.name)}</b>: ${notes} steps play a note and the rest are rests.${a.slides?.length ? ` ${a.slides.length} steps slide into the next note,` : ''}${a.accents?.length ? ` ${a.accents.length} are accented.` : ''}</p>${once('steps', '<p>The notes are scale degrees, so the line stays in key whatever the Root and Scale knobs say. Rests matter as much as notes: they give the line its rhythm.</p>')}${why(a)}` };
       }
       case 'drums': case 'drumbank': {
-        const d = E.mods.drums; if (!d) return null;
+        const d = E.mods[a.mod && E.mods[a.mod]?.INST ? a.mod : 'drums']; if (!d) return null;
         const bi = a.pat == null ? (d.view ?? d.cur) : 'ABCDEFGH'.indexOf(String(a.pat).toUpperCase()); if (bi < 0) return null;
         const rows = a.do === 'drumbank' ? Object.fromEntries(d.INST.map(k => [k, (a.rows || {})[k] || ''])) : { [String(a.inst).toUpperCase()]: a.pattern };
         const parts = [];
@@ -236,7 +236,7 @@ const Tutor = (() => {
         return { kind: 'Drums', title: a.do === 'drumbank' ? `Write drum pattern ${'ABCDEFGH'[bi]}` : `Write the ${DRUM[String(a.inst).toUpperCase()] || a.inst} part`, body: `<p>I am clicking steps on the drum grid. ${desc.join('; ')}.</p>${once('drumgrid', '<p>Each row of the grid is one drum and each column is a 16th note, four per beat. A lit cell plays; a bright cell plays accented.</p>')}${why(a)}` };
       }
       case 'mute': {
-        const d = E.mods.drums, r = d ? d.INST.indexOf(String(a.inst).toUpperCase()) : -1; if (r < 0 || d.mute[r] === !!a.on) return null;
+        const d = E.mods[a.mod && E.mods[a.mod]?.INST ? a.mod : 'drums'], r = d ? d.INST.indexOf(String(a.inst).toUpperCase()) : -1; if (r < 0 || d.mute[r] === !!a.on) return null;
         const nm = DRUM[String(a.inst).toUpperCase()] || a.inst;
         return { kind: 'Drums', title: `${a.on ? 'Mute' : 'Unmute'} the ${nm}`, body: `<p>I am ${a.on ? 'muting' : 'bringing back'} the <b>${esc(nm)}</b>.</p>${once('mute', '<p>Taking parts out and putting them back is how a loop turns into a performance with tension and release.</p>')}${why(a)}` };
       }
