@@ -24,6 +24,7 @@ const CDJ = (() => {
   const camelot = (pc, minor) => (minor ? CAM[(((pc + 3) % 12) + 12) % 12] + 'A' : CAM[((pc % 12) + 12) % 12] + 'B');
   const fmtT = s => { s = Math.max(0, s); const m = Math.floor(s / 60), x = s - m * 60; return m + ':' + (x < 10 ? '0' : '') + x.toFixed(1); };
   const FXT = ['ECHO', 'REVERB', 'FLANGER', 'PHASER', 'GATE', 'LOFI'];
+  const DRIVE = Float32Array.from({ length: 2048 }, (_, i) => { const x = i / 1023.5 - 1; return Math.tanh(x * 1.5) / Math.tanh(1.5); });
   const FXDRY = { ECHO: 0, REVERB: 0.25, FLANGER: 0.5, PHASER: 0.5, GATE: 1, LOFI: 1 }; // how much the dry signal ducks as the FX comes in
   const BEATS = ['1/8', '1/4', '1/2', '3/4', '1', '2', '4', '8'], BV = [0.125, 0.25, 0.5, 0.75, 1, 2, 4, 8];
   const LOOPB = ['1/8', '1/4', '1/2', '1', '2', '4', '8', '16', '32'], LV = [0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 32];
@@ -118,6 +119,35 @@ const CDJ = (() => {
   let IR = null;
   const irBuf = () => { if (IR) return IR; const n = Math.floor(sr * 2.2); IR = ctx.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = IR.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { y += 0.18 * ((Math.random() * 2 - 1) - y); d[i] = y * Math.exp(-3.2 * i / sr) * 2.2; } } return IR; };
   // looping buffers for the keylock shifter and the gate: a 0..1 ramp, a sin² window and a square
+  // Sample-rate and bit-depth reduction: a tiny AudioWorklet (128-sample latency, always the same, so the deck stays on
+  // the grid). Where a worklet cannot load, a ScriptProcessor stands in, patched in only while the knobs are turned down.
+  const CRUSH_SRC = `class PMCrush extends AudioWorkletProcessor {
+    static get parameterDescriptors() { return [{ name: 'step', defaultValue: 1, minValue: 1, maxValue: 512, automationRate: 'k-rate' }, { name: 'bits', defaultValue: 16, minValue: 1, maxValue: 16, automationRate: 'k-rate' }]; }
+    constructor() { super(); this.ph = 0; this.h = [0, 0]; }
+    process(ins, outs, p) {
+      const i = ins[0], o = outs[0], st = p.step[0], b = p.bits[0], q = b >= 15.95 ? 0 : Math.pow(2, b - 1); let ph0 = this.ph, ph = ph0;
+      for (let c = 0; c < o.length; c++) { const x = i[c] || i[0], y = o[c]; if (!x) { y.fill(0); continue; } let h = this.h[c] || 0; ph = ph0;
+        for (let n = 0; n < y.length; n++) { ph += 1; if (ph >= st) { ph -= st; h = q ? Math.round(x[n] * q) / q : x[n]; } y[n] = h; } this.h[c] = h; }
+      this.ph = ph; return true;
+    }
+  }
+  registerProcessor('pm-crush', PMCrush);`;
+  const crushers = [];
+  let crushOK = null; // null: loading, true: worklet ready, false: fall back
+  try { ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([CRUSH_SRC], { type: 'application/javascript' }))).then(() => { crushOK = true; crushers.forEach(c => c.wire()); }, () => { crushOK = false; }); } catch (e) { crushOK = false; }
+  function Crusher() {
+    const inp = gain(1), out = gain(1); let node = null, sp = null, step = 1, bits = 16; inp.connect(out);
+    const engaged = () => step > 1.01 || bits < 15.95;
+    const wire = () => {
+      if (crushOK && !node) { node = new AudioWorkletNode(ctx, 'pm-crush', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }); inp.disconnect(); inp.connect(node); node.connect(out); }
+      if (node) { node.parameters.get('step').setValueAtTime(step, now()); node.parameters.get('bits').setValueAtTime(bits, now()); return; }
+      if (crushOK === false) { // fallback: in the chain only while engaged
+        if (engaged() && !sp) { let ph = 0; const hs = [0, 0]; sp = ctx.createScriptProcessor(1024, 2, 2); sp.onaudioprocess = ev => { const q = bits >= 15.95 ? 0 : Math.pow(2, bits - 1); let p0 = ph; for (let c = 0; c < 2; c++) { const x = ev.inputBuffer.getChannelData(Math.min(c, ev.inputBuffer.numberOfChannels - 1)), y = ev.outputBuffer.getChannelData(c); let h = hs[c]; ph = p0; for (let n = 0; n < y.length; n++) { ph += 1; if (ph >= step) { ph -= step; h = q ? Math.round(x[n] * q) / q : x[n]; } y[n] = h; } hs[c] = h; } }; inp.disconnect(); inp.connect(sp); sp.connect(out); }
+        else if (!engaged() && sp) { inp.disconnect(); sp.disconnect(); sp.onaudioprocess = null; sp = null; inp.connect(out); }
+      }
+    };
+    const c = { inp, out, set(st, b) { step = st; bits = b; wire(); }, wire }; crushers.push(c); return c;
+  }
   let RAMP = null, WIN = null, SQR = null;
   const shapeBufs = () => {
     if (RAMP) return; const n = sr; RAMP = ctx.createBuffer(1, n, sr); WIN = ctx.createBuffer(1, n, sr); SQR = ctx.createBuffer(1, n, sr);
@@ -183,7 +213,7 @@ const CDJ = (() => {
 
   // ======================= THE MODULE =======================
   function CDJMod(id) {
-    const m = new M(id, { name: 'CDJ Deck', sub: 'two decks · sync · hot cues · loops · fx · crossfader', width: 820, stripe: '#e0533d', family: 'fx' });
+    const m = new M(id, { name: 'CDJ Deck', sub: 'two decks · sync · hot cues · loops · fx · crossfader', width: 1000, stripe: '#e0533d', family: 'fx' });
     const master = gain(1), mvol = gain(0.8), tame = ctx.createBiquadFilter(), lim = ctx.createDynamicsCompressor(), out = gain(1), cueBus = gain(1);
     tame.type = 'highshelf'; tame.frequency.value = 7000; lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.15;
     master.connect(mvol); mvol.connect(tame); tame.connect(lim); lim.connect(out);
@@ -191,13 +221,15 @@ const CDJ = (() => {
     m.decks = [0, 1].map(i => {
       const L = 'AB'[i], inBus = gain(1), sh = Shifter(), trim = gain(1), low = bq('lowshelf', 180), mid = bq('peaking', 1100, 0.7), high = bq('highshelf', 4000), lp = bq('lowpass', 20000, 0.8), hp = bq('highpass', 10, 0.8);
       const fxDry = gain(1), fxWet = gain(0), fxSum = gain(1), fader = gain(1), xg = gain(1), pfl = gain(0), recIn = gain(1), an = ctx.createAnalyser(); an.fftSize = 256;
-      inBus.connect(sh.inp); sh.out.connect(trim); trim.connect(low); low.connect(mid); mid.connect(high); high.connect(hp); hp.connect(lp);
+      const cr = Crusher(), crLp = bq('lowpass', 20000, 0.5), drvDry = gain(1), drvPre = gain(1), drvSh = ctx.createWaveShaper(), drvWet = gain(0), drvIn = gain(1); drvSh.curve = DRIVE; drvSh.oversample = '2x';
+      const wowG = gain(0), wo = ctx.createOscillator(), fl = ctx.createOscillator(), flG = gain(0.25); wo.frequency.value = 0.45 + i * 0.07; fl.frequency.value = 6.3 + i * 0.4; wo.connect(wowG); fl.connect(flG); flG.connect(wowG); wo.start(); fl.start();
+      inBus.connect(sh.inp); sh.out.connect(cr.inp); cr.out.connect(crLp); crLp.connect(drvIn); drvIn.connect(drvDry); drvDry.connect(trim); drvIn.connect(drvPre); drvPre.connect(drvSh); drvSh.connect(drvWet); drvWet.connect(trim); trim.connect(low); low.connect(mid); mid.connect(high); high.connect(hp); hp.connect(lp);
       lp.connect(fxDry); fxDry.connect(fxSum); fxWet.connect(fxSum); fxSum.connect(fader); fader.connect(xg); xg.connect(master); fader.connect(an); fxSum.connect(pfl); pfl.connect(cueBus);
-      return { i, L, inBus, sh, trim, low, mid, high, lp, hp, fxDry, fxWet, fxSum, fader, xg, pfl, recIn, an, track: null, playing: false, rev: false, a: { t: 0, pos: 0, r: 1, r1: 1, T: 0 }, src: null, sg: null, loop: null, roll: null, sync: false, keylock: true, quant: true, ratio: 1, bend: 0, scratch: null, fx: null, since: 0, loading: false, rec: null, lastN: null, lastNT: 0, corr: 0, ended: false };
+      return { i, L, inBus, sh, cr, crLp, drvDry, drvPre, drvWet, wowG, spdMag: 1, trim, low, mid, high, lp, hp, fxDry, fxWet, fxSum, fader, xg, pfl, recIn, an, track: null, playing: false, rev: false, a: { t: 0, pos: 0, r: 1, r1: 1, T: 0 }, src: null, sg: null, loop: null, roll: null, sync: false, keylock: true, quant: true, ratio: 1, bend: 0, scratch: null, fx: null, since: 0, loading: false, rec: null, lastN: null, lastNT: 0, corr: 0, ended: false };
     });
     const D = m.decks;
     // ----- transport -----
-    const tempo = d => d.scratch ? d.scratch.v : d.ratio * (1 + d.bend + d.corr); // playback rate (magnitude)
+    const tempo = d => d.scratch ? d.scratch.v : d.ratio * (1 + d.bend + d.corr) * d.spdMag; // playback rate (magnitude); the Speed knob scales it
     // where the deck is at audio time t: integrates a rate that may ramp linearly (brake, backspin), and wraps in a loop
     const posAt = (d, t, a = d.a, loop = d.loop) => {
       if (!d.track) return 0; if (!d.playing && a === d.a) return a.pos;
@@ -209,7 +241,7 @@ const CDJ = (() => {
     };
     m.posAt = posAt;
     const beatLen = d => 60 / (d.track?.bpm || 120); // in track seconds
-    const bpmNow = d => (d.track?.bpm || 0) * d.ratio * (1 + d.bend);
+    const bpmNow = d => (d.track?.bpm || 0) * d.ratio * (1 + d.bend) * (d.spdNeg ? 0 : d.spdMag);
     const beatOf = (d, p) => (p - d.track.fb) / beatLen(d); // beat index at a track position (fractional)
     // start a source at audio time t from track position pos (old source fades out in 6 ms, so jumps never click)
     function spawn(d, t, pos) {
@@ -217,11 +249,11 @@ const CDJ = (() => {
       s.buffer = d.rev ? revBuf(tr) : tr.buf; s.playbackRate.setValueAtTime(Math.max(0, d.a.r), t);
       if (d.a.T > 0) s.playbackRate.linearRampToValueAtTime(Math.max(0, d.a.r1), d.a.t + d.a.T);
       if (d.loop) { s.loop = true; s.loopStart = d.rev ? dur - d.loop.e : d.loop.s; s.loopEnd = d.rev ? dur - d.loop.s : d.loop.e; }
-      s.connect(g); g.connect(d.inBus); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.006);
+      s.connect(g); g.connect(d.inBus); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.006); d.wowG.connect(s.detune);
       s.start(t, clamp(d.rev ? dur - pos : pos, 0, Math.max(0, dur - 0.002)));
       kill(d, t); d.src = s; d.sg = g;
     }
-    function kill(d, t = now()) { const s = d.src, g = d.sg; if (!s) return; d.src = d.sg = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.006); try { s.stop(t + 0.02); } catch (e) { /* stopped */ } s.onended = () => { try { s.disconnect(); g.disconnect(); } catch (e) { /* gone */ } }; }
+    function kill(d, t = now()) { const s = d.src, g = d.sg; if (!s) return; d.src = d.sg = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.006); try { s.stop(t + 0.02); } catch (e) { /* stopped */ } s.onended = () => { try { d.wowG.disconnect(s.detune); } catch (e) { /* not wired */ } try { s.disconnect(); g.disconnect(); } catch (e) { /* gone */ } }; }
     const anchor = (d, t, pos, r = tempo(d)) => { d.a = { t, pos, r, r1: r, T: 0 }; };
     const shiftFor = d => d.scratch || d.a.T > 0 ? 1 : Math.pow(2, m.params['key' + d.L].choice / 12) / (d.keylock ? d.ratio * (1 + d.bend + d.corr) : 1);
     const applyShift = d => d.sh.set(d.scratch || d.a.T > 0 ? 1 : shiftFor(d));
@@ -337,6 +369,19 @@ const CDJ = (() => {
       const t = now(), p = posAt(d, t), b = beatOf(d, p), ks = this.params['key' + d.L].choice, pc = (d.track.pc + ks + 12) % 12;
       return { deck: d.L, name: d.track.name, bpm: bpmNow(d), key: keyName(pc, d.track.minor), camelot: camelot(pc, d.track.minor), root: pc, minor: d.track.minor, playing: d.playing, beat: Math.floor(b), beatPhase: ((b % 1) + 1) % 1, bar: Math.floor(b / 4), pos: p, dur: d.track.dur };
     };
+    // Speed knob: centre plays normally, up is faster, down slows to a stop and then plays backwards. Range sets how far
+    // the knob reaches (±200% by default, so full left plays backwards at normal speed). It works like a turntable's
+    // motor: pitch follows speed. Changing direction swaps to the reversed buffer at the same spot.
+    const setSpeed = d => {
+      const v = m.v('spd' + d.L), s = 1 + v * m.v('spr' + d.L), neg = s < -0.0005, mag = Math.abs(s) < 0.0005 ? 0 : Math.abs(s), t = now() + 0.005;
+      if (neg !== !!d.spdNeg) {
+        d.spdNeg = neg;
+        if (d.track && d.playing && !d.scratch && !(d.a.T > 0)) { const p = posAt(d, t); d.rev = !d.rev; d.spdMag = mag; anchor(d, t, p); spawn(d, t, p); applyShift(d); return; }
+        if (d.track) d.rev = !d.rev;
+      }
+      if (Math.abs(mag - d.spdMag) < 1e-5) return; d.spdMag = mag; retime(d, t);
+    };
+    m.setSpeed = setSpeed;
     // ----- crossfader and channel gains -----
     const xfA = () => { const x = m.v('xf'), c = m.params.curve.choice; return c === 'CUT' ? clamp((1 - x) * 14) : c === 'MIX' ? clamp(2 * (1 - x)) : Math.cos(x * Math.PI / 2); };
     const xfB = () => { const x = m.v('xf'), c = m.params.curve.choice; return c === 'CUT' ? clamp(x * 14) : c === 'MIX' ? clamp(2 * x) : Math.sin(x * Math.PI / 2); };
@@ -361,12 +406,21 @@ const CDJ = (() => {
       m.p('fxb' + L, { label: 'Beats', steps: BEATS, def: 4 / 7, small: true, apply: () => { d.fxBs = 0; } });
       m.p('fxw' + L, { label: 'FX wet', def: 0, small: true, fmt: pct, apply: fxMix });
       m.p('loopb' + L, { label: 'Loop', steps: LOOPB, def: 5 / 8, small: true });
+      // modular knobs: every one takes a modulation cable
+      m.p('spd' + L, { label: 'Speed', min: -1, max: 1, def: 0.5, small: true, fmt: v => { const s = 1 + v * (m.params['spr' + L] ? m.v('spr' + L) : 2); return Math.abs(s) < 0.005 ? 'STOP' : (s < 0 ? '◀' : '') + '×' + Math.abs(s).toFixed(2); }, apply: () => setSpeed(d) });
+      m.p('spr' + L, { label: 'Spd rng', min: 0.05, max: 4, curve: 'exp', def: Math.log(2 / 0.05) / Math.log(4 / 0.05), small: true, fmt: v => '±' + Math.round(v * 100) + '%', apply: () => { setSpeed(d); m.params['spd' + L]?.listeners.forEach(f => f(m.params['spd' + L])); } });
+      m.p('wow' + L, { label: 'Wow', def: 0, small: true, fmt: pct, apply: v => smooth(d.wowG.gain, v * v * 70, 0.05) });
+      const crush = () => { const n = m.params['srate' + L] ? m.params['srate' + L].nm : 1, st = Math.pow(2, (1 - n) * 6.5), b = m.params['bits' + L] ? m.v('bits' + L) : 16; d.cr.set(st, b); smooth(d.crLp.frequency, st > 1.01 ? Math.min(20000, sr / st * 0.8) : 20000, 0.02); };
+      d.crush = crush;
+      m.p('srate' + L, { label: 'S.rate', def: 1, small: true, fmt: v => { const r = sr / Math.pow(2, (1 - v) * 6.5); return r >= 1000 ? (r / 1000).toFixed(1) + 'k' : Math.round(r) + ''; }, apply: crush });
+      m.p('bits' + L, { label: 'Bits', min: 2, max: 16, def: 1, small: true, fmt: v => v > 15.9 ? 'OFF' : v.toFixed(1), apply: crush });
+      m.p('drive' + L, { label: 'Drive', def: 0, small: true, fmt: pct, apply: v => { smooth(d.drvPre.gain, 1 + v * 9); smooth(d.drvWet.gain, Math.min(1, v * 4) / (1 + v * 2.5)); smooth(d.drvDry.gain, 1 - Math.min(1, v * 4)); } });
     }
     m.p('xf', { label: 'Crossfader', def: 0.5, fmt: v => v < 0.03 ? 'A' : v > 0.97 ? 'B' : Math.round(v * 100) + '', apply: setXf });
     m.p('curve', { label: 'Curve', steps: ['SMOOTH', 'MIX', 'CUT'], def: 0, small: true, apply: setXf });
     m.p('master', { label: 'Master', def: 0.75, small: true, fmt: pct, apply: v => smooth(mvol.gain, v * 1.1) });
     m.p('tame', { label: 'Tame', def: 0.35, small: true, fmt: v => '-' + (v * 9).toFixed(1) + 'dB', apply: v => smooth(tame.gain, -v * 9) });
-    m.p('range', { label: 'Range', steps: RANGES, def: 0, small: true, apply: () => D.forEach(d => { if (!d.sync) setRatio(d, 1 + m.v('pitch' + d.L) * RV[m.params.range.value]); m.params['pitch' + d.L]?.listeners.forEach(f => f(m.params['pitch' + d.L])); }) });
+    m.p('range', { label: 'Pitch rng', steps: RANGES, def: 0, small: true, apply: () => D.forEach(d => { if (!d.sync) setRatio(d, 1 + m.v('pitch' + d.L) * RV[m.params.range.value]); m.params['pitch' + d.L]?.listeners.forEach(f => f(m.params['pitch' + d.L])); }) });
     m.p('clock', { label: 'Sync to', steps: ['DECKS', 'RACK', 'LEAD'], def: 0, small: true });
     m.p('recb', { label: 'Rec bars', steps: [1, 2, 4, 8, 16], def: 0.5, small: true });
     m.p('cuemix', { label: 'Cue mix', def: 0, small: true, fmt: v => v < 0.05 ? 'CUE' : v > 0.95 ? 'MST' : pct(v) });
@@ -390,11 +444,12 @@ const CDJ = (() => {
         if (!d.playing || d.scratch || d.a.T > 0) continue;
         const p = posAt(d, t0);
         if (!d.loop && (d.rev ? p <= 0.001 : p >= d.track.dur - 0.01)) { d.playing = false; d.ended = true; d.a = { t: t0, pos: p, r: 0, r1: 0, T: 0 }; kill(d, t0); continue; }
+        const warped = d.spdNeg || Math.abs(d.spdMag - 1) > 0.002; // the Speed knob is turned: tempo still follows, the beat lock lets go
         if (d.sync) { // follow the target's tempo, and steer gently onto its beat
           const tg = target(d);
           if (tg) {
             const r = clamp(tg.bpm / d.track.bpm, 0.3, 2.5); let c = 0;
-            if (tg.beat) { let df = (tg.beat(t0) - beatOf(d, p)) % 1; if (df > 0.5) df -= 1; if (df < -0.5) df += 1; if (Math.abs(df) > 0.25) { d.ratio = r; d.corr = 0; anchor(d, t0 + 0.01, p + df * beatLen(d)); spawn(d, t0 + 0.01, d.a.pos); continue; } c = Math.abs(df) < 0.004 ? 0 : clamp(df * 0.6, -0.025, 0.025); }
+            if (tg.beat && !warped) { let df = (tg.beat(t0) - beatOf(d, p)) % 1; if (df > 0.5) df -= 1; if (df < -0.5) df += 1; if (Math.abs(df) > 0.25) { d.ratio = r; d.corr = 0; anchor(d, t0 + 0.01, p + df * beatLen(d)); spawn(d, t0 + 0.01, d.a.pos); continue; } c = Math.abs(df) < 0.004 ? 0 : clamp(df * 0.6, -0.025, 0.025); }
             if (Math.abs(r - d.ratio) > 1e-5 || Math.abs(c - d.corr) > 2e-4) { d.ratio = r; d.corr = c; retime(d, t0); }
           }
         } else if (d.corr) { d.corr = 0; retime(d, t0); }
@@ -442,7 +497,7 @@ const CDJ = (() => {
     const wrap = h('div', 'cdj'); wrap.style.cssText = 'display:grid;grid-template-columns:1fr 150px 1fr;gap:7px;align-items:start';
     el.append(wrap);
     const btn = (txt, title, cls = '') => { const b = h('button', 'pb cdjb ' + cls, txt); b.type = 'button'; b.title = title; return b; };
-    const kn = keys => { const g = h('div', 'kgrid'); g.style.cssText = 'display:grid;grid-template-columns:repeat(6,1fr);gap:2px 0;justify-items:center'; keys.forEach(k => g.append(UI.makeKnob(m, k))); return g; };
+    const kn = keys => { const g = h('div', 'kgrid'); g.style.cssText = 'display:grid;grid-template-columns:repeat(9,1fr);gap:2px 0;justify-items:center'; keys.forEach(k => g.append(UI.makeKnob(m, k))); return g; };
     m.ui = Object.assign(m.ui || {}, { btns: [{}, {}] });
     const fileIn = h('input'); fileIn.type = 'file'; fileIn.accept = 'audio/*'; fileIn.multiple = true; fileIn.hidden = true; el.append(fileIn);
     let fileDeck = 0;
@@ -508,7 +563,7 @@ const CDJ = (() => {
       UI.anim(() => { const sc = d.scratch; if (!sc || performance.now() - sc.lt < 60 || sc.v === 0) return; inL(() => { const t = now(), p = O.posAt(d, t); sc.v = 0; d.a = { t, pos: p, r: 0, r1: 0, T: 0 }; d.src?.playbackRate.setValueAtTime(0, t); }); });
       const endScratch = () => { const sc = d.scratch; if (!sc) return; cv.style.cursor = 'grab'; inL(() => { const t = now(), p = O.posAt(d, t); d.scratch = null; d.rev = false; if (sc.was) { O.anchor(d, t, p); O.spawn(d, t, p); } else { O.kill(d, t); d.playing = false; d.a = { t, pos: p, r: 0, r1: 0, T: 0 }; } O.applyShift(d); }); };
       cv.addEventListener('pointerup', endScratch); cv.addEventListener('pointercancel', endScratch);
-      c.append(cv, r1, r2, r3, kn(['pitch' + d.L, 'key' + d.L, 'trim' + d.L, 'hi' + d.L, 'mid' + d.L, 'low' + d.L]), kn(['filt' + d.L, 'vol' + d.L, 'fx' + d.L, 'fxb' + d.L, 'fxw' + d.L, 'loopb' + d.L]));
+      c.append(cv, r1, r2, r3, kn(['pitch' + d.L, 'key' + d.L, 'spd' + d.L, 'spr' + d.L, 'trim' + d.L, 'hi' + d.L, 'mid' + d.L, 'low' + d.L, 'filt' + d.L]), kn(['vol' + d.L, 'fx' + d.L, 'fxb' + d.L, 'fxw' + d.L, 'loopb' + d.L, 'wow' + d.L, 'srate' + d.L, 'bits' + d.L, 'drive' + d.L]));
       // drawing
       let cx = null;
       const ovImg = (tr, w) => { if (tr.ov[w]) return tr.ov[w]; const o = document.createElement('canvas'); o.width = w * 2; o.height = OVH * 2; const g = o.getContext('2d'), n = tr.wf.length / 3; g.scale(2, 2);

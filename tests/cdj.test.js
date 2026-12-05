@@ -79,6 +79,33 @@ test('cdj', { skip: !chromium && 'playwright is not installed' }, async t => {
       });
       assert.match(r.name, /^Rack take/); assert.equal(r.bpm, 124); assert.ok(Math.abs(r.loop - 4 * 60 / 124) < 0.01, 'one-bar loop: ' + JSON.stringify(r));
     });
+    await t.test('Speed knob: faster, stop, backwards; sample rate, bits, wow and drive keep sound flowing', async () => {
+      const r = await page.evaluate(async () => {
+        const E = Engine, m = E.mods.cdj, d = m.decks[0], wait = ms => new Promise(res => setTimeout(res, ms)), pos = () => m.posAt(d, E.ctx.currentTime);
+        m.params.clock.setNorm(0); m.djOp(0, 'load', CDJ.lib[0].id); d.sync = false; m.djOp(0, 'start'); await wait(300);
+        const rate = async () => { const a = pos(); await wait(500); return (pos() - a) / 0.5; };
+        const out = {};
+        m.params.spdA.setNorm(0.625); out.fast = await rate(); // +0.25 × range 2 = ×1.5
+        m.params.spdA.setNorm(0.25); out.stop = await rate();    // -0.5 × 2 = 0
+        m.params.spdA.setNorm(0); out.back = await rate();       // -1 × 2 = ×-1
+        m.params.sprA.setNorm(0.5); out.narrow = await rate();   // range ~0.45: still forwards
+        m.params.sprA.setNorm(Math.log(40) / Math.log(80)); m.params.spdA.setNorm(0.5); out.normal = await rate();
+        out.worklet = await new Promise(res => { const t0 = performance.now(); (function w() { if (d.cr.out.numberOfInputs && performance.now() - t0 > 400) res(true); else setTimeout(w, 50); })(); });
+        m.params.srateA.setNorm(0.3); m.params.bitsA.setNorm(0.3); m.params.wowA.setNorm(0.5); m.params.driveA.setNorm(0.5); await wait(400);
+        const buf = new Float32Array(d.an.fftSize); d.an.getFloatTimeDomainData(buf); out.peak = Math.max(...buf.map(Math.abs));
+        const an2 = E.ctx.createAnalyser(); an2.fftSize = 2048; d.cr.out.connect(an2); await wait(200); const b2 = new Float32Array(2048); an2.getFloatTimeDomainData(b2); d.cr.out.disconnect(an2); out.distinct = new Set(Array.from(b2, x => Math.round(x * 1e5))).size;
+        out.labels = ['spdA', 'sprA', 'srateA', 'bitsA'].map(k => m.params[k].display());
+        ['srateA', 'bitsA', 'wowA', 'driveA'].forEach(k => m.params[k].setNorm(m.params[k].defN)); m.djOp(0, 'stop');
+        return out;
+      });
+      assert.ok(Math.abs(r.fast - 1.5) < 0.05, 'speed ×1.5: ' + r.fast);
+      assert.ok(Math.abs(r.stop) < 0.02, 'stopped: ' + r.stop);
+      assert.ok(Math.abs(r.back + 1) < 0.05, 'backwards at normal speed: ' + r.back);
+      assert.ok(r.narrow > 0.3, 'a narrow range never reaches reverse: ' + r.narrow);
+      assert.ok(Math.abs(r.normal - 1) < 0.03, 'centre is normal speed: ' + r.normal);
+      assert.ok(r.peak > 0.01, 'crushed, warped, driven deck still sounds: ' + r.peak);
+      assert.ok(r.distinct < 64, 'reduced bits and sample rate hold few distinct levels: ' + r.distinct);
+    });
     await t.test('AI moves are wired in', async () => {
       const r = await page.evaluate(() => ({ moves: Object.keys(AI.moves).filter(n => n.startsWith('dj ') || n === 'add cdj decks'), on: AI.moves['dj loop roll'].ok() ? 1 : 0 }));
       assert.ok(r.moves.length >= 12, 'DJ moves in the performer: ' + r.moves.length);
