@@ -87,13 +87,13 @@ const NextStep = (() => {
     ['decay', /decay|release|note length|longer notes|shorter notes|sustain|ring out/i, /^(decay|dec|rel|release|fall|f1|sus)$/i, /decay|release|sustain/i],
     ['timbre', /timbre|wavetable|position|\bmorph|wave ?shape|\bshape|vowel|formant|\bfm\b|fm index/i, /^(p1|wpos|pos|timbre|vowel|fm|bright|sym|struct)$/i, /pos|timbre|vowel|fm|structure|symmetry/i],
     ['width', /detune|unison|spread|wid(e|th)|thick|stereo/i, /^(detune|uni|spread|width)$/i, /detune|unison|spread|width/i],
+    ['sample rate', /sample ?rate|bit ?depth|lo-?fi|decimat|bitcrush/i, /^(srate\w*|rate|bits\w*|crush)$/i, /sample rate|s\.rate|bits/i],
     ['speed', /speed|\brate\b|playback|tempo of the/i, /^(speed\w*|spd\w*|rate\w*)$/i, /speed|rate/i],
     ['glide', /glide|portamento|slide/i, /^(glide|port\w*)$/i, /glide/i],
     ['envelope', /env(elope)? (amount|mod|depth)|env ?mod/i, /^(env)$/i, /env/i],
     ['mix', /\bmix\b|\bwet\b|\bdry\b/i, /^(mix|dry)$/i, /mix|dry/i],
     ['feedback', /feedback|regen/i, /^(fb|regen)$/i, /feedback|regen|spiral/i],
     ['sub', /\bsub\b/i, /^sub$/i, /sub/i],
-    ['sample rate', /sample ?rate|bit ?depth|lo-?fi|decimat|bitcrush/i, /^(srate\w*|rate|bits\w*|crush)$/i, /sample rate|s\.rate|bits/i]
   ];
   // the knob a phrase means on one module. o.mod: it must take a modulation cable; o.cont: continuous only
   function knobOf(id, t, o = {}) {
@@ -282,7 +282,7 @@ const NextStep = (() => {
     let clk = 'clock.CLK', key = keyNow(), cdjNote = '';
     if (/\bcdj|\bdecks?\b|\bdj\b|turntable/i.test(t)) {
       let d = deckOf();
-      if (!d && Mods.TYPES.CDJ) { d = E.newId('cdj', reserved); reserved.add(d); acts.push({ do: 'add', type: 'CDJ', id: d, why: 'you asked for the CDJ' }); cdjNote = 'I added a CDJ Deck. Load a track on it (or press REC) and switch Sync to LEAD so the rack follows it.'; }
+      if (!d && Mods.TYPES.CDJ) { d = E.newId('cdj', reserved); reserved.add(d); acts.push({ do: 'add', type: 'CDJ', id: d, why: 'you asked for the CDJ' }, { do: 'route', mod: d, level: 0.6, send: 0.1, why: 'the deck into the mix' }); cdjNote = 'I added a CDJ Deck. Load a track on it (or press REC) and switch Sync to LEAD so the rack follows it.'; }
       if (!d && !Mods.TYPES.CDJ) cdjNote = 'This build has no CDJ Deck yet, so the voice follows the rack clock.';
       const info = d && mod(d)?.deckInfo?.();
       if (info?.playing) {
