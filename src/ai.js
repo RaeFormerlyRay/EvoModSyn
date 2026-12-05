@@ -460,13 +460,18 @@ const AI = (() => {
     else if (!/design|make|create|build|patch|program|sound|bass|lead|pad|preset|beat|groove/i.test(task) && /more|less|darker|brighter|faster|slower|harder|softer|louder|quieter|add|remove|bring|drop|tweak|change/i.test(task)) mode = 'tweak';
     let dur = 0; const dm = task.match(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h\b|minutes?|mins?|m\b|seconds?|secs?|s\b)/i);
     if (dm) { const v = parseFloat(dm[1]), u = dm[2].toLowerCase(); dur = u[0] === 'h' ? v * 3600 : u[0] === 'm' ? v * 60 : v; }
+    // accompany: the player (or a deck) leads and the band follows them through Duet (duet.js)
+    const listen = /\b(guitar|bass guitar|strum|acoustic|uke|ukulele|mandolin|banjo)\b/i.test(task) ? 'GUITAR' : /\b(synth|keys|keyboard|piano|organ|pad|rhodes)\b/i.test(task) ? 'SYNTH' : /\b(track|song|record|mix|deck|cdj|dj|mp3|vinyl|music)\b/i.test(task) ? 'TRACK' : 'AUTO';
+    if (/accompan|play(ing)? along|jam (with|along)|back (me|my)\b|backing (band|me|for)|follow (me|my|along|the (deck|track|record))|listen(ing)? to (me|my|the (deck|track|record))|play(s)? with me|join (me|in)|duet with/i.test(task)) mode = 'accompany';
+    const fromDeck = mode === 'accompany' && /\b(deck|cdj|dj|the track|a track|the record|the song playing|vinyl)\b/i.test(task);
     if (mode === 'perform' && !dur) dur = 5 * 60;
     if (mode === 'design' && dur) mode = 'perform';
     const complex = (/complex|layer|rich|dense|epic|full|big|song|arrang|orchestr|massive|huge/i.test(task) ? 2 : 0) + (mode === 'perform' ? 1 : 0) + (tr.chaos > 0.6 ? 1 : 0);
     const songWanted = /song|arrang|structure|verse|chorus/i.test(task);
     const focus = { bass: /bass/i.test(task), lead: /lead|melod/i.test(task), drums: /drum|beat|groove|rhythm/i.test(task), pad: /pad|drone/i.test(task) };
     const flavour = genre === 'ambient' && mode !== 'tweak' ? Genres.flavour(task, persona, tr) : null; // Boards of Canada, Tim Hecker or SAW2
-    return { genre, flavour, mode, dur: Math.min(dur, 3 * 3600), tr, focus, task, persona, complex: Math.min(3, complex), songWanted };
+    if (mode === 'accompany' && !Genres.detect(task, persona) && !Object.values(GENRES).some(re => re.test(task + ' ' + persona))) genre = listen === 'GUITAR' ? 'rock' : listen === 'SYNTH' ? 'synthwave' : 'pop';
+    return { genre, flavour, mode, dur: Math.min(dur, 3 * 3600), tr, focus, task, persona, complex: Math.min(3, complex), songWanted, listen, fromDeck };
   }
 
   // ======================= PATTERN WRITERS =======================
@@ -772,10 +777,52 @@ const AI = (() => {
     shTo(dest, trig) {
       return [{ do: 'add', type: 'Toolbox', id: 'tools', why: 'sample and hold for stepped random modulation' }, P(trig, 'tools.TRIG', 'sample a new random value'), K('tools', 'slew', 0.3), P('tools.HOLD', dest, 'stepped random voltage')];
     },
+    // ----- Duet: a listener inside the patch. It hears another part (a deck, the drums, a voice) and its envelope
+    // and strums drive the rest: the loudness opens a knob, each hit fires the patch's envelopes or glitches
+    listenerOn(src) {
+      const name = E.mods[src]?.name || src, d = 'duet', a = [{ do: 'add', type: 'Duet', id: d, why: `an ear on ${name}` },
+        K(d, 'src', 'PATCH', 'listen inside the patch, not to the interface'), K(d, 'kind', E.mods[src]?.kind === 'CDJ' ? 'TRACK' : src === 'drums' ? 'TRACK' : 'SYNTH'),
+        K(d, 'start', 'OFF'), K(d, 'sync', E.mods[src]?.kind === 'CDJ' ? 'ON' : 'OFF', E.mods[src]?.kind === 'CDJ' ? 'the deck sets the tempo' : 'the clock stays the boss'),
+        P(`${src}.OUT`, `${d}.IN`, `${name} into Duet's ear`)];
+      const tg = modTargets().filter(([m]) => m !== src); if (tg.length) { const [m, k] = pick(tg); a.push({ do: 'mod', from: `${d}.ENV`, to: `${m}.${k}`, depth: 0.2 + rnd() * 0.15, why: `${name}'s loudness moves ${E.mods[m].name} ${E.mods[m].params[k].label}` }); }
+      const trg = ['slope.TRIG', 'contour.TRIG1', 'grains.TRIG'].find(x => E.mods[x.split('.')[0]] && freeIn(x)); if (trg) a.push(P(`${d}.ONSET`, trg, `every hit in ${name} fires it`));
+      return a;
+    },
+    // every sequencer, chord player and quantizer moves to the key Duet hears
+    duetRetune(d) {
+      const k = d.key, root = DSP.NOTE_NAMES[k.root], a = [{ do: 'say', text: `I hear ${k.name}. Moving the band into your key.` }];
+      for (const id of E.order) { const m = E.mods[id]; if (!m || m.kind === 'Duet' || !m.params.root?.steps || !m.params.scale?.steps) continue; a.push(K(id, 'root', root, `${m.name} to ${root}`), K(id, 'scale', m.params.scale.normOf(k.scale) != null ? k.scale : 'MINOR')); }
+      songKey = { root, scale: k.scale }; Duet.band = { root: k.root, scale: k.scale, name: k.name };
+      return a;
+    },
+    // lock the kick and the bass to where the player strikes: the strong hits get the kick and the root, the gaps get hats
+    duetGroove(d) {
+      const g = Array.from(d.groove), mx = Math.max(...g) || 1, n = g.map(v => v / mx), a = [];
+      const strong = n.map((v, i) => [v, i]).filter(([v, i]) => v > 0.55 && i % 2 === 0).sort((x, y) => y[0] - x[0]).slice(0, 4).map(x => x[1]);
+      if (!strong.includes(0)) strong.push(0);
+      const row = f => Array.from({ length: 16 }, (_, i) => f(i)).join('');
+      const track = d.params.kind.choice === 'TRACK';
+      a.push({ do: 'say', text: `Locking to ${track ? 'the track' : 'your playing'}: ${track ? 'bass' : 'kick and bass'} on the strongest hits (steps ${strong.map(i => i + 1).sort((x, y) => x - y).join(', ')}), hats in your gaps.` });
+      if (drumsOn()) {
+        // a full track brings its own kick: the band leaves it alone and adds hats around it
+        if (!track) a.push({ do: 'drums', inst: 'BD', pattern: row(i => strong.includes(i) ? (n[i] > 0.85 ? 'X' : 'x') : '.'), why: 'kick where you hit hardest' });
+        else a.push({ do: 'drums', inst: 'BD', pattern: '................', why: 'the track has the kick' });
+        a.push({ do: 'drums', inst: 'CH', pattern: row(i => i % 2 === 0 && n[i] < 0.3 ? 'x' : i % 4 === 2 && n[i] < 0.6 ? 'x' : '.'), why: 'hats fill the spaces you leave' });
+      }
+      if (routedSeq('seq2')) a.push({ do: 'steps', mod: 'seq2', notes: Array.from({ length: 16 }, (_, i) => strong.includes(i) ? 0 : n[i] > 0.35 && i % 2 === 0 ? pick([4, 7, 0]) : null), accents: strong.filter(i => n[i] > 0.85), why: 'bass on your strums, root of each chord you play' }, K('seq2', 'follow', 'SONG', 'the bass follows your chords'));
+      return a;
+    },
+    // you rest, the lead answers with a fresh line and comes up in the mix
+    duetAnswer() {
+      const lead = leadOf(), ch = lead && chanOf(lead), a = [{ do: 'say', text: 'You left a gap: the lead answers.' }];
+      a.push({ do: 'steps', mod: 'seq1', ...melody(A.prof, 'lead'), why: 'an answer phrase' });
+      if (ch) a.push(K(ch[0], 'l' + ch[1], clamp((A.duetLead ?? 0.55) * 1.1), 'bring the answer forward', 900));
+      return a;
+    },
     // ----- a whole band from the genre knowledge base (genres.js): groove, drums, bass, chords, lead, samples -----
     genre(p, G) {
       const gp = Genres.pick, ag = agg(p), taken = new Set(), acts = [];
-      songKey = { root: rootAny(), scale: gp(G.scales) };
+      songKey = A.forcedKey ? { ...A.forcedKey } : { root: rootAny(), scale: gp(G.scales) }; // Duet: the band starts in your key
       const bpm = Genres.bpmOf(G, p);
       acts.push({ do: 'say', text: `${G.label} at ${bpm} BPM in ${songKey.root} ${songKey.scale.toLowerCase()}. ${G.notes.split('. ').slice(0, 2).join('. ')}.` });
       // groove: swing amount and which grid swings
@@ -1138,7 +1185,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1193,7 +1240,7 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -1344,6 +1391,13 @@ const AI = (() => {
   // vocoder talkers: vocal samples first, then the drums, then a melody voice; and note sources that play chords or a melody
   const vocoderMods = () => { const r = id => routed(id); const voc = E.order.filter(id => E.mods[id]?.kind === 'Sampler' && Samples.INFO[E.mods[id].params.bank.choice]?.family === 'vocal' && r(id)); return [...voc, ...(r('drums') ? ['drums'] : []), ...E.order.filter(id => ['Analog', 'Reel', 'Facet', 'Helix'].includes(E.mods[id]?.kind) && r(id) && id !== 'acid')]; };
   const vocoderNotes = () => { const cs = E.cables.filter(c => c.to.port === 'NOTE' && E.mods[c.from.mod]?.outs?.[c.from.port]?.kind === 'ev' && !['acid', 'titan', 'cipher'].includes(c.to.mod) && E.mods[c.to.mod]?.kind !== 'Drums'); cs.sort((a, b) => (E.mods[b.from.mod]?.kind === 'Comper') - (E.mods[a.from.mod]?.kind === 'Comper')); return cs.map(c => ({ ...c.from })); };
+  const duetId = () => E.order.find(id => E.mods[id]?.kind === 'Duet');
+  const duetMod = () => E.mods[duetId()] || null;
+  const listenSources = () => E.order.filter(id => (E.mods[id]?.kind === 'CDJ' || id === 'drums' || [...VOICE_KINDS, 'Sampler'].includes(E.mods[id]?.kind)) && routed(id));
+  const routedSeq = id => E.mods[id] && E.cablesFrom(id, 'NOTE').some(c => routed(c.to.mod));
+  const leadOf = () => { const c = E.cablesFrom('seq1', 'NOTE').find(c => routed(c.to.mod)); return c ? c.to.mod : null; };
+  // the mixer channel a module ends up on (through its effects)
+  const chanOf = id => { let cur = { mod: id, port: 'OUT' }; for (let k = 0; k < 7; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && c.to.port[0] !== '@'); if (!c) return null; if (E.mods[c.to.mod]?.kind === 'Mixer') return [c.to.mod, +c.to.port.slice(2)]; cur = { mod: c.to.mod, port: 'OUT' }; } return null; };
   const spoolsSources = () => E.order.filter(id => [...VOICE_KINDS, 'Sampler', 'Helix', 'Facet'].includes(E.mods[id]?.kind) && routed(id) && id !== 'acid' && id !== 'titan');
   const lpgTargets = () => ['reel', 'bodies', 'chip', 'lead'].filter(v => E.mods[v] && E.findCable(v, 'NOTE') && E.cables.some(c => c.from.mod === v && c.from.port === 'OUT' && E.mods[c.to.mod]?.kind === 'Mixer'));
   // knobs worth modulating on parts you can hear: [module, knob, subtle depth, dramatic depth]
@@ -1549,6 +1603,11 @@ const AI = (() => {
     'vocoder mouth': { fx: { novelty: 0.6, bright: 0.1 }, ok: () => routed('cipher'), make: () => [K('cipher', 'shift', clamp(0.2 + rnd() * 0.6), 'a bigger or smaller mouth'), K('cipher', 'q', clamp(0.35 + rnd() * 0.4))] },
     'vocoder voice': { fx: { novelty: 0.6 }, ok: () => routed('cipher'), make: () => [K('cipher', 'wave', pick(['SAW', 'PULSE', 'BUZZ'].filter(w => w !== E.mods.cipher.params.wave.choice)), 'a new carrier wave under the words')] },
     'vocoder freeze': { fx: { novelty: 0.6, motion: -0.1 }, ok: () => routed('cipher'), make: () => { const on = !E.mods.cipher.frozen; return [K('cipher', 'hold', on ? 'ON' : 'OFF', on ? 'freeze the vowel: the chords hold one mouth shape' : 'let the talker move the mouth again')]; } },
+    // ----- Duet: the band listens to a player, a deck or another part of the patch -----
+    'add listener': { fx: { novelty: 1.1, motion: 0.5 }, ok: () => canAdd() && !duetId() && listenSources().length && modTargets().length, make: () => { A.lastAdd = performance.now(); return L.listenerOn(pick(listenSources())); } },
+    'follow your key': { fx: { novelty: 0.3 }, ok: () => { const d = duetMod(); return d && d.v('fkey') && d.key && (d.key.steady ?? 0) > 0.6 && Duet.band?.name !== d.key.name; }, make: () => L.duetRetune(duetMod()) },
+    'strum groove': { fx: { motion: 0.6, energy: 0.2 }, ok: () => { const d = duetMod(); return d && d.v('groove') && d.playing && Math.max(...d.groove) > 1.5 && performance.now() - (A.lastGroove || 0) > 15000 && (drumsOn() || routedSeq('seq2')); }, make: () => { A.lastGroove = performance.now(); return L.duetGroove(duetMod()); } },
+    'answer the player': { fx: { novelty: 0.7, energy: 0.3 }, ok: () => { const d = duetMod(); return d && d.v('space') && !d.playing && d.firstHeard && leadOf() && performance.now() - (A.lastAnswer || 0) > 12000; }, make: () => { A.lastAnswer = performance.now(); return L.duetAnswer(); } },
     'vocoder whisper': { fx: { bright: 0.2, motion: 0.2 }, ok: () => routed('cipher'), make: () => { const h = E.mods.cipher.params.hiss.n; return [K('cipher', 'hiss', h > 0.4 ? 0.15 : 0.55, h > 0.4 ? 'less breath' : 'more breath on the S and T sounds'), K('cipher', 'react', h > 0.4 ? 0.5 : 0.7)]; } },
     'add tape loops': { fx: { novelty: 1.1, motion: 0.6 }, ok: () => canAdd() && !E.mods.spools && spoolsSources().length, make: () => {
       A.lastAdd = performance.now(); const s = spoolsSources(), g = A.prof?.genre; return L.spoolsOn(pick(s), { slow: g === 'ambient' || (A.prof?.tr?.calm ?? 0) > 0.5 || rnd() < 0.4 });
@@ -1776,10 +1835,120 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
   }
 
   // ======================= MAIN ENTRY =======================
+  // ======================= ACCOMPANY =======================
+  // "Accompany my guitar", "play along with the deck": Duet listens (an audio interface, or a deck in the patch),
+  // a band in the brief's genre is built in the player's key, and then the band follows the player: tempo, key,
+  // chords and the learned progression come from Duet; the AI reacts with the moves its toggles allow.
+  async function accompany(p) {
+    Song.stop(); A.songForm = null;
+    if (A.wipe) { A.wipe(false, new Set(['Duet', 'CDJ'])); A.log('sys', 'cleared the rack (your Duet and decks stay): starting from scratch'); }
+    A.startT = performance.now(); A.endT = A.startT + (p.dur || 3600) * 1000; A.sections = null; drawTimeline();
+    A.stateName = 'Getting ready to play with you';
+    A.log('sys', `<b>${esc(p.task)}</b> — as: ${esc(p.persona)}`);
+    A.log('sys', `interpreted as <b>accompaniment</b>: a ${esc(Genres.get(p.genre)?.label || p.genre)} band follows ${p.fromDeck ? 'the deck' : 'you'} (listening for ${p.listen.toLowerCase()})`);
+    A.think(A.stateName, 'First an ear: Duet listens to what you play and tells the band your tempo, key and chords.');
+    target.bright = clamp(Genres.get(p.genre)?.bright ?? 0.55) - p.tr.dark * 0.5; target.energy = 0.5; target.loud = -16 + p.tr.aggression * 5;
+    if (!E.findCable('monitor', 'IN')) await run(P('mixer.OUT', 'monitor.IN', 'connect the mixer to the speakers'));
+    let d = duetId();
+    if (!d) { await run({ do: 'add', type: 'Duet', id: 'duet', why: 'an ear for what you play' }); d = duetId(); }
+    if (!d || A.abort) return;
+    const D = E.mods[d]; Duet.setAiDriven(true); Duet.band = null;
+    // where the music comes from
+    if (p.fromDeck && Mods.TYPES.CDJ) {
+      let c = E.order.find(id => E.mods[id]?.kind === 'CDJ');
+      if (!c) { if (L.cdjOn) await runAll(L.cdjOn()); else await run({ do: 'add', type: 'CDJ', id: 'cdj', why: 'decks for the track the band plays along with' }); c = E.order.find(id => E.mods[id]?.kind === 'CDJ'); }
+      if (c) {
+        const cm = E.mods[c], dk = cm.decks?.find(x => x.track);
+        if (dk && !cm.decks.some(x => x.playing)) await run({ do: 'cdj', mod: c, deck: dk.i, op: 'play', why: 'start the track' });
+        if (!E.cables.some(x => x.from.mod === c && x.to.mod === d)) await run(P(`${c}.OUT`, `${d}.IN`, 'Duet listens to the decks'));
+        if (!routed(c)) await run({ do: 'route', mod: c, level: 0.7, send: 0.05, why: 'the decks into the mix' });
+        if (!dk) A.think(A.stateName, 'Load a track onto a deck (drop a file on it) and press play: the band follows it.');
+      }
+      await run(K(d, 'src', 'PATCH', 'listen to the patch, not the interface')); await run(K(d, 'kind', 'TRACK', 'a full track: the kick carries the tempo'));
+    } else {
+      await run(K(d, 'src', D.micState === 'on' && D.params.src.choice !== 'PATCH' ? D.params.src.choice : 'INTERFACE', 'listen to your audio interface'));
+      await run(K(d, 'kind', p.listen, p.listen === 'GUITAR' ? 'tuned for strums and picking' : p.listen === 'SYNTH' ? 'tuned for synth lines and pads' : p.listen === 'TRACK' ? 'tuned for a full mix' : 'works it out from what comes in'));
+      if (D.micState !== 'on') {
+        A.think(A.stateName, 'Asking the browser for your audio interface. Allow the microphone if it asks.');
+        if (!(await D.connectInterface())) A.think('No audio input yet', `${D.micErr}. Press Connect on Duet when you are ready, or patch a source into its IN.`);
+      }
+      if (/hear (me|myself)|monitor|through the (rack|effects)|thru/i.test(p.task)) await run({ do: 'route', mod: d, port: 'THRU', level: 0.55, send: 0.2, why: 'your instrument through the rack' }, 0), await run(K(d, 'thru', 0.8));
+    }
+    // how the band reacts: everything on unless the brief says otherwise
+    const no = re => new RegExp(`(no|don'?t|do not|without|never)\\s+(\\w+\\s+){0,3}(${re})`, 'i').test(p.task);
+    const TG = [['sync', 'tempo|bpm|speed', 'the clock follows your tempo'], ['fkey', 'key', 'the band moves into your key'], ['chords', 'chords?|progression|harmon', 'the chords follow yours'],
+      ['groove', 'groove|rhythm|strum', 'drums and bass lock to your strumming'], ['dyn', 'dynamic|energy|volume', 'play harder and the band digs in'], ['space', 'space|answer|call|solo', 'the lead leaves room and answers your gaps']];
+    const deckLeads = p.fromDeck && E.order.some(id => E.mods[id]?.kind === 'CDJ' && E.mods[id].params.clock?.choice === 'LEAD');
+    for (const [k, re, why] of TG) { if (A.abort) return; if (k === 'sync' && deckLeads) { await run(K(d, k, 'OFF', 'the deck already leads the clock')); continue; } await run(K(d, k, no(re) ? 'OFF' : 'ON', no(re) ? 'as asked' : why)); }
+    const startMode = no('wait|start') || p.fromDeck ? 'OFF' : /lock|count|wait for (the )?(tempo|beat)/i.test(p.task) ? 'LOCKED' : '1ST NOTE';
+    // the band: the genre's recipe, in your key when Duet already knows it
+    const k0 = D.key && (D.key.steady ?? 0) > 0.5 ? D.key : null;
+    A.forcedKey = k0 ? { root: DSP.NOTE_NAMES[k0.root], scale: k0.scale } : null;
+    A.stateName = 'Building your band';
+    songKey = null; const Gn = Genres.get(p.genre);
+    const r = Gn && !Gn.legacy ? L.genre(p, Gn) : (RECIPES[p.genre] || RECIPES.techno)(p);
+    let acts = r.acts.filter(a => a.do !== 'transport').map(a => a.do === 'steps' ? { ...a, do: 'pattern', pat: 'A' } : a);
+    const tempo = D.tempo?.bpm, bpm = tempo || (r.exact ? r.bpm : r.bpm + Math.round(p.tr.aggression * 6 - p.tr.calm * 10));
+    if (Gn) A.log('sys', `genre knowledge: <b>${esc(Gn.label)}</b> · ${esc(Gn.notes)}`);
+    await run(K(d, 'start', startMode, startMode === 'OFF' ? 'the band keeps time on its own' : startMode === 'LOCKED' ? 'the band comes in once your tempo locks' : 'the band starts on your first note'));
+    await run(K('clock', 'bpm', clamp((bpm - 60) / 140), tempo ? `your tempo: ${tempo.toFixed(1)} BPM` : `${bpm} BPM until I hear yours`));
+    await runAll(acts);
+    if (A.abort) return;
+    // the sequencers follow the chords Duet hears
+    for (const sq of ['seq1', 'seq2']) if (routedSeq(sq)) await run(K(sq, 'follow', 'SONG', 'follow the chords you play'));
+    if (k0) Duet.band = { root: k0.root, scale: k0.scale, name: k0.name };
+    { const f = Theory.unfart('sound design check: no farty synths'); if (f.length && !A.abort) await runAll(f); }
+    if (!A.abort && rnd() < 0.8) await runAll(L.fxPack(p));
+    if (!A.abort) { const w = L.wildcards(p, 1); if (w.length) { A.stateName = 'Wildcard modules'; await runAll(w); } }
+    if (!A.abort) { const fe = L.fxEvery(p); if (fe.length) { A.stateName = 'Effects on every sound'; await runAll(fe); } }
+    { const g = Mix.ungrate(); if (g.length && !A.abort) await runAll(g); }
+    if (Mix.on && !A.abort) await Mix.pass({ why: 'balance the band' });
+    if (startMode === 'OFF' && !E.running) await run({ do: 'transport', run: true });
+    const lead = leadOf(), lch = lead && chanOf(lead); A.duetLead = lch ? E.mods[lch[0]].params['l' + lch[1]].n : null;
+    // ----- playing together -----
+    let heard = D.firstHeard, quietSince = performance.now(), lastShape = performance.now(), ducked = false, lastKeyTry = 0;
+    A.stateName = 'Playing along';
+    while (!A.abort) {
+      const t = performance.now();
+      if (p.dur && t > A.endT) break;
+      if (!E.mods[d]) { A.log('sys', 'Duet was removed: the band plays on by itself'); break; }
+      if (D.playing) { if (!heard) A.log('ear', 'heard you: playing along'); heard = true; quietSince = t; }
+      if (!heard) {
+        A.think('Waiting for you', D.micState === 'on' || E.findCable(d, 'IN') ? (D.armed ? 'Ready. Play your first note and the band comes in with you.' : 'Listening. Start playing whenever you like.') : 'Connect your interface on Duet (or patch a source into its IN) and start playing.');
+        await UI.sleep(700); continue;
+      }
+      if (!p.dur && t - quietSince > 45000) { A.log('sys', 'you have stopped playing: wrapping up'); break; }
+      const st = D.status();
+      A.think('Playing along', `${st.bpm ? st.bpm.toFixed(1) + ' BPM' : 'finding your tempo'} · ${st.key || 'finding your key'} · ${st.chord || '–'}${st.loop ? ' · loop ' + st.loop.join(' ') : ''} · ${D.playing ? 'you are playing' : 'you are resting'}`);
+      // KEY: retune the band (visibly) once Duet is sure
+      if (D.v('fkey') && D.key && (D.key.steady ?? 0) > 0.6 && Duet.band?.name !== D.key.name && t - lastKeyTry > 4000) { lastKeyTry = t; A.curMove = 'follow your key'; await runAll(L.duetRetune(D)); continue; }
+      // DYN: the energy target follows how hard and how busy you play
+      if (D.v('dyn')) target.energy = clamp(0.22 + D.level * 0.5 + Math.min(1, D.density / 4) * 0.25 - p.tr.calm * 0.1);
+      // SPACE: the lead backs off under you and answers your gaps
+      if (D.v('space') && lch && A.duetLead != null) {
+        if (D.playing && D.density > 0.9 && !ducked) { ducked = true; await run(K(lch[0], 'l' + lch[1], A.duetLead * 0.45, 'leave room for you', 1200)); continue; }
+        if (!D.playing && ducked && t - quietSince > 2200) { ducked = false; A.curMove = 'answer the player'; A.lastAnswer = performance.now(); await runAll(L.duetAnswer()); continue; }
+      }
+      // GROOVE: every so often the kick and bass are rewritten from where you strike
+      if (MOVES['strum groove'].ok()) { A.curMove = 'strum groove'; await runAll(MOVES['strum groove'].make()); continue; }
+      if (A.fixQueue.length) { await runAll(A.fixQueue.splice(0)); continue; }
+      if (Mix.needs(E.L)) { await Mix.pass({ L: E.L, why: 'the balance drifted' }); continue; }
+      if (t - lastShape > 9000 + rnd() * 6000) { lastShape = t; await shapeOnce('playing along'); continue; }
+      await UI.sleep(600);
+    }
+    if (!A.abort) {
+      A.stateName = 'Ending the set'; A.think('Ending the set', 'Fading the band out.');
+      await run(K('mixer', 'master', 0.05, 'fade out', 5000));
+      await run({ do: 'transport', run: false });
+      await run(K('mixer', 'master', 0.8, 'reset the master for next time', 400));
+      A.log('sys', 'accompaniment finished');
+    }
+  }
   A.perform = async function (task, persona, brain) {
     if (A.busy) return;
     A.abort = false; setBusy(true);
     const p = parseBrief(task, persona); A.prof = p;
+    if (p.mode === 'accompany') { try { await accompany(p); } catch (e) { console.error(e); A.log('err', 'accompaniment failed: ' + esc(e.message)); } finally { Duet.setAiDriven(false); A.forcedKey = null; } return finish(); }
     // a new design or set always starts from a blank rack: nothing left over from the last one
     if (p.mode !== 'tweak') { Song.stop(); if (A.wipe) { A.wipe(false); A.log('sys', 'cleared the rack: starting from scratch'); } } A.songForm = Song.choice(p);
     A.startT = performance.now(); A.endT = A.startT + Math.max(p.dur, 60) * 1000; A.sections = null; drawTimeline();
