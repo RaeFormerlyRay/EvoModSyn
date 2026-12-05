@@ -418,7 +418,7 @@ const AI = (() => {
     if (E.mods.drums && routed('drums') && gk.length) acts.push(K('drums', 'kit', pick(gk), 'a different kit for this layer'), K('drums', 'drive', clamp(E.mods.drums.params.drive.n + 0.1), 'a bit more punch'));
     if (E.mods.mixer) acts.push(K('mixer', 'verb', clamp(E.mods.mixer.params.verb.n + 0.08), 'a wider space'), K('mixer', 'dtime', pick(['1/8', '3/16', '1/4']), 'a different echo'));
     if (E.order.length < 24 && rnd() < 0.5) acts.push(...newLayer(p, new Set(CORE_IDS), false));
-    else if (E.order.length < 22 && rnd() < (Genres.get(p.genre)?.fam === 'edm' ? 0.4 : 0.2)) acts.push(...weaveLayer(p));
+    else if (E.order.length < 22 && rnd() < (Genres.get(p.genre)?.fam === 'edm' ? 0.4 : 0.2)) acts.push(...(!E.mods.tumbler && rnd() < 0.5 ? tumblerLayer(p) : weaveLayer(p)));
     return acts;
   }
   // duplicate the finished Layer A into Layer B, then make B its own system
@@ -1185,7 +1185,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet'];
-  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1240,7 +1240,7 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -1340,6 +1340,33 @@ const AI = (() => {
     return acts;
   }
   A.weaveLayer = weaveLayer;
+  // Tumbler: an eight-step melody whose order is tumbled by three bit counters; NOTE plays a voice, HALF a calmer counter-line
+  function tumblerLayer(p) {
+    const taken = new Set([...CORE_IDS, ...E.order]), idle = idleVoices().filter(v => v !== 'chip'), calm = p?.tr?.calm ?? 0.4;
+    const divs = pick([['1', '2', '4'], ['1', '3', '4'], ['2', '3', '5'], ['1', '2', '3'], ['1', '4', '6']]);
+    const acts = [{ do: 'say', text: `Adding Tumbler: eight notes, but three bit counters (÷${divs.join(', ÷')}) choose the order, so the same notes keep finding new shapes.` },
+      { do: 'add', type: 'Tumbler', id: 'tumbler', why: 'a bit-counter melody sequencer' }, P('clock.CLK', 'tumbler.CLK'),
+      K('tumbler', 'root', keyRoot(p)), K('tumbler', 'scale', keyScale(p)), K('tumbler', 'follow', 'SONG', 'follow the song\'s chords'),
+      K('tumbler', 'diva', divs[0]), K('tumbler', 'divb', divs[1]), K('tumbler', 'divc', divs[2], 'the three bit dividers set the order'),
+      K('tumbler', 'rate', calm > 0.6 ? '1/4' : pick(['1/8', '1/8', '1/4'])), K('tumbler', 'oct', '3'), K('tumbler', 'gate', clamp(0.35 + calm * 0.4)), K('tumbler', 'prob', clamp(0.75 + rnd() * 0.25)),
+      ...tumblerLine('a fresh eight-note line')];
+    let va = idle[0];
+    if (!va) { va = E.newId('tumv', taken); taken.add(va); const fm = rnd() < 0.5;
+      acts.push({ do: 'add', type: fm ? 'Facet' : 'Analog', id: va, model: fm ? undefined : pick(['PROPHECY', 'ODYSSEY', 'JOVE']), why: 'a voice for the tumbling line' });
+      if (fm) acts.push(K(va, 'patch', pick(['PLUCK', 'WOOD', 'BRASS']))); else acts.push(K(va, 'cutoff', 0.45), K(va, 'res', 0.2), K(va, 'decay', 0.3), K(va, 'env', 0.35)); }
+    acts.push(P('tumbler.NOTE', `${va}.NOTE`, 'the melody plays it'), { do: 'route', mod: va, level: 0.38, send: 0.35 });
+    const vb = idle.find(v => v !== va);
+    if (vb && rnd() < 0.6) acts.push(P('tumbler.HALF', `${vb}.NOTE`, 'the half-range counter-line, an octave down'), { do: 'route', mod: vb, level: 0.3, send: 0.4 });
+    return acts;
+  }
+  // eight slider moves that set a new melodic contour
+  function tumblerLine(why) {
+    const d = [0]; let x = 0;
+    for (let k = 1; k < 8; k++) { x += rnd() < 0.25 ? (rnd() < 0.5 ? -3 : 4) : Math.floor(rnd() * 5) - 2; x = clamp(x, 0, 9); d.push(x); }
+    return d.map((v, k) => K('tumbler', 's' + (k + 1), String(v), k === 0 ? why : undefined));
+  }
+  A.tumblerLayer = tumblerLayer;
+
   const nudge = (mod, key, d, why, ms) => { const p = E.mods[mod].params[key]; return K(mod, key, clamp(p.n + d), why, ms); };
   const drumsOn = () => routed('drums');
   const canAdd = () => E.order.length <= 26 && performance.now() - (A.lastAdd || 0) > 40000;
@@ -1557,6 +1584,11 @@ const AI = (() => {
     'fm algorithm': { fx: { novelty: 0.8, chaos: 0.2 }, ok: () => routed('facet'), make: () => [K('facet', 'alg', pick(Facet.ALGS.map(a => a.name).filter(x => x !== E.mods.facet.params.alg.choice)), 'rewire the operators: same knobs, a new tone')] },
     'fm brighter': { fx: { bright: 0.3, energy: 0.3 }, ok: () => routed('facet') && E.mods.facet.params.bright.n < 0.65, make: () => [nudge('facet', 'bright', 0.12, 'more FM, more bite', 1500)] },
     'fm rounder': { fx: { bright: -0.4, energy: -0.2 }, ok: () => routed('facet') && E.mods.facet.params.bright.n > 0.2, make: () => [nudge('facet', 'bright', -0.12, 'less FM, rounder tone', 1500), nudge('facet', 'fb', -0.1)] },
+    'add bit sequencer': { fx: { novelty: 1.2, motion: 0.6, energy: 0.2 }, ok: () => canAdd() && !E.mods.tumbler && E.mods.clock, make: () => { A.lastAdd = performance.now(); return tumblerLayer(A.prof); } },
+    'tumble order': { fx: { novelty: 0.8, motion: 0.4 }, ok: () => E.mods.tumbler && E.cablesFrom('tumbler').length, make: () => { const k = pick(['diva', 'divb', 'divc']), cur = E.mods.tumbler.params[k].choice; return [K('tumbler', k, String(pick([1, 2, 3, 4, 5, 6, 7, 8].filter(x => x !== cur))), 'a new divider: the same notes in a new order')]; } },
+    'tumble melody': { fx: { novelty: 0.9, motion: 0.3 }, ok: () => E.mods.tumbler && E.cablesFrom('tumbler').length, make: () => { const n = 2 + Math.floor(rnd() * 3), out = []; for (let i = 0; i < n; i++) { const k = 1 + Math.floor(rnd() * 8); out.push(K('tumbler', 's' + k, String(clamp(E.mods.tumbler.params['s' + k].choice + pick([-2, -1, 1, 2, 3]), 0, 10)), i ? undefined : 'move a few notes of the line')); } return out; } },
+    'tumble hold': { fx: { motion: -0.2, novelty: 0.4 }, ok: () => E.mods.tumbler && E.cablesFrom('tumbler').length, make: () => { const m = E.mods.tumbler; m.held = !m.held; return [{ do: 'say', text: m.held ? 'Tumbler holds one note for a while (inhibit).' : 'Tumbler moves again.' }]; } },
+    'freeze moment': { fx: { novelty: 0.7, motion: -0.4, energy: -0.2 }, ok: () => FreezeAll.plan && E.order.some(id => ['Grains', 'Cipher', 'Glacier', 'Spools'].includes(E.mods[id]?.kind) && routed(id)), make: () => { const on = !FreezeAll.isOn(), list = FreezeAll.plan(on); FreezeAll.sync(on); return [{ do: 'say', text: on ? 'Freeze all: every texture holds where it is, a suspended moment.' : 'Letting the frozen textures move again.' }, ...list.map(a => K(a.mod, a.key, a.val))]; } },
     'add dual arpeggiator': { fx: { novelty: 1.2, motion: 0.7, energy: 0.3 }, ok: () => canAdd() && !E.mods.weave, make: () => { A.lastAdd = performance.now(); return weaveLayer(A.prof); } },
     'arp pattern': { fx: { novelty: 0.8, motion: 0.3 }, ok: () => E.mods.weave && E.cablesFrom('weave').length, make: () => { const k = rnd() < 0.6 ? 'a' : 'b'; return [K('weave', 'mode' + k, pick(Weave.MODES.filter(x => x !== E.mods.weave.params['mode' + k].choice)), `a new pattern for arp ${k.toUpperCase()}`)]; } },
     'arp calmer': { fx: { energy: -0.4, motion: -0.3 }, ok: () => E.mods.weave && E.cablesFrom('weave').length && (E.mods.weave.params.ratea.choice === '1/16' || E.mods.weave.params.probb.n > 0.5), make: () => E.mods.weave.params.ratea.choice === '1/16' ? [K('weave', 'ratea', '1/8', 'half speed: let the arp breathe')] : [nudge('weave', 'probb', -0.2, 'arp B plays fewer notes')] },
