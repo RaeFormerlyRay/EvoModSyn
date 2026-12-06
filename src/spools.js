@@ -52,6 +52,8 @@ const Spools = (() => {
       const L = this.loops[k], lenB = this.params['len' + (k + 1)].choice, rate = RV[this.params['rate' + (k + 1)].choice] ?? 1;
       const buf = grab(lenB * beat()), d = buf.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i += 64) pk = Math.max(pk, Math.abs(d[i]));
       if (pk < 0.002) return false; // nothing on the input yet: keep the old take
+      // Degrade: like Frippertronics, a refresh keeps a little of the old take under the new one, a bit fainter each pass
+      const dg = this.v('degrade'); if (dg > 0.01 && L.buf) { const o = L.buf.getChannelData(0), on = o.length, rev = L.rate < 0; for (let i = 0; i < d.length; i++) d[i] = d[i] * (1 - dg * 0.35) + o[rev ? on - 1 - (i % on) : i % on] * dg * 0.75; }
       const pkN = new Float32Array(64), step = d.length / 64; for (let b = 0; b < 64; b++) { let mx = 0; for (let i = Math.floor(b * step); i < Math.floor((b + 1) * step); i += 8) mx = Math.max(mx, Math.abs(d[i])); pkN[b] = mx; }
       const s = ctx.createBufferSource(), sg = gain(0); s.buffer = buf; s.loop = true; s.playbackRate.value = Math.abs(rate);
       if (rate < 0) { const r = buf.getChannelData(0); r.reverse(); } // reverse: play the take backwards
@@ -70,6 +72,7 @@ const Spools = (() => {
     }
     m.p('refresh', { small: true, label: 'Refresh', def: 0.15, fmt: v => Math.round(v * 100) + '%/bar' });
     m.p('hold', { label: 'Hold', steps: ['NEVER', 'BREAKS'], def: 1, small: true }); // stop refreshing in the song's breaks
+    m.p('degrade', { small: true, label: 'Degrade', def: 0, fmt: pct }); // how much of the old take each refresh keeps
     m.p('wow', { small: true, label: 'Wow', def: 0.25, fmt: pct, apply: v => smooth(wowG.gain, v * 18) });
     m.p('tone', { small: true, label: 'Tone', min: 400, max: 6000, curve: 'exp', def: 0.55, fmt: hz, apply: v => smooth(tone.frequency, v) });
     m.p('dry', { small: true, label: 'Dry', def: 0, fmt: pct, apply: v => smooth(dry.gain, v) });
@@ -90,18 +93,20 @@ const Spools = (() => {
     m.inEvent('REC', function () { this.captureAll(); }, 'record every loop now');
     m.inEvent('CLR', function () { this.clear(); }, 'stop and empty every loop');
     m.outAudio('OUT', out, 'the loops in stereo');
-    m.layout = [{ custom: 'spools' }, { k: ['len1', 'len2', 'len3', 'len4', 'len5', 'len6', 'refresh', 'wow', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'rate6', 'tone', 'level', 'lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5', 'lvl6', 'dry', 'hold'], cls: 'kgrid grid8' }];
+    m.layout = [{ custom: 'spools' }, { k: ['len1', 'len2', 'len3', 'len4', 'len5', 'len6', 'refresh', 'wow', 'rate1', 'rate2', 'rate3', 'rate4', 'rate5', 'rate6', 'tone', 'level', 'lvl1', 'lvl2', 'lvl3', 'lvl4', 'lvl5', 'lvl6', 'dry', 'degrade'], cls: 'kgrid grid8' }];
     return m;
   }
   Mods.TYPES.Spools = { label: 'Spools six tape loops', desc: 'six tape loops: IN is kept in a 16 s memory; each loop grabs its own Len (beats) and plays it at its own Speed (-1 reverse, -1/2, 1/2, 1, 2) and Level; loops fill in one by one on the CLK bars and Refresh re-records them; Wow, Tone, Dry; REC records all now, CLR empties; feed it a voice for drifting ambient loops', prefix: 'spools', make: id => SpoolsMod(id) };
 
   // panel: six tape strips, each with its take's shape and a moving playhead; a button to record all and one to clear
   UI.customs.spools = (m, el) => {
-    const c = UI.h('canvas', 'scr'), row = UI.h('div', 'row'), rec = UI.h('button', 'pb', '● REC ALL'), clr = UI.h('button', 'pb', 'CLEAR');
+    const c = UI.h('canvas', 'scr'), row = UI.h('div', 'row'), rec = UI.h('button', 'pb', '● REC ALL'), clr = UI.h('button', 'pb', 'CLEAR'), hb = UI.h('button', 'pb', 'HOLD IN BREAKS');
     rec.type = clr.type = 'button'; rec.style.flex = clr.style.flex = '0 0 auto'; rec.style.padding = clr.style.padding = '1px 8px';
     rec.title = 'record every loop from the last few seconds of the input'; clr.title = 'stop and empty every loop';
+    hb.type = 'button'; hb.style.flex = '0 0 auto'; hb.style.padding = '1px 8px'; hb.title = 'when lit, the loops stop re-recording in the song\'s breaks, bridges and outros';
+    const hbSync = () => hb.classList.toggle('cur', m.params.hold.choice === 'BREAKS'); hb.onclick = () => { m.params.hold.setNorm(m.params.hold.choice === 'BREAKS' ? 0 : 1); hbSync(); }; hbSync();
     rec.onclick = () => { if (!m.captureAll()) UI.flashMsg?.('Nothing on the input yet: patch a voice into Spools IN'); }; clr.onclick = () => m.clear();
-    row.style.cssText = 'position:absolute;left:14px;bottom:2px;gap:4px;z-index:2'; row.append(rec, clr); const wrap = UI.h('div'); wrap.style.position = 'relative'; wrap.append(c, row); el.append(wrap);
+    row.style.cssText = 'position:absolute;left:14px;bottom:2px;gap:4px;z-index:2'; row.append(rec, clr, hb); const wrap = UI.h('div'); wrap.style.position = 'relative'; wrap.append(c, row); el.append(wrap);
     let cx = null, fl = 0;
     m.ui = Object.assign(m.ui || {}, { flash: () => { fl = performance.now(); } });
     UI.anim(() => {
@@ -117,6 +122,7 @@ const Spools = (() => {
         if (L.src && L.len) { let ph = ((t - L.t0) * Math.abs(L.rate) / L.len) % 1; if (ph < 0) ph = 0; const x = 2 + ph * (w - 4); g.fillStyle = '#ffffff'; g.fillRect(x, y + 1, 1.5, rh - 2); }
         g.fillStyle = '#ffffffa0'; g.font = '8px "JetBrains Mono", monospace'; g.fillText(`${k + 1} ${m.params['len' + (k + 1)].choice}b ×${m.params['rate' + (k + 1)].choice}`, w - 62, y + 9);
       });
+      if (performance.now() % 500 < 20) hbSync();
       if (m.held) { g.fillStyle = '#ffcf8a'; g.font = '8px "JetBrains Mono", monospace'; g.fillText('HOLD', w - 30, H - 3); }
       if (performance.now() - fl < 200) { g.fillStyle = '#ff5a3640'; g.fillRect(0, 0, w, H); }
     });
