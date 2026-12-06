@@ -284,6 +284,11 @@ const AI = (() => {
           for (const k of Object.keys(a.set || {}).slice(0, 2)) await run(K(id, k, a.set[k]), h); // show the two settings that matter most
           break;
         }
+        case 'scribe': {
+          const m = E.mods[a.mod || 'scribe']; if (!m?.draw) break;
+          m.draw(a.shape || 'CIRCLE'); A.log('act', `<b>scribe</b> ${esc(m.name)} draws a ${esc((a.shape || 'circle').toLowerCase())}`);
+          break;
+        }
         case 'performer': {
           const m = E.mods[a.mod], l = (a.lane || 1) - 1; if (!m?.setPreset || !LFO.PRESETS[a.preset]) break;
           const nx = LFO.PRESETS[a.preset]();
@@ -1023,6 +1028,7 @@ const AI = (() => {
     // ----- modulation: an LFO module wired straight onto 2-4 knobs (synths, filters, effects) -----
     modPack(p, o = {}) {
       const tg = modTargets(); if (tg.length < 1 || E.order.length > 29) return [];
+      if (!o.kind && !E.mods.scribe && E.mods.clock && rnd() < 0.25) return scribeLayer(p); // sometimes a recorded hand instead of an LFO
       const ch = cha(p), ag = agg(p), drama = o.drama ?? (ag + ch > 1.1 ? 1 : p.tr.calm > 0.5 ? 0 : rnd() < 0.5 ? 1 : 0);
       const kind = o.kind || wpick([['Orbit', 2], ['Performer', /dubstep|edm|house|techno|trance/i.test(p.genre + p.task) ? 1.6 : 0.6], ['Attractor', 0.3 + ch * 1.2]]);
       const id = E.newId(LFO.TYPES[kind].prefix), acts = [{ do: 'say', text: `Adding ${LFO.TYPES[kind].label.split(' (')[0]} to move ${Math.min(tg.length, 4)} knobs ${drama ? 'dramatically' : 'subtly'}.` }, { do: 'add', type: kind, id, why: drama ? 'big, obvious movement' : 'slow, subtle movement' }];
@@ -1163,7 +1169,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'cdj'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'cdj'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1218,7 +1224,7 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add cdj decks', 'CDJ']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add cdj decks', 'CDJ']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -1344,6 +1350,20 @@ const AI = (() => {
     return d.map((v, k) => K('tumbler', 's' + (k + 1), String(v), k === 0 ? why : undefined));
   }
   A.tumblerLayer = tumblerLayer;
+  // Scribe: a looping gesture on two knobs (X and Y), and sometimes a melody from the same gesture on an idle voice
+  function scribeLayer(p) {
+    const tg = modTargets().sort(() => rnd() - 0.5), calm = p?.tr?.calm ?? 0.4, kind = pick(calm > 0.6 ? ['SWELL', 'DRIFT', 'CIRCLE'] : Scribe.SHAPES);
+    if (!tg.length) return [];
+    const acts = [{ do: 'say', text: `Adding Scribe, a gesture recorder: it draws a ${kind.toLowerCase()} and loops it in time, moving ${E.mods[tg[0][0]]?.name} ${E.mods[tg[0][0]]?.params[tg[0][1]]?.label}${tg[1] ? ' and ' + E.mods[tg[1][0]]?.name + ' ' + E.mods[tg[1][0]]?.params[tg[1][1]]?.label : ''} like a hand on the knobs.` },
+      { do: 'add', type: 'Scribe', id: 'scribe', why: 'a recorded hand movement that loops' }, P('clock.CLK', 'scribe.CLK'), { do: 'scribe', shape: kind },
+      K('scribe', 'len', pick(['2 BARS', '4 BARS', '4 BARS', '8 BARS'])), K('scribe', 'speed', '1'), K('scribe', 'steps', calm > 0.6 ? 'OFF' : pick(['OFF', 'OFF', '8', '16'])), K('scribe', 'smooth', calm > 0.6 ? 0.55 : 0.25),
+      K('scribe', 'root', keyRoot(p)), K('scribe', 'scale', keyScale(p)), K('scribe', 'follow', 'SONG')];
+    tg.slice(0, 2).forEach(([m, k, sub], i) => acts.push({ do: 'mod', from: `scribe.${i ? 'Y' : 'X'}`, to: `${m}.${k}`, depth: safeDepth(m, k, sub), why: i ? 'up and down moves this one' : 'side to side moves this one' }));
+    const v = idleVoices().find(x => x !== 'chip');
+    if (v && rnd() < 0.5) acts.push(K('scribe', 'rate', pick(['1/8', '1/4'])), K('scribe', 'dens', clamp(0.35 + rnd() * 0.3)), K('scribe', 'oct', '3'), P('scribe.NOTE', `${v}.NOTE`, 'the same gesture plays a melody'), { do: 'route', mod: v, level: 0.34, send: 0.4 });
+    return acts;
+  }
+  A.scribeLayer = scribeLayer;
 
   const nudge = (mod, key, d, why, ms) => { const p = E.mods[mod].params[key]; return K(mod, key, clamp(p.n + d), why, ms); };
   const drumsOn = () => routed('drums');
@@ -1582,6 +1602,11 @@ const AI = (() => {
     'fm algorithm': { fx: { novelty: 0.8, chaos: 0.2 }, ok: () => routed('facet'), make: () => [K('facet', 'alg', pick(Facet.ALGS.map(a => a.name).filter(x => x !== E.mods.facet.params.alg.choice)), 'rewire the operators: same knobs, a new tone')] },
     'fm brighter': { fx: { bright: 0.3, energy: 0.3 }, ok: () => routed('facet') && E.mods.facet.params.bright.n < 0.65, make: () => [nudge('facet', 'bright', 0.12, 'more FM, more bite', 1500)] },
     'fm rounder': { fx: { bright: -0.4, energy: -0.2 }, ok: () => routed('facet') && E.mods.facet.params.bright.n > 0.2, make: () => [nudge('facet', 'bright', -0.12, 'less FM, rounder tone', 1500), nudge('facet', 'fb', -0.1)] },
+    'add gesture recorder': { fx: { novelty: 1.1, motion: 0.9 }, ok: () => canAdd() && !E.mods.scribe && E.mods.clock && modTargets().length, make: () => { A.lastAdd = performance.now(); return scribeLayer(A.prof); } },
+    'gesture redraw': { fx: { novelty: 0.7, motion: 0.5 }, ok: () => E.mods.scribe && E.cablesFrom('scribe').length, make: () => { const k = pick(Scribe.SHAPES.filter(x => x !== E.mods.scribe.shapeName)); return [{ do: 'scribe', shape: k }, { do: 'say', text: `Scribe draws a new ${k.toLowerCase()}.` }]; } },
+    'gesture steps': { fx: { novelty: 0.5, motion: 0.3, chaos: 0.2 }, ok: () => E.mods.scribe && E.cablesFrom('scribe').length, make: () => { const cur = E.mods.scribe.params.steps.choice; return [K('scribe', 'steps', cur === 'OFF' ? pick(['8', '16']) : 'OFF', cur === 'OFF' ? 'turn the smooth gesture into steps' : 'back to a smooth gesture')]; } },
+    'gesture speed': { fx: { motion: 0.4, energy: 0.2 }, ok: () => E.mods.scribe && E.cablesFrom('scribe').length, make: () => [K('scribe', 'speed', pick(['1/2', '1', '2'].filter(x => x !== E.mods.scribe.params.speed.choice)), 'the hand moves at a new speed')] },
+    'loops degrade': { fx: { novelty: 0.4, motion: 0.2 }, ok: () => E.mods.spools && routed('spools'), make: () => { const d = E.mods.spools.params.degrade.n; return [K('spools', 'degrade', d > 0.3 ? 0 : clamp(0.4 + rnd() * 0.3), d > 0.3 ? 'fresh takes again' : 'each refresh keeps a ghost of the last take')]; } },
     'add bit sequencer': { fx: { novelty: 1.2, motion: 0.6, energy: 0.2 }, ok: () => canAdd() && !E.mods.tumbler && E.mods.clock, make: () => { A.lastAdd = performance.now(); return tumblerLayer(A.prof); } },
     'tumble order': { fx: { novelty: 0.8, motion: 0.4 }, ok: () => E.mods.tumbler && E.cablesFrom('tumbler').length, make: () => { const k = pick(['diva', 'divb', 'divc']), cur = E.mods.tumbler.params[k].choice; return [K('tumbler', k, String(pick([1, 2, 3, 4, 5, 6, 7, 8].filter(x => x !== cur))), 'a new divider: the same notes in a new order')]; } },
     'tumble melody': { fx: { novelty: 0.9, motion: 0.3 }, ok: () => E.mods.tumbler && E.cablesFrom('tumbler').length, make: () => { const n = 2 + Math.floor(rnd() * 3), out = []; for (let i = 0; i < n; i++) { const k = 1 + Math.floor(rnd() * 8); out.push(K('tumbler', 's' + k, String(clamp(E.mods.tumbler.params['s' + k].choice + pick([-2, -1, 1, 2, 3]), 0, 10)), i ? undefined : 'move a few notes of the line')); } return out; } },
