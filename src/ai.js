@@ -2137,6 +2137,8 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
   A.fixQueue = []; A.blocked = new Set();
   A.runAll = runAll; A.variation = variation; A.setBusy = setBusy; A.shapeOnce = shapeOnce; A.fmtT = fmtT;
   A.catalog = catalog; A.target = target; A.moves = MOVES; A.activeSeqs = activeSeqs; A.routed = routed; A.voiceCut = voiceCut;
+  // the next-step field (nextstep.js) builds on the same recipes, key and safety rules
+  A.kit = { parseBrief, L, keyOf, safeDepth, fullFx, MODT, PROC, idleVoices, setKey: k => { songKey = k; }, finish: () => setBusy(false) };
   // run fixes now if the AI is idle, otherwise hand them to the performer between moves
   A.applyFixes = async function (list) {
     if (!list.length) return;
