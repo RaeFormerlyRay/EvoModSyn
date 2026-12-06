@@ -329,9 +329,8 @@ def rack_device(gcode, ujs):
                               "boxes": sub.boxes, "lines": sub.lines}})
     pc = P.obj('pcontrol', 700, 430, 1, 1)
     op = P.msg('open', 700, 400)
-    sel = P.obj('sel 1', 700, 370, 2, 2, ["bang", ""])
-    P.wire(btn, 0, sel, 0)
-    P.wire(sel, 0, op, 0)
+    # live.text in button mode sends a bang, which fires the 'open' message
+    P.wire(btn, 0, op, 0)
     P.wire(op, 0, pc, 0)
     P.wire(pc, 0, rack, 0)
     P.wire(names, 0, rack, 0)
