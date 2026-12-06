@@ -85,11 +85,12 @@ test('cdj', { skip: !chromium && 'playwright is not installed' }, async t => {
         m.params.clock.setNorm(0); m.djOp(0, 'load', CDJ.lib[0].id); d.sync = false; m.djOp(0, 'start'); await wait(300);
         const rate = async () => { const a = pos(); await wait(500); return (pos() - a) / 0.5; };
         const out = {};
-        m.params.spdA.setNorm(0.625); out.fast = await rate(); // +0.25 × range 2 = ×1.5
+        m.params.spdA.setNorm(0.625); out.fast = await rate(); // +0.25 of range 2: 3^0.25 = ×1.32
         m.params.spdA.setNorm(0.25); out.stop = await rate();    // -0.5 × 2 = 0
         m.params.spdA.setNorm(0); out.back = await rate();       // -1 × 2 = ×-1
-        m.params.sprA.setNorm(0.5); out.narrow = await rate();   // range ~0.45: still forwards
-        m.params.sprA.setNorm(Math.log(40) / Math.log(80)); m.params.spdA.setNorm(0.5); out.normal = await rate();
+        m.params.sprA.setNorm(0.3); out.narrow = await rate();   // range ~0.28: still forwards
+        m.params.sprA.setNorm(1); m.params.spdA.setNorm(0.75); out.wide = await rate(); // range 16: 17^0.5 = ×4.12
+        m.params.sprA.setNorm(Math.log(40) / Math.log(320)); m.params.spdA.setNorm(0.5); out.normal = await rate();
         out.worklet = await new Promise(res => { const t0 = performance.now(); (function w() { if (d.cr.out.numberOfInputs && performance.now() - t0 > 400) res(true); else setTimeout(w, 50); })(); });
         m.params.srateA.setNorm(0.3); m.params.bitsA.setNorm(0.3); m.params.wowA.setNorm(0.5); m.params.driveA.setNorm(0.5); await wait(400);
         const buf = new Float32Array(d.an.fftSize); d.an.getFloatTimeDomainData(buf); out.peak = Math.max(...buf.map(Math.abs));
@@ -98,7 +99,8 @@ test('cdj', { skip: !chromium && 'playwright is not installed' }, async t => {
         ['srateA', 'bitsA', 'wowA', 'driveA'].forEach(k => m.params[k].setNorm(m.params[k].defN)); m.djOp(0, 'stop');
         return out;
       });
-      assert.ok(Math.abs(r.fast - 1.5) < 0.05, 'speed ×1.5: ' + r.fast);
+      assert.ok(Math.abs(r.fast - Math.pow(3, 0.25)) < 0.05, 'speed ×1.32: ' + r.fast);
+      assert.ok(Math.abs(r.wide - Math.sqrt(17)) < 0.15, 'wide range reaches ×4 at three quarters: ' + r.wide);
       assert.ok(Math.abs(r.stop) < 0.02, 'stopped: ' + r.stop);
       assert.ok(Math.abs(r.back + 1) < 0.05, 'backwards at normal speed: ' + r.back);
       assert.ok(r.narrow > 0.3, 'a narrow range never reaches reverse: ' + r.narrow);

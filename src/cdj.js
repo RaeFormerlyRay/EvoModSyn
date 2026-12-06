@@ -372,8 +372,11 @@ const CDJ = (() => {
     // Speed knob: centre plays normally, up is faster, down slows to a stop and then plays backwards. Range sets how far
     // the knob reaches (±200% by default, so full left plays backwards at normal speed). It works like a turntable's
     // motor: pitch follows speed. Changing direction swaps to the reversed buffer at the same spot.
+    // Speed above centre is exponential: full right = ×(1 + range), so a wide range reaches ×17. Below centre it is linear
+    // (stop, then backwards), capped at range 4 so a wide range does not make the stop point twitchy.
+    const spdOf = (v, r) => v >= 0 ? Math.pow(1 + r, v) : 1 + v * Math.min(r, 4);
     const setSpeed = d => {
-      const v = m.v('spd' + d.L), s = 1 + v * m.v('spr' + d.L), neg = s < -0.0005, mag = Math.abs(s) < 0.0005 ? 0 : Math.abs(s), t = now() + 0.005;
+      const s = spdOf(m.v('spd' + d.L), m.v('spr' + d.L)), neg = s < -0.0005, mag = Math.abs(s) < 0.0005 ? 0 : Math.abs(s), t = now() + 0.005;
       if (neg !== !!d.spdNeg) {
         d.spdNeg = neg;
         if (d.track && d.playing && !d.scratch && !(d.a.T > 0)) { const p = posAt(d, t); d.rev = !d.rev; d.spdMag = mag; anchor(d, t, p); spawn(d, t, p); applyShift(d); return; }
@@ -407,8 +410,8 @@ const CDJ = (() => {
       m.p('fxw' + L, { label: 'FX wet', def: 0, small: true, fmt: pct, apply: fxMix });
       m.p('loopb' + L, { label: 'Loop', steps: LOOPB, def: 5 / 8, small: true });
       // modular knobs: every one takes a modulation cable
-      m.p('spd' + L, { label: 'Speed', min: -1, max: 1, def: 0.5, small: true, fmt: v => { const s = 1 + v * (m.params['spr' + L] ? m.v('spr' + L) : 2); return Math.abs(s) < 0.005 ? 'STOP' : (s < 0 ? '◀' : '') + '×' + Math.abs(s).toFixed(2); }, apply: () => setSpeed(d) });
-      m.p('spr' + L, { label: 'Spd rng', min: 0.05, max: 4, curve: 'exp', def: Math.log(2 / 0.05) / Math.log(4 / 0.05), small: true, fmt: v => '±' + Math.round(v * 100) + '%', apply: () => { setSpeed(d); m.params['spd' + L]?.listeners.forEach(f => f(m.params['spd' + L])); } });
+      m.p('spd' + L, { label: 'Speed', min: -1, max: 1, def: 0.5, small: true, fmt: v => { const s = spdOf(v, m.params['spr' + L] ? m.v('spr' + L) : 2); return Math.abs(s) < 0.005 ? 'STOP' : (s < 0 ? '◀' : '') + '×' + Math.abs(s).toFixed(2); }, apply: () => setSpeed(d) });
+      m.p('spr' + L, { label: 'Spd rng', min: 0.05, max: 16, curve: 'exp', def: Math.log(2 / 0.05) / Math.log(16 / 0.05), small: true, fmt: v => 'max ×' + (1 + v).toFixed(v < 9 ? 1 : 0), apply: () => { setSpeed(d); m.params['spd' + L]?.listeners.forEach(f => f(m.params['spd' + L])); } });
       m.p('wow' + L, { label: 'Wow', def: 0, small: true, fmt: pct, apply: v => smooth(d.wowG.gain, v * v * 70, 0.05) });
       const crush = () => { const n = m.params['srate' + L] ? m.params['srate' + L].nm : 1, st = Math.pow(2, (1 - n) * 6.5), b = m.params['bits' + L] ? m.v('bits' + L) : 16; d.cr.set(st, b); smooth(d.crLp.frequency, st > 1.01 ? Math.min(20000, sr / st * 0.8) : 20000, 0.02); };
       d.crush = crush;
