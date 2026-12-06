@@ -1,0 +1,105 @@
+# PatchMind for Ableton Live (Max for Live)
+
+The PatchMind modules as native Max for Live devices. The AI performer is not
+included: Live plays everything. All modules run inside one `gen~` engine,
+so the patch cables between them are sample-accurate. You need Live Suite, or
+Live Standard with the Max for Live add-on.
+
+## The devices
+
+| Device | Type | What it does |
+|---|---|---|
+| `PatchMind Rack.amxd` | Instrument | The whole modular. Put it on a MIDI track. **OPEN RACK** opens the rack window, where you add modules and patch cables. The device strip has 8 **Macro** dials, which you can automate and map in Live. |
+| `PatchMind MIDI Send.amxd` | MIDI effect | Put it on any other MIDI track and pick **SEND 1–8**. That track's notes reach any MIDI-CV or MIDI DRUMS module set to the same SEND port. The notes also pass through to the track's own instrument. |
+| `PatchMind Audio Send.amxd` | Audio effect | Put it on any audio or instrument track and pick **BUS 1–4**. An **AUDIO IN** module set to that bus gets the track's audio (stereo, plus an envelope and a gate). Turn **THRU** off to hear the track only through the rack. |
+
+To install, copy the three `.amxd` files from `ableton/dist/` into your Live
+User Library (for example `User Library/Presets/Instruments/Max Instrument`),
+or drag them straight onto tracks. They are frozen, so each file is
+self-contained.
+
+## Playing it from Live
+
+1. Drop **PatchMind Rack** on a MIDI track and press **OPEN RACK**. A starter
+   patch loads: MIDI-CV → VOICE → MIX DESK → MONITOR, and MIDI DRUMS (SEND 1)
+   → RHYTHM COMPOSER → MIX DESK.
+2. Play or sequence that track: its notes go to every MIDI-CV module set to
+   **THIS TRK**.
+3. For drums, add a second MIDI track with **PatchMind MIDI Send** on SEND 1
+   and a drum clip. Notes C1–G1 (36–43) trigger BD, SD, CLAP, CH, OH, LO TOM,
+   HI TOM, RIM. MIDI DRUMS has a **BASE NOTE** knob to move this range.
+4. **PULSE** follows Live's transport (bar-locked, with swing). Sequencers and
+   bar-synced LFOs use it even when nothing is patched to their clock input.
+5. Automate the 8 **Macro** dials in Live, and patch the **LIVE MACROS**
+   module's outputs wherever you want them.
+
+The rack is saved with your Live set. **SAVE** and **LOAD** in the rack
+toolbar write and read `.json` patch files.
+
+### Rack window controls
+
+* Drag a knob up or down (hold Shift for fine control). Double-click it to
+  reset.
+* Drag from an output jack to an input jack to patch. Drag a plugged input
+  away to move or remove its cable. Double-click an input to unplug it.
+  Alt-click an output to pull every cable from it.
+* Drag a module's header to move it, and click its red × to remove it.
+* **CABLES** cycles cable transparency.
+* Drag empty space or the scrollbar to scroll.
+* Jack rings show the signal type: red is audio, amber is CV, green is
+  gate/clock/trigger. The LED next to each output shows activity.
+
+## Modules in this first release
+
+| Module | Slots | Notes |
+|---|---|---|
+| MIDI-CV | 4 | PORT (this track or SEND 1–8), glide, bend range, octave, last/low/high priority. Outputs PITCH (1 V/oct, 0 = C4), GATE, TRIG, VEL, MOD (CC1), BEND, AFTER, CC74 |
+| MIDI DRUMS | 2 | 8 consecutive notes become 8 velocity triggers |
+| PULSE | 1 | Live-locked or free clock: 32nd, 16th, 8th, beat, bar, reset, run, bar phase |
+| LIVE MACROS | 1 | The 8 automatable device dials as CV |
+| AUDIO IN | 2 | Live audio from BUS 1–4 (PatchMind Audio Send): L, R, MONO, ENV, GATE |
+| SEQUENCER | 2 | 16 steps (pitch, gate, accent), 8 scales, root, 4 directions, gate length, transpose |
+| VOICE | 4 | Analog modeling: ACID (303-style diode ladder), LADDER (Moog-style), SCREAM (MS-20-style), JOVE (Jupiter-style), PROPHECY (Prophet-style poly-mod), SEM, ODYSSEY (sync sweep) |
+| BITBOX | 2 | 8-bit chip voice: pulse 12/25/50 %, 4-bit triangle, noise, arpeggio, vibrato, sweep, crush |
+| RHYTHM COMPOSER | 2 | 808 / 909 / DIRT / LOFI kits: BD, SD, CLAP, hats, toms, rim (no cowbell) |
+| CONTOUR | 4 | ADSR, AD or looping envelope |
+| SWARM LFO | 2 | Free or bar-synced: sine, triangle, saw, square, S&H, drift, two phase-spread sines |
+| TOOLBOX | 2 | Two VCAs with CV amount and offset, sum, invert, sample and hold with slew |
+| WAVEFOLD | 2 | Serge-style sine folder |
+| MIX DESK | 1 | 6 channels with level, pan, tempo-synced tape echo and plate sends |
+| MONITOR | 1 | Master out to Live with a limiter and meters |
+
+## Roadmap
+
+* **Phase 2, voices:** Titan (wavetable dubstep bass), Bodies (physical
+  modeling), Geiger, Serge Slope and VCF-Q, SC-808, Prime, Entropy, Marbles,
+  Workout, Contour (Maths-style).
+* **Phase 3, effects and the rest:** the 13 effects, the modulation modules
+  (Orbit, Performer, Attractor, Follower), logic modules, Grains, Sampler,
+  Tape and the newer sequencers (Tumbler, Scribe and others).
+* **Phase 4:** modulation inputs on every knob, MIDI-mappable knobs, more
+  instances.
+
+## Building and testing
+
+```
+python3 ableton/build.py              # writes ableton/dist/*.amxd
+python3 ableton/tests/test_amxd.py    # container and patcher structure checks
+node --test ableton/tests/rack.test.js   # runs the gen~ DSP offline
+node ableton/tests/ui_preview.js /tmp/ui # renders the rack window in Chromium
+node ableton/tools/render_demo.js demo.wav
+```
+
+There is no Max in CI. To test offline, `tests/gensim.js` translates the gen~
+code to JavaScript, and `tests/jsui_shim.js` maps the jsui drawing API onto a
+browser canvas. Neither one replaces a check in Live.
+
+Files:
+
+* `catalog.py` lists every module: its knobs, jacks, colours and slots.
+* `dsp/rack.genexpr` holds the DSP for every module.
+* `ui/rack_ui.js` is the rack window.
+* `build.py` builds all three devices.
+
+The `.amxd` container format follows the notes in
+[m4l-builder](https://github.com/alaarab/m4l-builder) (MIT).

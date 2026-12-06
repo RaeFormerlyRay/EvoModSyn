@@ -15,6 +15,10 @@ Press **Power on** (browsers only allow sound after a click), type an action suc
 
 `python3 build.py` inlines everything into `dist/patchmind.html`, a single page that can be published as a Claude artifact. The sample library is copied next to it as `dist/samples/` and loaded on demand, so the page itself stays small.
 
+## Ableton Live version
+
+`ableton/` holds a native Max for Live version of the modules, without the AI performer. It has a rack instrument with patch cables, a MIDI Send device, and an Audio Send device. You play it from Live's tracks and transport. See [ableton/README.md](ableton/README.md).
+
 ## Modules
 
 | Module | What it is |
