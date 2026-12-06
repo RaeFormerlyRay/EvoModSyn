@@ -459,3 +459,8 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .cdj .pb.cdjb.ai{box-shadow:0 0 0 1px var(--ai),0 0 12px var(--ai)}
 .cdj .cdjdeck.drop canvas{outline:2px dashed var(--ai)}
 .cdj .knob.sm{width:46px}
+/* Next step field: one change to the patch that is playing */
+.nextfield .hint{text-transform:none;letter-spacing:0;font-family:inherit;color:var(--ink-faint)}
+.nextrow{flex-wrap:nowrap;align-items:stretch}
+.nextrow textarea{flex:1;min-width:0}
+.nextrow .btn{white-space:nowrap}
