@@ -179,6 +179,24 @@ test('browser', { skip: !chromium && 'playwright is not installed' }, async t =>
       assert.ok(r.shift.some(k => k.endsWith('.fn')) || r.shift.length, 'a section change turns logic knobs');
     });
 
+    await t.test('Next step: builds a Moog voice on top of the patch, then an LFO on "that synth"\'s pitch', async () => {
+      const r = await page.evaluate(async () => {
+        const E = Engine; AI.abort = true; Song.stop(); for (let i = 0; i < 150 && AI.busy; i++) await new Promise(r => setTimeout(r, 100)); AI.abort = false; if (AI.wipe) AI.wipe(false); UI.speed = 0.15;
+        const before = E.order.length;
+        await NextStep.go('Create a moog-like synth patch');
+        const v = E.order.find(id => E.mods[id].kind === 'Analog' && E.mods[id].params.model.choice === 'LADDER' && E.findCable(id, 'NOTE'));
+        const kept = E.order.length > before; // nothing was wiped
+        await NextStep.go('Now modulate the pitch of that synth with an LFO');
+        const pitch = v && E.findCable(v, '@tune');
+        const plans = Object.fromEntries(['make it brighter', 'add reverb to the bass', 'mute the hats', 'set the tempo to 124 bpm', 'take it up an octave'].map(t => [t, NextStep.plan(t)?.acts?.[0]?.do || null]));
+        return { v, kept, pitch: pitch && E.mods[pitch.from.mod].kind, routed: v && AI.routed(v), busy: AI.busy, plans };
+      });
+      assert.ok(r.v, 'a Moog-style (LADDER) voice played by a sequencer'); assert.ok(r.kept, 'the rack was not wiped'); assert.ok(r.routed, 'the new voice reaches the mixer');
+      assert.equal(r.pitch, 'Orbit', 'an Orbit LFO modulates the new voice\'s Tune knob'); assert.equal(r.busy, false, 'the AI hands are free again');
+      assert.ok(['insert', 'knob'].includes(r.plans['add reverb to the bass']), 'reverb is added, or turned up when the bass already has one'); delete r.plans['add reverb to the bass'];
+      assert.deepEqual(r.plans, { 'make it brighter': 'knob', 'mute the hats': 'mute', 'set the tempo to 124 bpm': 'knob', 'take it up an octave': 'knob' });
+    });
+
     await t.test('no console errors', () => { assert.deepEqual(errors, []); });
   } finally {
     await browser.close(); srv.close();

@@ -456,3 +456,8 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .sc808g .dc{height:9px}
 .sc808g .dgrid .rl.hit{color:#ffb347;text-shadow:0 0 6px #ff8a2a}
 .kgrid.sc808k{flex-wrap:nowrap;gap:0 2px}
+/* Next step field: one change to the patch that is playing */
+.nextfield .hint{text-transform:none;letter-spacing:0;font-family:inherit;color:var(--ink-faint)}
+.nextrow{flex-wrap:nowrap;align-items:stretch}
+.nextrow textarea{flex:1;min-width:0}
+.nextrow .btn{white-space:nowrap}
