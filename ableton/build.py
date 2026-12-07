@@ -83,7 +83,8 @@ def gen_code():
         src = src.replace('@%s@' % k, str(v))
     import re
     assert not re.search(r'@[A-Z]+@', src.split('\n', 3)[-1]), 'unfilled placeholder'
-    return src
+    import geninline
+    return geninline.flatten(src)
 
 
 # ------------------------------------------------------------------ jsui code
