@@ -82,6 +82,7 @@ PANELS = {
     'glacier': (360, 'brushed',   (58, 82, 104),   0.56, 0.38, False),  # frosted slate-blue brushed aluminium
     'tumbler': (400, 'enamel',    (112, 70, 34),   0.64, 0.46, False),  # burnt-orange enamel, like a 70s sequencer
     'scribe':  (360, 'enamel',    (40, 72, 52),    0.62, 0.44, False),  # bottle-green enamel, like an old drafting table
+    'mantle':  (440, 'enamel',    (62, 48, 84),    0.60, 0.42, False),  # dusk-violet enamel, like an old organ cabinet
 }
 
 
