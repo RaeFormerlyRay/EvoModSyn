@@ -350,3 +350,47 @@ test('batch 3: every sound source sounds, in every model, and stays bounded', ()
   assert.ok(mon[cat.DISP + S.bodies * 128 + 65] > 2, 'BODIES was struck');
   assert.ok(mon[cat.DISP + S.titan * 128 + 65] > 20, 'TITAN cutoff reported');
 });
+
+test('batch 4: every effect passes sound, in every mode, stays bounded, and tails ring on', () => {
+  const R = makeRack();
+  R.running = true;
+  const fx = ['halls', 'echoes', 'ensemble', 'phaser', 'heat', 'bode', 'sympathy', 'vowel', 'pump', 'stutter', 'prism', 'cassette', 'horizon', 'twin'];
+  const S = { midicv: R.add('midicv'), bodies: R.add('bodies'), pulse: R.add('pulse') };
+  R.cable(S.midicv, 0, S.bodies, 0);
+  R.cable(S.pulse, 2, S.bodies, 1);
+  fx.forEach(id => { S[id] = R.add(id); R.cable(S.bodies, 0, S[id], 0); });
+  R.knob(S.stutter, 'chance', 1);
+  R.knob(S.pump, 'pump', 0.8);
+  const lists = { halls: ['type', 6], echoes: ['mode', 5], ensemble: ['mode', 5], phaser: ['stages', 4], heat: ['model', 6],
+    bode: ['mode', 3], sympathy: ['body', 3], twin: ['mode', 3], stutter: ['type', 4] };
+  const e = {}, pk = {};
+  fx.forEach(id => { e[id] = 0; pk[id] = 0; });
+  for (let cy = 0; cy < 6; cy++) {
+    Object.keys(lists).forEach(id => { const [k, n] = lists[id]; R.knob(S[id], k, (cy % n) / (n - 1)); });
+    for (let f = 0; f < 50; f++) {
+      R.run(0.01);
+      fx.forEach(id => {
+        for (let o = 0; o < 2; o++) {
+          const v = R.bus(S[id], o);
+          assert.ok(Number.isFinite(v), id + ' finite in cycle ' + cy);
+          e[id] += v * v; pk[id] = Math.max(pk[id], Math.abs(v));
+        }
+      });
+    }
+  }
+  fx.forEach(id => {
+    assert.ok(e[id] > 1e-3, id + ' passed sound (' + e[id] + ')');
+    assert.ok(pk[id] < 3, id + ' peak ' + pk[id]);
+    if (process.env.PM_LEVELS) console.log(id, pk[id].toFixed(3), Math.sqrt(e[id] / 600).toFixed(3));
+  });
+  // stop the input: reverbs and echoes keep ringing for a moment
+  R.cable(0, 0, S.bodies, 1);
+  R.ctl[cat.CAB + S.bodies * cat.NI + 1] = 0;
+  R.knob(S.halls, 'mix', 1); R.knob(S.echoes, 'mix', 1); R.knob(S.echoes, 'mode', 1);
+  R.run(1.5);
+  let tail = { halls: 0, echoes: 0 };
+  for (let f = 0; f < 30; f++) { R.run(0.01); tail.halls = Math.max(tail.halls, Math.abs(R.bus(S.halls, 0))); tail.echoes = Math.max(tail.echoes, Math.abs(R.bus(S.echoes, 0))); }
+  assert.ok(tail.halls > 1e-4, 'halls tail ' + tail.halls);
+  const mon = R.k.buffers.mon.ch[0];
+  assert.ok(mon[cat.DISP + S.stutter * 128 + 67] >= 1, 'stutter fired on a bar');
+});

@@ -125,6 +125,20 @@ fs.mkdirSync(out, { recursive: true });
         if (id === 'helix') { mon[b + 68] = 8; mon[b + 64] = tick % 8; mon[b + 67] = 0.8; }
         if (id === 'reel') { mon[b + 65] = 3.2; mon[b + 66] = 8; mon[b + 67] = 1; mon[b + 68] = 8 * Math.sin(tick * 0.2); mon[b + 70] = 0; }
         if (id === 'mantle') { [0, 4, 7, 11].forEach((v, i) => { mon[b + 64 + i] = v - 12; }); mon[b + 74] = 1; }
+        if (id === 'halls') { for (let i = 0; i < 8; i++) mon[b + 80 + i] = 0.1 * (1 + Math.sin(tick * 0.3 + i)); }
+        if (id === 'echoes') { mon[b + 64] = 0.375; mon[b + 67] = 0.8; }
+        if (id === 'ensemble') { mon[b + 64] = (tick * 0.02) % 1; mon[b + 65] = 14; }
+        if (id === 'phaser') { mon[b + 64] = 600 + 400 * Math.sin(tick * 0.2); mon[b + 65] = 900; mon[b + 66] = 8; mon[b + 67] = 1.5; }
+        if (id === 'heat') { mon[b + 66] = 8; }
+        if (id === 'bode') { mon[b + 64] = 60; mon[b + 65] = (tick * 0.05) % 1; }
+        if (id === 'sympathy') { for (let i = 0; i < 6; i++) { mon[b + 80 + i] = 0.1; mon[b + 88 + i] = [0, 4, 7, 12, 16, 19][i] - 12; } }
+        if (id === 'vowel') { mon[b + 64] = 1.4; mon[b + 65] = 1; }
+        if (id === 'pump') { mon[b + 70] = 0.5; mon[b + 66] = (tick * 0.03) % 0.5; mon[b + 64] = 0.6; mon[b + 65] = 0.8; }
+        if (id === 'stutter') { mon[b + 64] = 1; mon[b + 65] = 0.4; mon[b + 66] = 0.125; }
+        if (id === 'prism') { mon[b + 64] = 7; mon[b + 65] = -5; }
+        if (id === 'cassette') { mon[b + 64] = 6 + 2 * Math.sin(tick * 0.3); mon[b + 65] = 1; }
+        if (id === 'horizon') { mon[b + 68] = 0.2 * Math.sin(tick * 0.31); mon[b + 69] = 0.2 * Math.cos(tick * 0.17); mon[b + 70] = 0.9; }
+        if (id === 'twin') { mon[b + 64] = 700; mon[b + 65] = 1600; mon[b + 66] = 0.6; mon[b + 67] = 0; }
         if (id === 'lpg') { mon[b + 66] = Math.floor(tick / 6); mon[b + 67] = Math.floor(tick / 9); }
       });
     };
@@ -132,7 +146,7 @@ fs.mkdirSync(out, { recursive: true });
     return ui.mods().length;
   });
   const shots = [];
-  for (let pg = 0; pg < 6; pg++) {
+  for (let pg = 0; pg < 9; pg++) {
     const more = await page.evaluate((pg) => { const ui = window.__ui; ui.setScroll(pg * 1240); window.__fake(); ui.poll(); ui.paint(); return ui.scroll() >= pg * 1240 - 1; }, pg);
     if (!more && pg > 0) break;
     const f = path.join(out, 'all' + pg + '.png');

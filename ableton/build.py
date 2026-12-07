@@ -30,7 +30,7 @@ COMB_L = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617]
 ALLPASS_L = [556, 441, 341, 225]
 REVERB_MAX_SCALE = 2.2   # combs keep their 44.1 kHz tuning up to 97 kHz
 RACK_W, RACK_H = 1280, 940
-DSP_PARTS = ['batch2.genexpr', 'batch3.genexpr']
+DSP_PARTS = ['batch2.genexpr', 'batch3.genexpr', 'batch4.genexpr']
 
 
 # ------------------------------------------------------------------ gen~ code
@@ -79,6 +79,23 @@ def gen_code():
         init.append('\tpoke(g, %d, %d, 0);' % (len(notes), 630 + k))
         for i, nt in enumerate(notes):
             init.append('\tpoke(g, %d, %d, 0);' % (nt, 600 + k * 4 + i))
+    # batch 4 tables
+    for k in range(len(C.HALL_TYPES)):
+        init.append('\tpoke(g, %r, %d, 0);' % (C.HALL_SCALE[k], 640 + k))
+        init.append('\tpoke(g, %r, %d, 0);' % (C.HALL_DIFF[k], 650 + k))
+        init.append('\tpoke(g, %r, %d, 0);' % (C.HALL_MOD[k], 660 + k))
+    for tbl, at in ((C.ECHO_DIVS, 670), (C.PUMP_RATES, 760), (C.ST_SLICES, 770), (C.ST_LENS, 775)):
+        for k, (_n, v) in enumerate(tbl):
+            init.append('\tpoke(g, %r, %d, 0);' % (v, at + k))
+    for k, v in enumerate(C.PRISM_IV):
+        init.append('\tpoke(g, %d, %d, 0);' % (v, 780 + k))
+    for k, (_n, notes) in enumerate(C.SYM_CHORDS):
+        init.append('\tpoke(g, %d, %d, 0);' % (len(notes), 830 + k))
+        for i, nt in enumerate(notes):
+            init.append('\tpoke(g, %d, %d, 0);' % (nt, 800 + k * 4 + i))
+    for v, fs in enumerate(C.VOWELS):
+        for k, f in enumerate(fs):
+            init.append('\tpoke(g, %d, %d, 0);' % (f, 840 + v * 3 + k))
     lens = COMB_L + [x + 23 for x in COMB_L]
     alens = ALLPASS_L + [x + 23 for x in ALLPASS_L]
     off = 0
@@ -113,6 +130,11 @@ def gen_code():
         'titan': 'ctl, bus, st, glob, q', 'bodies': 'ctl, bus, st, glob, q', 'geiger': 'ctl, bus, st, glob, q',
         'vcfq': 'ctl, bus, st, q', 'lpg': 'ctl, bus, st, q', 'mantle': 'ctl, bus, st, scales, glob, q',
         'facet': 'ctl, bus, st, glob, q', 'helix': 'ctl, bus, st, glob, q', 'reel': 'ctl, bus, st, glob, q',
+        'halls': 'ctl, bus, st, glob, q', 'echoes': 'ctl, bus, st, glob, q', 'ensemble': 'ctl, bus, st, q',
+        'phaser': 'ctl, bus, st, q', 'heat': 'ctl, bus, st, q', 'bode': 'ctl, bus, st, q',
+        'sympathy': 'ctl, bus, st, glob, q', 'vowel': 'ctl, bus, st, glob, q', 'pump': 'ctl, bus, st, glob, q',
+        'stutter': 'ctl, bus, st, glob, q', 'prism': 'ctl, bus, st, glob, q', 'cassette': 'ctl, bus, st, q',
+        'horizon': 'ctl, bus, st, q', 'twin': 'ctl, bus, st, q',
     }
     for m in C.MODULES:
         base, count = sm[m['id']]
@@ -133,6 +155,11 @@ def gen_code():
            'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls)}
     for mid, (base, _n) in sm.items():
         rep['BASE_' + mid] = base
+    fxm, fxtotal = C.fx_map()
+    rep['FXTOTAL'] = fxtotal
+    for mid, (base, size) in fxm.items():
+        rep['FXB_' + mid] = base
+        rep['FXS_' + mid] = size
     for k, v in rep.items():
         src = src.replace('@%s@' % k, str(v))
     import re

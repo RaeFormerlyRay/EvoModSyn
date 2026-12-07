@@ -104,6 +104,22 @@ toolbar write and read `.json` patch files.
 | FACET | 2 | 4-operator FM voice, 8 algorithms drawn live on the screen, op 4 feedback, separate modulator decay |
 | HELIX | 2 | Complex oscillator: FM from a ratio-locked modulator, wavefolder, symmetry, a per-note timbre sequence (NEW reseeds it) |
 | REEL | 2 | Tape-replay keyboard: strings, cello, flute, choir, brass, organ, chords, a tape that runs out, wow, flutter, age |
+| HALLS | 2 | Algorithmic reverb: room, hall, plate, chamber, cathedral, cloud; pre-delay, damping, motion, shimmer, width |
+| ECHOES | 2 | Tape, digital, ping-pong, multi-head and cloud delay, synced or free, wow, saturation, ducking, freeze |
+| ENSEMBLE | 2 | Chorus, string ensemble, dimension, flanger, through-zero flanger |
+| PHASE 12 | 2 | 4–12 stage stereo phaser, LFO or envelope sweep, regeneration |
+| HEAT | 2 | Tube, tape, fuzz, wavefolder, rectifier, bitcrusher with sample-rate reduction |
+| BODE | 2 | Frequency shifter (single, stereo up/down, ring) with spiral feedback |
+| SYMPATHY | 2 | Six sympathetic strings tuned to a chord (or the PITCH input): harp, sitar, drone |
+| VOWEL | 2 | Formant filter morphing A-E-I-O-U, formant shift, drive |
+| PUMP | 2 | Glue compressor, 3-band squash, sidechain pump on Live's grid or a trigger |
+| STUTTER | 1 | Beat repeat, reverse, tape stop, backspin on bar lines (chance) or a trigger |
+| PRISM | 1 | Two pitch-shifting echo voices that cascade |
+| CASSETTE | 2 | Wow, flutter, warp, hiss, dropouts, age |
+| HORIZON | 1 | Chaotic four-line feedback network that self-oscillates past 100% gravity, freeze |
+| TWIN | 2 | Stereo dual filter with spread, motion LFO and envelope |
+
+Effects take L and R (R uses L when nothing is patched) and give L and R.
 
 ## Roadmap
 

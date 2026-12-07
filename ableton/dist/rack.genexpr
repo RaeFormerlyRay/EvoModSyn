@@ -15,6 +15,7 @@ Data scales(384);
 Data dly(262144, 2);
 Data rv(131072);
 Data tdl(32768);
+Data fxb(1613824);
 History sink(0);
 
 G_ladder271 = 0;
@@ -25,6 +26,8 @@ S_ladder271 = 0;
 S_ladder273 = 0;
 S_ladder276 = 0;
 S_ladder277 = 0;
+a1_m_phas2031 = 0;
+a1_m_pris2318 = 0;
 a1_m_tool560 = 0;
 a1_svf1442 = 0;
 a1_svf1443 = 0;
@@ -42,6 +45,9 @@ a1_svf1664 = 0;
 a1_svf1848 = 0;
 a1_svf1849 = 0;
 a1_svf1850 = 0;
+a1_svf2207 = 0;
+a1_svf2484 = 0;
+a1_svf2485 = 0;
 a1_svf272 = 0;
 a1_svf274 = 0;
 a1_svf275 = 0;
@@ -51,6 +57,8 @@ a1_svf412 = 0;
 a1_svf425 = 0;
 a1_svf426 = 0;
 a1_svf454 = 0;
+a2_m_phas2031 = 0;
+a2_m_pris2318 = 0;
 a2_m_tool560 = 0;
 a2_svf1442 = 0;
 a2_svf1443 = 0;
@@ -68,6 +76,9 @@ a2_svf1664 = 0;
 a2_svf1848 = 0;
 a2_svf1849 = 0;
 a2_svf1850 = 0;
+a2_svf2207 = 0;
+a2_svf2484 = 0;
+a2_svf2485 = 0;
 a2_svf272 = 0;
 a2_svf274 = 0;
 a2_svf275 = 0;
@@ -93,6 +104,9 @@ a3_svf1664 = 0;
 a3_svf1848 = 0;
 a3_svf1849 = 0;
 a3_svf1850 = 0;
+a3_svf2207 = 0;
+a3_svf2484 = 0;
+a3_svf2485 = 0;
 a3_svf272 = 0;
 a3_svf274 = 0;
 a3_svf275 = 0;
@@ -102,24 +116,71 @@ a3_svf412 = 0;
 a3_svf425 = 0;
 a3_svf426 = 0;
 a3_svf454 = 0;
+a_dlr1886 = 0;
+a_dlr1887 = 0;
+a_dlr1893 = 0;
+a_dlr1900 = 0;
+a_dlr1901 = 0;
+a_dlr1946 = 0;
+a_dlr1947 = 0;
+a_dlr1948 = 0;
+a_dlr1949 = 0;
+a_dlr1950 = 0;
+a_dlr1951 = 0;
+a_dlr1955 = 0;
+a_dlr1957 = 0;
+a_dlr1959 = 0;
+a_dlr1961 = 0;
+a_dlr1962 = 0;
+a_dlr1963 = 0;
+a_dlr2005 = 0;
+a_dlr2006 = 0;
+a_dlr2007 = 0;
+a_dlr2008 = 0;
+a_dlr2009 = 0;
+a_dlr2010 = 0;
+a_dlr2011 = 0;
+a_dlr2012 = 0;
+a_dlr2013 = 0;
+a_dlr2014 = 0;
+a_dlr2021 = 0;
+a_dlr2022 = 0;
+a_dlr2137 = 0;
+a_dlr2180 = 0;
+a_dlr2300 = 0;
+a_dlr2301 = 0;
+a_dlr2337 = 0;
+a_dlr2341 = 0;
+a_dlr2342 = 0;
+a_dlr2394 = 0;
+a_dlr2395 = 0;
+a_dlr2434 = 0;
 a_m_comp1202 = 0;
 aa_m_attr740 = 0;
 aa_m_marb974 = 0;
 aa_m_perf824 = 0;
+aa_m_phas2031 = 0;
+ab_m_hall1863 = 0;
 acc_m_voic208 = 0;
 accamt_m_drum353 = 0;
 accamt_m_voic208 = 0;
+act_m_stut2263 = 0;
 ae_m_tita1372 = 0;
+age_m_cass2358 = 0;
 age_m_geig1515 = 0;
 age_m_reel1808 = 0;
 aidx_m_bitb309 = 0;
 air_m_mant1612 = 0;
+al_m_ense1986 = 0;
+al_m_hall1863 = 0;
 alg_m_face1673 = 0;
 amp_m_bodi1461 = 0;
+amp_m_stut2263 = 0;
 amp_m_voic208 = 0;
 amt_m_cont474 = 0;
 an_m_mant1612 = 0;
 ap_m_bitb309 = 0;
+ar_m_ense1986 = 0;
 arm_scope136 = 0;
 arm_scope1450 = 0;
 arm_scope1509 = 0;
@@ -130,6 +191,20 @@ arm_scope1668 = 0;
 arm_scope1726 = 0;
 arm_scope1799 = 0;
 arm_scope1854 = 0;
+arm_scope1909 = 0;
+arm_scope1976 = 0;
+arm_scope2025 = 0;
+arm_scope2065 = 0;
+arm_scope2098 = 0;
+arm_scope2142 = 0;
+arm_scope2192 = 0;
+arm_scope2211 = 0;
+arm_scope2254 = 0;
+arm_scope2306 = 0;
+arm_scope2348 = 0;
+arm_scope2402 = 0;
+arm_scope2448 = 0;
+arm_scope2489 = 0;
 arm_scope288 = 0;
 arm_scope345 = 0;
 arm_scope463 = 0;
@@ -145,13 +220,50 @@ attk_m_reel1808 = 0;
 ax_m_attr740 = 0;
 ay_m_attr740 = 0;
 az_m_attr740 = 0;
+bal_m_pris2318 = 0;
 bar_m_buil874 = 0;
 barph = 0;
 barph_m_puls81 = 0;
 barpos_m_buil874 = 0;
+base_dlr1893 = 0;
+base_dlr1949 = 0;
+base_dlr1950 = 0;
+base_dlr1951 = 0;
+base_dlr1959 = 0;
+base_dlr1961 = 0;
+base_dlr1963 = 0;
+base_dlr2006 = 0;
+base_dlr2008 = 0;
+base_dlr2010 = 0;
+base_dlr2012 = 0;
+base_dlr2014 = 0;
+base_dlr2022 = 0;
+base_dlr2180 = 0;
+base_dlr2301 = 0;
+base_dlr2395 = 0;
+base_dlr2434 = 0;
+base_dlw1897 = 0;
+base_dlw1969 = 0;
+base_dlw1971 = 0;
+base_dlw2018 = 0;
+base_dlw2183 = 0;
+base_dlw2276 = 0;
+base_dlw2393 = 0;
+base_dlw2443 = 0;
+base_dlw2444 = 0;
+base_dlw2445 = 0;
+base_m_bode2105 = 0;
+base_m_cass2358 = 0;
+base_m_echo1917 = 0;
+base_m_ense1986 = 0;
+base_m_hall1863 = 0;
+base_m_hori2409 = 0;
 base_m_mant1612 = 0;
 base_m_midi3 = 0;
 base_m_midi58 = 0;
+base_m_pris2318 = 0;
+base_m_stut2263 = 0;
+base_m_symp2150 = 0;
 base_midiby2 = 0;
 basen_m_midi58 = 0;
 bb_m_orbi692 = 0;
@@ -169,19 +281,27 @@ bendr_m_midi3 = 0;
 best_m_midi3 = 0;
 best_quant1064 = 0;
 bi_m_buil874 = 0;
+bias_m_heat2071 = 0;
 bip_m_perf824 = 0;
+bits_m_heat2071 = 0;
+bk_m_stut2263 = 0;
 bl_m_mant1612 = 0;
 blev_m_voic208 = 0;
 bo_m_mixd614 = 0;
+body_m_symp2150 = 0;
+bp_m_stut2263 = 0;
 bpe_m_drum353 = 0;
 bph_m_drum353 = 0;
 bph_m_mant1612 = 0;
 bpm_m_puls81 = 0;
+bq_m_bode2105 = 0;
 br_m_mant1612 = 0;
 bright_m_bodi1461 = 0;
 bright_m_face1673 = 0;
+bright_m_symp2150 = 0;
 brth_m_reel1808 = 0;
 brv_m_mant1612 = 0;
+bs_m_symp2150 = 0;
 bst_m_midi3 = 0;
 bt_midiby2 = 0;
 btune_m_voic208 = 0;
@@ -195,6 +315,7 @@ cc_m_orbi692 = 0;
 ce_m_face1673 = 0;
 ce_m_work938 = 0;
 cell = 0;
+cen_m_phas2031 = 0;
 cents_m_reel1808 = 0;
 cents_m_tita1372 = 0;
 cf_m_macr109 = 0;
@@ -207,20 +328,60 @@ cf_olp1597 = 0;
 cf_olp1723 = 0;
 cf_olp1795 = 0;
 cf_olp1851 = 0;
+cf_olp1894 = 0;
+cf_olp1903 = 0;
+cf_olp1904 = 0;
+cf_olp1905 = 0;
+cf_olp1906 = 0;
+cf_olp1964 = 0;
+cf_olp1965 = 0;
+cf_olp1966 = 0;
+cf_olp1967 = 0;
+cf_olp2089 = 0;
+cf_olp2094 = 0;
+cf_olp2135 = 0;
+cf_olp2181 = 0;
+cf_olp2238 = 0;
+cf_olp2239 = 0;
+cf_olp2240 = 0;
+cf_olp2241 = 0;
+cf_olp2343 = 0;
+cf_olp2396 = 0;
+cf_olp2397 = 0;
+cf_olp2398 = 0;
+cf_olp2399 = 0;
+cf_olp2435 = 0;
+cf_olp2483 = 0;
 cf_olp632 = 0;
 cf_olp633 = 0;
 cf_olp856 = 0;
 cf_olp857 = 0;
 ch_m_attr740 = 0;
 ch_m_flip1263 = 0;
+ch_m_heat2071 = 0;
+ch_m_phas2031 = 0;
 ch_m_reel1808 = 0;
+ch_m_twin2457 = 0;
+ch_m_vowe2194 = 0;
+chd_m_symp2150 = 0;
 che_m_drum353 = 0;
 chk = 0;
 chk_m_audi117 = 0;
 chk_m_bitb309 = 0;
+chk_m_bode2105 = 0;
+chk_m_cass2358 = 0;
 chk_m_drum353 = 0;
+chk_m_echo1917 = 0;
+chk_m_ense1986 = 0;
 chk_m_fold598 = 0;
+chk_m_hall1863 = 0;
+chk_m_hori2409 = 0;
+chk_m_pris2318 = 0;
+chk_m_stut2263 = 0;
+chk_m_symp2150 = 0;
 chk_m_voic208 = 0;
+chn_m_stut2263 = 0;
+chs_m_hori2409 = 0;
 ci_m_mant1612 = 0;
 ci_scope136 = 0;
 ci_scope1450 = 0;
@@ -232,6 +393,20 @@ ci_scope1668 = 0;
 ci_scope1726 = 0;
 ci_scope1799 = 0;
 ci_scope1854 = 0;
+ci_scope1909 = 0;
+ci_scope1976 = 0;
+ci_scope2025 = 0;
+ci_scope2065 = 0;
+ci_scope2098 = 0;
+ci_scope2142 = 0;
+ci_scope2192 = 0;
+ci_scope2211 = 0;
+ci_scope2254 = 0;
+ci_scope2306 = 0;
+ci_scope2348 = 0;
+ci_scope2402 = 0;
+ci_scope2448 = 0;
+ci_scope2489 = 0;
 ci_scope288 = 0;
 ci_scope345 = 0;
 ci_scope463 = 0;
@@ -263,11 +438,26 @@ cnt_scope1668 = 0;
 cnt_scope1726 = 0;
 cnt_scope1799 = 0;
 cnt_scope1854 = 0;
+cnt_scope1909 = 0;
+cnt_scope1976 = 0;
+cnt_scope2025 = 0;
+cnt_scope2065 = 0;
+cnt_scope2098 = 0;
+cnt_scope2142 = 0;
+cnt_scope2192 = 0;
+cnt_scope2211 = 0;
+cnt_scope2254 = 0;
+cnt_scope2306 = 0;
+cnt_scope2348 = 0;
+cnt_scope2402 = 0;
+cnt_scope2448 = 0;
+cnt_scope2489 = 0;
 cnt_scope288 = 0;
 cnt_scope345 = 0;
 cnt_scope463 = 0;
 cnt_scope607 = 0;
 cnz_m_drum353 = 0;
+co_m_bode2105 = 0;
 code = 0;
 code_m_perf824 = 0;
 coin_m_marb974 = 0;
@@ -281,6 +471,7 @@ crush_m_bitb309 = 0;
 cs_m_voic208 = 0;
 cst_m_cont474 = 0;
 ctm_m_drum353 = 0;
+cut_m_twin2457 = 0;
 cutk_m_tita1372 = 0;
 cutk_m_voic208 = 0;
 cv0_cdown1050 = 0;
@@ -313,6 +504,10 @@ cyc_m_orbi692 = 0;
 cyc_m_slop906 = 0;
 d1_midiby2 = 0;
 damp_m_bodi1461 = 0;
+damp_m_hall1863 = 0;
+damp_m_hori2409 = 0;
+damp_m_symp2150 = 0;
+dcy_m_stut2263 = 0;
 dd_m_flip1263 = 0;
 dec_m_bitb309 = 0;
 dec_m_cont474 = 0;
@@ -328,21 +523,70 @@ deg_m_seq144 = 0;
 deja_m_marb974 = 0;
 dens_m_entr1079 = 0;
 dep_m_attr740 = 0;
+dep_m_ense1986 = 0;
+dep_m_phas2031 = 0;
 depth_m_swar518 = 0;
 det_m_reel1808 = 0;
 df_m_comp1202 = 0;
+dg_m_cass2358 = 0;
+dgs_m_cass2358 = 0;
+dif_m_hall1863 = 0;
+dk_m_echo1917 = 0;
+dl_dlr1886 = 0;
+dl_dlr1887 = 0;
+dl_dlr1900 = 0;
+dl_dlr1901 = 0;
+dl_dlr1947 = 0;
+dl_dlr1948 = 0;
+dl_dlr1950 = 0;
+dl_dlr1951 = 0;
+dl_dlr1955 = 0;
+dl_dlr1957 = 0;
+dl_dlr1959 = 0;
+dl_dlr1961 = 0;
+dl_dlr2005 = 0;
+dl_dlr2006 = 0;
+dl_dlr2007 = 0;
+dl_dlr2008 = 0;
+dl_dlr2009 = 0;
+dl_dlr2010 = 0;
+dl_dlr2011 = 0;
+dl_dlr2012 = 0;
+dl_dlr2013 = 0;
+dl_dlr2014 = 0;
+dl_dlr2021 = 0;
+dl_dlr2022 = 0;
+dl_dlr2137 = 0;
+dl_dlr2180 = 0;
+dl_dlr2337 = 0;
+dl_dlr2341 = 0;
+dl_dlr2342 = 0;
+dl_dlr2434 = 0;
+dl_m_cass2358 = 0;
+dl_m_echo1917 = 0;
+dll_m_ense1986 = 0;
+dm_m_echo1917 = 0;
 dm_m_mixd614 = 0;
+dn_m_bode2105 = 0;
 dr_m_swar518 = 0;
 dret_m_mixd614 = 0;
 drift_m_mant1612 = 0;
+drp_m_cass2358 = 0;
 drv_m_drum353 = 0;
+drv_m_echo1917 = 0;
+drv_m_heat2071 = 0;
 drv_m_tita1372 = 0;
+drv_m_twin2457 = 0;
 drv_m_voic208 = 0;
+drv_m_vowe2194 = 0;
+dryl_m_ense1986 = 0;
+dryr_m_ense1986 = 0;
 dsel_m_mixd614 = 0;
 dsm_m_mixd614 = 0;
 dsx = 0;
 dt_blep265 = 0;
 dt_blep266 = 0;
+dt_m_bode2105 = 0;
 dt_m_tita1372 = 0;
 dta_m_voic208 = 0;
 dtb_m_voic208 = 0;
@@ -351,14 +595,22 @@ dtick = 0;
 dtime_m_mixd614 = 0;
 dtj_m_mant1612 = 0;
 dtj_m_reel1808 = 0;
+dtn_m_pris2318 = 0;
 du_m_tita1372 = 0;
+duck_m_echo1917 = 0;
 dv_m_entr1079 = 0;
+dv_m_hall1863 = 0;
 dv_m_marb974 = 0;
 dvo_m_coun1281 = 0;
 e1_m_foll849 = 0;
+e1_m_pump2217 = 0;
+e2_m_pump2217 = 0;
+e3_m_pump2217 = 0;
 eam_m_voic208 = 0;
+eb_m_pris2318 = 0;
 ec_m_cont474 = 0;
 ec_m_seq144 = 0;
+ech_m_pris2318 = 0;
 el_m_bodi1461 = 0;
 el_m_mixd614 = 0;
 en_envads1705 = 0;
@@ -372,12 +624,18 @@ en_m_foll849 = 0;
 en_m_heli1746 = 0;
 en_m_reel1808 = 0;
 en_m_voic208 = 0;
+ena_m_twin2457 = 0;
 envamt_m_tita1372 = 0;
 envamt_m_voic208 = 0;
 envm_m_heli1746 = 0;
+eo_m_twin2457 = 0;
 er_m_mixd614 = 0;
+ev_m_echo1917 = 0;
+ev_m_phas2031 = 0;
+ev_m_twin2457 = 0;
 evt_m_midi3 = 0;
 ex_m_bodi1461 = 0;
+exc_m_symp2150 = 0;
 f0_m_bodi1461 = 0;
 f_m_bitb309 = 0;
 f_m_face1673 = 0;
@@ -385,15 +643,25 @@ f_m_heli1746 = 0;
 f_m_mant1612 = 0;
 f_m_orbi692 = 0;
 f_m_reel1808 = 0;
+f_m_symp2150 = 0;
 fa_m_voic208 = 0;
+fa_m_vowe2194 = 0;
 fade_m_orbi692 = 0;
 fall_m_slop906 = 0;
+fb_m_bode2105 = 0;
+fb_m_echo1917 = 0;
+fb_m_ense1986 = 0;
 fb_m_face1673 = 0;
+fb_m_pris2318 = 0;
 fb_m_voic208 = 0;
+fbk_m_ense1986 = 0;
 fbk_m_mixd614 = 0;
 fc_m_foll849 = 0;
 fc_m_lpg1580 = 0;
+fc_m_phas2031 = 0;
+fc_m_symp2150 = 0;
 fc_m_tita1372 = 0;
+fc_m_twin2457 = 0;
 fc_m_vcfq1555 = 0;
 fc_m_voic208 = 0;
 fc_olp1494 = 0;
@@ -402,12 +670,21 @@ fc_olp1851 = 0;
 fc_svf1603 = 0;
 fc_svf1662 = 0;
 fc_svf1850 = 0;
+fc_svf2207 = 0;
 fc_svf403 = 0;
+fcd_m_hall1863 = 0;
+fcl_m_twin2457 = 0;
+fcr_m_twin2457 = 0;
 fe_m_heli1746 = 0;
 fe_m_tita1372 = 0;
+ff_m_vowe2194 = 0;
 fg_m_orbi692 = 0;
 fi_m_reel1808 = 0;
+fire_m_stut2263 = 0;
 fire_m_work938 = 0;
+fk_m_echo1917 = 0;
+fl_m_echo1917 = 0;
+flt_m_cass2358 = 0;
 flt_m_tita1372 = 0;
 flut_m_reel1808 = 0;
 fm_m_voic208 = 0;
@@ -418,13 +695,60 @@ fo_m_face1673 = 0;
 fo_m_fold598 = 0;
 fo_m_heli1746 = 0;
 form_m_reel1808 = 0;
+fp_m_cass2358 = 0;
 fph_m_reel1808 = 0;
+fr_dlr1886 = 0;
+fr_dlr1887 = 0;
+fr_dlr1893 = 0;
+fr_dlr1900 = 0;
+fr_dlr1901 = 0;
+fr_dlr1946 = 0;
+fr_dlr1947 = 0;
+fr_dlr1948 = 0;
+fr_dlr1949 = 0;
+fr_dlr1950 = 0;
+fr_dlr1951 = 0;
+fr_dlr1955 = 0;
+fr_dlr1957 = 0;
+fr_dlr1959 = 0;
+fr_dlr1961 = 0;
+fr_dlr1962 = 0;
+fr_dlr1963 = 0;
+fr_dlr2005 = 0;
+fr_dlr2006 = 0;
+fr_dlr2007 = 0;
+fr_dlr2008 = 0;
+fr_dlr2009 = 0;
+fr_dlr2010 = 0;
+fr_dlr2011 = 0;
+fr_dlr2012 = 0;
+fr_dlr2013 = 0;
+fr_dlr2014 = 0;
+fr_dlr2021 = 0;
+fr_dlr2022 = 0;
+fr_dlr2137 = 0;
+fr_dlr2180 = 0;
+fr_dlr2300 = 0;
+fr_dlr2301 = 0;
+fr_dlr2337 = 0;
+fr_dlr2341 = 0;
+fr_dlr2342 = 0;
+fr_dlr2394 = 0;
+fr_dlr2395 = 0;
+fr_dlr2434 = 0;
+fr_m_echo1917 = 0;
 fr_m_mixd614 = 0;
+frz_m_echo1917 = 0;
+frz_m_hori2409 = 0;
 fs_m_mixd614 = 0;
 fs_m_perf824 = 0;
 ft_m_orbi692 = 0;
+fz_m_vowe2194 = 0;
+g1_m_pump2217 = 0;
 g1_m_tool560 = 0;
+g2_m_pump2217 = 0;
 g2_m_tool560 = 0;
+g3_m_pump2217 = 0;
 gain_m_audi117 = 0;
 gain_m_fold598 = 0;
 gat_m_bitb309 = 0;
@@ -432,10 +756,12 @@ gat_m_cont474 = 0;
 gat_m_face1673 = 0;
 gat_m_heli1746 = 0;
 gat_m_reel1808 = 0;
+gat_m_stut2263 = 0;
 gat_m_tita1372 = 0;
 gat_m_voic208 = 0;
 gc_m_seq144 = 0;
 gcf_m_mant1612 = 0;
+ge_m_pump2217 = 0;
 gg_ladder271 = 0;
 gg_ladder273 = 0;
 gg_ladder276 = 0;
@@ -457,6 +783,9 @@ gg_svf1664 = 0;
 gg_svf1848 = 0;
 gg_svf1849 = 0;
 gg_svf1850 = 0;
+gg_svf2207 = 0;
+gg_svf2484 = 0;
+gg_svf2485 = 0;
 gg_svf272 = 0;
 gg_svf274 = 0;
 gg_svf275 = 0;
@@ -467,17 +796,30 @@ gg_svf425 = 0;
 gg_svf426 = 0;
 gg_svf454 = 0;
 gi_m_moni670 = 0;
+gk_m_hori2409 = 0;
+gk_m_vowe2194 = 0;
 gl_m_heli1746 = 0;
 gl_m_mant1612 = 0;
 gl_m_midi3 = 0;
 gl_m_tita1372 = 0;
 gl_m_voic208 = 0;
 glen_m_seq144 = 0;
+glue_m_pump2217 = 0;
 gn_m_foll849 = 0;
+gn_m_heat2071 = 0;
 gn_m_lpg1580 = 0;
 gn_m_moni670 = 0;
 go_m_buil874 = 0;
+gr_m_pump2217 = 0;
+grav_m_hori2409 = 0;
 gt_m_entr1079 = 0;
+gt_m_pump2217 = 0;
+h0_m_hori2409 = 0;
+h1_m_hori2409 = 0;
+h2_m_hori2409 = 0;
+h3_m_hori2409 = 0;
+h_m_heat2071 = 0;
+h_m_twin2457 = 0;
 ha_oshape723 = 0;
 ha_oshape727 = 0;
 hats_m_drum353 = 0;
@@ -491,8 +833,14 @@ hf_m_drum353 = 0;
 hh_m_attr740 = 0;
 hh_m_drum353 = 0;
 hi_midiby2 = 0;
+hiss_m_cass2358 = 0;
+hl_m_pump2217 = 0;
 hp_m_drum353 = 0;
+hp_m_heat2071 = 0;
+hpf_m_cass2358 = 0;
+hpf_m_twin2457 = 0;
 hph_m_drum353 = 0;
+hr_m_pump2217 = 0;
 hte_m_drum353 = 0;
 hv_m_tool560 = 0;
 hx_hsh1783 = 0;
@@ -504,6 +852,92 @@ hx_hsh728 = 0;
 hx_hsh729 = 0;
 hx_hsh730 = 0;
 hy_m_comp1202 = 0;
+i0_dlr1886 = 0;
+i0_dlr1887 = 0;
+i0_dlr1893 = 0;
+i0_dlr1900 = 0;
+i0_dlr1901 = 0;
+i0_dlr1946 = 0;
+i0_dlr1947 = 0;
+i0_dlr1948 = 0;
+i0_dlr1949 = 0;
+i0_dlr1950 = 0;
+i0_dlr1951 = 0;
+i0_dlr1955 = 0;
+i0_dlr1957 = 0;
+i0_dlr1959 = 0;
+i0_dlr1961 = 0;
+i0_dlr1962 = 0;
+i0_dlr1963 = 0;
+i0_dlr2005 = 0;
+i0_dlr2006 = 0;
+i0_dlr2007 = 0;
+i0_dlr2008 = 0;
+i0_dlr2009 = 0;
+i0_dlr2010 = 0;
+i0_dlr2011 = 0;
+i0_dlr2012 = 0;
+i0_dlr2013 = 0;
+i0_dlr2014 = 0;
+i0_dlr2021 = 0;
+i0_dlr2022 = 0;
+i0_dlr2137 = 0;
+i0_dlr2180 = 0;
+i0_dlr2300 = 0;
+i0_dlr2301 = 0;
+i0_dlr2337 = 0;
+i0_dlr2341 = 0;
+i0_dlr2342 = 0;
+i0_dlr2394 = 0;
+i0_dlr2395 = 0;
+i0_dlr2434 = 0;
+i1_dlr1886 = 0;
+i1_dlr1887 = 0;
+i1_dlr1893 = 0;
+i1_dlr1900 = 0;
+i1_dlr1901 = 0;
+i1_dlr1946 = 0;
+i1_dlr1947 = 0;
+i1_dlr1948 = 0;
+i1_dlr1949 = 0;
+i1_dlr1950 = 0;
+i1_dlr1951 = 0;
+i1_dlr1955 = 0;
+i1_dlr1957 = 0;
+i1_dlr1959 = 0;
+i1_dlr1961 = 0;
+i1_dlr1962 = 0;
+i1_dlr1963 = 0;
+i1_dlr2005 = 0;
+i1_dlr2006 = 0;
+i1_dlr2007 = 0;
+i1_dlr2008 = 0;
+i1_dlr2009 = 0;
+i1_dlr2010 = 0;
+i1_dlr2011 = 0;
+i1_dlr2012 = 0;
+i1_dlr2013 = 0;
+i1_dlr2014 = 0;
+i1_dlr2021 = 0;
+i1_dlr2022 = 0;
+i1_dlr2137 = 0;
+i1_dlr2180 = 0;
+i1_dlr2300 = 0;
+i1_dlr2301 = 0;
+i1_dlr2337 = 0;
+i1_dlr2341 = 0;
+i1_dlr2342 = 0;
+i1_dlr2394 = 0;
+i1_dlr2395 = 0;
+i1_dlr2434 = 0;
+i_hap2123 = 0;
+i_hap2124 = 0;
+i_hap2125 = 0;
+i_hap2126 = 0;
+i_hap2127 = 0;
+i_hap2128 = 0;
+i_hap2129 = 0;
+i_hap2130 = 0;
 i_inp1269 = 0;
 i_inp1270 = 0;
 i_inp1271 = 0;
@@ -526,6 +960,30 @@ i_olp1597 = 0;
 i_olp1723 = 0;
 i_olp1795 = 0;
 i_olp1851 = 0;
+i_olp1894 = 0;
+i_olp1903 = 0;
+i_olp1904 = 0;
+i_olp1905 = 0;
+i_olp1906 = 0;
+i_olp1964 = 0;
+i_olp1965 = 0;
+i_olp1966 = 0;
+i_olp1967 = 0;
+i_olp2089 = 0;
+i_olp2094 = 0;
+i_olp2135 = 0;
+i_olp2181 = 0;
+i_olp2238 = 0;
+i_olp2239 = 0;
+i_olp2240 = 0;
+i_olp2241 = 0;
+i_olp2343 = 0;
+i_olp2396 = 0;
+i_olp2397 = 0;
+i_olp2398 = 0;
+i_olp2399 = 0;
+i_olp2435 = 0;
+i_olp2483 = 0;
 i_olp632 = 0;
 i_olp633 = 0;
 i_olp856 = 0;
@@ -547,6 +1005,9 @@ i_svf1664 = 0;
 i_svf1848 = 0;
 i_svf1849 = 0;
 i_svf1850 = 0;
+i_svf2207 = 0;
+i_svf2484 = 0;
+i_svf2485 = 0;
 i_svf272 = 0;
 i_svf274 = 0;
 i_svf275 = 0;
@@ -572,6 +1033,9 @@ ic1_svf1664 = 0;
 ic1_svf1848 = 0;
 ic1_svf1849 = 0;
 ic1_svf1850 = 0;
+ic1_svf2207 = 0;
+ic1_svf2484 = 0;
+ic1_svf2485 = 0;
 ic1_svf272 = 0;
 ic1_svf274 = 0;
 ic1_svf275 = 0;
@@ -597,6 +1061,9 @@ ic2_svf1664 = 0;
 ic2_svf1848 = 0;
 ic2_svf1849 = 0;
 ic2_svf1850 = 0;
+ic2_svf2207 = 0;
+ic2_svf2484 = 0;
+ic2_svf2485 = 0;
 ic2_svf272 = 0;
 ic2_svf274 = 0;
 ic2_svf275 = 0;
@@ -607,8 +1074,15 @@ ic2_svf425 = 0;
 ic2_svf426 = 0;
 ic2_svf454 = 0;
 idx_m_face1673 = 0;
+il_m_echo1917 = 0;
+il_m_hori2409 = 0;
 inc = 0;
+ir_m_echo1917 = 0;
+ir_m_hori2409 = 0;
+iv1_m_pris2318 = 0;
+iv2_m_pris2318 = 0;
 iv_m_geig1515 = 0;
+iv_m_pris2318 = 0;
 ix_m_mixd614 = 0;
 j_m_mant1612 = 0;
 j_m_reel1808 = 0;
@@ -626,6 +1100,9 @@ k_dput1606 = 0;
 k_dput1608 = 0;
 k_dput1656 = 0;
 k_dput1657 = 0;
+k_dput1915 = 0;
+k_dput2187 = 0;
+k_dput2189 = 0;
 k_dput364 = 0;
 k_dput658 = 0;
 k_dput688 = 0;
@@ -647,13 +1124,21 @@ k_hsh726 = 0;
 k_hsh730 = 0;
 k_m_attr740 = 0;
 k_m_drum353 = 0;
+k_m_echo1917 = 0;
+k_m_ense1986 = 0;
 k_m_entr1079 = 0;
+k_m_hall1863 = 0;
+k_m_hori2409 = 0;
 k_m_lpg1580 = 0;
 k_m_macr109 = 0;
 k_m_marb974 = 0;
 k_m_midi58 = 0;
 k_m_mixd614 = 0;
 k_m_orbi692 = 0;
+k_m_phas2031 = 0;
+k_m_pris2318 = 0;
+k_m_symp2150 = 0;
+k_m_vowe2194 = 0;
 k_prm1583 = 0;
 k_prm1585 = 0;
 k_prm1587 = 0;
@@ -671,6 +1156,7 @@ k_prm833 = 0;
 k_prm841 = 0;
 k_prm962 = 0;
 k_prm965 = 0;
+k_pshift2340 = 0;
 k_redge1272 = 0;
 k_redge360 = 0;
 k_ss1012 = 0;
@@ -692,6 +1178,20 @@ k_ss1648 = 0;
 k_ss1650 = 0;
 k_ss1654 = 0;
 k_ss1843 = 0;
+k_ss1895 = 0;
+k_ss1953 = 0;
+k_ss2059 = 0;
+k_ss2060 = 0;
+k_ss2091 = 0;
+k_ss2092 = 0;
+k_ss2175 = 0;
+k_ss2176 = 0;
+k_ss2177 = 0;
+k_ss2185 = 0;
+k_ss2345 = 0;
+k_ss2428 = 0;
+k_ss2432 = 0;
+k_ss2436 = 0;
 k_ss362 = 0;
 k_ss365 = 0;
 k_ss416 = 0;
@@ -723,8 +1223,10 @@ kk_m_attr740 = 0;
 kk_m_flip1263 = 0;
 kk_m_work938 = 0;
 kq_m_tita1372 = 0;
+kq_m_twin2457 = 0;
 kq_m_vcfq1555 = 0;
 kq_m_voic208 = 0;
+kq_m_vowe2194 = 0;
 kq_svf1603 = 0;
 ktrk_m_voic208 = 0;
 l0_m_attr740 = 0;
@@ -764,26 +1266,40 @@ lb_m_logi1173 = 0;
 lb_m_perf824 = 0;
 lc_m_geig1515 = 0;
 lc_m_logi1173 = 0;
+left_m_stut2263 = 0;
 len_m_entr1079 = 0;
 len_m_marb974 = 0;
 lgt_m_attr740 = 0;
 li_m_perf824 = 0;
 liverun = 0;
+ll_m_pump2217 = 0;
 ln_m_attr740 = 0;
+ln_m_hall1863 = 0;
+ln_m_hori2409 = 0;
 ln_m_reel1808 = 0;
+ln_m_stut2263 = 0;
 lo_m_mant1612 = 0;
 lock_m_entr1079 = 0;
+locut_m_echo1917 = 0;
+locut_m_hall1863 = 0;
+lp_m_heat2071 = 0;
+lp_m_hori2409 = 0;
+lpf_m_cass2358 = 0;
 lph_m_drum353 = 0;
+lph_m_hall1863 = 0;
 lr_m_attr740 = 0;
+lr_m_pump2217 = 0;
 lrate_m_swar518 = 0;
 ltn_m_drum353 = 0;
 lv_m_bitb309 = 0;
 lv_m_mixd614 = 0;
+lv_m_twin2457 = 0;
 lvl_m_bitb309 = 0;
 lvl_m_bodi1461 = 0;
 lvl_m_drum353 = 0;
 lvl_m_face1673 = 0;
 lvl_m_fold598 = 0;
+lvl_m_heat2071 = 0;
 lvl_m_heli1746 = 0;
 lvl_m_lpg1580 = 0;
 lvl_m_mant1612 = 0;
@@ -794,31 +1310,60 @@ lvl_m_slop906 = 0;
 lvl_m_tita1372 = 0;
 lvl_m_vcfq1555 = 0;
 lvl_m_voic208 = 0;
+lvlin_m_pump2217 = 0;
 lx_zcross135 = 0;
 lx_zcross1570 = 0;
+lx_zcross2097 = 0;
+lx_zcross2141 = 0;
+lx_zcross2210 = 0;
+lx_zcross2488 = 0;
 lx_zcross462 = 0;
 lx_zcross606 = 0;
 md_m_attr740 = 0;
+md_m_bode2105 = 0;
+md_m_echo1917 = 0;
+md_m_ense1986 = 0;
 md_m_flip1263 = 0;
 md_m_lpg1580 = 0;
 md_m_timi1314 = 0;
+md_m_twin2457 = 0;
 md_m_vcfq1555 = 0;
 mdec_m_face1673 = 0;
 mdl_m_bodi1461 = 0;
+mdl_m_heat2071 = 0;
 me_m_face1673 = 0;
 mi = 0;
 mi1 = 0;
 mi2 = 0;
+mid_m_hall1863 = 0;
 mix2_m_tita1372 = 0;
+mix_m_bode2105 = 0;
+mix_m_cass2358 = 0;
+mix_m_echo1917 = 0;
+mix_m_ense1986 = 0;
+mix_m_hall1863 = 0;
+mix_m_heat2071 = 0;
+mix_m_hori2409 = 0;
+mix_m_phas2031 = 0;
+mix_m_pris2318 = 0;
+mix_m_symp2150 = 0;
+mix_m_twin2457 = 0;
+mix_m_vowe2194 = 0;
 ml_m_moni670 = 0;
+ml_m_pump2217 = 0;
 mo_m_audi117 = 0;
+mo_m_ense1986 = 0;
 mo_m_heli1746 = 0;
+modd_m_hall1863 = 0;
 mode_m_cont474 = 0;
 mode_m_marb974 = 0;
 model_m_voic208 = 0;
+mot_m_twin2457 = 0;
 mph_m_heli1746 = 0;
 mr_m_moni670 = 0;
+mr_m_pump2217 = 0;
 ms_m_drum353 = 0;
+ms_m_ense1986 = 0;
 msk_m_timi1314 = 0;
 mst_m_mixd614 = 0;
 msv = 0;
@@ -839,9 +1384,12 @@ nb_m_buil874 = 0;
 nh_m_midi3 = 0;
 nlast = 0;
 nn_m_reel1808 = 0;
+nn_m_symp2150 = 0;
 nn_quant1064 = 0;
 np_m_logi1173 = 0;
+ns_m_phas2031 = 0;
 nst = 0;
+nt_m_symp2150 = 0;
 nv_m_entr1079 = 0;
 nw_m_heli1746 = 0;
 nx_m_geig1515 = 0;
@@ -851,9 +1399,11 @@ nzlev_m_voic208 = 0;
 o0_m_lpg1580 = 0;
 o0_m_swar518 = 0;
 o1_m_face1673 = 0;
+o1_m_pris2318 = 0;
 o1_m_swar518 = 0;
 o1_m_tool560 = 0;
 o2_m_face1673 = 0;
+o2_m_pris2318 = 0;
 o2_m_swar518 = 0;
 o2_m_tool560 = 0;
 o3_m_face1673 = 0;
@@ -882,7 +1432,21 @@ o_clearo1672 = 0;
 o_clearo1745 = 0;
 o_clearo1807 = 0;
 o_clearo1862 = 0;
+o_clearo1916 = 0;
+o_clearo1985 = 0;
+o_clearo2030 = 0;
 o_clearo207 = 0;
+o_clearo2070 = 0;
+o_clearo2104 = 0;
+o_clearo2149 = 0;
+o_clearo2193 = 0;
+o_clearo2216 = 0;
+o_clearo2262 = 0;
+o_clearo2317 = 0;
+o_clearo2357 = 0;
+o_clearo2408 = 0;
+o_clearo2456 = 0;
+o_clearo2495 = 0;
 o_clearo308 = 0;
 o_clearo352 = 0;
 o_clearo473 = 0;
@@ -903,7 +1467,9 @@ o_clearo937 = 0;
 o_clearo973 = 0;
 o_m_bitb309 = 0;
 o_m_bodi1461 = 0;
+o_m_heat2071 = 0;
 o_m_midi58 = 0;
+o_m_phas2031 = 0;
 o_m_timi1314 = 0;
 o_m_tita1372 = 0;
 o_outp1274 = 0;
@@ -913,6 +1479,7 @@ o_outp844 = 0;
 oa_m_tita1372 = 0;
 ob_m_tita1372 = 0;
 oc_m_mant1612 = 0;
+oc_m_symp2150 = 0;
 oc_quant1064 = 0;
 oct_m_voic208 = 0;
 octv_m_bitb309 = 0;
@@ -926,8 +1493,22 @@ octv_m_reel1808 = 0;
 octv_m_seq144 = 0;
 od = 0;
 of_m_swar518 = 0;
+off_m_ense1986 = 0;
 ofs_m_mixd614 = 0;
 ohe_m_drum353 = 0;
+ol_m_bode2105 = 0;
+ol_m_cass2358 = 0;
+ol_m_echo1917 = 0;
+ol_m_ense1986 = 0;
+ol_m_hall1863 = 0;
+ol_m_heat2071 = 0;
+ol_m_hori2409 = 0;
+ol_m_phas2031 = 0;
+ol_m_pris2318 = 0;
+ol_m_stut2263 = 0;
+ol_m_symp2150 = 0;
+ol_m_twin2457 = 0;
+ol_m_vowe2194 = 0;
 om_ladder271 = 0;
 om_ladder273 = 0;
 om_ladder276 = 0;
@@ -935,12 +1516,27 @@ om_ladder277 = 0;
 on2_m_timi1314 = 0;
 on_m_entr1079 = 0;
 op_m_lpg1580 = 0;
+orr_m_bode2105 = 0;
+orr_m_cass2358 = 0;
+orr_m_echo1917 = 0;
+orr_m_ense1986 = 0;
+orr_m_hall1863 = 0;
+orr_m_heat2071 = 0;
+orr_m_hori2409 = 0;
+orr_m_phas2031 = 0;
+orr_m_pris2318 = 0;
+orr_m_stut2263 = 0;
+orr_m_symp2150 = 0;
+orr_m_twin2457 = 0;
+orr_m_vowe2194 = 0;
 osc_m_tita1372 = 0;
 osc_m_voic208 = 0;
 osca_m_voic208 = 0;
 oscb_m_voic208 = 0;
 osum_m_orbi692 = 0;
 osync_m_orbi692 = 0;
+ott_m_pump2217 = 0;
+outg_m_pump2217 = 0;
 outl_m_mixd614 = 0;
 outr_m_mixd614 = 0;
 ox_m_attr740 = 0;
@@ -949,6 +1545,7 @@ oz_m_attr740 = 0;
 p0_m_orbi692 = 0;
 p1_m_drum353 = 0;
 p1_m_face1673 = 0;
+p24_m_twin2457 = 0;
 p2_m_drum353 = 0;
 p2_m_face1673 = 0;
 p3_m_face1673 = 0;
@@ -956,9 +1553,13 @@ p4_m_face1673 = 0;
 p8_m_puls81 = 0;
 p_m_slop906 = 0;
 p_midiby2 = 0;
+pa_m_bode2105 = 0;
 pa_m_tita1372 = 0;
 pan_m_mant1612 = 0;
+pan_m_symp2150 = 0;
+pb_m_hall1863 = 0;
 pb_m_tita1372 = 0;
+pbv_m_bode2105 = 0;
 pc_m_heli1746 = 0;
 pc_m_midi3 = 0;
 pc_m_reel1808 = 0;
@@ -971,13 +1572,23 @@ pend_m_marb974 = 0;
 per_m_mant1612 = 0;
 per_m_work938 = 0;
 pf_m_lpg1580 = 0;
+pg_m_pump2217 = 0;
+ph2_m_ense1986 = 0;
+ph2_pshift1899 = 0;
+ph2_pshift2340 = 0;
 ph_m_bitb309 = 0;
+ph_m_bode2105 = 0;
+ph_m_ense1986 = 0;
 ph_m_lpg1580 = 0;
 ph_m_mant1612 = 0;
 ph_m_orbi692 = 0;
+ph_m_phas2031 = 0;
 ph_m_reel1808 = 0;
 ph_m_swar518 = 0;
 ph_m_tita1372 = 0;
+ph_m_twin2457 = 0;
+ph_pshift1899 = 0;
+ph_pshift2340 = 0;
 pha_m_voic208 = 0;
 phb_m_tita1372 = 0;
 phb_m_voic208 = 0;
@@ -986,8 +1597,11 @@ phs_m_tita1372 = 0;
 phs_m_voic208 = 0;
 pk_m_audi117 = 0;
 pk_m_moni670 = 0;
+pkv_m_echo1917 = 0;
 pl_m_audi117 = 0;
+pl_m_hall1863 = 0;
 pl_m_mixd614 = 0;
+pmp_m_pump2217 = 0;
 pn_m_mixd614 = 0;
 port = 0;
 port_m_midi3 = 0;
@@ -995,8 +1609,13 @@ port_m_midi58 = 0;
 pos16_m_work938 = 0;
 pos_m_bodi1461 = 0;
 pos_m_puls81 = 0;
+pos_m_stut2263 = 0;
+pp_m_pump2217 = 0;
+ppb_m_pump2217 = 0;
 pr_m_audi117 = 0;
+pr_m_hall1863 = 0;
 pr_m_mixd614 = 0;
+pre_m_hall1863 = 0;
 pre_m_tita1372 = 0;
 pre_m_voic208 = 0;
 pret_m_mixd614 = 0;
@@ -1006,6 +1625,7 @@ prio_m_midi3 = 0;
 prog_m_buil874 = 0;
 prog_m_mant1612 = 0;
 ps_m_orbi692 = 0;
+ps_m_pris2318 = 0;
 psz_m_mixd614 = 0;
 ptgt_m_heli1746 = 0;
 ptgt_m_tita1372 = 0;
@@ -1013,14 +1633,32 @@ ptgt_m_voic208 = 0;
 pu_titanw1417 = 0;
 pu_titanw1426 = 0;
 pv_m_mant1612 = 0;
+pv_pkst1910 = 0;
+pv_pkst1911 = 0;
+pv_pkst1977 = 0;
+pv_pkst1980 = 0;
+pv_pkst2028 = 0;
+pv_pkst2099 = 0;
+pv_pkst2101 = 0;
+pv_pkst2145 = 0;
+pv_pkst2147 = 0;
+pv_pkst2214 = 0;
+pv_pkst2351 = 0;
+pv_pkst2353 = 0;
+pv_pkst2355 = 0;
+pv_pkst2405 = 0;
 pw_m_voic208 = 0;
 pw_titanw1417 = 0;
 pw_titanw1426 = 0;
 pwl_m_voic208 = 0;
+px_m_phas2031 = 0;
+py_m_phas2031 = 0;
 q = 0;
 q_m_flip1263 = 0;
+q_m_heat2071 = 0;
 q_m_logi1173 = 0;
 q_m_vcfq1555 = 0;
+q_m_vowe2194 = 0;
 qk_quant1064 = 0;
 qt_m_marb974 = 0;
 r = 0;
@@ -1095,7 +1733,21 @@ r_clearo1672 = 0;
 r_clearo1745 = 0;
 r_clearo1807 = 0;
 r_clearo1862 = 0;
+r_clearo1916 = 0;
+r_clearo1985 = 0;
+r_clearo2030 = 0;
 r_clearo207 = 0;
+r_clearo2070 = 0;
+r_clearo2104 = 0;
+r_clearo2149 = 0;
+r_clearo2193 = 0;
+r_clearo2216 = 0;
+r_clearo2262 = 0;
+r_clearo2317 = 0;
+r_clearo2357 = 0;
+r_clearo2408 = 0;
+r_clearo2456 = 0;
+r_clearo2495 = 0;
 r_clearo308 = 0;
 r_clearo352 = 0;
 r_clearo473 = 0;
@@ -1118,6 +1770,67 @@ r_clk161000 = 0;
 r_clk161109 = 0;
 r_clk161330 = 0;
 r_clk16946 = 0;
+r_dlr1886 = 0;
+r_dlr1887 = 0;
+r_dlr1893 = 0;
+r_dlr1900 = 0;
+r_dlr1901 = 0;
+r_dlr1946 = 0;
+r_dlr1947 = 0;
+r_dlr1948 = 0;
+r_dlr1949 = 0;
+r_dlr1950 = 0;
+r_dlr1951 = 0;
+r_dlr1955 = 0;
+r_dlr1957 = 0;
+r_dlr1959 = 0;
+r_dlr1961 = 0;
+r_dlr1962 = 0;
+r_dlr1963 = 0;
+r_dlr2005 = 0;
+r_dlr2006 = 0;
+r_dlr2007 = 0;
+r_dlr2008 = 0;
+r_dlr2009 = 0;
+r_dlr2010 = 0;
+r_dlr2011 = 0;
+r_dlr2012 = 0;
+r_dlr2013 = 0;
+r_dlr2014 = 0;
+r_dlr2021 = 0;
+r_dlr2022 = 0;
+r_dlr2137 = 0;
+r_dlr2180 = 0;
+r_dlr2300 = 0;
+r_dlr2301 = 0;
+r_dlr2337 = 0;
+r_dlr2341 = 0;
+r_dlr2342 = 0;
+r_dlr2394 = 0;
+r_dlr2395 = 0;
+r_dlr2434 = 0;
+r_dlw1885 = 0;
+r_dlw1888 = 0;
+r_dlw1897 = 0;
+r_dlw1898 = 0;
+r_dlw1968 = 0;
+r_dlw1969 = 0;
+r_dlw1970 = 0;
+r_dlw1971 = 0;
+r_dlw2016 = 0;
+r_dlw2018 = 0;
+r_dlw2136 = 0;
+r_dlw2183 = 0;
+r_dlw2275 = 0;
+r_dlw2276 = 0;
+r_dlw2339 = 0;
+r_dlw2344 = 0;
+r_dlw2392 = 0;
+r_dlw2393 = 0;
+r_dlw2442 = 0;
+r_dlw2443 = 0;
+r_dlw2444 = 0;
+r_dlw2445 = 0;
 r_dput102 = 0;
 r_dput1027 = 0;
 r_dput103 = 0;
@@ -1222,11 +1935,72 @@ r_dput1858 = 0;
 r_dput1859 = 0;
 r_dput1860 = 0;
 r_dput1861 = 0;
+r_dput1912 = 0;
+r_dput1913 = 0;
+r_dput1915 = 0;
+r_dput1978 = 0;
+r_dput1979 = 0;
+r_dput1981 = 0;
+r_dput1982 = 0;
+r_dput1983 = 0;
+r_dput1984 = 0;
 r_dput200 = 0;
 r_dput201 = 0;
+r_dput2026 = 0;
+r_dput2027 = 0;
+r_dput2029 = 0;
 r_dput203 = 0;
 r_dput205 = 0;
 r_dput206 = 0;
+r_dput2066 = 0;
+r_dput2067 = 0;
+r_dput2068 = 0;
+r_dput2069 = 0;
+r_dput2100 = 0;
+r_dput2102 = 0;
+r_dput2103 = 0;
+r_dput2143 = 0;
+r_dput2144 = 0;
+r_dput2146 = 0;
+r_dput2148 = 0;
+r_dput2187 = 0;
+r_dput2189 = 0;
+r_dput2212 = 0;
+r_dput2213 = 0;
+r_dput2215 = 0;
+r_dput2255 = 0;
+r_dput2256 = 0;
+r_dput2257 = 0;
+r_dput2258 = 0;
+r_dput2259 = 0;
+r_dput2260 = 0;
+r_dput2261 = 0;
+r_dput2307 = 0;
+r_dput2310 = 0;
+r_dput2313 = 0;
+r_dput2315 = 0;
+r_dput2316 = 0;
+r_dput2349 = 0;
+r_dput2350 = 0;
+r_dput2352 = 0;
+r_dput2354 = 0;
+r_dput2356 = 0;
+r_dput2403 = 0;
+r_dput2404 = 0;
+r_dput2406 = 0;
+r_dput2407 = 0;
+r_dput2449 = 0;
+r_dput2450 = 0;
+r_dput2451 = 0;
+r_dput2452 = 0;
+r_dput2453 = 0;
+r_dput2454 = 0;
+r_dput2455 = 0;
+r_dput2490 = 0;
+r_dput2491 = 0;
+r_dput2492 = 0;
+r_dput2493 = 0;
+r_dput2494 = 0;
 r_dput296 = 0;
 r_dput297 = 0;
 r_dput298 = 0;
@@ -1336,6 +2110,14 @@ r_envads1705 = 0;
 r_envads1706 = 0;
 r_envads238 = 0;
 r_envads488 = 0;
+r_hap2123 = 0;
+r_hap2124 = 0;
+r_hap2125 = 0;
+r_hap2126 = 0;
+r_hap2127 = 0;
+r_hap2128 = 0;
+r_hap2129 = 0;
+r_hap2130 = 0;
 r_hsh1783 = 0;
 r_hsh1785 = 0;
 r_hsh724 = 0;
@@ -1400,12 +2182,50 @@ r_inp1823 = 0;
 r_inp1827 = 0;
 r_inp1839 = 0;
 r_inp1840 = 0;
+r_inp1879 = 0;
+r_inp1882 = 0;
 r_inp190 = 0;
+r_inp1933 = 0;
+r_inp1936 = 0;
+r_inp1941 = 0;
+r_inp1995 = 0;
+r_inp1998 = 0;
+r_inp2045 = 0;
+r_inp2048 = 0;
+r_inp2053 = 0;
+r_inp2054 = 0;
+r_inp2075 = 0;
+r_inp2085 = 0;
+r_inp2088 = 0;
+r_inp2107 = 0;
+r_inp2116 = 0;
+r_inp2119 = 0;
+r_inp2166 = 0;
+r_inp2169 = 0;
+r_inp2173 = 0;
 r_inp218 = 0;
+r_inp2196 = 0;
+r_inp2203 = 0;
+r_inp2206 = 0;
+r_inp2227 = 0;
+r_inp2230 = 0;
+r_inp2232 = 0;
+r_inp2269 = 0;
+r_inp2272 = 0;
+r_inp2277 = 0;
 r_inp232 = 0;
+r_inp2331 = 0;
+r_inp2334 = 0;
 r_inp235 = 0;
+r_inp2366 = 0;
+r_inp2369 = 0;
 r_inp239 = 0;
+r_inp2419 = 0;
+r_inp2422 = 0;
 r_inp245 = 0;
+r_inp2474 = 0;
+r_inp2477 = 0;
+r_inp2482 = 0;
 r_inp251 = 0;
 r_inp269 = 0;
 r_inp284 = 0;
@@ -1444,6 +2264,20 @@ r_inp916 = 0;
 r_inp941 = 0;
 r_inp948 = 0;
 r_inp995 = 0;
+r_inr1880 = 0;
+r_inr1934 = 0;
+r_inr1996 = 0;
+r_inr2046 = 0;
+r_inr2086 = 0;
+r_inr2117 = 0;
+r_inr2167 = 0;
+r_inr2204 = 0;
+r_inr2228 = 0;
+r_inr2270 = 0;
+r_inr2332 = 0;
+r_inr2367 = 0;
+r_inr2420 = 0;
+r_inr2475 = 0;
 r_ladder271 = 0;
 r_ladder273 = 0;
 r_ladder276 = 0;
@@ -1451,20 +2285,27 @@ r_ladder277 = 0;
 r_m_attr740 = 0;
 r_m_audi117 = 0;
 r_m_bitb309 = 0;
+r_m_bode2105 = 0;
 r_m_bodi1461 = 0;
 r_m_buil874 = 0;
+r_m_cass2358 = 0;
 r_m_comp1202 = 0;
 r_m_cont474 = 0;
 r_m_coun1281 = 0;
 r_m_drum353 = 0;
+r_m_echo1917 = 0;
 r_m_edge1234 = 0;
+r_m_ense1986 = 0;
 r_m_entr1079 = 0;
 r_m_face1673 = 0;
 r_m_flip1263 = 0;
 r_m_fold598 = 0;
 r_m_foll849 = 0;
 r_m_geig1515 = 0;
+r_m_hall1863 = 0;
+r_m_heat2071 = 0;
 r_m_heli1746 = 0;
+r_m_hori2409 = 0;
 r_m_logi1173 = 0;
 r_m_lpg1580 = 0;
 r_m_macr109 = 0;
@@ -1476,16 +2317,23 @@ r_m_mixd614 = 0;
 r_m_moni670 = 0;
 r_m_orbi692 = 0;
 r_m_perf824 = 0;
+r_m_phas2031 = 0;
+r_m_pris2318 = 0;
 r_m_puls81 = 0;
+r_m_pump2217 = 0;
 r_m_reel1808 = 0;
 r_m_seq144 = 0;
 r_m_slop906 = 0;
+r_m_stut2263 = 0;
 r_m_swar518 = 0;
+r_m_symp2150 = 0;
 r_m_timi1314 = 0;
 r_m_tita1372 = 0;
 r_m_tool560 = 0;
+r_m_twin2457 = 0;
 r_m_vcfq1555 = 0;
 r_m_voic208 = 0;
+r_m_vowe2194 = 0;
 r_m_work938 = 0;
 r_midiby2 = 0;
 r_olp1408 = 0;
@@ -1495,6 +2343,30 @@ r_olp1597 = 0;
 r_olp1723 = 0;
 r_olp1795 = 0;
 r_olp1851 = 0;
+r_olp1894 = 0;
+r_olp1903 = 0;
+r_olp1904 = 0;
+r_olp1905 = 0;
+r_olp1906 = 0;
+r_olp1964 = 0;
+r_olp1965 = 0;
+r_olp1966 = 0;
+r_olp1967 = 0;
+r_olp2089 = 0;
+r_olp2094 = 0;
+r_olp2135 = 0;
+r_olp2181 = 0;
+r_olp2238 = 0;
+r_olp2239 = 0;
+r_olp2240 = 0;
+r_olp2241 = 0;
+r_olp2343 = 0;
+r_olp2396 = 0;
+r_olp2397 = 0;
+r_olp2398 = 0;
+r_olp2399 = 0;
+r_olp2435 = 0;
+r_olp2483 = 0;
 r_olp632 = 0;
 r_olp633 = 0;
 r_olp856 = 0;
@@ -1566,12 +2438,42 @@ r_outp1797 = 0;
 r_outp1798 = 0;
 r_outp1852 = 0;
 r_outp1853 = 0;
+r_outp1907 = 0;
+r_outp1908 = 0;
 r_outp191 = 0;
 r_outp192 = 0;
 r_outp193 = 0;
 r_outp195 = 0;
 r_outp196 = 0;
+r_outp1974 = 0;
+r_outp1975 = 0;
 r_outp198 = 0;
+r_outp2023 = 0;
+r_outp2024 = 0;
+r_outp2063 = 0;
+r_outp2064 = 0;
+r_outp2095 = 0;
+r_outp2096 = 0;
+r_outp2139 = 0;
+r_outp2140 = 0;
+r_outp2190 = 0;
+r_outp2191 = 0;
+r_outp2208 = 0;
+r_outp2209 = 0;
+r_outp2251 = 0;
+r_outp2252 = 0;
+r_outp2253 = 0;
+r_outp2303 = 0;
+r_outp2304 = 0;
+r_outp2305 = 0;
+r_outp2346 = 0;
+r_outp2347 = 0;
+r_outp2400 = 0;
+r_outp2401 = 0;
+r_outp2446 = 0;
+r_outp2447 = 0;
+r_outp2486 = 0;
+r_outp2487 = 0;
 r_outp285 = 0;
 r_outp286 = 0;
 r_outp287 = 0;
@@ -1636,6 +2538,22 @@ r_outp972 = 0;
 r_outp98 = 0;
 r_outp99 = 0;
 r_pfn834 = 0;
+r_pkst1910 = 0;
+r_pkst1911 = 0;
+r_pkst1977 = 0;
+r_pkst1980 = 0;
+r_pkst2028 = 0;
+r_pkst2099 = 0;
+r_pkst2101 = 0;
+r_pkst2145 = 0;
+r_pkst2147 = 0;
+r_pkst2214 = 0;
+r_pkst2351 = 0;
+r_pkst2353 = 0;
+r_pkst2355 = 0;
+r_pkst2405 = 0;
+r_pshift1899 = 0;
+r_pshift2340 = 0;
 r_quant1064 = 0;
 r_redge1003 = 0;
 r_redge1106 = 0;
@@ -1673,6 +2591,20 @@ r_scope1668 = 0;
 r_scope1726 = 0;
 r_scope1799 = 0;
 r_scope1854 = 0;
+r_scope1909 = 0;
+r_scope1976 = 0;
+r_scope2025 = 0;
+r_scope2065 = 0;
+r_scope2098 = 0;
+r_scope2142 = 0;
+r_scope2192 = 0;
+r_scope2211 = 0;
+r_scope2254 = 0;
+r_scope2306 = 0;
+r_scope2348 = 0;
+r_scope2402 = 0;
+r_scope2448 = 0;
+r_scope2489 = 0;
 r_scope288 = 0;
 r_scope345 = 0;
 r_scope463 = 0;
@@ -1841,14 +2773,80 @@ r_ss184 = 0;
 r_ss1843 = 0;
 r_ss186 = 0;
 r_ss188 = 0;
+r_ss1884 = 0;
+r_ss1891 = 0;
+r_ss1895 = 0;
 r_ss19 = 0;
+r_ss1902 = 0;
+r_ss1938 = 0;
+r_ss1943 = 0;
+r_ss1945 = 0;
+r_ss1953 = 0;
+r_ss1973 = 0;
 r_ss20 = 0;
+r_ss2000 = 0;
+r_ss2002 = 0;
+r_ss2004 = 0;
+r_ss2019 = 0;
+r_ss2020 = 0;
+r_ss2050 = 0;
+r_ss2052 = 0;
+r_ss2059 = 0;
+r_ss2060 = 0;
+r_ss2061 = 0;
+r_ss2062 = 0;
+r_ss2091 = 0;
+r_ss2092 = 0;
+r_ss2121 = 0;
+r_ss2132 = 0;
+r_ss2134 = 0;
+r_ss2138 = 0;
+r_ss2171 = 0;
+r_ss2175 = 0;
+r_ss2176 = 0;
+r_ss2177 = 0;
+r_ss2185 = 0;
 r_ss22 = 0;
+r_ss2234 = 0;
+r_ss2236 = 0;
+r_ss2237 = 0;
+r_ss2245 = 0;
+r_ss2246 = 0;
+r_ss2247 = 0;
+r_ss2249 = 0;
+r_ss2250 = 0;
+r_ss2274 = 0;
+r_ss2279 = 0;
+r_ss2282 = 0;
+r_ss2286 = 0;
+r_ss2287 = 0;
+r_ss2290 = 0;
+r_ss2291 = 0;
+r_ss2293 = 0;
+r_ss2299 = 0;
 r_ss23 = 0;
+r_ss2302 = 0;
+r_ss2336 = 0;
+r_ss2345 = 0;
 r_ss236 = 0;
 r_ss237 = 0;
+r_ss2371 = 0;
+r_ss2373 = 0;
+r_ss2375 = 0;
+r_ss2377 = 0;
+r_ss2381 = 0;
+r_ss2385 = 0;
+r_ss2388 = 0;
+r_ss2391 = 0;
 r_ss24 = 0;
 r_ss242 = 0;
+r_ss2424 = 0;
+r_ss2426 = 0;
+r_ss2428 = 0;
+r_ss2432 = 0;
+r_ss2436 = 0;
+r_ss2479 = 0;
+r_ss2481 = 0;
 r_ss25 = 0;
 r_ss250 = 0;
 r_ss255 = 0;
@@ -2044,6 +3042,9 @@ r_svf1664 = 0;
 r_svf1848 = 0;
 r_svf1849 = 0;
 r_svf1850 = 0;
+r_svf2207 = 0;
+r_svf2484 = 0;
+r_svf2485 = 0;
 r_svf272 = 0;
 r_svf274 = 0;
 r_svf275 = 0;
@@ -2057,22 +3058,34 @@ r_titanw1417 = 0;
 r_titanw1426 = 0;
 r_zcross135 = 0;
 r_zcross1570 = 0;
+r_zcross2097 = 0;
+r_zcross2141 = 0;
+r_zcross2210 = 0;
+r_zcross2488 = 0;
 r_zcross462 = 0;
 r_zcross606 = 0;
 rat_m_heli1746 = 0;
+rate_m_ense1986 = 0;
 rate_m_geig1515 = 0;
+rate_m_phas2031 = 0;
+rate_m_twin2457 = 0;
 ratecv_m_orbi692 = 0;
+ratio_pshift2340 = 0;
 rc = 0;
 rc_m_puls81 = 0;
 rc_m_timi1314 = 0;
 rd = 0;
+regen_m_phas2031 = 0;
 rel_m_audi117 = 0;
 rel_m_cont474 = 0;
 rel_m_face1673 = 0;
+rel_m_pump2217 = 0;
 rel_m_reel1808 = 0;
 rel_m_voic208 = 0;
+rep_m_stut2263 = 0;
 res_m_lpg1580 = 0;
 res_m_tita1372 = 0;
+res_m_twin2457 = 0;
 res_m_voic208 = 0;
 retr_m_timi1314 = 0;
 ri2_m_mixd614 = 0;
@@ -2096,14 +3109,57 @@ root_m_entr1079 = 0;
 root_m_mant1612 = 0;
 root_m_marb974 = 0;
 root_m_seq144 = 0;
+root_m_symp2150 = 0;
+rp_dlr1886 = 0;
+rp_dlr1887 = 0;
+rp_dlr1893 = 0;
+rp_dlr1900 = 0;
+rp_dlr1901 = 0;
+rp_dlr1946 = 0;
+rp_dlr1947 = 0;
+rp_dlr1948 = 0;
+rp_dlr1949 = 0;
+rp_dlr1950 = 0;
+rp_dlr1951 = 0;
+rp_dlr1955 = 0;
+rp_dlr1957 = 0;
+rp_dlr1959 = 0;
+rp_dlr1961 = 0;
+rp_dlr1962 = 0;
+rp_dlr1963 = 0;
+rp_dlr2005 = 0;
+rp_dlr2006 = 0;
+rp_dlr2007 = 0;
+rp_dlr2008 = 0;
+rp_dlr2009 = 0;
+rp_dlr2010 = 0;
+rp_dlr2011 = 0;
+rp_dlr2012 = 0;
+rp_dlr2013 = 0;
+rp_dlr2014 = 0;
+rp_dlr2021 = 0;
+rp_dlr2022 = 0;
+rp_dlr2137 = 0;
+rp_dlr2180 = 0;
+rp_dlr2300 = 0;
+rp_dlr2301 = 0;
+rp_dlr2337 = 0;
+rp_dlr2341 = 0;
+rp_dlr2342 = 0;
+rp_dlr2394 = 0;
+rp_dlr2395 = 0;
+rp_dlr2434 = 0;
 rp_m_mixd614 = 0;
+rp_m_stut2263 = 0;
 rph_m_drum353 = 0;
 rr_m_bodi1461 = 0;
+rr_m_hori2409 = 0;
 rr_quant1064 = 0;
 rs_m_attr740 = 0;
 rs_m_flip1263 = 0;
 rse_m_drum353 = 0;
 rst_m_seq144 = 0;
+rt_m_stut2263 = 0;
 running_m_puls81 = 0;
 rx_m_foll849 = 0;
 s16_m_puls81 = 0;
@@ -2128,8 +3184,10 @@ sawa_m_voic208 = 0;
 sawb_m_voic208 = 0;
 sb_m_mant1612 = 0;
 sb_m_mixd614 = 0;
+sb_m_pris2318 = 0;
 sc1_m_swar518 = 0;
 scl_m_entr1079 = 0;
+scl_m_hall1863 = 0;
 scl_m_mant1612 = 0;
 scl_m_marb974 = 0;
 scl_m_seq144 = 0;
@@ -2141,25 +3199,47 @@ semi_m_bitb309 = 0;
 semi_m_seq144 = 0;
 semis_quant1064 = 0;
 sh_m_work938 = 0;
+shb_m_hall1863 = 0;
+shf_m_bode2105 = 0;
+shf_m_vowe2194 = 0;
+shim_m_hall1863 = 0;
 shp_m_perf824 = 0;
 shp_m_slop906 = 0;
+si_m_bode2105 = 0;
 si_m_orbi692 = 0;
+sid_m_hall1863 = 0;
 since_m_entr1079 = 0;
 since_m_marb974 = 0;
 since_m_timi1314 = 0;
+sk_m_bode2105 = 0;
 sk_m_bodi1461 = 0;
+sk_m_cass2358 = 0;
+sk_m_echo1917 = 0;
+sk_m_ense1986 = 0;
 sk_m_face1673 = 0;
 sk_m_geig1515 = 0;
+sk_m_hall1863 = 0;
+sk_m_heat2071 = 0;
 sk_m_heli1746 = 0;
+sk_m_hori2409 = 0;
 sk_m_lpg1580 = 0;
 sk_m_mant1612 = 0;
+sk_m_phas2031 = 0;
+sk_m_pris2318 = 0;
+sk_m_pump2217 = 0;
 sk_m_reel1808 = 0;
+sk_m_stut2263 = 0;
+sk_m_symp2150 = 0;
 sk_m_tita1372 = 0;
+sk_m_twin2457 = 0;
 sk_m_vcfq1555 = 0;
+sk_m_vowe2194 = 0;
 sl_m_heli1746 = 0;
 sl_m_mixd614 = 0;
+sl_m_stut2263 = 0;
 sl_m_tool560 = 0;
 slen_m_seq144 = 0;
+slew_m_echo1917 = 0;
 slew_m_entr1079 = 0;
 slew_m_tool560 = 0;
 slot_m_marb974 = 0;
@@ -2169,6 +3249,7 @@ snap_m_drum353 = 0;
 sne_m_drum353 = 0;
 snz_m_drum353 = 0;
 sp_m_attr740 = 0;
+sp_m_bode2105 = 0;
 sp_scope1450 = 0;
 sp_scope1726 = 0;
 sp_scope1799 = 0;
@@ -2176,9 +3257,13 @@ sp_scope1854 = 0;
 sp_scope288 = 0;
 sp_scope345 = 0;
 spb_m_mixd614 = 0;
+spb_m_stut2263 = 0;
 spbn = 0;
 spbo = 0;
 spr_m_marb974 = 0;
+spr_m_phas2031 = 0;
+spr_m_symp2150 = 0;
+spr_m_twin2457 = 0;
 spread_m_swar518 = 0;
 sq_m_heli1746 = 0;
 sq_reelwa1844 = 0;
@@ -2189,9 +3274,11 @@ sqa_m_voic208 = 0;
 sqb_m_voic208 = 0;
 sqmix_m_voic208 = 0;
 sr2_m_mixd614 = 0;
+sr48_m_hall1863 = 0;
 srate_m_drum353 = 0;
 src_m_puls81 = 0;
 srcn_m_geig1515 = 0;
+srt_m_heat2071 = 0;
 srx = 0;
 st0_m_comp1202 = 0;
 stamp_midiby2 = 0;
@@ -2205,20 +3292,26 @@ stg_envads238 = 0;
 stg_envads488 = 0;
 stg_m_cont474 = 0;
 stru_m_bodi1461 = 0;
+stv_m_phas2031 = 0;
 subl_m_mant1612 = 0;
 subl_m_tita1372 = 0;
 sublev_m_voic208 = 0;
 subo_m_voic208 = 0;
+sum_m_hall1863 = 0;
 sus_envads1706 = 0;
 sus_m_cont474 = 0;
 sus_m_face1673 = 0;
 sus_m_voic208 = 0;
+sv_m_phas2031 = 0;
 sw_m_bitb309 = 0;
 sw_m_mant1612 = 0;
+sw_m_phas2031 = 0;
 sw_m_puls81 = 0;
 sw_titanw1417 = 0;
 sw_titanw1426 = 0;
+swl_m_phas2031 = 0;
 swp_m_bitb309 = 0;
+swr_m_phas2031 = 0;
 sx_inp1002 = 0;
 sx_inp1063 = 0;
 sx_inp1105 = 0;
@@ -2274,12 +3367,50 @@ sx_inp1823 = 0;
 sx_inp1827 = 0;
 sx_inp1839 = 0;
 sx_inp1840 = 0;
+sx_inp1879 = 0;
+sx_inp1882 = 0;
 sx_inp190 = 0;
+sx_inp1933 = 0;
+sx_inp1936 = 0;
+sx_inp1941 = 0;
+sx_inp1995 = 0;
+sx_inp1998 = 0;
+sx_inp2045 = 0;
+sx_inp2048 = 0;
+sx_inp2053 = 0;
+sx_inp2054 = 0;
+sx_inp2075 = 0;
+sx_inp2085 = 0;
+sx_inp2088 = 0;
+sx_inp2107 = 0;
+sx_inp2116 = 0;
+sx_inp2119 = 0;
+sx_inp2166 = 0;
+sx_inp2169 = 0;
+sx_inp2173 = 0;
 sx_inp218 = 0;
+sx_inp2196 = 0;
+sx_inp2203 = 0;
+sx_inp2206 = 0;
+sx_inp2227 = 0;
+sx_inp2230 = 0;
+sx_inp2232 = 0;
+sx_inp2269 = 0;
+sx_inp2272 = 0;
+sx_inp2277 = 0;
 sx_inp232 = 0;
+sx_inp2331 = 0;
+sx_inp2334 = 0;
 sx_inp235 = 0;
+sx_inp2366 = 0;
+sx_inp2369 = 0;
 sx_inp239 = 0;
+sx_inp2419 = 0;
+sx_inp2422 = 0;
 sx_inp245 = 0;
+sx_inp2474 = 0;
+sx_inp2477 = 0;
+sx_inp2482 = 0;
 sx_inp251 = 0;
 sx_inp269 = 0;
 sx_inp284 = 0;
@@ -2325,10 +3456,17 @@ sy_m_swar518 = 0;
 sy_m_timi1314 = 0;
 sym_m_fold598 = 0;
 sym_m_heli1746 = 0;
+syn_m_echo1917 = 0;
 synced_m_voic208 = 0;
 sz_m_attr740 = 0;
+sz_m_hall1863 = 0;
+sz_m_hori2409 = 0;
+t1_m_phas2031 = 0;
 t1_m_tita1372 = 0;
+t2_m_phas2031 = 0;
 t2_m_tita1372 = 0;
+t60_m_hall1863 = 0;
+t60_m_symp2150 = 0;
 t_blep1420 = 0;
 t_blep1423 = 0;
 t_blep1429 = 0;
@@ -2337,6 +3475,7 @@ t_blep1847 = 0;
 t_blep260 = 0;
 t_blep263 = 0;
 t_blep266 = 0;
+t_m_pump2217 = 0;
 tau_m_perf824 = 0;
 tb_m_marb974 = 0;
 tc_m_attr740 = 0;
@@ -2344,31 +3483,43 @@ tc_m_mant1612 = 0;
 tc_m_midi3 = 0;
 tc_m_seq144 = 0;
 tdec_m_drum353 = 0;
+tdl_m_pris2318 = 0;
 te_m_heli1746 = 0;
 tf_m_drum353 = 0;
 tg_m_geig1515 = 0;
 tg_m_lpg1580 = 0;
 tg_m_moni670 = 0;
+tg_m_pump2217 = 0;
+tg_m_stut2263 = 0;
+tgt_m_echo1917 = 0;
 tgt_m_macr109 = 0;
 tgt_m_mant1612 = 0;
 tgt_m_midi3 = 0;
 thr_m_audi117 = 0;
 thr_m_foll849 = 0;
 thr_m_puls81 = 0;
+thr_m_pump2217 = 0;
 ti_m_attr740 = 0;
+tight_m_heat2071 = 0;
 tim_m_heli1746 = 0;
 tlen_m_midi58 = 0;
 tm_m_marb974 = 0;
 tm_m_slop906 = 0;
 tmr_m_timi1314 = 0;
 tms_m_drum353 = 0;
+tms_m_echo1917 = 0;
 tn_m_bodi1461 = 0;
 toms_m_drum353 = 0;
+tone_m_bode2105 = 0;
+tone_m_echo1917 = 0;
 tone_m_face1673 = 0;
 tone_m_geig1515 = 0;
+tone_m_hall1863 = 0;
+tone_m_heat2071 = 0;
 tone_m_heli1746 = 0;
 tone_m_mant1612 = 0;
 tone_m_mixd614 = 0;
+tone_m_pris2318 = 0;
 tone_m_reel1808 = 0;
 tp_m_reel1808 = 0;
 tpos_m_reel1808 = 0;
@@ -2376,13 +3527,20 @@ tr_m_mant1612 = 0;
 trg_m_bodi1461 = 0;
 trg_m_cont474 = 0;
 tri_m_bitb309 = 0;
+tri_m_ense1986 = 0;
+tri_m_phas2031 = 0;
 trig_scope1548 = 0;
+trig_scope2254 = 0;
+trk_m_pump2217 = 0;
 trn_m_seq144 = 0;
 tsamp_m_timi1314 = 0;
 tsn_m_midi3 = 0;
 tsn_m_midi58 = 0;
 tt_m_bodi1461 = 0;
+tt_m_stut2263 = 0;
 tw_m_swar518 = 0;
+typ_m_hall1863 = 0;
+typ_m_stut2263 = 0;
 u_blep1418 = 0;
 u_blep1419 = 0;
 u_blep1420 = 0;
@@ -2411,11 +3569,14 @@ u_ladder271 = 0;
 u_ladder273 = 0;
 u_ladder276 = 0;
 u_ladder277 = 0;
+u_m_heat2071 = 0;
 u_m_slop906 = 0;
 u_m_tita1372 = 0;
 uni_m_orbi692 = 0;
 uni_m_swar518 = 0;
 uni_m_tita1372 = 0;
+up_m_bode2105 = 0;
+usenv_m_phas2031 = 0;
 uu_m_marb974 = 0;
 v1_svf1442 = 0;
 v1_svf1443 = 0;
@@ -2433,6 +3594,9 @@ v1_svf1664 = 0;
 v1_svf1848 = 0;
 v1_svf1849 = 0;
 v1_svf1850 = 0;
+v1_svf2207 = 0;
+v1_svf2484 = 0;
+v1_svf2485 = 0;
 v1_svf272 = 0;
 v1_svf274 = 0;
 v1_svf275 = 0;
@@ -2458,6 +3622,9 @@ v2_svf1664 = 0;
 v2_svf1848 = 0;
 v2_svf1849 = 0;
 v2_svf1850 = 0;
+v2_svf2207 = 0;
+v2_svf2484 = 0;
+v2_svf2485 = 0;
 v2_svf272 = 0;
 v2_svf274 = 0;
 v2_svf275 = 0;
@@ -2483,6 +3650,9 @@ v3_svf1664 = 0;
 v3_svf1848 = 0;
 v3_svf1849 = 0;
 v3_svf1850 = 0;
+v3_svf2207 = 0;
+v3_svf2484 = 0;
+v3_svf2485 = 0;
 v3_svf272 = 0;
 v3_svf274 = 0;
 v3_svf275 = 0;
@@ -2528,10 +3698,26 @@ v_dput1744 = 0;
 v_dput1806 = 0;
 v_dput1856 = 0;
 v_dput1858 = 0;
+v_dput1915 = 0;
+v_dput1978 = 0;
 v_dput200 = 0;
 v_dput201 = 0;
 v_dput203 = 0;
 v_dput205 = 0;
+v_dput2066 = 0;
+v_dput2067 = 0;
+v_dput2187 = 0;
+v_dput2189 = 0;
+v_dput2257 = 0;
+v_dput2261 = 0;
+v_dput2310 = 0;
+v_dput2313 = 0;
+v_dput2315 = 0;
+v_dput2403 = 0;
+v_dput2449 = 0;
+v_dput2450 = 0;
+v_dput2451 = 0;
+v_dput2452 = 0;
 v_dput299 = 0;
 v_dput304 = 0;
 v_dput306 = 0;
@@ -2631,12 +3817,50 @@ v_inp1823 = 0;
 v_inp1827 = 0;
 v_inp1839 = 0;
 v_inp1840 = 0;
+v_inp1879 = 0;
+v_inp1882 = 0;
 v_inp190 = 0;
+v_inp1933 = 0;
+v_inp1936 = 0;
+v_inp1941 = 0;
+v_inp1995 = 0;
+v_inp1998 = 0;
+v_inp2045 = 0;
+v_inp2048 = 0;
+v_inp2053 = 0;
+v_inp2054 = 0;
+v_inp2075 = 0;
+v_inp2085 = 0;
+v_inp2088 = 0;
+v_inp2107 = 0;
+v_inp2116 = 0;
+v_inp2119 = 0;
+v_inp2166 = 0;
+v_inp2169 = 0;
+v_inp2173 = 0;
 v_inp218 = 0;
+v_inp2196 = 0;
+v_inp2203 = 0;
+v_inp2206 = 0;
+v_inp2227 = 0;
+v_inp2230 = 0;
+v_inp2232 = 0;
+v_inp2269 = 0;
+v_inp2272 = 0;
+v_inp2277 = 0;
 v_inp232 = 0;
+v_inp2331 = 0;
+v_inp2334 = 0;
 v_inp235 = 0;
+v_inp2366 = 0;
+v_inp2369 = 0;
 v_inp239 = 0;
+v_inp2419 = 0;
+v_inp2422 = 0;
 v_inp245 = 0;
+v_inp2474 = 0;
+v_inp2477 = 0;
+v_inp2482 = 0;
 v_inp251 = 0;
 v_inp269 = 0;
 v_inp284 = 0;
@@ -2680,6 +3904,8 @@ v_ladder273 = 0;
 v_ladder276 = 0;
 v_ladder277 = 0;
 v_m_entr1079 = 0;
+v_m_hall1863 = 0;
+v_m_heat2071 = 0;
 v_m_lpg1580 = 0;
 v_m_macr109 = 0;
 v_m_marb974 = 0;
@@ -2714,6 +3940,9 @@ v_outp193 = 0;
 v_outp195 = 0;
 v_outp196 = 0;
 v_outp198 = 0;
+v_outp2251 = 0;
+v_outp2252 = 0;
+v_outp2253 = 0;
 v_outp285 = 0;
 v_outp287 = 0;
 v_outp344 = 0;
@@ -2820,9 +4049,22 @@ v_ss184 = 0;
 v_ss186 = 0;
 v_ss188 = 0;
 v_ss19 = 0;
+v_ss1953 = 0;
 v_ss20 = 0;
+v_ss2175 = 0;
+v_ss2176 = 0;
+v_ss2185 = 0;
 v_ss22 = 0;
+v_ss2250 = 0;
+v_ss2290 = 0;
+v_ss2293 = 0;
+v_ss2302 = 0;
 v_ss237 = 0;
+v_ss2377 = 0;
+v_ss2381 = 0;
+v_ss2388 = 0;
+v_ss2428 = 0;
+v_ss2432 = 0;
 v_ss26 = 0;
 v_ss295 = 0;
 v_ss34 = 0;
@@ -2869,11 +4111,14 @@ vel_m_face1673 = 0;
 vel_m_tita1372 = 0;
 vel_m_voic208 = 0;
 velfm_m_face1673 = 0;
+vf_m_vowe2194 = 0;
+vi_m_vowe2194 = 0;
 vib_m_bitb309 = 0;
 vin_m_mixd614 = 0;
 vol_m_bitb309 = 0;
 vol_m_geig1515 = 0;
 vp_m_bitb309 = 0;
+vp_m_vowe2194 = 0;
 vs_m_mant1612 = 0;
 vst_m_face1673 = 0;
 vst_m_voic208 = 0;
@@ -2884,18 +4129,47 @@ vv_m_tita1372 = 0;
 vv_m_voic208 = 0;
 w_m_bodi1461 = 0;
 w_m_edge1234 = 0;
+w_m_pris2318 = 0;
+w_pshift1899 = 0;
+wc_m_bode2105 = 0;
+wc_m_cass2358 = 0;
+wc_m_echo1917 = 0;
+wc_m_ense1986 = 0;
+wc_m_hall1863 = 0;
+wc_m_hori2409 = 0;
+wc_m_pris2318 = 0;
+wc_m_stut2263 = 0;
+wc_m_symp2150 = 0;
 wcut_m_tita1372 = 0;
 wi_m_mixd614 = 0;
 wi_m_timi1314 = 0;
+wid_m_ense1986 = 0;
+wid_m_hall1863 = 0;
 wid_m_mant1612 = 0;
 win_m_comp1202 = 0;
+wl_m_bode2105 = 0;
+wl_m_ense1986 = 0;
+wl_m_hall1863 = 0;
+wl_m_hori2409 = 0;
+wl_m_pris2318 = 0;
+wl_m_symp2150 = 0;
 wm_m_coun1281 = 0;
+wow_m_cass2358 = 0;
+wow_m_echo1917 = 0;
 wow_m_reel1808 = 0;
+wp_m_cass2358 = 0;
+wph_m_echo1917 = 0;
 wph_m_mixd614 = 0;
 wph_m_reel1808 = 0;
 wph_m_tita1372 = 0;
 wpos_m_tita1372 = 0;
 wr = 0;
+wr_m_bode2105 = 0;
+wr_m_ense1986 = 0;
+wr_m_hall1863 = 0;
+wr_m_hori2409 = 0;
+wr_m_pris2318 = 0;
+wr_m_symp2150 = 0;
 wr_m_tita1372 = 0;
 wrap_m_face1673 = 0;
 wrap_m_heli1746 = 0;
@@ -2903,31 +4177,79 @@ wrap_m_reel1808 = 0;
 wrapa_m_tita1372 = 0;
 wrapa_m_voic208 = 0;
 wrapped_m_bitb309 = 0;
+wrp_m_cass2358 = 0;
+wrp_m_hori2409 = 0;
 wsel_m_bitb309 = 0;
 wsh_m_tita1372 = 0;
+wv_m_cass2358 = 0;
 wv_m_tita1372 = 0;
 wv_m_voic208 = 0;
+x1_hap2123 = 0;
+x1_hap2124 = 0;
+x1_hap2125 = 0;
+x1_hap2126 = 0;
+x1_hap2127 = 0;
+x1_hap2128 = 0;
+x1_hap2129 = 0;
+x1_hap2130 = 0;
 x1_m_voic208 = 0;
+x2_hap2123 = 0;
+x2_hap2124 = 0;
+x2_hap2125 = 0;
+x2_hap2126 = 0;
+x2_hap2127 = 0;
+x2_hap2128 = 0;
+x2_hap2129 = 0;
+x2_hap2130 = 0;
+x_dlw1885 = 0;
+x_dlw1897 = 0;
+x_dlw1898 = 0;
+x_dlw1968 = 0;
+x_dlw1969 = 0;
+x_dlw1970 = 0;
+x_dlw1971 = 0;
+x_dlw2016 = 0;
+x_dlw2018 = 0;
+x_dlw2183 = 0;
+x_dlw2339 = 0;
+x_dlw2442 = 0;
+x_dlw2443 = 0;
+x_dlw2444 = 0;
+x_dlw2445 = 0;
 x_ladder273 = 0;
 x_ladder276 = 0;
 x_ladder277 = 0;
 x_m_attr740 = 0;
+x_m_bode2105 = 0;
 x_m_drum353 = 0;
 x_m_edge1234 = 0;
 x_m_fold598 = 0;
 x_m_geig1515 = 0;
+x_m_hall1863 = 0;
+x_m_heat2071 = 0;
 x_m_lpg1580 = 0;
 x_m_mixd614 = 0;
 x_m_perf824 = 0;
+x_m_phas2031 = 0;
+x_m_pris2318 = 0;
 x_m_reel1808 = 0;
+x_m_symp2150 = 0;
 x_m_timi1314 = 0;
+x_m_twin2457 = 0;
 x_m_vcfq1555 = 0;
 x_m_voic208 = 0;
+x_m_vowe2194 = 0;
 x_olp1408 = 0;
 x_olp1544 = 0;
 x_pfn834 = 0;
+x_pkst1911 = 0;
+x_pkst1977 = 0;
+x_pkst2028 = 0;
 x_scope1509 = 0;
 x_scope1668 = 0;
+x_scope1909 = 0;
+x_scope2192 = 0;
+x_scope2254 = 0;
 x_svf1662 = 0;
 x_svf1663 = 0;
 x_svf1664 = 0;
@@ -2936,41 +4258,122 @@ x_svf403 = 0;
 x_svf412 = 0;
 x_svf454 = 0;
 xb_m_marb974 = 0;
+xd_m_vowe2194 = 0;
+xf_m_stut2263 = 0;
+xl_m_bode2105 = 0;
+xl_m_cass2358 = 0;
+xl_m_echo1917 = 0;
+xl_m_ense1986 = 0;
+xl_m_hall1863 = 0;
+xl_m_heat2071 = 0;
+xl_m_hori2409 = 0;
+xl_m_phas2031 = 0;
+xl_m_pris2318 = 0;
+xl_m_pump2217 = 0;
+xl_m_stut2263 = 0;
+xl_m_symp2150 = 0;
+xl_m_twin2457 = 0;
+xl_m_vowe2194 = 0;
 xm_m_marb974 = 0;
 xm_m_orbi692 = 0;
+xr_inr1880 = 0;
+xr_inr1934 = 0;
+xr_inr1996 = 0;
+xr_inr2046 = 0;
+xr_inr2086 = 0;
+xr_inr2117 = 0;
+xr_inr2167 = 0;
+xr_inr2204 = 0;
+xr_inr2228 = 0;
+xr_inr2270 = 0;
+xr_inr2332 = 0;
+xr_inr2367 = 0;
+xr_inr2420 = 0;
+xr_inr2475 = 0;
+xr_m_bode2105 = 0;
+xr_m_cass2358 = 0;
+xr_m_echo1917 = 0;
+xr_m_ense1986 = 0;
+xr_m_hall1863 = 0;
+xr_m_heat2071 = 0;
+xr_m_hori2409 = 0;
+xr_m_phas2031 = 0;
+xr_m_pris2318 = 0;
+xr_m_pump2217 = 0;
+xr_m_stut2263 = 0;
+xr_m_symp2150 = 0;
+xr_m_twin2457 = 0;
+xr_m_vowe2194 = 0;
+y0_m_hall1863 = 0;
+y0_m_hori2409 = 0;
+y1_hap2123 = 0;
+y1_hap2124 = 0;
+y1_hap2125 = 0;
+y1_hap2126 = 0;
+y1_hap2127 = 0;
+y1_hap2128 = 0;
+y1_hap2129 = 0;
+y1_hap2130 = 0;
 y1_ladder271 = 0;
 y1_ladder273 = 0;
 y1_ladder276 = 0;
 y1_ladder277 = 0;
 y1_m_bodi1461 = 0;
+y1_m_hall1863 = 0;
+y1_m_hori2409 = 0;
 y1_m_tool560 = 0;
 y1_m_voic208 = 0;
+y2_hap2123 = 0;
+y2_hap2124 = 0;
+y2_hap2125 = 0;
+y2_hap2126 = 0;
+y2_hap2127 = 0;
+y2_hap2128 = 0;
+y2_hap2129 = 0;
+y2_hap2130 = 0;
 y2_ladder271 = 0;
 y2_ladder273 = 0;
 y2_ladder276 = 0;
 y2_ladder277 = 0;
+y2_m_hori2409 = 0;
 y2_m_tool560 = 0;
 y3_ladder271 = 0;
 y3_ladder273 = 0;
 y3_ladder276 = 0;
 y3_ladder277 = 0;
+y3_m_hori2409 = 0;
 y4_ladder271 = 0;
 y4_ladder273 = 0;
 y4_ladder276 = 0;
 y4_ladder277 = 0;
+y_hap2123 = 0;
+y_hap2124 = 0;
+y_hap2125 = 0;
+y_hap2126 = 0;
+y_hap2127 = 0;
+y_hap2128 = 0;
+y_hap2129 = 0;
+y_hap2130 = 0;
 y_m_attr740 = 0;
 y_m_bodi1461 = 0;
 y_m_face1673 = 0;
 y_m_fold598 = 0;
 y_m_geig1515 = 0;
+y_m_hall1863 = 0;
+y_m_heat2071 = 0;
 y_m_heli1746 = 0;
+y_m_hori2409 = 0;
 y_m_lpg1580 = 0;
 y_m_perf824 = 0;
+y_m_phas2031 = 0;
 y_m_reel1808 = 0;
 y_m_slop906 = 0;
+y_m_symp2150 = 0;
 y_m_tita1372 = 0;
+y_m_twin2457 = 0;
 y_m_vcfq1555 = 0;
 y_m_voic208 = 0;
+y_m_vowe2194 = 0;
 y_olp1408 = 0;
 y_olp1494 = 0;
 y_olp1544 = 0;
@@ -2978,12 +4381,45 @@ y_olp1597 = 0;
 y_olp1723 = 0;
 y_olp1795 = 0;
 y_olp1851 = 0;
+y_olp1894 = 0;
+y_olp1903 = 0;
+y_olp1904 = 0;
+y_olp1905 = 0;
+y_olp1906 = 0;
+y_olp1964 = 0;
+y_olp1965 = 0;
+y_olp1966 = 0;
+y_olp1967 = 0;
+y_olp2089 = 0;
+y_olp2094 = 0;
+y_olp2135 = 0;
+y_olp2181 = 0;
+y_olp2238 = 0;
+y_olp2239 = 0;
+y_olp2240 = 0;
+y_olp2241 = 0;
+y_olp2343 = 0;
+y_olp2396 = 0;
+y_olp2397 = 0;
+y_olp2398 = 0;
+y_olp2399 = 0;
+y_olp2435 = 0;
+y_olp2483 = 0;
 y_olp632 = 0;
 y_olp633 = 0;
 y_olp856 = 0;
 y_olp857 = 0;
+yc_m_symp2150 = 0;
 yd_m_voic208 = 0;
+yl_m_cass2358 = 0;
+yl_m_echo1917 = 0;
+yl_m_phas2031 = 0;
+yl_m_pump2217 = 0;
 yn_m_bodi1461 = 0;
+yr_m_cass2358 = 0;
+yr_m_echo1917 = 0;
+yr_m_phas2031 = 0;
+yr_m_pump2217 = 0;
 ys_m_perf824 = 0;
 yv_m_mixd614 = 0;
 z_m_attr740 = 0;
@@ -3614,6 +5050,103 @@ if (peek(glob, 5, 0) < 0.5) {
 	poke(glob, 0, 620, 0);
 	poke(glob, 5, 621, 0);
 	poke(glob, 7, 622, 0);
+	poke(glob, 0.35, 640, 0);
+	poke(glob, 0.5, 650, 0);
+	poke(glob, 0.3, 660, 0);
+	poke(glob, 1.0, 641, 0);
+	poke(glob, 0.62, 651, 0);
+	poke(glob, 0.5, 661, 0);
+	poke(glob, 0.55, 642, 0);
+	poke(glob, 0.75, 652, 0);
+	poke(glob, 0.4, 662, 0);
+	poke(glob, 0.7, 643, 0);
+	poke(glob, 0.6, 653, 0);
+	poke(glob, 0.4, 663, 0);
+	poke(glob, 1.6, 644, 0);
+	poke(glob, 0.65, 654, 0);
+	poke(glob, 0.6, 664, 0);
+	poke(glob, 1.3, 645, 0);
+	poke(glob, 0.72, 655, 0);
+	poke(glob, 1.5, 665, 0);
+	poke(glob, 0.125, 670, 0);
+	poke(glob, 0.25, 671, 0);
+	poke(glob, 0.375, 672, 0);
+	poke(glob, 0.5, 673, 0);
+	poke(glob, 0.75, 674, 0);
+	poke(glob, 1, 675, 0);
+	poke(glob, 1.5, 676, 0);
+	poke(glob, 2, 677, 0);
+	poke(glob, 3, 678, 0);
+	poke(glob, 4, 679, 0);
+	poke(glob, 0.5, 760, 0);
+	poke(glob, 1, 761, 0);
+	poke(glob, 2, 762, 0);
+	poke(glob, 4, 763, 0);
+	poke(glob, 0.125, 770, 0);
+	poke(glob, 0.25, 771, 0);
+	poke(glob, 0.5, 772, 0);
+	poke(glob, 1, 773, 0);
+	poke(glob, 1, 775, 0);
+	poke(glob, 2, 776, 0);
+	poke(glob, 4, 777, 0);
+	poke(glob, -24, 780, 0);
+	poke(glob, -12, 781, 0);
+	poke(glob, -7, 782, 0);
+	poke(glob, -5, 783, 0);
+	poke(glob, -4, 784, 0);
+	poke(glob, -3, 785, 0);
+	poke(glob, 3, 786, 0);
+	poke(glob, 4, 787, 0);
+	poke(glob, 5, 788, 0);
+	poke(glob, 7, 789, 0);
+	poke(glob, 12, 790, 0);
+	poke(glob, 19, 791, 0);
+	poke(glob, 24, 792, 0);
+	poke(glob, 3, 830, 0);
+	poke(glob, 0, 800, 0);
+	poke(glob, 4, 801, 0);
+	poke(glob, 7, 802, 0);
+	poke(glob, 3, 831, 0);
+	poke(glob, 0, 804, 0);
+	poke(glob, 3, 805, 0);
+	poke(glob, 7, 806, 0);
+	poke(glob, 3, 832, 0);
+	poke(glob, 0, 808, 0);
+	poke(glob, 5, 809, 0);
+	poke(glob, 7, 810, 0);
+	poke(glob, 2, 833, 0);
+	poke(glob, 0, 812, 0);
+	poke(glob, 7, 813, 0);
+	poke(glob, 4, 834, 0);
+	poke(glob, 0, 816, 0);
+	poke(glob, 4, 817, 0);
+	poke(glob, 7, 818, 0);
+	poke(glob, 11, 819, 0);
+	poke(glob, 4, 835, 0);
+	poke(glob, 0, 820, 0);
+	poke(glob, 3, 821, 0);
+	poke(glob, 7, 822, 0);
+	poke(glob, 10, 823, 0);
+	poke(glob, 4, 836, 0);
+	poke(glob, 0, 824, 0);
+	poke(glob, 4, 825, 0);
+	poke(glob, 7, 826, 0);
+	poke(glob, 14, 827, 0);
+	poke(glob, 800, 840, 0);
+	poke(glob, 1150, 841, 0);
+	poke(glob, 2900, 842, 0);
+	poke(glob, 400, 843, 0);
+	poke(glob, 1600, 844, 0);
+	poke(glob, 2700, 845, 0);
+	poke(glob, 350, 846, 0);
+	poke(glob, 2300, 847, 0);
+	poke(glob, 3000, 848, 0);
+	poke(glob, 450, 849, 0);
+	poke(glob, 800, 850, 0);
+	poke(glob, 2830, 851, 0);
+	poke(glob, 325, 852, 0);
+	poke(glob, 700, 853, 0);
+	poke(glob, 2530, 854, 0);
 	poke(glob, min(floor(1116 * samplerate / 44100), 2456), 20, 0);
 	poke(glob, 0, 60, 0);
 	poke(glob, min(floor(1188 * samplerate / 44100), 2614), 21, 0);
@@ -11257,6 +12790,3061 @@ for (q = 83; q < 85; q += 1) {
 		}
 		r_clearo1862 = 0;
 		chk = chk + r_clearo1862;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 85; q < 87; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		base_m_hall1863 = 0 + (q - 85) * 90112;
+		typ_m_hall1863 = (floor(((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1))) * (6 - 1) + 0.5));
+		t60_m_hall1863 = (0.2 * pow(16 / 0.2, ((clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1)))));
+		sz_m_hall1863 = (clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1));
+		damp_m_hall1863 = (clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1));
+		pre_m_hall1863 = (clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1)) * 250;
+		tone_m_hall1863 = (800 * pow(18000 / 800, ((clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1)))));
+		locut_m_hall1863 = (20 * pow(1000 / 20, ((clamp(peek(ctl, q * 64 + 6, 0) + peek(moff, q * 64 + 6, 0), 0, 1)))));
+		modd_m_hall1863 = (clamp(peek(ctl, q * 64 + 7, 0) + peek(moff, q * 64 + 7, 0), 0, 1)) * peek(glob, 660 + typ_m_hall1863, 0);
+		shim_m_hall1863 = (clamp(peek(ctl, q * 64 + 8, 0) + peek(moff, q * 64 + 8, 0), 0, 1)) * 0.8;
+		wid_m_hall1863 = (clamp(peek(ctl, q * 64 + 9, 0) + peek(moff, q * 64 + 9, 0), 0, 1)) * 1.5;
+		mix_m_hall1863 = (clamp(peek(ctl, q * 64 + 10, 0) + peek(moff, q * 64 + 10, 0), 0, 1));
+		sx_inp1879 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp1879 = 0;
+		if (sx_inp1879 > 0.5) {
+			v_inp1879 = peek(bus, sx_inp1879 - 1, 0);
+		}
+		r_inp1879 = v_inp1879;
+		xl_m_hall1863 = r_inp1879;
+		xr_inr1880 = xl_m_hall1863;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp1882 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp1882 = 0;
+			if (sx_inp1882 > 0.5) {
+				v_inp1882 = peek(bus, sx_inp1882 - 1, 0);
+			}
+			r_inp1882 = v_inp1882;
+			xr_inr1880 = r_inp1882;
+		}
+		r_inr1880 = xr_inr1880;
+		xr_m_hall1863 = r_inr1880;
+		wc_m_hall1863 = ((peek(st, q * 128 + 0, 0)) + 1) % 1048576;
+		poke(st, wc_m_hall1863, q * 128 + 0, 0);
+		r_ss1884 = wc_m_hall1863;
+		r_ss1884;
+		sr48_m_hall1863 = samplerate / 48000;
+		scl_m_hall1863 = peek(glob, 640 + typ_m_hall1863, 0) * (0.4 + sz_m_hall1863 * 1.2) * sr48_m_hall1863;
+		dif_m_hall1863 = peek(glob, 650 + typ_m_hall1863, 0);
+		pb_m_hall1863 = base_m_hall1863 + 65536;
+		x_dlw1885 = (xl_m_hall1863 + xr_m_hall1863) * 0.5;
+		poke(fxb, x_dlw1885, pb_m_hall1863 + wc_m_hall1863 % 16384, 0);
+		r_dlw1885 = x_dlw1885;
+		chk_m_hall1863 = r_dlw1885;
+		dl_dlr1886 = max(1, pre_m_hall1863 * 0.001 * samplerate);
+		rp_dlr1886 = wc_m_hall1863 - clamp(dl_dlr1886, 0, 16384 - 2);
+		rp_dlr1886 = rp_dlr1886 - floor(rp_dlr1886 / 16384) * 16384;
+		i0_dlr1886 = floor(rp_dlr1886);
+		fr_dlr1886 = rp_dlr1886 - i0_dlr1886;
+		a_dlr1886 = peek(fxb, pb_m_hall1863 + i0_dlr1886, 0);
+		i1_dlr1886 = i0_dlr1886 + 1;
+		if (i1_dlr1886 >= 16384) {
+			i1_dlr1886 = 0;
+		}
+		r_dlr1886 = a_dlr1886 + (peek(fxb, pb_m_hall1863 + i1_dlr1886, 0) - a_dlr1886) * fr_dlr1886;
+		x_m_hall1863 = r_dlr1886;
+		for (k_m_hall1863 = 0; k_m_hall1863 < 4; k_m_hall1863 += 1) {
+			ab_m_hall1863 = base_m_hall1863 + 81920 + k_m_hall1863 * 1024;
+			al_m_hall1863 = 142;
+			if (k_m_hall1863 == 1) {
+				al_m_hall1863 = 107;
+			} else if (k_m_hall1863 == 2) {
+				al_m_hall1863 = 379;
+			} else if (k_m_hall1863 == 3) {
+				al_m_hall1863 = 277;
+			}
+			dl_dlr1887 = min(al_m_hall1863 * (0.5 + sz_m_hall1863) * sr48_m_hall1863, 1020);
+			rp_dlr1887 = wc_m_hall1863 - clamp(dl_dlr1887, 0, 1024 - 2);
+			rp_dlr1887 = rp_dlr1887 - floor(rp_dlr1887 / 1024) * 1024;
+			i0_dlr1887 = floor(rp_dlr1887);
+			fr_dlr1887 = rp_dlr1887 - i0_dlr1887;
+			a_dlr1887 = peek(fxb, ab_m_hall1863 + i0_dlr1887, 0);
+			i1_dlr1887 = i0_dlr1887 + 1;
+			if (i1_dlr1887 >= 1024) {
+				i1_dlr1887 = 0;
+			}
+			r_dlr1887 = a_dlr1887 + (peek(fxb, ab_m_hall1863 + i1_dlr1887, 0) - a_dlr1887) * fr_dlr1887;
+			dv_m_hall1863 = r_dlr1887;
+			v_m_hall1863 = x_m_hall1863 - dif_m_hall1863 * dv_m_hall1863;
+			poke(fxb, v_m_hall1863, ab_m_hall1863 + wc_m_hall1863 % 1024, 0);
+			r_dlw1888 = v_m_hall1863;
+			chk_m_hall1863 = r_dlw1888;
+			x_m_hall1863 = dv_m_hall1863 + dif_m_hall1863 * v_m_hall1863;
+		}
+		x_m_hall1863 = x_m_hall1863 + (peek(st, q * 128 + 15, 0)) * shim_m_hall1863;
+		lph_m_hall1863 = fract((peek(st, q * 128 + 13, 0)) + 0.31 / samplerate);
+		poke(st, lph_m_hall1863, q * 128 + 13, 0);
+		r_ss1891 = lph_m_hall1863;
+		r_ss1891;
+		fcd_m_hall1863 = (1500 * pow(18000 / 1500, (1 - damp_m_hall1863)));
+		sum_m_hall1863 = 0;
+		wl_m_hall1863 = 0;
+		wr_m_hall1863 = 0;
+		y0_m_hall1863 = 0;
+		y1_m_hall1863 = 0;
+		for (k_m_hall1863 = 0; k_m_hall1863 < 8; k_m_hall1863 += 1) {
+			ln_m_hall1863 = 1116;
+			if (k_m_hall1863 == 1) {
+				ln_m_hall1863 = 1356;
+			} else if (k_m_hall1863 == 2) {
+				ln_m_hall1863 = 1557;
+			} else if (k_m_hall1863 == 3) {
+				ln_m_hall1863 = 1617;
+			} else if (k_m_hall1863 == 4) {
+				ln_m_hall1863 = 1891;
+			} else if (k_m_hall1863 == 5) {
+				ln_m_hall1863 = 2083;
+			} else if (k_m_hall1863 == 6) {
+				ln_m_hall1863 = 2333;
+			} else if (k_m_hall1863 == 7) {
+				ln_m_hall1863 = 2539;
+			}
+			ln_m_hall1863 = min(ln_m_hall1863 * scl_m_hall1863, 8000);
+			if (k_m_hall1863 < 2) {
+				ln_m_hall1863 = ln_m_hall1863 + sin(6.2831853 * (lph_m_hall1863 + k_m_hall1863 * 0.37)) * modd_m_hall1863 * 12 * sr48_m_hall1863;
+			}
+			base_dlr1893 = base_m_hall1863 + k_m_hall1863 * 8192;
+			rp_dlr1893 = wc_m_hall1863 - clamp(ln_m_hall1863, 0, 8192 - 2);
+			rp_dlr1893 = rp_dlr1893 - floor(rp_dlr1893 / 8192) * 8192;
+			i0_dlr1893 = floor(rp_dlr1893);
+			fr_dlr1893 = rp_dlr1893 - i0_dlr1893;
+			a_dlr1893 = peek(fxb, base_dlr1893 + i0_dlr1893, 0);
+			i1_dlr1893 = i0_dlr1893 + 1;
+			if (i1_dlr1893 >= 8192) {
+				i1_dlr1893 = 0;
+			}
+			r_dlr1893 = a_dlr1893 + (peek(fxb, base_dlr1893 + i1_dlr1893, 0) - a_dlr1893) * fr_dlr1893;
+			y_m_hall1863 = r_dlr1893;
+			i_olp1894 = q * 128 + 1 + k_m_hall1863;
+			cf_olp1894 = exp(-6.2831853 * min(fcd_m_hall1863, samplerate * 0.45) / samplerate);
+			y_olp1894 = y_m_hall1863 + (peek(st, i_olp1894, 0) - y_m_hall1863) * cf_olp1894;
+			poke(st, y_olp1894, i_olp1894, 0);
+			r_olp1894 = y_olp1894;
+			y_m_hall1863 = r_olp1894 * pow(10, -3 * ln_m_hall1863 / (t60_m_hall1863 * samplerate));
+			k_ss1895 = 20 + k_m_hall1863;
+			poke(st, y_m_hall1863, q * 128 + k_ss1895, 0);
+			r_ss1895 = y_m_hall1863;
+			r_ss1895;
+			sum_m_hall1863 = sum_m_hall1863 + y_m_hall1863;
+			if (k_m_hall1863 % 2 == 0) {
+				wl_m_hall1863 = wl_m_hall1863 + y_m_hall1863 * (1 - (k_m_hall1863 % 4));
+			} else {
+				wr_m_hall1863 = wr_m_hall1863 + y_m_hall1863 * (2 - (k_m_hall1863 % 4));
+			}
+			if (k_m_hall1863 == 0) {
+				y0_m_hall1863 = y_m_hall1863;
+			} else if (k_m_hall1863 == 1) {
+				y1_m_hall1863 = y_m_hall1863;
+			}
+		}
+		for (k_m_hall1863 = 0; k_m_hall1863 < 8; k_m_hall1863 += 1) {
+			base_dlw1897 = base_m_hall1863 + k_m_hall1863 * 8192;
+			x_dlw1897 = (peek(st, q * 128 + (20 + k_m_hall1863), 0)) - sum_m_hall1863 * 0.25 + x_m_hall1863 * (1 - (k_m_hall1863 % 2) * 2) * 0.5;
+			poke(fxb, x_dlw1897, base_dlw1897 + wc_m_hall1863 % 8192, 0);
+			r_dlw1897 = x_dlw1897;
+			chk_m_hall1863 = r_dlw1897;
+		}
+		shb_m_hall1863 = base_m_hall1863 + 86016;
+		x_dlw1898 = (y0_m_hall1863 + y1_m_hall1863) * 0.5;
+		poke(fxb, x_dlw1898, shb_m_hall1863 + wc_m_hall1863 % 4096, 0);
+		r_dlw1898 = x_dlw1898;
+		chk_m_hall1863 = r_dlw1898;
+		w_pshift1899 = 2048 * sr48_m_hall1863;
+		ph_pshift1899 = fract(peek(st, q * 128 + 14, 0) + (1 - 2) / w_pshift1899);
+		poke(st, ph_pshift1899, q * 128 + 14, 0);
+		ph2_pshift1899 = fract(ph_pshift1899 + 0.5);
+		dl_dlr1900 = ph_pshift1899 * w_pshift1899 + 1;
+		rp_dlr1900 = wc_m_hall1863 - clamp(dl_dlr1900, 0, 4096 - 2);
+		rp_dlr1900 = rp_dlr1900 - floor(rp_dlr1900 / 4096) * 4096;
+		i0_dlr1900 = floor(rp_dlr1900);
+		fr_dlr1900 = rp_dlr1900 - i0_dlr1900;
+		a_dlr1900 = peek(fxb, shb_m_hall1863 + i0_dlr1900, 0);
+		i1_dlr1900 = i0_dlr1900 + 1;
+		if (i1_dlr1900 >= 4096) {
+			i1_dlr1900 = 0;
+		}
+		r_dlr1900 = a_dlr1900 + (peek(fxb, shb_m_hall1863 + i1_dlr1900, 0) - a_dlr1900) * fr_dlr1900;
+		dl_dlr1901 = ph2_pshift1899 * w_pshift1899 + 1;
+		rp_dlr1901 = wc_m_hall1863 - clamp(dl_dlr1901, 0, 4096 - 2);
+		rp_dlr1901 = rp_dlr1901 - floor(rp_dlr1901 / 4096) * 4096;
+		i0_dlr1901 = floor(rp_dlr1901);
+		fr_dlr1901 = rp_dlr1901 - i0_dlr1901;
+		a_dlr1901 = peek(fxb, shb_m_hall1863 + i0_dlr1901, 0);
+		i1_dlr1901 = i0_dlr1901 + 1;
+		if (i1_dlr1901 >= 4096) {
+			i1_dlr1901 = 0;
+		}
+		r_dlr1901 = a_dlr1901 + (peek(fxb, shb_m_hall1863 + i1_dlr1901, 0) - a_dlr1901) * fr_dlr1901;
+		r_pshift1899 = r_dlr1900 * sin(3.14159265 * ph_pshift1899) + r_dlr1901 * sin(3.14159265 * ph2_pshift1899);
+		poke(st, r_pshift1899, q * 128 + 15, 0);
+		r_ss1902 = r_pshift1899;
+		r_ss1902;
+		mid_m_hall1863 = (wl_m_hall1863 + wr_m_hall1863) * 0.5;
+		sid_m_hall1863 = (wl_m_hall1863 - wr_m_hall1863) * 0.5 * wid_m_hall1863;
+		wl_m_hall1863 = mid_m_hall1863 + sid_m_hall1863;
+		wr_m_hall1863 = mid_m_hall1863 - sid_m_hall1863;
+		i_olp1903 = q * 128 + 9;
+		cf_olp1903 = exp(-6.2831853 * min(tone_m_hall1863, samplerate * 0.45) / samplerate);
+		y_olp1903 = wl_m_hall1863 + (peek(st, i_olp1903, 0) - wl_m_hall1863) * cf_olp1903;
+		poke(st, y_olp1903, i_olp1903, 0);
+		r_olp1903 = y_olp1903;
+		wl_m_hall1863 = r_olp1903;
+		i_olp1904 = q * 128 + 10;
+		cf_olp1904 = exp(-6.2831853 * min(tone_m_hall1863, samplerate * 0.45) / samplerate);
+		y_olp1904 = wr_m_hall1863 + (peek(st, i_olp1904, 0) - wr_m_hall1863) * cf_olp1904;
+		poke(st, y_olp1904, i_olp1904, 0);
+		r_olp1904 = y_olp1904;
+		wr_m_hall1863 = r_olp1904;
+		i_olp1905 = q * 128 + 11;
+		cf_olp1905 = exp(-6.2831853 * min(locut_m_hall1863, samplerate * 0.45) / samplerate);
+		y_olp1905 = wl_m_hall1863 + (peek(st, i_olp1905, 0) - wl_m_hall1863) * cf_olp1905;
+		poke(st, y_olp1905, i_olp1905, 0);
+		r_olp1905 = y_olp1905;
+		wl_m_hall1863 = wl_m_hall1863 - r_olp1905;
+		i_olp1906 = q * 128 + 12;
+		cf_olp1906 = exp(-6.2831853 * min(locut_m_hall1863, samplerate * 0.45) / samplerate);
+		y_olp1906 = wr_m_hall1863 + (peek(st, i_olp1906, 0) - wr_m_hall1863) * cf_olp1906;
+		poke(st, y_olp1906, i_olp1906, 0);
+		r_olp1906 = y_olp1906;
+		wr_m_hall1863 = wr_m_hall1863 - r_olp1906;
+		ol_m_hall1863 = xl_m_hall1863 * (1 - mix_m_hall1863) + wl_m_hall1863 * mix_m_hall1863 * 0.6;
+		orr_m_hall1863 = xr_m_hall1863 * (1 - mix_m_hall1863) + wr_m_hall1863 * mix_m_hall1863 * 0.6;
+		poke(bus, ol_m_hall1863, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_hall1863)), q * 8 + 0, 0);
+		r_outp1907 = ol_m_hall1863;
+		r_outp1907;
+		poke(bus, orr_m_hall1863, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_hall1863)), q * 8 + 1, 0);
+		r_outp1908 = orr_m_hall1863;
+		r_outp1908;
+		x_scope1909 = wl_m_hall1863 * 0.6;
+		ci_scope1909 = peek(st, q * 128 + 120, 0);
+		cnt_scope1909 = peek(st, q * 128 + 121, 0);
+		arm_scope1909 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope1909 < 0.5) {
+			if ((0 > 0.5 && arm_scope1909 <= 0) || arm_scope1909 < -24000) {
+				ci_scope1909 = 1;
+				cnt_scope1909 = 0;
+			}
+		}
+		if (ci_scope1909 > 0.5) {
+			if (cnt_scope1909 <= 0) {
+				poke(mon, x_scope1909, 4096 + q * 128 + ci_scope1909 - 1, 0);
+				ci_scope1909 = ci_scope1909 + 1;
+				cnt_scope1909 = 48;
+				if (ci_scope1909 > 64) {
+					ci_scope1909 = 0;
+					arm_scope1909 = 1200;
+				}
+			}
+			cnt_scope1909 = cnt_scope1909 - 1;
+		}
+		poke(st, ci_scope1909, q * 128 + 120, 0);
+		poke(st, cnt_scope1909, q * 128 + 121, 0);
+		poke(st, arm_scope1909, q * 128 + 122, 0);
+		r_scope1909 = 0;
+		sk_m_hall1863 = r_scope1909;
+		pv_pkst1910 = max(abs(xl_m_hall1863), peek(st, q * 128 + 16, 0) * 0.9995);
+		poke(st, pv_pkst1910, q * 128 + 16, 0);
+		r_pkst1910 = pv_pkst1910;
+		pl_m_hall1863 = r_pkst1910;
+		x_pkst1911 = wl_m_hall1863 + wr_m_hall1863;
+		pv_pkst1911 = max(abs(x_pkst1911), peek(st, q * 128 + 17, 0) * 0.9995);
+		poke(st, pv_pkst1911, q * 128 + 17, 0);
+		r_pkst1911 = pv_pkst1911;
+		pr_m_hall1863 = r_pkst1911;
+		if (dtick) {
+			poke(mon, pl_m_hall1863, 4096 + q * 128 + 64, 0);
+			r_dput1912 = pl_m_hall1863;
+			r_dput1912;
+			poke(mon, pr_m_hall1863, 4096 + q * 128 + 65, 0);
+			r_dput1913 = pr_m_hall1863;
+			r_dput1913;
+			for (k_m_hall1863 = 0; k_m_hall1863 < 8; k_m_hall1863 += 1) {
+				k_dput1915 = 80 + k_m_hall1863;
+				v_dput1915 = abs((peek(st, q * 128 + (20 + k_m_hall1863), 0)));
+				poke(mon, v_dput1915, 4096 + q * 128 + k_dput1915, 0);
+				r_dput1915 = v_dput1915;
+				r_dput1915;
+			}
+		}
+		r_m_hall1863 = sk_m_hall1863;
+		chk = chk + r_m_hall1863;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo1916 = 0; o_clearo1916 < 8; o_clearo1916 += 1) {
+			poke(bus, 0, q * 8 + o_clearo1916, 0);
+		}
+		r_clearo1916 = 0;
+		chk = chk + r_clearo1916;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 87; q < 89; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		base_m_echo1917 = 180224 + (q - 87) * 262144;
+		md_m_echo1917 = (floor(((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1))) * (5 - 1) + 0.5));
+		syn_m_echo1917 = (clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1)) > 0.5;
+		tms_m_echo1917 = (20 * pow(2000 / 20, ((clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1)))));
+		fb_m_echo1917 = (clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1)) * 1.1;
+		wow_m_echo1917 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1));
+		drv_m_echo1917 = (clamp(peek(ctl, q * 64 + 6, 0) + peek(moff, q * 64 + 6, 0), 0, 1));
+		tone_m_echo1917 = (600 * pow(16000 / 600, ((clamp(peek(ctl, q * 64 + 7, 0) + peek(moff, q * 64 + 7, 0), 0, 1)))));
+		locut_m_echo1917 = (20 * pow(1500 / 20, ((clamp(peek(ctl, q * 64 + 8, 0) + peek(moff, q * 64 + 8, 0), 0, 1)))));
+		duck_m_echo1917 = (clamp(peek(ctl, q * 64 + 9, 0) + peek(moff, q * 64 + 9, 0), 0, 1));
+		frz_m_echo1917 = (clamp(peek(ctl, q * 64 + 10, 0) + peek(moff, q * 64 + 10, 0), 0, 1)) > 0.5;
+		mix_m_echo1917 = (clamp(peek(ctl, q * 64 + 11, 0) + peek(moff, q * 64 + 11, 0), 0, 1));
+		sx_inp1933 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp1933 = 0;
+		if (sx_inp1933 > 0.5) {
+			v_inp1933 = peek(bus, sx_inp1933 - 1, 0);
+		}
+		r_inp1933 = v_inp1933;
+		xl_m_echo1917 = r_inp1933;
+		xr_inr1934 = xl_m_echo1917;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp1936 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp1936 = 0;
+			if (sx_inp1936 > 0.5) {
+				v_inp1936 = peek(bus, sx_inp1936 - 1, 0);
+			}
+			r_inp1936 = v_inp1936;
+			xr_inr1934 = r_inp1936;
+		}
+		r_inr1934 = xr_inr1934;
+		xr_m_echo1917 = r_inr1934;
+		wc_m_echo1917 = ((peek(st, q * 128 + 0, 0)) + 1) % 1048576;
+		poke(st, wc_m_echo1917, q * 128 + 0, 0);
+		r_ss1938 = wc_m_echo1917;
+		r_ss1938;
+		tgt_m_echo1917 = tms_m_echo1917 * 0.001 * samplerate;
+		if (syn_m_echo1917) {
+			tgt_m_echo1917 = peek(glob, 670 + (floor(((clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1))) * (10 - 1) + 0.5)), 0) * max(peek(glob, 2, 0), 1);
+		}
+		sx_inp1941 = peek(ctl, 8192 + q * 8 + 2, 0);
+		v_inp1941 = 0;
+		if (sx_inp1941 > 0.5) {
+			v_inp1941 = peek(bus, sx_inp1941 - 1, 0);
+		}
+		r_inp1941 = v_inp1941;
+		tgt_m_echo1917 = clamp(tgt_m_echo1917 * pow(2, r_inp1941), 16, 130000);
+		slew_m_echo1917 = 0.0004;
+		if (md_m_echo1917 == 1) {
+			slew_m_echo1917 = 0.004;
+		}
+		dl_m_echo1917 = (peek(st, q * 128 + 1, 0));
+		dl_m_echo1917 = dl_m_echo1917 + (tgt_m_echo1917 - dl_m_echo1917) * slew_m_echo1917;
+		if (dl_m_echo1917 < 1) {
+			dl_m_echo1917 = tgt_m_echo1917;
+		}
+		poke(st, dl_m_echo1917, q * 128 + 1, 0);
+		r_ss1943 = dl_m_echo1917;
+		r_ss1943;
+		wph_m_echo1917 = fract((peek(st, q * 128 + 2, 0)) + 0.7 / samplerate);
+		poke(st, wph_m_echo1917, q * 128 + 2, 0);
+		r_ss1945 = wph_m_echo1917;
+		r_ss1945;
+		dm_m_echo1917 = dl_m_echo1917;
+		if (md_m_echo1917 != 1) {
+			dm_m_echo1917 = dl_m_echo1917 * (1 + wow_m_echo1917 * 0.0035 * sin(6.2831853 * wph_m_echo1917) + wow_m_echo1917 * 0.0006 * sin(6.2831853 * wph_m_echo1917 * 13));
+		}
+		yl_m_echo1917 = 0;
+		yr_m_echo1917 = 0;
+		if (md_m_echo1917 == 3) {
+			rp_dlr1946 = wc_m_echo1917 - clamp(dm_m_echo1917, 0, 131072 - 2);
+			rp_dlr1946 = rp_dlr1946 - floor(rp_dlr1946 / 131072) * 131072;
+			i0_dlr1946 = floor(rp_dlr1946);
+			fr_dlr1946 = rp_dlr1946 - i0_dlr1946;
+			a_dlr1946 = peek(fxb, base_m_echo1917 + i0_dlr1946, 0);
+			i1_dlr1946 = i0_dlr1946 + 1;
+			if (i1_dlr1946 >= 131072) {
+				i1_dlr1946 = 0;
+			}
+			r_dlr1946 = a_dlr1946 + (peek(fxb, base_m_echo1917 + i1_dlr1946, 0) - a_dlr1946) * fr_dlr1946;
+			dl_dlr1947 = dm_m_echo1917 * 0.66;
+			rp_dlr1947 = wc_m_echo1917 - clamp(dl_dlr1947, 0, 131072 - 2);
+			rp_dlr1947 = rp_dlr1947 - floor(rp_dlr1947 / 131072) * 131072;
+			i0_dlr1947 = floor(rp_dlr1947);
+			fr_dlr1947 = rp_dlr1947 - i0_dlr1947;
+			a_dlr1947 = peek(fxb, base_m_echo1917 + i0_dlr1947, 0);
+			i1_dlr1947 = i0_dlr1947 + 1;
+			if (i1_dlr1947 >= 131072) {
+				i1_dlr1947 = 0;
+			}
+			r_dlr1947 = a_dlr1947 + (peek(fxb, base_m_echo1917 + i1_dlr1947, 0) - a_dlr1947) * fr_dlr1947;
+			dl_dlr1948 = dm_m_echo1917 * 0.33;
+			rp_dlr1948 = wc_m_echo1917 - clamp(dl_dlr1948, 0, 131072 - 2);
+			rp_dlr1948 = rp_dlr1948 - floor(rp_dlr1948 / 131072) * 131072;
+			i0_dlr1948 = floor(rp_dlr1948);
+			fr_dlr1948 = rp_dlr1948 - i0_dlr1948;
+			a_dlr1948 = peek(fxb, base_m_echo1917 + i0_dlr1948, 0);
+			i1_dlr1948 = i0_dlr1948 + 1;
+			if (i1_dlr1948 >= 131072) {
+				i1_dlr1948 = 0;
+			}
+			r_dlr1948 = a_dlr1948 + (peek(fxb, base_m_echo1917 + i1_dlr1948, 0) - a_dlr1948) * fr_dlr1948;
+			yl_m_echo1917 = (r_dlr1946 + r_dlr1947 * 0.7 + r_dlr1948 * 0.5) * 0.6;
+			base_dlr1949 = base_m_echo1917 + 131072;
+			rp_dlr1949 = wc_m_echo1917 - clamp(dm_m_echo1917, 0, 131072 - 2);
+			rp_dlr1949 = rp_dlr1949 - floor(rp_dlr1949 / 131072) * 131072;
+			i0_dlr1949 = floor(rp_dlr1949);
+			fr_dlr1949 = rp_dlr1949 - i0_dlr1949;
+			a_dlr1949 = peek(fxb, base_dlr1949 + i0_dlr1949, 0);
+			i1_dlr1949 = i0_dlr1949 + 1;
+			if (i1_dlr1949 >= 131072) {
+				i1_dlr1949 = 0;
+			}
+			r_dlr1949 = a_dlr1949 + (peek(fxb, base_dlr1949 + i1_dlr1949, 0) - a_dlr1949) * fr_dlr1949;
+			base_dlr1950 = base_m_echo1917 + 131072;
+			dl_dlr1950 = dm_m_echo1917 * 0.75;
+			rp_dlr1950 = wc_m_echo1917 - clamp(dl_dlr1950, 0, 131072 - 2);
+			rp_dlr1950 = rp_dlr1950 - floor(rp_dlr1950 / 131072) * 131072;
+			i0_dlr1950 = floor(rp_dlr1950);
+			fr_dlr1950 = rp_dlr1950 - i0_dlr1950;
+			a_dlr1950 = peek(fxb, base_dlr1950 + i0_dlr1950, 0);
+			i1_dlr1950 = i0_dlr1950 + 1;
+			if (i1_dlr1950 >= 131072) {
+				i1_dlr1950 = 0;
+			}
+			r_dlr1950 = a_dlr1950 + (peek(fxb, base_dlr1950 + i1_dlr1950, 0) - a_dlr1950) * fr_dlr1950;
+			base_dlr1951 = base_m_echo1917 + 131072;
+			dl_dlr1951 = dm_m_echo1917 * 0.4;
+			rp_dlr1951 = wc_m_echo1917 - clamp(dl_dlr1951, 0, 131072 - 2);
+			rp_dlr1951 = rp_dlr1951 - floor(rp_dlr1951 / 131072) * 131072;
+			i0_dlr1951 = floor(rp_dlr1951);
+			fr_dlr1951 = rp_dlr1951 - i0_dlr1951;
+			a_dlr1951 = peek(fxb, base_dlr1951 + i0_dlr1951, 0);
+			i1_dlr1951 = i0_dlr1951 + 1;
+			if (i1_dlr1951 >= 131072) {
+				i1_dlr1951 = 0;
+			}
+			r_dlr1951 = a_dlr1951 + (peek(fxb, base_dlr1951 + i1_dlr1951, 0) - a_dlr1951) * fr_dlr1951;
+			yr_m_echo1917 = (r_dlr1949 + r_dlr1950 * 0.7 + r_dlr1951 * 0.5) * 0.6;
+		} else if (md_m_echo1917 == 4) {
+			if (dtick) {
+				for (k_m_echo1917 = 0; k_m_echo1917 < 4; k_m_echo1917 += 1) {
+					k_ss1953 = 10 + k_m_echo1917;
+					v_ss1953 = clamp((peek(st, q * 128 + (10 + k_m_echo1917), 0)) * 0.995 + noise() * 0.02, -1, 1);
+					poke(st, v_ss1953, q * 128 + k_ss1953, 0);
+					r_ss1953 = v_ss1953;
+					r_ss1953;
+				}
+			}
+			dl_dlr1955 = dm_m_echo1917 * (1 + (peek(st, q * 128 + 10, 0)) * 0.03);
+			rp_dlr1955 = wc_m_echo1917 - clamp(dl_dlr1955, 0, 131072 - 2);
+			rp_dlr1955 = rp_dlr1955 - floor(rp_dlr1955 / 131072) * 131072;
+			i0_dlr1955 = floor(rp_dlr1955);
+			fr_dlr1955 = rp_dlr1955 - i0_dlr1955;
+			a_dlr1955 = peek(fxb, base_m_echo1917 + i0_dlr1955, 0);
+			i1_dlr1955 = i0_dlr1955 + 1;
+			if (i1_dlr1955 >= 131072) {
+				i1_dlr1955 = 0;
+			}
+			r_dlr1955 = a_dlr1955 + (peek(fxb, base_m_echo1917 + i1_dlr1955, 0) - a_dlr1955) * fr_dlr1955;
+			dl_dlr1957 = dm_m_echo1917 * (0.53 + (peek(st, q * 128 + 11, 0)) * 0.03);
+			rp_dlr1957 = wc_m_echo1917 - clamp(dl_dlr1957, 0, 131072 - 2);
+			rp_dlr1957 = rp_dlr1957 - floor(rp_dlr1957 / 131072) * 131072;
+			i0_dlr1957 = floor(rp_dlr1957);
+			fr_dlr1957 = rp_dlr1957 - i0_dlr1957;
+			a_dlr1957 = peek(fxb, base_m_echo1917 + i0_dlr1957, 0);
+			i1_dlr1957 = i0_dlr1957 + 1;
+			if (i1_dlr1957 >= 131072) {
+				i1_dlr1957 = 0;
+			}
+			r_dlr1957 = a_dlr1957 + (peek(fxb, base_m_echo1917 + i1_dlr1957, 0) - a_dlr1957) * fr_dlr1957;
+			yl_m_echo1917 = (r_dlr1955 + r_dlr1957) * 0.6;
+			base_dlr1959 = base_m_echo1917 + 131072;
+			dl_dlr1959 = dm_m_echo1917 * (0.77 + (peek(st, q * 128 + 12, 0)) * 0.03);
+			rp_dlr1959 = wc_m_echo1917 - clamp(dl_dlr1959, 0, 131072 - 2);
+			rp_dlr1959 = rp_dlr1959 - floor(rp_dlr1959 / 131072) * 131072;
+			i0_dlr1959 = floor(rp_dlr1959);
+			fr_dlr1959 = rp_dlr1959 - i0_dlr1959;
+			a_dlr1959 = peek(fxb, base_dlr1959 + i0_dlr1959, 0);
+			i1_dlr1959 = i0_dlr1959 + 1;
+			if (i1_dlr1959 >= 131072) {
+				i1_dlr1959 = 0;
+			}
+			r_dlr1959 = a_dlr1959 + (peek(fxb, base_dlr1959 + i1_dlr1959, 0) - a_dlr1959) * fr_dlr1959;
+			base_dlr1961 = base_m_echo1917 + 131072;
+			dl_dlr1961 = dm_m_echo1917 * (0.31 + (peek(st, q * 128 + 13, 0)) * 0.03);
+			rp_dlr1961 = wc_m_echo1917 - clamp(dl_dlr1961, 0, 131072 - 2);
+			rp_dlr1961 = rp_dlr1961 - floor(rp_dlr1961 / 131072) * 131072;
+			i0_dlr1961 = floor(rp_dlr1961);
+			fr_dlr1961 = rp_dlr1961 - i0_dlr1961;
+			a_dlr1961 = peek(fxb, base_dlr1961 + i0_dlr1961, 0);
+			i1_dlr1961 = i0_dlr1961 + 1;
+			if (i1_dlr1961 >= 131072) {
+				i1_dlr1961 = 0;
+			}
+			r_dlr1961 = a_dlr1961 + (peek(fxb, base_dlr1961 + i1_dlr1961, 0) - a_dlr1961) * fr_dlr1961;
+			yr_m_echo1917 = (r_dlr1959 + r_dlr1961) * 0.6;
+		} else {
+			rp_dlr1962 = wc_m_echo1917 - clamp(dm_m_echo1917, 0, 131072 - 2);
+			rp_dlr1962 = rp_dlr1962 - floor(rp_dlr1962 / 131072) * 131072;
+			i0_dlr1962 = floor(rp_dlr1962);
+			fr_dlr1962 = rp_dlr1962 - i0_dlr1962;
+			a_dlr1962 = peek(fxb, base_m_echo1917 + i0_dlr1962, 0);
+			i1_dlr1962 = i0_dlr1962 + 1;
+			if (i1_dlr1962 >= 131072) {
+				i1_dlr1962 = 0;
+			}
+			r_dlr1962 = a_dlr1962 + (peek(fxb, base_m_echo1917 + i1_dlr1962, 0) - a_dlr1962) * fr_dlr1962;
+			yl_m_echo1917 = r_dlr1962;
+			base_dlr1963 = base_m_echo1917 + 131072;
+			rp_dlr1963 = wc_m_echo1917 - clamp(dm_m_echo1917, 0, 131072 - 2);
+			rp_dlr1963 = rp_dlr1963 - floor(rp_dlr1963 / 131072) * 131072;
+			i0_dlr1963 = floor(rp_dlr1963);
+			fr_dlr1963 = rp_dlr1963 - i0_dlr1963;
+			a_dlr1963 = peek(fxb, base_dlr1963 + i0_dlr1963, 0);
+			i1_dlr1963 = i0_dlr1963 + 1;
+			if (i1_dlr1963 >= 131072) {
+				i1_dlr1963 = 0;
+			}
+			r_dlr1963 = a_dlr1963 + (peek(fxb, base_dlr1963 + i1_dlr1963, 0) - a_dlr1963) * fr_dlr1963;
+			yr_m_echo1917 = r_dlr1963;
+		}
+		fl_m_echo1917 = yl_m_echo1917;
+		fr_m_echo1917 = yr_m_echo1917;
+		if (md_m_echo1917 != 1) {
+			fl_m_echo1917 = tanh(fl_m_echo1917 * (1 + drv_m_echo1917 * 3)) / (1 + drv_m_echo1917 * 1.5);
+			fr_m_echo1917 = tanh(fr_m_echo1917 * (1 + drv_m_echo1917 * 3)) / (1 + drv_m_echo1917 * 1.5);
+		}
+		i_olp1964 = q * 128 + 3;
+		cf_olp1964 = exp(-6.2831853 * min(tone_m_echo1917, samplerate * 0.45) / samplerate);
+		y_olp1964 = fl_m_echo1917 + (peek(st, i_olp1964, 0) - fl_m_echo1917) * cf_olp1964;
+		poke(st, y_olp1964, i_olp1964, 0);
+		r_olp1964 = y_olp1964;
+		fl_m_echo1917 = r_olp1964;
+		i_olp1965 = q * 128 + 4;
+		cf_olp1965 = exp(-6.2831853 * min(tone_m_echo1917, samplerate * 0.45) / samplerate);
+		y_olp1965 = fr_m_echo1917 + (peek(st, i_olp1965, 0) - fr_m_echo1917) * cf_olp1965;
+		poke(st, y_olp1965, i_olp1965, 0);
+		r_olp1965 = y_olp1965;
+		fr_m_echo1917 = r_olp1965;
+		i_olp1966 = q * 128 + 5;
+		cf_olp1966 = exp(-6.2831853 * min(locut_m_echo1917, samplerate * 0.45) / samplerate);
+		y_olp1966 = fl_m_echo1917 + (peek(st, i_olp1966, 0) - fl_m_echo1917) * cf_olp1966;
+		poke(st, y_olp1966, i_olp1966, 0);
+		r_olp1966 = y_olp1966;
+		fl_m_echo1917 = fl_m_echo1917 - r_olp1966;
+		i_olp1967 = q * 128 + 6;
+		cf_olp1967 = exp(-6.2831853 * min(locut_m_echo1917, samplerate * 0.45) / samplerate);
+		y_olp1967 = fr_m_echo1917 + (peek(st, i_olp1967, 0) - fr_m_echo1917) * cf_olp1967;
+		poke(st, y_olp1967, i_olp1967, 0);
+		r_olp1967 = y_olp1967;
+		fr_m_echo1917 = fr_m_echo1917 - r_olp1967;
+		fk_m_echo1917 = fb_m_echo1917;
+		il_m_echo1917 = xl_m_echo1917;
+		ir_m_echo1917 = xr_m_echo1917;
+		if (frz_m_echo1917) {
+			fk_m_echo1917 = 1;
+			il_m_echo1917 = 0;
+			ir_m_echo1917 = 0;
+		}
+		if (md_m_echo1917 == 2) {
+			x_dlw1968 = (il_m_echo1917 + ir_m_echo1917) * 0.5 + fr_m_echo1917 * fk_m_echo1917;
+			poke(fxb, x_dlw1968, base_m_echo1917 + wc_m_echo1917 % 131072, 0);
+			r_dlw1968 = x_dlw1968;
+			chk_m_echo1917 = r_dlw1968;
+			base_dlw1969 = base_m_echo1917 + 131072;
+			x_dlw1969 = fl_m_echo1917 * fk_m_echo1917;
+			poke(fxb, x_dlw1969, base_dlw1969 + wc_m_echo1917 % 131072, 0);
+			r_dlw1969 = x_dlw1969;
+			chk_m_echo1917 = r_dlw1969;
+		} else {
+			x_dlw1970 = il_m_echo1917 + fl_m_echo1917 * fk_m_echo1917;
+			poke(fxb, x_dlw1970, base_m_echo1917 + wc_m_echo1917 % 131072, 0);
+			r_dlw1970 = x_dlw1970;
+			chk_m_echo1917 = r_dlw1970;
+			base_dlw1971 = base_m_echo1917 + 131072;
+			x_dlw1971 = ir_m_echo1917 + fr_m_echo1917 * fk_m_echo1917;
+			poke(fxb, x_dlw1971, base_dlw1971 + wc_m_echo1917 % 131072, 0);
+			r_dlw1971 = x_dlw1971;
+			chk_m_echo1917 = r_dlw1971;
+		}
+		ev_m_echo1917 = max(abs(xl_m_echo1917 + xr_m_echo1917) * 0.5, (peek(st, q * 128 + 7, 0)) * exp(-8 / samplerate));
+		poke(st, ev_m_echo1917, q * 128 + 7, 0);
+		r_ss1973 = ev_m_echo1917;
+		r_ss1973;
+		dk_m_echo1917 = 1 - duck_m_echo1917 * clamp(ev_m_echo1917 * 3, 0, 1);
+		ol_m_echo1917 = xl_m_echo1917 * (1 - mix_m_echo1917) + yl_m_echo1917 * mix_m_echo1917 * dk_m_echo1917;
+		orr_m_echo1917 = xr_m_echo1917 * (1 - mix_m_echo1917) + yr_m_echo1917 * mix_m_echo1917 * dk_m_echo1917;
+		poke(bus, ol_m_echo1917, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_echo1917)), q * 8 + 0, 0);
+		r_outp1974 = ol_m_echo1917;
+		r_outp1974;
+		poke(bus, orr_m_echo1917, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_echo1917)), q * 8 + 1, 0);
+		r_outp1975 = orr_m_echo1917;
+		r_outp1975;
+		ci_scope1976 = peek(st, q * 128 + 120, 0);
+		cnt_scope1976 = peek(st, q * 128 + 121, 0);
+		arm_scope1976 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope1976 < 0.5) {
+			if ((0 > 0.5 && arm_scope1976 <= 0) || arm_scope1976 < -24000) {
+				ci_scope1976 = 1;
+				cnt_scope1976 = 0;
+			}
+		}
+		if (ci_scope1976 > 0.5) {
+			if (cnt_scope1976 <= 0) {
+				poke(mon, yl_m_echo1917, 4096 + q * 128 + ci_scope1976 - 1, 0);
+				ci_scope1976 = ci_scope1976 + 1;
+				cnt_scope1976 = 32;
+				if (ci_scope1976 > 64) {
+					ci_scope1976 = 0;
+					arm_scope1976 = 1200;
+				}
+			}
+			cnt_scope1976 = cnt_scope1976 - 1;
+		}
+		poke(st, ci_scope1976, q * 128 + 120, 0);
+		poke(st, cnt_scope1976, q * 128 + 121, 0);
+		poke(st, arm_scope1976, q * 128 + 122, 0);
+		r_scope1976 = 0;
+		sk_m_echo1917 = r_scope1976;
+		x_pkst1977 = yl_m_echo1917 + yr_m_echo1917;
+		pv_pkst1977 = max(abs(x_pkst1977), peek(st, q * 128 + 14, 0) * 0.9995);
+		poke(st, pv_pkst1977, q * 128 + 14, 0);
+		r_pkst1977 = pv_pkst1977;
+		pkv_m_echo1917 = r_pkst1977;
+		if (dtick) {
+			v_dput1978 = dl_m_echo1917 / samplerate;
+			poke(mon, v_dput1978, 4096 + q * 128 + 64, 0);
+			r_dput1978 = v_dput1978;
+			r_dput1978;
+			poke(mon, pkv_m_echo1917, 4096 + q * 128 + 65, 0);
+			r_dput1979 = pkv_m_echo1917;
+			r_dput1979;
+			pv_pkst1980 = max(abs(xl_m_echo1917), peek(st, q * 128 + 15, 0) * 0.9995);
+			poke(st, pv_pkst1980, q * 128 + 15, 0);
+			r_pkst1980 = pv_pkst1980;
+			poke(mon, r_pkst1980, 4096 + q * 128 + 66, 0);
+			r_dput1981 = r_pkst1980;
+			r_dput1981;
+			poke(mon, dk_m_echo1917, 4096 + q * 128 + 67, 0);
+			r_dput1982 = dk_m_echo1917;
+			r_dput1982;
+			poke(mon, fk_m_echo1917, 4096 + q * 128 + 68, 0);
+			r_dput1983 = fk_m_echo1917;
+			r_dput1983;
+			poke(mon, wph_m_echo1917, 4096 + q * 128 + 69, 0);
+			r_dput1984 = wph_m_echo1917;
+			r_dput1984;
+		}
+		r_m_echo1917 = sk_m_echo1917;
+		chk = chk + r_m_echo1917;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo1985 = 0; o_clearo1985 < 8; o_clearo1985 += 1) {
+			poke(bus, 0, q * 8 + o_clearo1985, 0);
+		}
+		r_clearo1985 = 0;
+		chk = chk + r_clearo1985;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 89; q < 91; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		base_m_ense1986 = 704512 + (q - 89) * 8192;
+		md_m_ense1986 = (floor(((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1))) * (5 - 1) + 0.5));
+		rate_m_ense1986 = (0.03 * pow(12 / 0.03, ((clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1)))));
+		dep_m_ense1986 = (clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1));
+		fb_m_ense1986 = ((clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1)) * 2 - 1) * 0.95;
+		wid_m_ense1986 = (clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1));
+		mix_m_ense1986 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1));
+		sx_inp1995 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp1995 = 0;
+		if (sx_inp1995 > 0.5) {
+			v_inp1995 = peek(bus, sx_inp1995 - 1, 0);
+		}
+		r_inp1995 = v_inp1995;
+		xl_m_ense1986 = r_inp1995;
+		xr_inr1996 = xl_m_ense1986;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp1998 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp1998 = 0;
+			if (sx_inp1998 > 0.5) {
+				v_inp1998 = peek(bus, sx_inp1998 - 1, 0);
+			}
+			r_inp1998 = v_inp1998;
+			xr_inr1996 = r_inp1998;
+		}
+		r_inr1996 = xr_inr1996;
+		xr_m_ense1986 = r_inr1996;
+		wc_m_ense1986 = ((peek(st, q * 128 + 0, 0)) + 1) % 1048576;
+		poke(st, wc_m_ense1986, q * 128 + 0, 0);
+		r_ss2000 = wc_m_ense1986;
+		r_ss2000;
+		ph_m_ense1986 = fract((peek(st, q * 128 + 1, 0)) + rate_m_ense1986 / samplerate);
+		poke(st, ph_m_ense1986, q * 128 + 1, 0);
+		r_ss2002 = ph_m_ense1986;
+		r_ss2002;
+		ph2_m_ense1986 = fract((peek(st, q * 128 + 2, 0)) + rate_m_ense1986 * 0.13 / samplerate);
+		poke(st, ph2_m_ense1986, q * 128 + 2, 0);
+		r_ss2004 = ph2_m_ense1986;
+		r_ss2004;
+		ms_m_ense1986 = samplerate * 0.001;
+		off_m_ense1986 = wid_m_ense1986 * 0.5;
+		wl_m_ense1986 = 0;
+		wr_m_ense1986 = 0;
+		fbk_m_ense1986 = fb_m_ense1986 * 0.3;
+		dll_m_ense1986 = 0;
+		if (md_m_ense1986 == 0) {
+			dl_dlr2005 = (12 + 7 * dep_m_ense1986 * (0.5 + 0.5 * sin(6.2831853 * ph_m_ense1986))) * ms_m_ense1986;
+			rp_dlr2005 = wc_m_ense1986 - clamp(dl_dlr2005, 0, 4096 - 2);
+			rp_dlr2005 = rp_dlr2005 - floor(rp_dlr2005 / 4096) * 4096;
+			i0_dlr2005 = floor(rp_dlr2005);
+			fr_dlr2005 = rp_dlr2005 - i0_dlr2005;
+			a_dlr2005 = peek(fxb, base_m_ense1986 + i0_dlr2005, 0);
+			i1_dlr2005 = i0_dlr2005 + 1;
+			if (i1_dlr2005 >= 4096) {
+				i1_dlr2005 = 0;
+			}
+			r_dlr2005 = a_dlr2005 + (peek(fxb, base_m_ense1986 + i1_dlr2005, 0) - a_dlr2005) * fr_dlr2005;
+			wl_m_ense1986 = r_dlr2005;
+			base_dlr2006 = base_m_ense1986 + 4096;
+			dl_dlr2006 = (12 + 7 * dep_m_ense1986 * (0.5 + 0.5 * sin(6.2831853 * (ph_m_ense1986 + off_m_ense1986)))) * ms_m_ense1986;
+			rp_dlr2006 = wc_m_ense1986 - clamp(dl_dlr2006, 0, 4096 - 2);
+			rp_dlr2006 = rp_dlr2006 - floor(rp_dlr2006 / 4096) * 4096;
+			i0_dlr2006 = floor(rp_dlr2006);
+			fr_dlr2006 = rp_dlr2006 - i0_dlr2006;
+			a_dlr2006 = peek(fxb, base_dlr2006 + i0_dlr2006, 0);
+			i1_dlr2006 = i0_dlr2006 + 1;
+			if (i1_dlr2006 >= 4096) {
+				i1_dlr2006 = 0;
+			}
+			r_dlr2006 = a_dlr2006 + (peek(fxb, base_dlr2006 + i1_dlr2006, 0) - a_dlr2006) * fr_dlr2006;
+			wr_m_ense1986 = r_dlr2006;
+			dll_m_ense1986 = 12 + 7 * dep_m_ense1986 * (0.5 + 0.5 * sin(6.2831853 * ph_m_ense1986));
+		} else if (md_m_ense1986 == 1) {
+			for (k_m_ense1986 = 0; k_m_ense1986 < 3; k_m_ense1986 += 1) {
+				mo_m_ense1986 = 0.5 + 0.35 * sin(6.2831853 * (ph_m_ense1986 + k_m_ense1986 / 3)) + 0.15 * sin(6.2831853 * (ph2_m_ense1986 + k_m_ense1986 / 3));
+				dl_dlr2007 = (8 + 6 * dep_m_ense1986 * mo_m_ense1986) * ms_m_ense1986;
+				rp_dlr2007 = wc_m_ense1986 - clamp(dl_dlr2007, 0, 4096 - 2);
+				rp_dlr2007 = rp_dlr2007 - floor(rp_dlr2007 / 4096) * 4096;
+				i0_dlr2007 = floor(rp_dlr2007);
+				fr_dlr2007 = rp_dlr2007 - i0_dlr2007;
+				a_dlr2007 = peek(fxb, base_m_ense1986 + i0_dlr2007, 0);
+				i1_dlr2007 = i0_dlr2007 + 1;
+				if (i1_dlr2007 >= 4096) {
+					i1_dlr2007 = 0;
+				}
+				r_dlr2007 = a_dlr2007 + (peek(fxb, base_m_ense1986 + i1_dlr2007, 0) - a_dlr2007) * fr_dlr2007;
+				wl_m_ense1986 = wl_m_ense1986 + r_dlr2007;
+				mo_m_ense1986 = 0.5 + 0.35 * sin(6.2831853 * (ph_m_ense1986 + k_m_ense1986 / 3 + off_m_ense1986)) + 0.15 * sin(6.2831853 * (ph2_m_ense1986 + k_m_ense1986 / 3 + off_m_ense1986));
+				base_dlr2008 = base_m_ense1986 + 4096;
+				dl_dlr2008 = (8 + 6 * dep_m_ense1986 * mo_m_ense1986) * ms_m_ense1986;
+				rp_dlr2008 = wc_m_ense1986 - clamp(dl_dlr2008, 0, 4096 - 2);
+				rp_dlr2008 = rp_dlr2008 - floor(rp_dlr2008 / 4096) * 4096;
+				i0_dlr2008 = floor(rp_dlr2008);
+				fr_dlr2008 = rp_dlr2008 - i0_dlr2008;
+				a_dlr2008 = peek(fxb, base_dlr2008 + i0_dlr2008, 0);
+				i1_dlr2008 = i0_dlr2008 + 1;
+				if (i1_dlr2008 >= 4096) {
+					i1_dlr2008 = 0;
+				}
+				r_dlr2008 = a_dlr2008 + (peek(fxb, base_dlr2008 + i1_dlr2008, 0) - a_dlr2008) * fr_dlr2008;
+				wr_m_ense1986 = wr_m_ense1986 + r_dlr2008;
+			}
+			wl_m_ense1986 = wl_m_ense1986 * 0.45;
+			wr_m_ense1986 = wr_m_ense1986 * 0.45;
+			dll_m_ense1986 = 8 + 6 * dep_m_ense1986 * (0.5 + 0.35 * sin(6.2831853 * ph_m_ense1986));
+		} else if (md_m_ense1986 == 2) {
+			tri_m_ense1986 = 1 - 4 * abs(ph_m_ense1986 - 0.5);
+			dl_dlr2009 = (5 + 1.5 * dep_m_ense1986 * tri_m_ense1986) * ms_m_ense1986;
+			rp_dlr2009 = wc_m_ense1986 - clamp(dl_dlr2009, 0, 4096 - 2);
+			rp_dlr2009 = rp_dlr2009 - floor(rp_dlr2009 / 4096) * 4096;
+			i0_dlr2009 = floor(rp_dlr2009);
+			fr_dlr2009 = rp_dlr2009 - i0_dlr2009;
+			a_dlr2009 = peek(fxb, base_m_ense1986 + i0_dlr2009, 0);
+			i1_dlr2009 = i0_dlr2009 + 1;
+			if (i1_dlr2009 >= 4096) {
+				i1_dlr2009 = 0;
+			}
+			r_dlr2009 = a_dlr2009 + (peek(fxb, base_m_ense1986 + i1_dlr2009, 0) - a_dlr2009) * fr_dlr2009;
+			al_m_ense1986 = r_dlr2009;
+			base_dlr2010 = base_m_ense1986 + 4096;
+			dl_dlr2010 = (5 - 1.5 * dep_m_ense1986 * tri_m_ense1986) * ms_m_ense1986;
+			rp_dlr2010 = wc_m_ense1986 - clamp(dl_dlr2010, 0, 4096 - 2);
+			rp_dlr2010 = rp_dlr2010 - floor(rp_dlr2010 / 4096) * 4096;
+			i0_dlr2010 = floor(rp_dlr2010);
+			fr_dlr2010 = rp_dlr2010 - i0_dlr2010;
+			a_dlr2010 = peek(fxb, base_dlr2010 + i0_dlr2010, 0);
+			i1_dlr2010 = i0_dlr2010 + 1;
+			if (i1_dlr2010 >= 4096) {
+				i1_dlr2010 = 0;
+			}
+			r_dlr2010 = a_dlr2010 + (peek(fxb, base_dlr2010 + i1_dlr2010, 0) - a_dlr2010) * fr_dlr2010;
+			ar_m_ense1986 = r_dlr2010;
+			wl_m_ense1986 = al_m_ense1986 - ar_m_ense1986 * 0.35 * wid_m_ense1986;
+			wr_m_ense1986 = ar_m_ense1986 - al_m_ense1986 * 0.35 * wid_m_ense1986;
+			dll_m_ense1986 = 5 + 1.5 * dep_m_ense1986 * tri_m_ense1986;
+		} else if (md_m_ense1986 == 3) {
+			dl_dlr2011 = (0.4 + 5 * dep_m_ense1986 * (0.5 + 0.5 * sin(6.2831853 * ph_m_ense1986))) * ms_m_ense1986;
+			rp_dlr2011 = wc_m_ense1986 - clamp(dl_dlr2011, 0, 4096 - 2);
+			rp_dlr2011 = rp_dlr2011 - floor(rp_dlr2011 / 4096) * 4096;
+			i0_dlr2011 = floor(rp_dlr2011);
+			fr_dlr2011 = rp_dlr2011 - i0_dlr2011;
+			a_dlr2011 = peek(fxb, base_m_ense1986 + i0_dlr2011, 0);
+			i1_dlr2011 = i0_dlr2011 + 1;
+			if (i1_dlr2011 >= 4096) {
+				i1_dlr2011 = 0;
+			}
+			r_dlr2011 = a_dlr2011 + (peek(fxb, base_m_ense1986 + i1_dlr2011, 0) - a_dlr2011) * fr_dlr2011;
+			wl_m_ense1986 = r_dlr2011;
+			base_dlr2012 = base_m_ense1986 + 4096;
+			dl_dlr2012 = (0.4 + 5 * dep_m_ense1986 * (0.5 + 0.5 * sin(6.2831853 * (ph_m_ense1986 + off_m_ense1986)))) * ms_m_ense1986;
+			rp_dlr2012 = wc_m_ense1986 - clamp(dl_dlr2012, 0, 4096 - 2);
+			rp_dlr2012 = rp_dlr2012 - floor(rp_dlr2012 / 4096) * 4096;
+			i0_dlr2012 = floor(rp_dlr2012);
+			fr_dlr2012 = rp_dlr2012 - i0_dlr2012;
+			a_dlr2012 = peek(fxb, base_dlr2012 + i0_dlr2012, 0);
+			i1_dlr2012 = i0_dlr2012 + 1;
+			if (i1_dlr2012 >= 4096) {
+				i1_dlr2012 = 0;
+			}
+			r_dlr2012 = a_dlr2012 + (peek(fxb, base_dlr2012 + i1_dlr2012, 0) - a_dlr2012) * fr_dlr2012;
+			wr_m_ense1986 = r_dlr2012;
+			fbk_m_ense1986 = fb_m_ense1986;
+			dll_m_ense1986 = 0.4 + 5 * dep_m_ense1986 * (0.5 + 0.5 * sin(6.2831853 * ph_m_ense1986));
+		} else {
+			dll_m_ense1986 = 3 + 3 * dep_m_ense1986 * sin(6.2831853 * ph_m_ense1986);
+			dl_dlr2013 = dll_m_ense1986 * ms_m_ense1986;
+			rp_dlr2013 = wc_m_ense1986 - clamp(dl_dlr2013, 0, 4096 - 2);
+			rp_dlr2013 = rp_dlr2013 - floor(rp_dlr2013 / 4096) * 4096;
+			i0_dlr2013 = floor(rp_dlr2013);
+			fr_dlr2013 = rp_dlr2013 - i0_dlr2013;
+			a_dlr2013 = peek(fxb, base_m_ense1986 + i0_dlr2013, 0);
+			i1_dlr2013 = i0_dlr2013 + 1;
+			if (i1_dlr2013 >= 4096) {
+				i1_dlr2013 = 0;
+			}
+			r_dlr2013 = a_dlr2013 + (peek(fxb, base_m_ense1986 + i1_dlr2013, 0) - a_dlr2013) * fr_dlr2013;
+			wl_m_ense1986 = r_dlr2013;
+			base_dlr2014 = base_m_ense1986 + 4096;
+			dl_dlr2014 = (3 + 3 * dep_m_ense1986 * sin(6.2831853 * (ph_m_ense1986 + off_m_ense1986))) * ms_m_ense1986;
+			rp_dlr2014 = wc_m_ense1986 - clamp(dl_dlr2014, 0, 4096 - 2);
+			rp_dlr2014 = rp_dlr2014 - floor(rp_dlr2014 / 4096) * 4096;
+			i0_dlr2014 = floor(rp_dlr2014);
+			fr_dlr2014 = rp_dlr2014 - i0_dlr2014;
+			a_dlr2014 = peek(fxb, base_dlr2014 + i0_dlr2014, 0);
+			i1_dlr2014 = i0_dlr2014 + 1;
+			if (i1_dlr2014 >= 4096) {
+				i1_dlr2014 = 0;
+			}
+			r_dlr2014 = a_dlr2014 + (peek(fxb, base_dlr2014 + i1_dlr2014, 0) - a_dlr2014) * fr_dlr2014;
+			wr_m_ense1986 = r_dlr2014;
+			fbk_m_ense1986 = fb_m_ense1986;
+		}
+		x_dlw2016 = xl_m_ense1986 + (peek(st, q * 128 + 3, 0)) * fbk_m_ense1986;
+		poke(fxb, x_dlw2016, base_m_ense1986 + wc_m_ense1986 % 4096, 0);
+		r_dlw2016 = x_dlw2016;
+		chk_m_ense1986 = r_dlw2016;
+		base_dlw2018 = base_m_ense1986 + 4096;
+		x_dlw2018 = xr_m_ense1986 + (peek(st, q * 128 + 4, 0)) * fbk_m_ense1986;
+		poke(fxb, x_dlw2018, base_dlw2018 + wc_m_ense1986 % 4096, 0);
+		r_dlw2018 = x_dlw2018;
+		chk_m_ense1986 = r_dlw2018;
+		poke(st, wl_m_ense1986, q * 128 + 3, 0);
+		r_ss2019 = wl_m_ense1986;
+		r_ss2019;
+		poke(st, wr_m_ense1986, q * 128 + 4, 0);
+		r_ss2020 = wr_m_ense1986;
+		r_ss2020;
+		dryl_m_ense1986 = xl_m_ense1986;
+		dryr_m_ense1986 = xr_m_ense1986;
+		if (md_m_ense1986 == 4) {
+			dl_dlr2021 = 3 * ms_m_ense1986;
+			rp_dlr2021 = wc_m_ense1986 - clamp(dl_dlr2021, 0, 4096 - 2);
+			rp_dlr2021 = rp_dlr2021 - floor(rp_dlr2021 / 4096) * 4096;
+			i0_dlr2021 = floor(rp_dlr2021);
+			fr_dlr2021 = rp_dlr2021 - i0_dlr2021;
+			a_dlr2021 = peek(fxb, base_m_ense1986 + i0_dlr2021, 0);
+			i1_dlr2021 = i0_dlr2021 + 1;
+			if (i1_dlr2021 >= 4096) {
+				i1_dlr2021 = 0;
+			}
+			r_dlr2021 = a_dlr2021 + (peek(fxb, base_m_ense1986 + i1_dlr2021, 0) - a_dlr2021) * fr_dlr2021;
+			dryl_m_ense1986 = r_dlr2021;
+			base_dlr2022 = base_m_ense1986 + 4096;
+			dl_dlr2022 = 3 * ms_m_ense1986;
+			rp_dlr2022 = wc_m_ense1986 - clamp(dl_dlr2022, 0, 4096 - 2);
+			rp_dlr2022 = rp_dlr2022 - floor(rp_dlr2022 / 4096) * 4096;
+			i0_dlr2022 = floor(rp_dlr2022);
+			fr_dlr2022 = rp_dlr2022 - i0_dlr2022;
+			a_dlr2022 = peek(fxb, base_dlr2022 + i0_dlr2022, 0);
+			i1_dlr2022 = i0_dlr2022 + 1;
+			if (i1_dlr2022 >= 4096) {
+				i1_dlr2022 = 0;
+			}
+			r_dlr2022 = a_dlr2022 + (peek(fxb, base_dlr2022 + i1_dlr2022, 0) - a_dlr2022) * fr_dlr2022;
+			dryr_m_ense1986 = r_dlr2022;
+		}
+		ol_m_ense1986 = dryl_m_ense1986 * (1 - mix_m_ense1986 * 0.5) + wl_m_ense1986 * mix_m_ense1986 * 0.7;
+		orr_m_ense1986 = dryr_m_ense1986 * (1 - mix_m_ense1986 * 0.5) + wr_m_ense1986 * mix_m_ense1986 * 0.7;
+		poke(bus, ol_m_ense1986, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_ense1986)), q * 8 + 0, 0);
+		r_outp2023 = ol_m_ense1986;
+		r_outp2023;
+		poke(bus, orr_m_ense1986, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_ense1986)), q * 8 + 1, 0);
+		r_outp2024 = orr_m_ense1986;
+		r_outp2024;
+		ci_scope2025 = peek(st, q * 128 + 120, 0);
+		cnt_scope2025 = peek(st, q * 128 + 121, 0);
+		arm_scope2025 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2025 < 0.5) {
+			if ((0 > 0.5 && arm_scope2025 <= 0) || arm_scope2025 < -24000) {
+				ci_scope2025 = 1;
+				cnt_scope2025 = 0;
+			}
+		}
+		if (ci_scope2025 > 0.5) {
+			if (cnt_scope2025 <= 0) {
+				poke(mon, wl_m_ense1986, 4096 + q * 128 + ci_scope2025 - 1, 0);
+				ci_scope2025 = ci_scope2025 + 1;
+				cnt_scope2025 = 16;
+				if (ci_scope2025 > 64) {
+					ci_scope2025 = 0;
+					arm_scope2025 = 1200;
+				}
+			}
+			cnt_scope2025 = cnt_scope2025 - 1;
+		}
+		poke(st, ci_scope2025, q * 128 + 120, 0);
+		poke(st, cnt_scope2025, q * 128 + 121, 0);
+		poke(st, arm_scope2025, q * 128 + 122, 0);
+		r_scope2025 = 0;
+		sk_m_ense1986 = r_scope2025;
+		if (dtick) {
+			poke(mon, ph_m_ense1986, 4096 + q * 128 + 64, 0);
+			r_dput2026 = ph_m_ense1986;
+			r_dput2026;
+			poke(mon, dll_m_ense1986, 4096 + q * 128 + 65, 0);
+			r_dput2027 = dll_m_ense1986;
+			r_dput2027;
+			x_pkst2028 = wl_m_ense1986 + wr_m_ense1986;
+			pv_pkst2028 = max(abs(x_pkst2028), peek(st, q * 128 + 5, 0) * 0.9995);
+			poke(st, pv_pkst2028, q * 128 + 5, 0);
+			r_pkst2028 = pv_pkst2028;
+			poke(mon, r_pkst2028, 4096 + q * 128 + 66, 0);
+			r_dput2029 = r_pkst2028;
+			r_dput2029;
+		}
+		r_m_ense1986 = sk_m_ense1986;
+		chk = chk + r_m_ense1986;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2030 = 0; o_clearo2030 < 8; o_clearo2030 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2030, 0);
+		}
+		r_clearo2030 = 0;
+		chk = chk + r_clearo2030;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 91; q < 93; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		ns_m_phas2031 = 4;
+		sv_m_phas2031 = (floor(((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1))) * (4 - 1) + 0.5));
+		if (sv_m_phas2031 == 1) {
+			ns_m_phas2031 = 6;
+		} else if (sv_m_phas2031 == 2) {
+			ns_m_phas2031 = 8;
+		} else if (sv_m_phas2031 == 3) {
+			ns_m_phas2031 = 12;
+		}
+		rate_m_phas2031 = (0.02 * pow(10 / 0.02, ((clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1)))));
+		dep_m_phas2031 = (clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1));
+		cen_m_phas2031 = (120 * pow(4000 / 120, ((clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1)))));
+		spr_m_phas2031 = 1 + (clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1)) * 1.5;
+		regen_m_phas2031 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1)) * 0.85;
+		stv_m_phas2031 = (clamp(peek(ctl, q * 64 + 6, 0) + peek(moff, q * 64 + 6, 0), 0, 1)) * 0.5;
+		tri_m_phas2031 = (clamp(peek(ctl, q * 64 + 7, 0) + peek(moff, q * 64 + 7, 0), 0, 1)) > 0.5;
+		usenv_m_phas2031 = (clamp(peek(ctl, q * 64 + 8, 0) + peek(moff, q * 64 + 8, 0), 0, 1)) > 0.5;
+		mix_m_phas2031 = (clamp(peek(ctl, q * 64 + 9, 0) + peek(moff, q * 64 + 9, 0), 0, 1));
+		sx_inp2045 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2045 = 0;
+		if (sx_inp2045 > 0.5) {
+			v_inp2045 = peek(bus, sx_inp2045 - 1, 0);
+		}
+		r_inp2045 = v_inp2045;
+		xl_m_phas2031 = r_inp2045;
+		xr_inr2046 = xl_m_phas2031;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2048 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2048 = 0;
+			if (sx_inp2048 > 0.5) {
+				v_inp2048 = peek(bus, sx_inp2048 - 1, 0);
+			}
+			r_inp2048 = v_inp2048;
+			xr_inr2046 = r_inp2048;
+		}
+		r_inr2046 = xr_inr2046;
+		xr_m_phas2031 = r_inr2046;
+		ph_m_phas2031 = fract((peek(st, q * 128 + 0, 0)) + rate_m_phas2031 / samplerate);
+		poke(st, ph_m_phas2031, q * 128 + 0, 0);
+		r_ss2050 = ph_m_phas2031;
+		r_ss2050;
+		ev_m_phas2031 = max(abs(xl_m_phas2031 + xr_m_phas2031) * 0.5, (peek(st, q * 128 + 1, 0)) * exp(-20 / samplerate));
+		poke(st, ev_m_phas2031, q * 128 + 1, 0);
+		r_ss2052 = ev_m_phas2031;
+		r_ss2052;
+		swl_m_phas2031 = 0;
+		swr_m_phas2031 = 0;
+		if (usenv_m_phas2031) {
+			swl_m_phas2031 = clamp(ev_m_phas2031 * 3, 0, 1);
+			swr_m_phas2031 = swl_m_phas2031;
+		} else if (tri_m_phas2031) {
+			swl_m_phas2031 = 1 - 2 * abs(ph_m_phas2031 - 0.5);
+			swr_m_phas2031 = 1 - 2 * abs(fract(ph_m_phas2031 + stv_m_phas2031) - 0.5);
+		} else {
+			swl_m_phas2031 = 0.5 + 0.5 * sin(6.2831853 * ph_m_phas2031);
+			swr_m_phas2031 = 0.5 + 0.5 * sin(6.2831853 * (ph_m_phas2031 + stv_m_phas2031));
+		}
+		sx_inp2053 = peek(ctl, 8192 + q * 8 + 2, 0);
+		v_inp2053 = 0;
+		if (sx_inp2053 > 0.5) {
+			v_inp2053 = peek(bus, sx_inp2053 - 1, 0);
+		}
+		r_inp2053 = v_inp2053;
+		swl_m_phas2031 = clamp(swl_m_phas2031 + r_inp2053, 0, 1);
+		sx_inp2054 = peek(ctl, 8192 + q * 8 + 2, 0);
+		v_inp2054 = 0;
+		if (sx_inp2054 > 0.5) {
+			v_inp2054 = peek(bus, sx_inp2054 - 1, 0);
+		}
+		r_inp2054 = v_inp2054;
+		swr_m_phas2031 = clamp(swr_m_phas2031 + r_inp2054, 0, 1);
+		yl_m_phas2031 = 0;
+		yr_m_phas2031 = 0;
+		for (ch_m_phas2031 = 0; ch_m_phas2031 < 2; ch_m_phas2031 += 1) {
+			sw_m_phas2031 = swl_m_phas2031;
+			x_m_phas2031 = xl_m_phas2031 + (peek(st, q * 128 + 2, 0)) * regen_m_phas2031;
+			o_m_phas2031 = 10;
+			if (ch_m_phas2031 == 1) {
+				sw_m_phas2031 = swr_m_phas2031;
+				x_m_phas2031 = xr_m_phas2031 + (peek(st, q * 128 + 3, 0)) * regen_m_phas2031;
+				o_m_phas2031 = 40;
+			}
+			fc_m_phas2031 = cen_m_phas2031 * pow(2, (sw_m_phas2031 - 0.5) * dep_m_phas2031 * 6);
+			t1_m_phas2031 = tan(3.14159265 * clamp(fc_m_phas2031 * spr_m_phas2031, 20, samplerate * 0.45) / samplerate);
+			t2_m_phas2031 = tan(3.14159265 * clamp(fc_m_phas2031 / spr_m_phas2031, 20, samplerate * 0.45) / samplerate);
+			a1_m_phas2031 = (t1_m_phas2031 - 1) / (t1_m_phas2031 + 1);
+			a2_m_phas2031 = (t2_m_phas2031 - 1) / (t2_m_phas2031 + 1);
+			for (k_m_phas2031 = 0; k_m_phas2031 < ns_m_phas2031; k_m_phas2031 += 1) {
+				aa_m_phas2031 = a1_m_phas2031;
+				if (k_m_phas2031 % 2 == 1) {
+					aa_m_phas2031 = a2_m_phas2031;
+				}
+				px_m_phas2031 = (peek(st, q * 128 + (o_m_phas2031 + k_m_phas2031 * 2), 0));
+				py_m_phas2031 = (peek(st, q * 128 + (o_m_phas2031 + k_m_phas2031 * 2 + 1), 0));
+				y_m_phas2031 = aa_m_phas2031 * x_m_phas2031 + px_m_phas2031 - aa_m_phas2031 * py_m_phas2031;
+				k_ss2059 = o_m_phas2031 + k_m_phas2031 * 2;
+				poke(st, x_m_phas2031, q * 128 + k_ss2059, 0);
+				r_ss2059 = x_m_phas2031;
+				r_ss2059;
+				k_ss2060 = o_m_phas2031 + k_m_phas2031 * 2 + 1;
+				poke(st, y_m_phas2031, q * 128 + k_ss2060, 0);
+				r_ss2060 = y_m_phas2031;
+				r_ss2060;
+				x_m_phas2031 = y_m_phas2031;
+			}
+			if (ch_m_phas2031 == 0) {
+				yl_m_phas2031 = x_m_phas2031;
+				poke(st, x_m_phas2031, q * 128 + 2, 0);
+				r_ss2061 = x_m_phas2031;
+				r_ss2061;
+			} else {
+				yr_m_phas2031 = x_m_phas2031;
+				poke(st, x_m_phas2031, q * 128 + 3, 0);
+				r_ss2062 = x_m_phas2031;
+				r_ss2062;
+			}
+		}
+		ol_m_phas2031 = xl_m_phas2031 * (1 - mix_m_phas2031 * 0.5) + yl_m_phas2031 * mix_m_phas2031 * 0.5;
+		orr_m_phas2031 = xr_m_phas2031 * (1 - mix_m_phas2031 * 0.5) + yr_m_phas2031 * mix_m_phas2031 * 0.5;
+		poke(bus, ol_m_phas2031, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_phas2031)), q * 8 + 0, 0);
+		r_outp2063 = ol_m_phas2031;
+		r_outp2063;
+		poke(bus, orr_m_phas2031, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_phas2031)), q * 8 + 1, 0);
+		r_outp2064 = orr_m_phas2031;
+		r_outp2064;
+		ci_scope2065 = peek(st, q * 128 + 120, 0);
+		cnt_scope2065 = peek(st, q * 128 + 121, 0);
+		arm_scope2065 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2065 < 0.5) {
+			if ((0 > 0.5 && arm_scope2065 <= 0) || arm_scope2065 < -24000) {
+				ci_scope2065 = 1;
+				cnt_scope2065 = 0;
+			}
+		}
+		if (ci_scope2065 > 0.5) {
+			if (cnt_scope2065 <= 0) {
+				poke(mon, ol_m_phas2031, 4096 + q * 128 + ci_scope2065 - 1, 0);
+				ci_scope2065 = ci_scope2065 + 1;
+				cnt_scope2065 = 16;
+				if (ci_scope2065 > 64) {
+					ci_scope2065 = 0;
+					arm_scope2065 = 1200;
+				}
+			}
+			cnt_scope2065 = cnt_scope2065 - 1;
+		}
+		poke(st, ci_scope2065, q * 128 + 120, 0);
+		poke(st, cnt_scope2065, q * 128 + 121, 0);
+		poke(st, arm_scope2065, q * 128 + 122, 0);
+		r_scope2065 = 0;
+		sk_m_phas2031 = r_scope2065;
+		if (dtick) {
+			v_dput2066 = cen_m_phas2031 * pow(2, (swl_m_phas2031 - 0.5) * dep_m_phas2031 * 6);
+			poke(mon, v_dput2066, 4096 + q * 128 + 64, 0);
+			r_dput2066 = v_dput2066;
+			r_dput2066;
+			v_dput2067 = cen_m_phas2031 * pow(2, (swr_m_phas2031 - 0.5) * dep_m_phas2031 * 6);
+			poke(mon, v_dput2067, 4096 + q * 128 + 65, 0);
+			r_dput2067 = v_dput2067;
+			r_dput2067;
+			poke(mon, ns_m_phas2031, 4096 + q * 128 + 66, 0);
+			r_dput2068 = ns_m_phas2031;
+			r_dput2068;
+			poke(mon, spr_m_phas2031, 4096 + q * 128 + 67, 0);
+			r_dput2069 = spr_m_phas2031;
+			r_dput2069;
+		}
+		r_m_phas2031 = sk_m_phas2031;
+		chk = chk + r_m_phas2031;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2070 = 0; o_clearo2070 < 8; o_clearo2070 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2070, 0);
+		}
+		r_clearo2070 = 0;
+		chk = chk + r_clearo2070;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 93; q < 95; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		mdl_m_heat2071 = (floor(((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1))) * (6 - 1) + 0.5));
+		sx_inp2075 = peek(ctl, 8192 + q * 8 + 2, 0);
+		v_inp2075 = 0;
+		if (sx_inp2075 > 0.5) {
+			v_inp2075 = peek(bus, sx_inp2075 - 1, 0);
+		}
+		r_inp2075 = v_inp2075;
+		drv_m_heat2071 = clamp((clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1)) + r_inp2075, 0, 1);
+		bias_m_heat2071 = (clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1)) * 2 - 1;
+		bits_m_heat2071 = 1 + (clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1)) * 11;
+		srt_m_heat2071 = (300 * pow(24000 / 300, ((clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1)))));
+		tight_m_heat2071 = (20 * pow(800 / 20, ((clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1)))));
+		tone_m_heat2071 = (clamp(peek(ctl, q * 64 + 6, 0) + peek(moff, q * 64 + 6, 0), 0, 1)) * 2 - 1;
+		lvl_m_heat2071 = (clamp(peek(ctl, q * 64 + 7, 0) + peek(moff, q * 64 + 7, 0), 0, 1));
+		mix_m_heat2071 = (clamp(peek(ctl, q * 64 + 8, 0) + peek(moff, q * 64 + 8, 0), 0, 1));
+		sx_inp2085 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2085 = 0;
+		if (sx_inp2085 > 0.5) {
+			v_inp2085 = peek(bus, sx_inp2085 - 1, 0);
+		}
+		r_inp2085 = v_inp2085;
+		xl_m_heat2071 = r_inp2085;
+		xr_inr2086 = xl_m_heat2071;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2088 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2088 = 0;
+			if (sx_inp2088 > 0.5) {
+				v_inp2088 = peek(bus, sx_inp2088 - 1, 0);
+			}
+			r_inp2088 = v_inp2088;
+			xr_inr2086 = r_inp2088;
+		}
+		r_inr2086 = xr_inr2086;
+		xr_m_heat2071 = r_inr2086;
+		gn_m_heat2071 = 1 + drv_m_heat2071 * drv_m_heat2071 * 30;
+		ol_m_heat2071 = 0;
+		orr_m_heat2071 = 0;
+		for (ch_m_heat2071 = 0; ch_m_heat2071 < 2; ch_m_heat2071 += 1) {
+			x_m_heat2071 = xl_m_heat2071;
+			if (ch_m_heat2071 == 1) {
+				x_m_heat2071 = xr_m_heat2071;
+			}
+			o_m_heat2071 = ch_m_heat2071 * 8;
+			i_olp2089 = q * 128 + o_m_heat2071;
+			cf_olp2089 = exp(-6.2831853 * min(tight_m_heat2071, samplerate * 0.45) / samplerate);
+			y_olp2089 = x_m_heat2071 + (peek(st, i_olp2089, 0) - x_m_heat2071) * cf_olp2089;
+			poke(st, y_olp2089, i_olp2089, 0);
+			r_olp2089 = y_olp2089;
+			h_m_heat2071 = x_m_heat2071 - r_olp2089;
+			u_m_heat2071 = h_m_heat2071 * gn_m_heat2071;
+			y_m_heat2071 = 0;
+			if (mdl_m_heat2071 == 0) {
+				y_m_heat2071 = tanh(u_m_heat2071 + bias_m_heat2071 * 0.4) - tanh(bias_m_heat2071 * 0.4);
+			} else if (mdl_m_heat2071 == 1) {
+				v_m_heat2071 = u_m_heat2071 * 0.7 + bias_m_heat2071 * 0.2;
+				y_m_heat2071 = v_m_heat2071 / (1 + abs(v_m_heat2071)) * 1.4;
+			} else if (mdl_m_heat2071 == 2) {
+				y_m_heat2071 = clamp(u_m_heat2071 * 3 + bias_m_heat2071 * 0.5, -1, 1) * 0.8;
+			} else if (mdl_m_heat2071 == 3) {
+				y_m_heat2071 = sin(u_m_heat2071 * 1.5 + bias_m_heat2071 * 1.5707963);
+			} else if (mdl_m_heat2071 == 4) {
+				y_m_heat2071 = tanh(abs(u_m_heat2071) * 2 - 0.6 * (1 - bias_m_heat2071)) * 0.9;
+			} else {
+				q_m_heat2071 = pow(2, bits_m_heat2071 - 1);
+				y_m_heat2071 = floor(tanh(u_m_heat2071) * q_m_heat2071 + 0.5) / q_m_heat2071;
+				if (srt_m_heat2071 < 23000) {
+					hp_m_heat2071 = (peek(st, q * 128 + (o_m_heat2071 + 3), 0)) + srt_m_heat2071 / samplerate;
+					if (hp_m_heat2071 >= 1) {
+						hp_m_heat2071 = hp_m_heat2071 - 1;
+						k_ss2091 = o_m_heat2071 + 2;
+						poke(st, y_m_heat2071, q * 128 + k_ss2091, 0);
+						r_ss2091 = y_m_heat2071;
+						r_ss2091;
+					}
+					k_ss2092 = o_m_heat2071 + 3;
+					poke(st, hp_m_heat2071, q * 128 + k_ss2092, 0);
+					r_ss2092 = hp_m_heat2071;
+					r_ss2092;
+					y_m_heat2071 = (peek(st, q * 128 + (o_m_heat2071 + 2), 0));
+				}
+			}
+			i_olp2094 = q * 128 + o_m_heat2071 + 1;
+			cf_olp2094 = exp(-6.2831853 * min(2500, samplerate * 0.45) / samplerate);
+			y_olp2094 = y_m_heat2071 + (peek(st, i_olp2094, 0) - y_m_heat2071) * cf_olp2094;
+			poke(st, y_olp2094, i_olp2094, 0);
+			r_olp2094 = y_olp2094;
+			lp_m_heat2071 = r_olp2094;
+			if (tone_m_heat2071 < 0) {
+				y_m_heat2071 = y_m_heat2071 + (lp_m_heat2071 - y_m_heat2071) * (-tone_m_heat2071);
+			} else {
+				y_m_heat2071 = y_m_heat2071 + (y_m_heat2071 - lp_m_heat2071) * tone_m_heat2071 * 0.8;
+			}
+			y_m_heat2071 = x_m_heat2071 * (1 - mix_m_heat2071) + y_m_heat2071 * lvl_m_heat2071 * 0.9 * mix_m_heat2071;
+			if (ch_m_heat2071 == 0) {
+				ol_m_heat2071 = y_m_heat2071;
+			} else {
+				orr_m_heat2071 = y_m_heat2071;
+			}
+		}
+		poke(bus, ol_m_heat2071, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_heat2071)), q * 8 + 0, 0);
+		r_outp2095 = ol_m_heat2071;
+		r_outp2095;
+		poke(bus, orr_m_heat2071, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_heat2071)), q * 8 + 1, 0);
+		r_outp2096 = orr_m_heat2071;
+		r_outp2096;
+		lx_zcross2097 = peek(st, q * 128 + 123, 0);
+		poke(st, xl_m_heat2071, q * 128 + 123, 0);
+		r_zcross2097 = (xl_m_heat2071 > 0) && (lx_zcross2097 <= 0);
+		ci_scope2098 = peek(st, q * 128 + 120, 0);
+		cnt_scope2098 = peek(st, q * 128 + 121, 0);
+		arm_scope2098 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2098 < 0.5) {
+			if ((r_zcross2097 > 0.5 && arm_scope2098 <= 0) || arm_scope2098 < -24000) {
+				ci_scope2098 = 1;
+				cnt_scope2098 = 0;
+			}
+		}
+		if (ci_scope2098 > 0.5) {
+			if (cnt_scope2098 <= 0) {
+				poke(mon, ol_m_heat2071, 4096 + q * 128 + ci_scope2098 - 1, 0);
+				ci_scope2098 = ci_scope2098 + 1;
+				cnt_scope2098 = 4;
+				if (ci_scope2098 > 64) {
+					ci_scope2098 = 0;
+					arm_scope2098 = 1200;
+				}
+			}
+			cnt_scope2098 = cnt_scope2098 - 1;
+		}
+		poke(st, ci_scope2098, q * 128 + 120, 0);
+		poke(st, cnt_scope2098, q * 128 + 121, 0);
+		poke(st, arm_scope2098, q * 128 + 122, 0);
+		r_scope2098 = 0;
+		sk_m_heat2071 = r_scope2098;
+		if (dtick) {
+			pv_pkst2099 = max(abs(xl_m_heat2071), peek(st, q * 128 + 20, 0) * 0.9995);
+			poke(st, pv_pkst2099, q * 128 + 20, 0);
+			r_pkst2099 = pv_pkst2099;
+			poke(mon, r_pkst2099, 4096 + q * 128 + 64, 0);
+			r_dput2100 = r_pkst2099;
+			r_dput2100;
+			pv_pkst2101 = max(abs(ol_m_heat2071), peek(st, q * 128 + 21, 0) * 0.9995);
+			poke(st, pv_pkst2101, q * 128 + 21, 0);
+			r_pkst2101 = pv_pkst2101;
+			poke(mon, r_pkst2101, 4096 + q * 128 + 65, 0);
+			r_dput2102 = r_pkst2101;
+			r_dput2102;
+			poke(mon, gn_m_heat2071, 4096 + q * 128 + 66, 0);
+			r_dput2103 = gn_m_heat2071;
+			r_dput2103;
+		}
+		r_m_heat2071 = sk_m_heat2071;
+		chk = chk + r_m_heat2071;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2104 = 0; o_clearo2104 < 8; o_clearo2104 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2104, 0);
+		}
+		r_clearo2104 = 0;
+		chk = chk + r_clearo2104;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 95; q < 97; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		base_m_bode2105 = 720896 + (q - 95) * 73728;
+		sx_inp2107 = peek(ctl, 8192 + q * 8 + 2, 0);
+		v_inp2107 = 0;
+		if (sx_inp2107 > 0.5) {
+			v_inp2107 = peek(bus, sx_inp2107 - 1, 0);
+		}
+		r_inp2107 = v_inp2107;
+		shf_m_bode2105 = ((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1)) * 2 - 1) * 500 + r_inp2107 * 500;
+		md_m_bode2105 = (floor(((clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1))) * (3 - 1) + 0.5));
+		fb_m_bode2105 = (clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1)) * 0.95;
+		dt_m_bode2105 = (10 * pow(1500 / 10, ((clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1)))));
+		tone_m_bode2105 = (500 * pow(16000 / 500, ((clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1)))));
+		mix_m_bode2105 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1));
+		sx_inp2116 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2116 = 0;
+		if (sx_inp2116 > 0.5) {
+			v_inp2116 = peek(bus, sx_inp2116 - 1, 0);
+		}
+		r_inp2116 = v_inp2116;
+		xl_m_bode2105 = r_inp2116;
+		xr_inr2117 = xl_m_bode2105;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2119 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2119 = 0;
+			if (sx_inp2119 > 0.5) {
+				v_inp2119 = peek(bus, sx_inp2119 - 1, 0);
+			}
+			r_inp2119 = v_inp2119;
+			xr_inr2117 = r_inp2119;
+		}
+		r_inr2117 = xr_inr2117;
+		xr_m_bode2105 = r_inr2117;
+		wc_m_bode2105 = ((peek(st, q * 128 + 0, 0)) + 1) % 1048576;
+		poke(st, wc_m_bode2105, q * 128 + 0, 0);
+		r_ss2121 = wc_m_bode2105;
+		r_ss2121;
+		x_m_bode2105 = (xl_m_bode2105 + xr_m_bode2105) * 0.5 + (peek(st, q * 128 + 4, 0)) * fb_m_bode2105;
+		i_hap2123 = q * 128 + 20;
+		x1_hap2123 = peek(st, i_hap2123, 0);
+		x2_hap2123 = peek(st, i_hap2123 + 1, 0);
+		y1_hap2123 = peek(st, i_hap2123 + 2, 0);
+		y2_hap2123 = peek(st, i_hap2123 + 3, 0);
+		y_hap2123 = 0.4794008655 * (x_m_bode2105 + y2_hap2123) - x2_hap2123;
+		poke(st, x_m_bode2105, i_hap2123, 0);
+		poke(st, x1_hap2123, i_hap2123 + 1, 0);
+		poke(st, y_hap2123, i_hap2123 + 2, 0);
+		poke(st, y1_hap2123, i_hap2123 + 3, 0);
+		r_hap2123 = y_hap2123;
+		pa_m_bode2105 = r_hap2123;
+		i_hap2124 = q * 128 + 24;
+		x1_hap2124 = peek(st, i_hap2124, 0);
+		x2_hap2124 = peek(st, i_hap2124 + 1, 0);
+		y1_hap2124 = peek(st, i_hap2124 + 2, 0);
+		y2_hap2124 = peek(st, i_hap2124 + 3, 0);
+		y_hap2124 = 0.8762184935 * (pa_m_bode2105 + y2_hap2124) - x2_hap2124;
+		poke(st, pa_m_bode2105, i_hap2124, 0);
+		poke(st, x1_hap2124, i_hap2124 + 1, 0);
+		poke(st, y_hap2124, i_hap2124 + 2, 0);
+		poke(st, y1_hap2124, i_hap2124 + 3, 0);
+		r_hap2124 = y_hap2124;
+		pa_m_bode2105 = r_hap2124;
+		i_hap2125 = q * 128 + 28;
+		x1_hap2125 = peek(st, i_hap2125, 0);
+		x2_hap2125 = peek(st, i_hap2125 + 1, 0);
+		y1_hap2125 = peek(st, i_hap2125 + 2, 0);
+		y2_hap2125 = peek(st, i_hap2125 + 3, 0);
+		y_hap2125 = 0.9765975895 * (pa_m_bode2105 + y2_hap2125) - x2_hap2125;
+		poke(st, pa_m_bode2105, i_hap2125, 0);
+		poke(st, x1_hap2125, i_hap2125 + 1, 0);
+		poke(st, y_hap2125, i_hap2125 + 2, 0);
+		poke(st, y1_hap2125, i_hap2125 + 3, 0);
+		r_hap2125 = y_hap2125;
+		pa_m_bode2105 = r_hap2125;
+		i_hap2126 = q * 128 + 32;
+		x1_hap2126 = peek(st, i_hap2126, 0);
+		x2_hap2126 = peek(st, i_hap2126 + 1, 0);
+		y1_hap2126 = peek(st, i_hap2126 + 2, 0);
+		y2_hap2126 = peek(st, i_hap2126 + 3, 0);
+		y_hap2126 = 0.9974992559 * (pa_m_bode2105 + y2_hap2126) - x2_hap2126;
+		poke(st, pa_m_bode2105, i_hap2126, 0);
+		poke(st, x1_hap2126, i_hap2126 + 1, 0);
+		poke(st, y_hap2126, i_hap2126 + 2, 0);
+		poke(st, y1_hap2126, i_hap2126 + 3, 0);
+		r_hap2126 = y_hap2126;
+		pa_m_bode2105 = r_hap2126;
+		i_hap2127 = q * 128 + 36;
+		x1_hap2127 = peek(st, i_hap2127, 0);
+		x2_hap2127 = peek(st, i_hap2127 + 1, 0);
+		y1_hap2127 = peek(st, i_hap2127 + 2, 0);
+		y2_hap2127 = peek(st, i_hap2127 + 3, 0);
+		y_hap2127 = 0.1617584983 * (x_m_bode2105 + y2_hap2127) - x2_hap2127;
+		poke(st, x_m_bode2105, i_hap2127, 0);
+		poke(st, x1_hap2127, i_hap2127 + 1, 0);
+		poke(st, y_hap2127, i_hap2127 + 2, 0);
+		poke(st, y1_hap2127, i_hap2127 + 3, 0);
+		r_hap2127 = y_hap2127;
+		pbv_m_bode2105 = r_hap2127;
+		i_hap2128 = q * 128 + 40;
+		x1_hap2128 = peek(st, i_hap2128, 0);
+		x2_hap2128 = peek(st, i_hap2128 + 1, 0);
+		y1_hap2128 = peek(st, i_hap2128 + 2, 0);
+		y2_hap2128 = peek(st, i_hap2128 + 3, 0);
+		y_hap2128 = 0.7330289323 * (pbv_m_bode2105 + y2_hap2128) - x2_hap2128;
+		poke(st, pbv_m_bode2105, i_hap2128, 0);
+		poke(st, x1_hap2128, i_hap2128 + 1, 0);
+		poke(st, y_hap2128, i_hap2128 + 2, 0);
+		poke(st, y1_hap2128, i_hap2128 + 3, 0);
+		r_hap2128 = y_hap2128;
+		pbv_m_bode2105 = r_hap2128;
+		i_hap2129 = q * 128 + 44;
+		x1_hap2129 = peek(st, i_hap2129, 0);
+		x2_hap2129 = peek(st, i_hap2129 + 1, 0);
+		y1_hap2129 = peek(st, i_hap2129 + 2, 0);
+		y2_hap2129 = peek(st, i_hap2129 + 3, 0);
+		y_hap2129 = 0.9453497003 * (pbv_m_bode2105 + y2_hap2129) - x2_hap2129;
+		poke(st, pbv_m_bode2105, i_hap2129, 0);
+		poke(st, x1_hap2129, i_hap2129 + 1, 0);
+		poke(st, y_hap2129, i_hap2129 + 2, 0);
+		poke(st, y1_hap2129, i_hap2129 + 3, 0);
+		r_hap2129 = y_hap2129;
+		pbv_m_bode2105 = r_hap2129;
+		i_hap2130 = q * 128 + 48;
+		x1_hap2130 = peek(st, i_hap2130, 0);
+		x2_hap2130 = peek(st, i_hap2130 + 1, 0);
+		y1_hap2130 = peek(st, i_hap2130 + 2, 0);
+		y2_hap2130 = peek(st, i_hap2130 + 3, 0);
+		y_hap2130 = 0.9905991566 * (pbv_m_bode2105 + y2_hap2130) - x2_hap2130;
+		poke(st, pbv_m_bode2105, i_hap2130, 0);
+		poke(st, x1_hap2130, i_hap2130 + 1, 0);
+		poke(st, y_hap2130, i_hap2130 + 2, 0);
+		poke(st, y1_hap2130, i_hap2130 + 3, 0);
+		r_hap2130 = y_hap2130;
+		pbv_m_bode2105 = r_hap2130;
+		bq_m_bode2105 = (peek(st, q * 128 + 2, 0));
+		poke(st, pbv_m_bode2105, q * 128 + 2, 0);
+		r_ss2132 = pbv_m_bode2105;
+		r_ss2132;
+		ph_m_bode2105 = fract((peek(st, q * 128 + 1, 0)) + shf_m_bode2105 / samplerate);
+		poke(st, ph_m_bode2105, q * 128 + 1, 0);
+		r_ss2134 = ph_m_bode2105;
+		r_ss2134;
+		co_m_bode2105 = cos(6.2831853 * ph_m_bode2105);
+		si_m_bode2105 = sin(6.2831853 * ph_m_bode2105);
+		up_m_bode2105 = pa_m_bode2105 * co_m_bode2105 - bq_m_bode2105 * si_m_bode2105;
+		dn_m_bode2105 = pa_m_bode2105 * co_m_bode2105 + bq_m_bode2105 * si_m_bode2105;
+		wl_m_bode2105 = up_m_bode2105;
+		wr_m_bode2105 = up_m_bode2105;
+		if (md_m_bode2105 == 1) {
+			wr_m_bode2105 = dn_m_bode2105;
+		} else if (md_m_bode2105 == 2) {
+			wl_m_bode2105 = x_m_bode2105 * si_m_bode2105;
+			wr_m_bode2105 = wl_m_bode2105;
+		}
+		i_olp2135 = q * 128 + 3;
+		cf_olp2135 = exp(-6.2831853 * min(tone_m_bode2105, samplerate * 0.45) / samplerate);
+		y_olp2135 = wl_m_bode2105 + (peek(st, i_olp2135, 0) - wl_m_bode2105) * cf_olp2135;
+		poke(st, y_olp2135, i_olp2135, 0);
+		r_olp2135 = y_olp2135;
+		sp_m_bode2105 = r_olp2135;
+		poke(fxb, sp_m_bode2105, base_m_bode2105 + wc_m_bode2105 % 73728, 0);
+		r_dlw2136 = sp_m_bode2105;
+		chk_m_bode2105 = r_dlw2136;
+		dl_dlr2137 = dt_m_bode2105 * 0.001 * samplerate;
+		rp_dlr2137 = wc_m_bode2105 - clamp(dl_dlr2137, 0, 73728 - 2);
+		rp_dlr2137 = rp_dlr2137 - floor(rp_dlr2137 / 73728) * 73728;
+		i0_dlr2137 = floor(rp_dlr2137);
+		fr_dlr2137 = rp_dlr2137 - i0_dlr2137;
+		a_dlr2137 = peek(fxb, base_m_bode2105 + i0_dlr2137, 0);
+		i1_dlr2137 = i0_dlr2137 + 1;
+		if (i1_dlr2137 >= 73728) {
+			i1_dlr2137 = 0;
+		}
+		r_dlr2137 = a_dlr2137 + (peek(fxb, base_m_bode2105 + i1_dlr2137, 0) - a_dlr2137) * fr_dlr2137;
+		poke(st, r_dlr2137, q * 128 + 4, 0);
+		r_ss2138 = r_dlr2137;
+		r_ss2138;
+		ol_m_bode2105 = xl_m_bode2105 * (1 - mix_m_bode2105) + wl_m_bode2105 * mix_m_bode2105;
+		orr_m_bode2105 = xr_m_bode2105 * (1 - mix_m_bode2105) + wr_m_bode2105 * mix_m_bode2105;
+		poke(bus, ol_m_bode2105, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_bode2105)), q * 8 + 0, 0);
+		r_outp2139 = ol_m_bode2105;
+		r_outp2139;
+		poke(bus, orr_m_bode2105, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_bode2105)), q * 8 + 1, 0);
+		r_outp2140 = orr_m_bode2105;
+		r_outp2140;
+		lx_zcross2141 = peek(st, q * 128 + 123, 0);
+		poke(st, x_m_bode2105, q * 128 + 123, 0);
+		r_zcross2141 = (x_m_bode2105 > 0) && (lx_zcross2141 <= 0);
+		ci_scope2142 = peek(st, q * 128 + 120, 0);
+		cnt_scope2142 = peek(st, q * 128 + 121, 0);
+		arm_scope2142 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2142 < 0.5) {
+			if ((r_zcross2141 > 0.5 && arm_scope2142 <= 0) || arm_scope2142 < -24000) {
+				ci_scope2142 = 1;
+				cnt_scope2142 = 0;
+			}
+		}
+		if (ci_scope2142 > 0.5) {
+			if (cnt_scope2142 <= 0) {
+				poke(mon, wl_m_bode2105, 4096 + q * 128 + ci_scope2142 - 1, 0);
+				ci_scope2142 = ci_scope2142 + 1;
+				cnt_scope2142 = 6;
+				if (ci_scope2142 > 64) {
+					ci_scope2142 = 0;
+					arm_scope2142 = 1200;
+				}
+			}
+			cnt_scope2142 = cnt_scope2142 - 1;
+		}
+		poke(st, ci_scope2142, q * 128 + 120, 0);
+		poke(st, cnt_scope2142, q * 128 + 121, 0);
+		poke(st, arm_scope2142, q * 128 + 122, 0);
+		r_scope2142 = 0;
+		sk_m_bode2105 = r_scope2142;
+		if (dtick) {
+			poke(mon, shf_m_bode2105, 4096 + q * 128 + 64, 0);
+			r_dput2143 = shf_m_bode2105;
+			r_dput2143;
+			poke(mon, ph_m_bode2105, 4096 + q * 128 + 65, 0);
+			r_dput2144 = ph_m_bode2105;
+			r_dput2144;
+			pv_pkst2145 = max(abs(x_m_bode2105), peek(st, q * 128 + 5, 0) * 0.9995);
+			poke(st, pv_pkst2145, q * 128 + 5, 0);
+			r_pkst2145 = pv_pkst2145;
+			poke(mon, r_pkst2145, 4096 + q * 128 + 66, 0);
+			r_dput2146 = r_pkst2145;
+			r_dput2146;
+			pv_pkst2147 = max(abs(wl_m_bode2105), peek(st, q * 128 + 6, 0) * 0.9995);
+			poke(st, pv_pkst2147, q * 128 + 6, 0);
+			r_pkst2147 = pv_pkst2147;
+			poke(mon, r_pkst2147, 4096 + q * 128 + 67, 0);
+			r_dput2148 = r_pkst2147;
+			r_dput2148;
+		}
+		r_m_bode2105 = sk_m_bode2105;
+		chk = chk + r_m_bode2105;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2149 = 0; o_clearo2149 < 8; o_clearo2149 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2149, 0);
+		}
+		r_clearo2149 = 0;
+		chk = chk + r_clearo2149;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 97; q < 99; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		base_m_symp2150 = 868352 + (q - 97) * 24576;
+		root_m_symp2150 = (floor(((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1))) * (12 - 1) + 0.5));
+		chd_m_symp2150 = (floor(((clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1))) * (7 - 1) + 0.5));
+		oc_m_symp2150 = (floor(((clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1))) * (4 - 1) + 0.5)) + 2;
+		body_m_symp2150 = (floor(((clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1))) * (3 - 1) + 0.5));
+		t60_m_symp2150 = (0.2 * pow(12 / 0.2, ((clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1)))));
+		bright_m_symp2150 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1));
+		damp_m_symp2150 = (clamp(peek(ctl, q * 64 + 6, 0) + peek(moff, q * 64 + 6, 0), 0, 1));
+		spr_m_symp2150 = (clamp(peek(ctl, q * 64 + 7, 0) + peek(moff, q * 64 + 7, 0), 0, 1));
+		exc_m_symp2150 = (clamp(peek(ctl, q * 64 + 8, 0) + peek(moff, q * 64 + 8, 0), 0, 1)) * 2;
+		mix_m_symp2150 = (clamp(peek(ctl, q * 64 + 9, 0) + peek(moff, q * 64 + 9, 0), 0, 1));
+		sx_inp2166 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2166 = 0;
+		if (sx_inp2166 > 0.5) {
+			v_inp2166 = peek(bus, sx_inp2166 - 1, 0);
+		}
+		r_inp2166 = v_inp2166;
+		xl_m_symp2150 = r_inp2166;
+		xr_inr2167 = xl_m_symp2150;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2169 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2169 = 0;
+			if (sx_inp2169 > 0.5) {
+				v_inp2169 = peek(bus, sx_inp2169 - 1, 0);
+			}
+			r_inp2169 = v_inp2169;
+			xr_inr2167 = r_inp2169;
+		}
+		r_inr2167 = xr_inr2167;
+		xr_m_symp2150 = r_inr2167;
+		wc_m_symp2150 = ((peek(st, q * 128 + 0, 0)) + 1) % 1048576;
+		poke(st, wc_m_symp2150, q * 128 + 0, 0);
+		r_ss2171 = wc_m_symp2150;
+		r_ss2171;
+		if (dtick) {
+			nn_m_symp2150 = peek(glob, 830 + chd_m_symp2150, 0);
+			bs_m_symp2150 = (oc_m_symp2150 - 4) * 12 + root_m_symp2150;
+			if ((peek(ctl, 8192 + q * 8 + 2, 0)) > 0.5) {
+				sx_inp2173 = peek(ctl, 8192 + q * 8 + 2, 0);
+				v_inp2173 = 0;
+				if (sx_inp2173 > 0.5) {
+					v_inp2173 = peek(bus, sx_inp2173 - 1, 0);
+				}
+				r_inp2173 = v_inp2173;
+				bs_m_symp2150 = floor(r_inp2173 * 12 + 0.5) + (oc_m_symp2150 - 4) * 12;
+			}
+			for (k_m_symp2150 = 0; k_m_symp2150 < 6; k_m_symp2150 += 1) {
+				nt_m_symp2150 = bs_m_symp2150 + peek(glob, 800 + chd_m_symp2150 * 4 + k_m_symp2150 % nn_m_symp2150, 0) + 12 * floor(k_m_symp2150 / nn_m_symp2150);
+				f_m_symp2150 = (261.6256 * pow(2, (nt_m_symp2150 / 12)));
+				k_ss2175 = 10 + k_m_symp2150;
+				v_ss2175 = clamp(samplerate / f_m_symp2150, 8, 4090);
+				poke(st, v_ss2175, q * 128 + k_ss2175, 0);
+				r_ss2175 = v_ss2175;
+				r_ss2175;
+				k_ss2176 = 16 + k_m_symp2150;
+				v_ss2176 = pow(0.001, 1 / (f_m_symp2150 * t60_m_symp2150 * (1 + (body_m_symp2150 == 2) * 2) * (1 - damp_m_symp2150 * 0.6 * k_m_symp2150 / 6)));
+				poke(st, v_ss2176, q * 128 + k_ss2176, 0);
+				r_ss2176 = v_ss2176;
+				r_ss2176;
+				k_ss2177 = 34 + k_m_symp2150;
+				poke(st, nt_m_symp2150, q * 128 + k_ss2177, 0);
+				r_ss2177 = nt_m_symp2150;
+				r_ss2177;
+			}
+		}
+		x_m_symp2150 = (xl_m_symp2150 + xr_m_symp2150) * 0.5 * exc_m_symp2150 * 0.12;
+		fc_m_symp2150 = (600 * pow(12000 / 600, bright_m_symp2150));
+		wl_m_symp2150 = 0;
+		wr_m_symp2150 = 0;
+		for (k_m_symp2150 = 0; k_m_symp2150 < 6; k_m_symp2150 += 1) {
+			base_dlr2180 = base_m_symp2150 + k_m_symp2150 * 4096;
+			dl_dlr2180 = (peek(st, q * 128 + (10 + k_m_symp2150), 0)) - 0.5;
+			rp_dlr2180 = wc_m_symp2150 - clamp(dl_dlr2180, 0, 4096 - 2);
+			rp_dlr2180 = rp_dlr2180 - floor(rp_dlr2180 / 4096) * 4096;
+			i0_dlr2180 = floor(rp_dlr2180);
+			fr_dlr2180 = rp_dlr2180 - i0_dlr2180;
+			a_dlr2180 = peek(fxb, base_dlr2180 + i0_dlr2180, 0);
+			i1_dlr2180 = i0_dlr2180 + 1;
+			if (i1_dlr2180 >= 4096) {
+				i1_dlr2180 = 0;
+			}
+			r_dlr2180 = a_dlr2180 + (peek(fxb, base_dlr2180 + i1_dlr2180, 0) - a_dlr2180) * fr_dlr2180;
+			y_m_symp2150 = r_dlr2180;
+			i_olp2181 = q * 128 + 22 + k_m_symp2150;
+			cf_olp2181 = exp(-6.2831853 * min(fc_m_symp2150, samplerate * 0.45) / samplerate);
+			y_olp2181 = y_m_symp2150 + (peek(st, i_olp2181, 0) - y_m_symp2150) * cf_olp2181;
+			poke(st, y_olp2181, i_olp2181, 0);
+			r_olp2181 = y_olp2181;
+			y_m_symp2150 = r_olp2181 * (peek(st, q * 128 + (16 + k_m_symp2150), 0));
+			if (body_m_symp2150 == 1) {
+				yc_m_symp2150 = clamp(y_m_symp2150, -0.08, 0.08);
+				y_m_symp2150 = yc_m_symp2150 + (y_m_symp2150 - yc_m_symp2150) * 0.6;
+			}
+			base_dlw2183 = base_m_symp2150 + k_m_symp2150 * 4096;
+			x_dlw2183 = y_m_symp2150 + x_m_symp2150;
+			poke(fxb, x_dlw2183, base_dlw2183 + wc_m_symp2150 % 4096, 0);
+			r_dlw2183 = x_dlw2183;
+			chk_m_symp2150 = r_dlw2183;
+			pan_m_symp2150 = 0.5 + (k_m_symp2150 / 5 - 0.5) * spr_m_symp2150;
+			wl_m_symp2150 = wl_m_symp2150 + y_m_symp2150 * (1 - pan_m_symp2150);
+			wr_m_symp2150 = wr_m_symp2150 + y_m_symp2150 * pan_m_symp2150;
+			if (dtick) {
+				k_ss2185 = 28 + k_m_symp2150;
+				v_ss2185 = max(abs(y_m_symp2150), (peek(st, q * 128 + (28 + k_m_symp2150), 0)) * 0.95);
+				poke(st, v_ss2185, q * 128 + k_ss2185, 0);
+				r_ss2185 = v_ss2185;
+				r_ss2185;
+				k_dput2187 = 80 + k_m_symp2150;
+				v_dput2187 = (peek(st, q * 128 + (28 + k_m_symp2150), 0));
+				poke(mon, v_dput2187, 4096 + q * 128 + k_dput2187, 0);
+				r_dput2187 = v_dput2187;
+				r_dput2187;
+				k_dput2189 = 88 + k_m_symp2150;
+				v_dput2189 = (peek(st, q * 128 + (34 + k_m_symp2150), 0));
+				poke(mon, v_dput2189, 4096 + q * 128 + k_dput2189, 0);
+				r_dput2189 = v_dput2189;
+				r_dput2189;
+			}
+		}
+		ol_m_symp2150 = xl_m_symp2150 * (1 - mix_m_symp2150) + wl_m_symp2150 * mix_m_symp2150 * 0.8;
+		orr_m_symp2150 = xr_m_symp2150 * (1 - mix_m_symp2150) + wr_m_symp2150 * mix_m_symp2150 * 0.8;
+		poke(bus, ol_m_symp2150, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_symp2150)), q * 8 + 0, 0);
+		r_outp2190 = ol_m_symp2150;
+		r_outp2190;
+		poke(bus, orr_m_symp2150, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_symp2150)), q * 8 + 1, 0);
+		r_outp2191 = orr_m_symp2150;
+		r_outp2191;
+		x_scope2192 = wl_m_symp2150 + wr_m_symp2150;
+		ci_scope2192 = peek(st, q * 128 + 120, 0);
+		cnt_scope2192 = peek(st, q * 128 + 121, 0);
+		arm_scope2192 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2192 < 0.5) {
+			if ((0 > 0.5 && arm_scope2192 <= 0) || arm_scope2192 < -24000) {
+				ci_scope2192 = 1;
+				cnt_scope2192 = 0;
+			}
+		}
+		if (ci_scope2192 > 0.5) {
+			if (cnt_scope2192 <= 0) {
+				poke(mon, x_scope2192, 4096 + q * 128 + ci_scope2192 - 1, 0);
+				ci_scope2192 = ci_scope2192 + 1;
+				cnt_scope2192 = 8;
+				if (ci_scope2192 > 64) {
+					ci_scope2192 = 0;
+					arm_scope2192 = 1200;
+				}
+			}
+			cnt_scope2192 = cnt_scope2192 - 1;
+		}
+		poke(st, ci_scope2192, q * 128 + 120, 0);
+		poke(st, cnt_scope2192, q * 128 + 121, 0);
+		poke(st, arm_scope2192, q * 128 + 122, 0);
+		r_scope2192 = 0;
+		sk_m_symp2150 = r_scope2192;
+		r_m_symp2150 = sk_m_symp2150;
+		chk = chk + r_m_symp2150;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2193 = 0; o_clearo2193 < 8; o_clearo2193 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2193, 0);
+		}
+		r_clearo2193 = 0;
+		chk = chk + r_clearo2193;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 99; q < 101; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		sx_inp2196 = peek(ctl, 8192 + q * 8 + 2, 0);
+		v_inp2196 = 0;
+		if (sx_inp2196 > 0.5) {
+			v_inp2196 = peek(bus, sx_inp2196 - 1, 0);
+		}
+		r_inp2196 = v_inp2196;
+		vp_m_vowe2194 = clamp((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1)) + r_inp2196, 0, 1) * 4;
+		shf_m_vowe2194 = pow(2, ((clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1)) * 2 - 1) * 0.6);
+		q_m_vowe2194 = (0.5 * pow(4 / 0.5, ((clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1))))) * 3;
+		drv_m_vowe2194 = (0.3 * pow(4 / 0.3, ((clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1)))));
+		mix_m_vowe2194 = (clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1));
+		sx_inp2203 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2203 = 0;
+		if (sx_inp2203 > 0.5) {
+			v_inp2203 = peek(bus, sx_inp2203 - 1, 0);
+		}
+		r_inp2203 = v_inp2203;
+		xl_m_vowe2194 = r_inp2203;
+		xr_inr2204 = xl_m_vowe2194;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2206 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2206 = 0;
+			if (sx_inp2206 > 0.5) {
+				v_inp2206 = peek(bus, sx_inp2206 - 1, 0);
+			}
+			r_inp2206 = v_inp2206;
+			xr_inr2204 = r_inp2206;
+		}
+		r_inr2204 = xr_inr2204;
+		xr_m_vowe2194 = r_inr2204;
+		vi_m_vowe2194 = min(floor(vp_m_vowe2194), 3);
+		vf_m_vowe2194 = vp_m_vowe2194 - vi_m_vowe2194;
+		kq_m_vowe2194 = 1 / q_m_vowe2194;
+		ol_m_vowe2194 = 0;
+		orr_m_vowe2194 = 0;
+		for (ch_m_vowe2194 = 0; ch_m_vowe2194 < 2; ch_m_vowe2194 += 1) {
+			x_m_vowe2194 = xl_m_vowe2194;
+			if (ch_m_vowe2194 == 1) {
+				x_m_vowe2194 = xr_m_vowe2194;
+			}
+			xd_m_vowe2194 = tanh(x_m_vowe2194 * drv_m_vowe2194) / max(tanh(drv_m_vowe2194), 0.3);
+			y_m_vowe2194 = 0;
+			for (k_m_vowe2194 = 0; k_m_vowe2194 < 3; k_m_vowe2194 += 1) {
+				fa_m_vowe2194 = peek(glob, 840 + vi_m_vowe2194 * 3 + k_m_vowe2194, 0);
+				fz_m_vowe2194 = peek(glob, 840 + (vi_m_vowe2194 + 1) * 3 + k_m_vowe2194, 0);
+				ff_m_vowe2194 = (fa_m_vowe2194 + (fz_m_vowe2194 - fa_m_vowe2194) * vf_m_vowe2194) * shf_m_vowe2194;
+				gk_m_vowe2194 = 1;
+				if (k_m_vowe2194 == 1) {
+					gk_m_vowe2194 = 0.6;
+				} else if (k_m_vowe2194 == 2) {
+					gk_m_vowe2194 = 0.35;
+				}
+				i_svf2207 = q * 128 + ch_m_vowe2194 * 6 + k_m_vowe2194 * 2;
+				fc_svf2207 = min(ff_m_vowe2194, samplerate * 0.45);
+				gg_svf2207 = tan(3.14159265 * clamp(fc_svf2207, 10, samplerate * 0.45) / samplerate);
+				ic1_svf2207 = peek(st, i_svf2207, 0);
+				ic2_svf2207 = peek(st, i_svf2207 + 1, 0);
+				a1_svf2207 = 1 / (1 + gg_svf2207 * (gg_svf2207 + kq_m_vowe2194));
+				a2_svf2207 = gg_svf2207 * a1_svf2207;
+				a3_svf2207 = gg_svf2207 * a2_svf2207;
+				v3_svf2207 = xd_m_vowe2194 - ic2_svf2207;
+				v1_svf2207 = a1_svf2207 * ic1_svf2207 + a2_svf2207 * v3_svf2207;
+				v2_svf2207 = ic2_svf2207 + a2_svf2207 * ic1_svf2207 + a3_svf2207 * v3_svf2207;
+				poke(st, 2 * v1_svf2207 - ic1_svf2207, i_svf2207, 0);
+				poke(st, 2 * v2_svf2207 - ic2_svf2207, i_svf2207 + 1, 0);
+				r_svf2207 = v2_svf2207;
+				if (1 > 1.5) {
+					r_svf2207 = xd_m_vowe2194 - kq_m_vowe2194 * v1_svf2207 - v2_svf2207;
+				} else if (1 > 0.5) {
+					r_svf2207 = v1_svf2207;
+				}
+				r_svf2207 = r_svf2207;
+				y_m_vowe2194 = y_m_vowe2194 + r_svf2207 * kq_m_vowe2194 * gk_m_vowe2194 * 1.6;
+			}
+			y_m_vowe2194 = x_m_vowe2194 * (1 - mix_m_vowe2194) + y_m_vowe2194 * mix_m_vowe2194;
+			if (ch_m_vowe2194 == 0) {
+				ol_m_vowe2194 = y_m_vowe2194;
+			} else {
+				orr_m_vowe2194 = y_m_vowe2194;
+			}
+		}
+		poke(bus, ol_m_vowe2194, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_vowe2194)), q * 8 + 0, 0);
+		r_outp2208 = ol_m_vowe2194;
+		r_outp2208;
+		poke(bus, orr_m_vowe2194, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_vowe2194)), q * 8 + 1, 0);
+		r_outp2209 = orr_m_vowe2194;
+		r_outp2209;
+		lx_zcross2210 = peek(st, q * 128 + 123, 0);
+		poke(st, xl_m_vowe2194, q * 128 + 123, 0);
+		r_zcross2210 = (xl_m_vowe2194 > 0) && (lx_zcross2210 <= 0);
+		ci_scope2211 = peek(st, q * 128 + 120, 0);
+		cnt_scope2211 = peek(st, q * 128 + 121, 0);
+		arm_scope2211 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2211 < 0.5) {
+			if ((r_zcross2210 > 0.5 && arm_scope2211 <= 0) || arm_scope2211 < -24000) {
+				ci_scope2211 = 1;
+				cnt_scope2211 = 0;
+			}
+		}
+		if (ci_scope2211 > 0.5) {
+			if (cnt_scope2211 <= 0) {
+				poke(mon, ol_m_vowe2194, 4096 + q * 128 + ci_scope2211 - 1, 0);
+				ci_scope2211 = ci_scope2211 + 1;
+				cnt_scope2211 = 4;
+				if (ci_scope2211 > 64) {
+					ci_scope2211 = 0;
+					arm_scope2211 = 1200;
+				}
+			}
+			cnt_scope2211 = cnt_scope2211 - 1;
+		}
+		poke(st, ci_scope2211, q * 128 + 120, 0);
+		poke(st, cnt_scope2211, q * 128 + 121, 0);
+		poke(st, arm_scope2211, q * 128 + 122, 0);
+		r_scope2211 = 0;
+		sk_m_vowe2194 = r_scope2211;
+		if (dtick) {
+			poke(mon, vp_m_vowe2194, 4096 + q * 128 + 64, 0);
+			r_dput2212 = vp_m_vowe2194;
+			r_dput2212;
+			poke(mon, shf_m_vowe2194, 4096 + q * 128 + 65, 0);
+			r_dput2213 = shf_m_vowe2194;
+			r_dput2213;
+			pv_pkst2214 = max(abs(ol_m_vowe2194), peek(st, q * 128 + 12, 0) * 0.9995);
+			poke(st, pv_pkst2214, q * 128 + 12, 0);
+			r_pkst2214 = pv_pkst2214;
+			poke(mon, r_pkst2214, 4096 + q * 128 + 66, 0);
+			r_dput2215 = r_pkst2214;
+			r_dput2215;
+		}
+		r_m_vowe2194 = sk_m_vowe2194;
+		chk = chk + r_m_vowe2194;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2216 = 0; o_clearo2216 < 8; o_clearo2216 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2216, 0);
+		}
+		r_clearo2216 = 0;
+		chk = chk + r_clearo2216;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 101; q < 103; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		glue_m_pump2217 = (clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1));
+		ott_m_pump2217 = (clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1));
+		pmp_m_pump2217 = (clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1));
+		ppb_m_pump2217 = peek(glob, 760 + (floor(((clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1))) * (4 - 1) + 0.5)), 0);
+		rel_m_pump2217 = (40 * pow(600 / 40, ((clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1)))));
+		trk_m_pump2217 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1)) > 0.5;
+		outg_m_pump2217 = (clamp(peek(ctl, q * 64 + 6, 0) + peek(moff, q * 64 + 6, 0), 0, 1)) * 1.6;
+		sx_inp2227 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2227 = 0;
+		if (sx_inp2227 > 0.5) {
+			v_inp2227 = peek(bus, sx_inp2227 - 1, 0);
+		}
+		r_inp2227 = v_inp2227;
+		xl_m_pump2217 = r_inp2227;
+		xr_inr2228 = xl_m_pump2217;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2230 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2230 = 0;
+			if (sx_inp2230 > 0.5) {
+				v_inp2230 = peek(bus, sx_inp2230 - 1, 0);
+			}
+			r_inp2230 = v_inp2230;
+			xr_inr2228 = r_inp2230;
+		}
+		r_inr2228 = xr_inr2228;
+		xr_m_pump2217 = r_inr2228;
+		t_m_pump2217 = (peek(st, q * 128 + 8, 0)) + 1;
+		if (trk_m_pump2217) {
+			sx_inp2232 = peek(ctl, 8192 + q * 8 + 2, 0);
+			v_inp2232 = 0;
+			if (sx_inp2232 > 0.5) {
+				v_inp2232 = peek(bus, sx_inp2232 - 1, 0);
+			}
+			r_inp2232 = v_inp2232;
+			tg_m_pump2217 = r_inp2232;
+			if (tg_m_pump2217 > 0.5 && (peek(st, q * 128 + 9, 0)) <= 0.5) {
+				t_m_pump2217 = 0;
+			}
+			poke(st, tg_m_pump2217, q * 128 + 9, 0);
+			r_ss2234 = tg_m_pump2217;
+			r_ss2234;
+		} else {
+			pp_m_pump2217 = fract((peek(glob, 6, 0) + peek(glob, 0, 0)) * 4 * ppb_m_pump2217);
+			if (pp_m_pump2217 < (peek(st, q * 128 + 10, 0))) {
+				t_m_pump2217 = 0;
+			}
+			poke(st, pp_m_pump2217, q * 128 + 10, 0);
+			r_ss2236 = pp_m_pump2217;
+			r_ss2236;
+		}
+		poke(st, t_m_pump2217, q * 128 + 8, 0);
+		r_ss2237 = t_m_pump2217;
+		r_ss2237;
+		pg_m_pump2217 = 1 - pmp_m_pump2217 * 0.92 * exp(-t_m_pump2217 / (rel_m_pump2217 * 0.001 * samplerate / 3));
+		i_olp2238 = q * 128 + 4;
+		cf_olp2238 = exp(-6.2831853 * min(200, samplerate * 0.45) / samplerate);
+		y_olp2238 = xl_m_pump2217 + (peek(st, i_olp2238, 0) - xl_m_pump2217) * cf_olp2238;
+		poke(st, y_olp2238, i_olp2238, 0);
+		r_olp2238 = y_olp2238;
+		ll_m_pump2217 = r_olp2238;
+		i_olp2239 = q * 128 + 5;
+		cf_olp2239 = exp(-6.2831853 * min(2500, samplerate * 0.45) / samplerate);
+		y_olp2239 = xl_m_pump2217 + (peek(st, i_olp2239, 0) - xl_m_pump2217) * cf_olp2239;
+		poke(st, y_olp2239, i_olp2239, 0);
+		r_olp2239 = y_olp2239;
+		hl_m_pump2217 = xl_m_pump2217 - r_olp2239;
+		ml_m_pump2217 = xl_m_pump2217 - ll_m_pump2217 - hl_m_pump2217;
+		i_olp2240 = q * 128 + 6;
+		cf_olp2240 = exp(-6.2831853 * min(200, samplerate * 0.45) / samplerate);
+		y_olp2240 = xr_m_pump2217 + (peek(st, i_olp2240, 0) - xr_m_pump2217) * cf_olp2240;
+		poke(st, y_olp2240, i_olp2240, 0);
+		r_olp2240 = y_olp2240;
+		lr_m_pump2217 = r_olp2240;
+		i_olp2241 = q * 128 + 7;
+		cf_olp2241 = exp(-6.2831853 * min(2500, samplerate * 0.45) / samplerate);
+		y_olp2241 = xr_m_pump2217 + (peek(st, i_olp2241, 0) - xr_m_pump2217) * cf_olp2241;
+		poke(st, y_olp2241, i_olp2241, 0);
+		r_olp2241 = y_olp2241;
+		hr_m_pump2217 = xr_m_pump2217 - r_olp2241;
+		mr_m_pump2217 = xr_m_pump2217 - lr_m_pump2217 - hr_m_pump2217;
+		e1_m_pump2217 = max(abs(ll_m_pump2217 + lr_m_pump2217) * 0.5, (peek(st, q * 128 + 1, 0)) * exp(-12 / samplerate));
+		e2_m_pump2217 = max(abs(ml_m_pump2217 + mr_m_pump2217) * 0.5, (peek(st, q * 128 + 2, 0)) * exp(-20 / samplerate));
+		e3_m_pump2217 = max(abs(hl_m_pump2217 + hr_m_pump2217) * 0.5, (peek(st, q * 128 + 3, 0)) * exp(-30 / samplerate));
+		poke(st, e1_m_pump2217, q * 128 + 1, 0);
+		r_ss2245 = e1_m_pump2217;
+		r_ss2245;
+		poke(st, e2_m_pump2217, q * 128 + 2, 0);
+		r_ss2246 = e2_m_pump2217;
+		r_ss2246;
+		poke(st, e3_m_pump2217, q * 128 + 3, 0);
+		r_ss2247 = e3_m_pump2217;
+		r_ss2247;
+		g1_m_pump2217 = pow(clamp(0.25 / (e1_m_pump2217 + 0.01), 0.3, 4), ott_m_pump2217);
+		g2_m_pump2217 = pow(clamp(0.25 / (e2_m_pump2217 + 0.01), 0.3, 4), ott_m_pump2217);
+		g3_m_pump2217 = pow(clamp(0.25 / (e3_m_pump2217 + 0.01), 0.3, 4), ott_m_pump2217);
+		yl_m_pump2217 = ll_m_pump2217 * g1_m_pump2217 + ml_m_pump2217 * g2_m_pump2217 + hl_m_pump2217 * g3_m_pump2217;
+		yr_m_pump2217 = lr_m_pump2217 * g1_m_pump2217 + mr_m_pump2217 * g2_m_pump2217 + hr_m_pump2217 * g3_m_pump2217;
+		ge_m_pump2217 = (peek(st, q * 128 + 0, 0));
+		lvlin_m_pump2217 = max(abs(yl_m_pump2217), abs(yr_m_pump2217));
+		if (lvlin_m_pump2217 > ge_m_pump2217) {
+			ge_m_pump2217 = lvlin_m_pump2217 + (ge_m_pump2217 - lvlin_m_pump2217) * exp(-100 / samplerate);
+		} else {
+			ge_m_pump2217 = ge_m_pump2217 * exp(-7 / samplerate);
+		}
+		poke(st, ge_m_pump2217, q * 128 + 0, 0);
+		r_ss2249 = ge_m_pump2217;
+		r_ss2249;
+		thr_m_pump2217 = pow(10, -glue_m_pump2217 * 24 / 20);
+		gr_m_pump2217 = 1;
+		if (ge_m_pump2217 > thr_m_pump2217) {
+			gr_m_pump2217 = pow(thr_m_pump2217 / ge_m_pump2217, 1 - 1 / (2 + glue_m_pump2217 * 4));
+		}
+		gt_m_pump2217 = gr_m_pump2217 * (1 + glue_m_pump2217 * 1.5) * pg_m_pump2217 * outg_m_pump2217 * 0.6;
+		v_ss2250 = gr_m_pump2217 * pg_m_pump2217;
+		poke(st, v_ss2250, q * 128 + 11, 0);
+		r_ss2250 = v_ss2250;
+		r_ss2250;
+		v_outp2251 = yl_m_pump2217 * gt_m_pump2217;
+		poke(bus, v_outp2251, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(v_outp2251)), q * 8 + 0, 0);
+		r_outp2251 = v_outp2251;
+		r_outp2251;
+		v_outp2252 = yr_m_pump2217 * gt_m_pump2217;
+		poke(bus, v_outp2252, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(v_outp2252)), q * 8 + 1, 0);
+		r_outp2252 = v_outp2252;
+		r_outp2252;
+		v_outp2253 = 1 - gr_m_pump2217 * pg_m_pump2217;
+		poke(bus, v_outp2253, q * 8 + 2, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 2, 0), abs(v_outp2253)), q * 8 + 2, 0);
+		r_outp2253 = v_outp2253;
+		r_outp2253;
+		x_scope2254 = yl_m_pump2217 * gt_m_pump2217;
+		trig_scope2254 = t_m_pump2217 == 0;
+		ci_scope2254 = peek(st, q * 128 + 120, 0);
+		cnt_scope2254 = peek(st, q * 128 + 121, 0);
+		arm_scope2254 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2254 < 0.5) {
+			if ((trig_scope2254 > 0.5 && arm_scope2254 <= 0) || arm_scope2254 < -24000) {
+				ci_scope2254 = 1;
+				cnt_scope2254 = 0;
+			}
+		}
+		if (ci_scope2254 > 0.5) {
+			if (cnt_scope2254 <= 0) {
+				poke(mon, x_scope2254, 4096 + q * 128 + ci_scope2254 - 1, 0);
+				ci_scope2254 = ci_scope2254 + 1;
+				cnt_scope2254 = 64;
+				if (ci_scope2254 > 64) {
+					ci_scope2254 = 0;
+					arm_scope2254 = 1200;
+				}
+			}
+			cnt_scope2254 = cnt_scope2254 - 1;
+		}
+		poke(st, ci_scope2254, q * 128 + 120, 0);
+		poke(st, cnt_scope2254, q * 128 + 121, 0);
+		poke(st, arm_scope2254, q * 128 + 122, 0);
+		r_scope2254 = 0;
+		sk_m_pump2217 = r_scope2254;
+		if (dtick) {
+			poke(mon, pg_m_pump2217, 4096 + q * 128 + 64, 0);
+			r_dput2255 = pg_m_pump2217;
+			r_dput2255;
+			poke(mon, gr_m_pump2217, 4096 + q * 128 + 65, 0);
+			r_dput2256 = gr_m_pump2217;
+			r_dput2256;
+			v_dput2257 = t_m_pump2217 / samplerate;
+			poke(mon, v_dput2257, 4096 + q * 128 + 66, 0);
+			r_dput2257 = v_dput2257;
+			r_dput2257;
+			poke(mon, e1_m_pump2217, 4096 + q * 128 + 67, 0);
+			r_dput2258 = e1_m_pump2217;
+			r_dput2258;
+			poke(mon, e2_m_pump2217, 4096 + q * 128 + 68, 0);
+			r_dput2259 = e2_m_pump2217;
+			r_dput2259;
+			poke(mon, e3_m_pump2217, 4096 + q * 128 + 69, 0);
+			r_dput2260 = e3_m_pump2217;
+			r_dput2260;
+			v_dput2261 = 1 / ppb_m_pump2217 * max(peek(glob, 2, 0), 1) / samplerate;
+			poke(mon, v_dput2261, 4096 + q * 128 + 70, 0);
+			r_dput2261 = v_dput2261;
+			r_dput2261;
+		}
+		r_m_pump2217 = sk_m_pump2217;
+		chk = chk + r_m_pump2217;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2262 = 0; o_clearo2262 < 8; o_clearo2262 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2262, 0);
+		}
+		r_clearo2262 = 0;
+		chk = chk + r_clearo2262;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 103; q < 104; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		base_m_stut2263 = 917504 + (q - 103) * 393216;
+		typ_m_stut2263 = (floor(((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1))) * (4 - 1) + 0.5));
+		chn_m_stut2263 = (clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1));
+		gat_m_stut2263 = 0.2 + (clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1)) * 0.8;
+		dcy_m_stut2263 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1)) * 0.6;
+		spb_m_stut2263 = max(peek(glob, 2, 0), 1);
+		sx_inp2269 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2269 = 0;
+		if (sx_inp2269 > 0.5) {
+			v_inp2269 = peek(bus, sx_inp2269 - 1, 0);
+		}
+		r_inp2269 = v_inp2269;
+		xl_m_stut2263 = r_inp2269;
+		xr_inr2270 = xl_m_stut2263;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2272 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2272 = 0;
+			if (sx_inp2272 > 0.5) {
+				v_inp2272 = peek(bus, sx_inp2272 - 1, 0);
+			}
+			r_inp2272 = v_inp2272;
+			xr_inr2270 = r_inp2272;
+		}
+		r_inr2270 = xr_inr2270;
+		xr_m_stut2263 = r_inr2270;
+		wc_m_stut2263 = ((peek(st, q * 128 + 0, 0)) + 1) % 1048576;
+		poke(st, wc_m_stut2263, q * 128 + 0, 0);
+		r_ss2274 = wc_m_stut2263;
+		r_ss2274;
+		poke(fxb, xl_m_stut2263, base_m_stut2263 + wc_m_stut2263 % 196608, 0);
+		r_dlw2275 = xl_m_stut2263;
+		chk_m_stut2263 = r_dlw2275;
+		base_dlw2276 = base_m_stut2263 + 196608;
+		poke(fxb, xr_m_stut2263, base_dlw2276 + wc_m_stut2263 % 196608, 0);
+		r_dlw2276 = xr_m_stut2263;
+		chk_m_stut2263 = r_dlw2276;
+		fire_m_stut2263 = 0;
+		sx_inp2277 = peek(ctl, 8192 + q * 8 + 2, 0);
+		v_inp2277 = 0;
+		if (sx_inp2277 > 0.5) {
+			v_inp2277 = peek(bus, sx_inp2277 - 1, 0);
+		}
+		r_inp2277 = v_inp2277;
+		tg_m_stut2263 = r_inp2277;
+		if (tg_m_stut2263 > 0.5 && (peek(st, q * 128 + 6, 0)) <= 0.5) {
+			fire_m_stut2263 = 1;
+		}
+		poke(st, tg_m_stut2263, q * 128 + 6, 0);
+		r_ss2279 = tg_m_stut2263;
+		r_ss2279;
+		bp_m_stut2263 = peek(glob, 0, 0);
+		if (peek(glob, 1, 0) > 0.5 && bp_m_stut2263 < (peek(st, q * 128 + 7, 0)) && (noise() * 0.5 + 0.5) < chn_m_stut2263) {
+			fire_m_stut2263 = 1;
+		}
+		poke(st, bp_m_stut2263, q * 128 + 7, 0);
+		r_ss2282 = bp_m_stut2263;
+		r_ss2282;
+		left_m_stut2263 = (peek(st, q * 128 + 1, 0));
+		if (fire_m_stut2263 && left_m_stut2263 <= 0) {
+			ln_m_stut2263 = min(peek(glob, 775 + (floor(((clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1))) * (3 - 1) + 0.5)), 0) * spb_m_stut2263, 90000);
+			left_m_stut2263 = ln_m_stut2263;
+			poke(st, ln_m_stut2263, q * 128 + 2, 0);
+			r_ss2286 = ln_m_stut2263;
+			r_ss2286;
+			poke(st, wc_m_stut2263, q * 128 + 3, 0);
+			r_ss2287 = wc_m_stut2263;
+			r_ss2287;
+			v_ss2290 = max(64, min(peek(glob, 770 + (floor(((clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1))) * (4 - 1) + 0.5)), 0) * spb_m_stut2263, 90000));
+			poke(st, v_ss2290, q * 128 + 4, 0);
+			r_ss2290 = v_ss2290;
+			r_ss2290;
+			poke(st, 0, q * 128 + 5, 0);
+			r_ss2291 = 0;
+			r_ss2291;
+			v_ss2293 = (peek(st, q * 128 + 8, 0)) + 1;
+			poke(st, v_ss2293, q * 128 + 8, 0);
+			r_ss2293 = v_ss2293;
+			r_ss2293;
+		}
+		ol_m_stut2263 = xl_m_stut2263;
+		orr_m_stut2263 = xr_m_stut2263;
+		act_m_stut2263 = 0;
+		if (left_m_stut2263 > 0) {
+			act_m_stut2263 = 1;
+			ln_m_stut2263 = (peek(st, q * 128 + 2, 0));
+			tt_m_stut2263 = ln_m_stut2263 - left_m_stut2263;
+			sl_m_stut2263 = (peek(st, q * 128 + 4, 0));
+			bk_m_stut2263 = 0;
+			amp_m_stut2263 = 1;
+			if (typ_m_stut2263 == 0) {
+				rep_m_stut2263 = floor(tt_m_stut2263 / sl_m_stut2263);
+				pos_m_stut2263 = tt_m_stut2263 - rep_m_stut2263 * sl_m_stut2263;
+				bk_m_stut2263 = (wc_m_stut2263 - (peek(st, q * 128 + 3, 0))) + sl_m_stut2263 - pos_m_stut2263;
+				amp_m_stut2263 = pow(1 - dcy_m_stut2263, rep_m_stut2263) * (pos_m_stut2263 < sl_m_stut2263 * gat_m_stut2263) * min(1, min(pos_m_stut2263 / 32, (sl_m_stut2263 * gat_m_stut2263 - pos_m_stut2263) / 32));
+			} else if (typ_m_stut2263 == 1) {
+				bk_m_stut2263 = (wc_m_stut2263 - (peek(st, q * 128 + 3, 0))) + tt_m_stut2263 * 2 + 1;
+			} else {
+				rt_m_stut2263 = 1 - tt_m_stut2263 / ln_m_stut2263;
+				if (typ_m_stut2263 == 3) {
+					rt_m_stut2263 = -2.5 * (1 - tt_m_stut2263 / ln_m_stut2263);
+				}
+				rp_m_stut2263 = (peek(st, q * 128 + 5, 0)) + rt_m_stut2263;
+				poke(st, rp_m_stut2263, q * 128 + 5, 0);
+				r_ss2299 = rp_m_stut2263;
+				r_ss2299;
+				bk_m_stut2263 = tt_m_stut2263 - rp_m_stut2263 + 1;
+				amp_m_stut2263 = 1 - tt_m_stut2263 / ln_m_stut2263 * (typ_m_stut2263 == 3);
+			}
+			xf_m_stut2263 = clamp(min(tt_m_stut2263, left_m_stut2263) / 64, 0, 1);
+			bk_m_stut2263 = clamp(bk_m_stut2263, 1, 196000);
+			rp_dlr2300 = wc_m_stut2263 - clamp(bk_m_stut2263, 0, 196608 - 2);
+			rp_dlr2300 = rp_dlr2300 - floor(rp_dlr2300 / 196608) * 196608;
+			i0_dlr2300 = floor(rp_dlr2300);
+			fr_dlr2300 = rp_dlr2300 - i0_dlr2300;
+			a_dlr2300 = peek(fxb, base_m_stut2263 + i0_dlr2300, 0);
+			i1_dlr2300 = i0_dlr2300 + 1;
+			if (i1_dlr2300 >= 196608) {
+				i1_dlr2300 = 0;
+			}
+			r_dlr2300 = a_dlr2300 + (peek(fxb, base_m_stut2263 + i1_dlr2300, 0) - a_dlr2300) * fr_dlr2300;
+			ol_m_stut2263 = xl_m_stut2263 * (1 - xf_m_stut2263) + r_dlr2300 * amp_m_stut2263 * xf_m_stut2263;
+			base_dlr2301 = base_m_stut2263 + 196608;
+			rp_dlr2301 = wc_m_stut2263 - clamp(bk_m_stut2263, 0, 196608 - 2);
+			rp_dlr2301 = rp_dlr2301 - floor(rp_dlr2301 / 196608) * 196608;
+			i0_dlr2301 = floor(rp_dlr2301);
+			fr_dlr2301 = rp_dlr2301 - i0_dlr2301;
+			a_dlr2301 = peek(fxb, base_dlr2301 + i0_dlr2301, 0);
+			i1_dlr2301 = i0_dlr2301 + 1;
+			if (i1_dlr2301 >= 196608) {
+				i1_dlr2301 = 0;
+			}
+			r_dlr2301 = a_dlr2301 + (peek(fxb, base_dlr2301 + i1_dlr2301, 0) - a_dlr2301) * fr_dlr2301;
+			orr_m_stut2263 = xr_m_stut2263 * (1 - xf_m_stut2263) + r_dlr2301 * amp_m_stut2263 * xf_m_stut2263;
+			v_ss2302 = left_m_stut2263 - 1;
+			poke(st, v_ss2302, q * 128 + 1, 0);
+			r_ss2302 = v_ss2302;
+			r_ss2302;
+		}
+		poke(bus, ol_m_stut2263, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_stut2263)), q * 8 + 0, 0);
+		r_outp2303 = ol_m_stut2263;
+		r_outp2303;
+		poke(bus, orr_m_stut2263, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_stut2263)), q * 8 + 1, 0);
+		r_outp2304 = orr_m_stut2263;
+		r_outp2304;
+		poke(bus, act_m_stut2263, q * 8 + 2, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 2, 0), abs(act_m_stut2263)), q * 8 + 2, 0);
+		r_outp2305 = act_m_stut2263;
+		r_outp2305;
+		ci_scope2306 = peek(st, q * 128 + 120, 0);
+		cnt_scope2306 = peek(st, q * 128 + 121, 0);
+		arm_scope2306 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2306 < 0.5) {
+			if ((0 > 0.5 && arm_scope2306 <= 0) || arm_scope2306 < -24000) {
+				ci_scope2306 = 1;
+				cnt_scope2306 = 0;
+			}
+		}
+		if (ci_scope2306 > 0.5) {
+			if (cnt_scope2306 <= 0) {
+				poke(mon, ol_m_stut2263, 4096 + q * 128 + ci_scope2306 - 1, 0);
+				ci_scope2306 = ci_scope2306 + 1;
+				cnt_scope2306 = 32;
+				if (ci_scope2306 > 64) {
+					ci_scope2306 = 0;
+					arm_scope2306 = 1200;
+				}
+			}
+			cnt_scope2306 = cnt_scope2306 - 1;
+		}
+		poke(st, ci_scope2306, q * 128 + 120, 0);
+		poke(st, cnt_scope2306, q * 128 + 121, 0);
+		poke(st, arm_scope2306, q * 128 + 122, 0);
+		r_scope2306 = 0;
+		sk_m_stut2263 = r_scope2306;
+		if (dtick) {
+			poke(mon, act_m_stut2263, 4096 + q * 128 + 64, 0);
+			r_dput2307 = act_m_stut2263;
+			r_dput2307;
+			v_dput2310 = (peek(st, q * 128 + 1, 0)) / max((peek(st, q * 128 + 2, 0)), 1);
+			poke(mon, v_dput2310, 4096 + q * 128 + 65, 0);
+			r_dput2310 = v_dput2310;
+			r_dput2310;
+			v_dput2313 = (peek(st, q * 128 + 4, 0)) / max((peek(st, q * 128 + 2, 0)), 1);
+			poke(mon, v_dput2313, 4096 + q * 128 + 66, 0);
+			r_dput2313 = v_dput2313;
+			r_dput2313;
+			v_dput2315 = (peek(st, q * 128 + 8, 0));
+			poke(mon, v_dput2315, 4096 + q * 128 + 67, 0);
+			r_dput2315 = v_dput2315;
+			r_dput2315;
+			poke(mon, typ_m_stut2263, 4096 + q * 128 + 68, 0);
+			r_dput2316 = typ_m_stut2263;
+			r_dput2316;
+		}
+		r_m_stut2263 = sk_m_stut2263;
+		chk = chk + r_m_stut2263;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2317 = 0; o_clearo2317 < 8; o_clearo2317 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2317, 0);
+		}
+		r_clearo2317 = 0;
+		chk = chk + r_clearo2317;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 104; q < 105; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		base_m_pris2318 = 1310720 + (q - 104) * 155648;
+		iv1_m_pris2318 = peek(glob, 780 + (floor(((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1))) * (13 - 1) + 0.5)), 0);
+		iv2_m_pris2318 = peek(glob, 780 + (floor(((clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1))) * (13 - 1) + 0.5)), 0);
+		dtn_m_pris2318 = (clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1)) * 40;
+		bal_m_pris2318 = (clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1));
+		tdl_m_pris2318 = (20 * pow(1500 / 20, ((clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1))))) * 0.001 * samplerate;
+		fb_m_pris2318 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1)) * 0.9;
+		tone_m_pris2318 = (800 * pow(16000 / 800, ((clamp(peek(ctl, q * 64 + 6, 0) + peek(moff, q * 64 + 6, 0), 0, 1)))));
+		mix_m_pris2318 = (clamp(peek(ctl, q * 64 + 7, 0) + peek(moff, q * 64 + 7, 0), 0, 1));
+		sx_inp2331 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2331 = 0;
+		if (sx_inp2331 > 0.5) {
+			v_inp2331 = peek(bus, sx_inp2331 - 1, 0);
+		}
+		r_inp2331 = v_inp2331;
+		xl_m_pris2318 = r_inp2331;
+		xr_inr2332 = xl_m_pris2318;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2334 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2334 = 0;
+			if (sx_inp2334 > 0.5) {
+				v_inp2334 = peek(bus, sx_inp2334 - 1, 0);
+			}
+			r_inp2334 = v_inp2334;
+			xr_inr2332 = r_inp2334;
+		}
+		r_inr2332 = xr_inr2332;
+		xr_m_pris2318 = r_inr2332;
+		wc_m_pris2318 = ((peek(st, q * 128 + 0, 0)) + 1) % 1048576;
+		poke(st, wc_m_pris2318, q * 128 + 0, 0);
+		r_ss2336 = wc_m_pris2318;
+		r_ss2336;
+		x_m_pris2318 = (xl_m_pris2318 + xr_m_pris2318) * 0.5;
+		w_m_pris2318 = 2048 * samplerate / 48000;
+		o1_m_pris2318 = 0;
+		o2_m_pris2318 = 0;
+		for (k_m_pris2318 = 0; k_m_pris2318 < 2; k_m_pris2318 += 1) {
+			iv_m_pris2318 = iv1_m_pris2318 + dtn_m_pris2318 / 100;
+			if (k_m_pris2318 == 1) {
+				iv_m_pris2318 = iv2_m_pris2318 - dtn_m_pris2318 / 100;
+			}
+			eb_m_pris2318 = base_m_pris2318 + k_m_pris2318 * 73728;
+			sb_m_pris2318 = base_m_pris2318 + 147456 + k_m_pris2318 * 4096;
+			dl_dlr2337 = min(tdl_m_pris2318 * (1 + k_m_pris2318 * 0.13), 73000);
+			rp_dlr2337 = wc_m_pris2318 - clamp(dl_dlr2337, 0, 73728 - 2);
+			rp_dlr2337 = rp_dlr2337 - floor(rp_dlr2337 / 73728) * 73728;
+			i0_dlr2337 = floor(rp_dlr2337);
+			fr_dlr2337 = rp_dlr2337 - i0_dlr2337;
+			a_dlr2337 = peek(fxb, eb_m_pris2318 + i0_dlr2337, 0);
+			i1_dlr2337 = i0_dlr2337 + 1;
+			if (i1_dlr2337 >= 73728) {
+				i1_dlr2337 = 0;
+			}
+			r_dlr2337 = a_dlr2337 + (peek(fxb, eb_m_pris2318 + i1_dlr2337, 0) - a_dlr2337) * fr_dlr2337;
+			ech_m_pris2318 = r_dlr2337;
+			x_dlw2339 = x_m_pris2318 + (peek(st, q * 128 + (3 + k_m_pris2318), 0)) * fb_m_pris2318;
+			poke(fxb, x_dlw2339, sb_m_pris2318 + wc_m_pris2318 % 4096, 0);
+			r_dlw2339 = x_dlw2339;
+			chk_m_pris2318 = r_dlw2339;
+			k_pshift2340 = 1 + k_m_pris2318;
+			ratio_pshift2340 = pow(2, iv_m_pris2318 / 12);
+			ph_pshift2340 = fract(peek(st, q * 128 + k_pshift2340, 0) + (1 - ratio_pshift2340) / w_m_pris2318);
+			poke(st, ph_pshift2340, q * 128 + k_pshift2340, 0);
+			ph2_pshift2340 = fract(ph_pshift2340 + 0.5);
+			dl_dlr2341 = ph_pshift2340 * w_m_pris2318 + 1;
+			rp_dlr2341 = wc_m_pris2318 - clamp(dl_dlr2341, 0, 4096 - 2);
+			rp_dlr2341 = rp_dlr2341 - floor(rp_dlr2341 / 4096) * 4096;
+			i0_dlr2341 = floor(rp_dlr2341);
+			fr_dlr2341 = rp_dlr2341 - i0_dlr2341;
+			a_dlr2341 = peek(fxb, sb_m_pris2318 + i0_dlr2341, 0);
+			i1_dlr2341 = i0_dlr2341 + 1;
+			if (i1_dlr2341 >= 4096) {
+				i1_dlr2341 = 0;
+			}
+			r_dlr2341 = a_dlr2341 + (peek(fxb, sb_m_pris2318 + i1_dlr2341, 0) - a_dlr2341) * fr_dlr2341;
+			dl_dlr2342 = ph2_pshift2340 * w_m_pris2318 + 1;
+			rp_dlr2342 = wc_m_pris2318 - clamp(dl_dlr2342, 0, 4096 - 2);
+			rp_dlr2342 = rp_dlr2342 - floor(rp_dlr2342 / 4096) * 4096;
+			i0_dlr2342 = floor(rp_dlr2342);
+			fr_dlr2342 = rp_dlr2342 - i0_dlr2342;
+			a_dlr2342 = peek(fxb, sb_m_pris2318 + i0_dlr2342, 0);
+			i1_dlr2342 = i0_dlr2342 + 1;
+			if (i1_dlr2342 >= 4096) {
+				i1_dlr2342 = 0;
+			}
+			r_dlr2342 = a_dlr2342 + (peek(fxb, sb_m_pris2318 + i1_dlr2342, 0) - a_dlr2342) * fr_dlr2342;
+			r_pshift2340 = r_dlr2341 * sin(3.14159265 * ph_pshift2340) + r_dlr2342 * sin(3.14159265 * ph2_pshift2340);
+			ps_m_pris2318 = r_pshift2340;
+			i_olp2343 = q * 128 + 5 + k_m_pris2318;
+			cf_olp2343 = exp(-6.2831853 * min(tone_m_pris2318, samplerate * 0.45) / samplerate);
+			y_olp2343 = ps_m_pris2318 + (peek(st, i_olp2343, 0) - ps_m_pris2318) * cf_olp2343;
+			poke(st, y_olp2343, i_olp2343, 0);
+			r_olp2343 = y_olp2343;
+			ps_m_pris2318 = r_olp2343;
+			poke(fxb, ps_m_pris2318, eb_m_pris2318 + wc_m_pris2318 % 73728, 0);
+			r_dlw2344 = ps_m_pris2318;
+			chk_m_pris2318 = r_dlw2344;
+			k_ss2345 = 3 + k_m_pris2318;
+			poke(st, ech_m_pris2318, q * 128 + k_ss2345, 0);
+			r_ss2345 = ech_m_pris2318;
+			r_ss2345;
+			if (k_m_pris2318 == 0) {
+				o1_m_pris2318 = ech_m_pris2318;
+			} else {
+				o2_m_pris2318 = ech_m_pris2318;
+			}
+		}
+		a1_m_pris2318 = min(1, (1 - bal_m_pris2318) * 2);
+		a2_m_pris2318 = min(1, bal_m_pris2318 * 2);
+		wl_m_pris2318 = o1_m_pris2318 * a1_m_pris2318 * 0.8 + o2_m_pris2318 * a2_m_pris2318 * 0.35;
+		wr_m_pris2318 = o2_m_pris2318 * a2_m_pris2318 * 0.8 + o1_m_pris2318 * a1_m_pris2318 * 0.35;
+		ol_m_pris2318 = xl_m_pris2318 * (1 - mix_m_pris2318) + wl_m_pris2318 * mix_m_pris2318;
+		orr_m_pris2318 = xr_m_pris2318 * (1 - mix_m_pris2318) + wr_m_pris2318 * mix_m_pris2318;
+		poke(bus, ol_m_pris2318, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_pris2318)), q * 8 + 0, 0);
+		r_outp2346 = ol_m_pris2318;
+		r_outp2346;
+		poke(bus, orr_m_pris2318, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_pris2318)), q * 8 + 1, 0);
+		r_outp2347 = orr_m_pris2318;
+		r_outp2347;
+		ci_scope2348 = peek(st, q * 128 + 120, 0);
+		cnt_scope2348 = peek(st, q * 128 + 121, 0);
+		arm_scope2348 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2348 < 0.5) {
+			if ((0 > 0.5 && arm_scope2348 <= 0) || arm_scope2348 < -24000) {
+				ci_scope2348 = 1;
+				cnt_scope2348 = 0;
+			}
+		}
+		if (ci_scope2348 > 0.5) {
+			if (cnt_scope2348 <= 0) {
+				poke(mon, wl_m_pris2318, 4096 + q * 128 + ci_scope2348 - 1, 0);
+				ci_scope2348 = ci_scope2348 + 1;
+				cnt_scope2348 = 24;
+				if (ci_scope2348 > 64) {
+					ci_scope2348 = 0;
+					arm_scope2348 = 1200;
+				}
+			}
+			cnt_scope2348 = cnt_scope2348 - 1;
+		}
+		poke(st, ci_scope2348, q * 128 + 120, 0);
+		poke(st, cnt_scope2348, q * 128 + 121, 0);
+		poke(st, arm_scope2348, q * 128 + 122, 0);
+		r_scope2348 = 0;
+		sk_m_pris2318 = r_scope2348;
+		if (dtick) {
+			poke(mon, iv1_m_pris2318, 4096 + q * 128 + 64, 0);
+			r_dput2349 = iv1_m_pris2318;
+			r_dput2349;
+			poke(mon, iv2_m_pris2318, 4096 + q * 128 + 65, 0);
+			r_dput2350 = iv2_m_pris2318;
+			r_dput2350;
+			pv_pkst2351 = max(abs(o1_m_pris2318), peek(st, q * 128 + 8, 0) * 0.9995);
+			poke(st, pv_pkst2351, q * 128 + 8, 0);
+			r_pkst2351 = pv_pkst2351;
+			poke(mon, r_pkst2351, 4096 + q * 128 + 66, 0);
+			r_dput2352 = r_pkst2351;
+			r_dput2352;
+			pv_pkst2353 = max(abs(o2_m_pris2318), peek(st, q * 128 + 9, 0) * 0.9995);
+			poke(st, pv_pkst2353, q * 128 + 9, 0);
+			r_pkst2353 = pv_pkst2353;
+			poke(mon, r_pkst2353, 4096 + q * 128 + 67, 0);
+			r_dput2354 = r_pkst2353;
+			r_dput2354;
+			pv_pkst2355 = max(abs(x_m_pris2318), peek(st, q * 128 + 10, 0) * 0.9995);
+			poke(st, pv_pkst2355, q * 128 + 10, 0);
+			r_pkst2355 = pv_pkst2355;
+			poke(mon, r_pkst2355, 4096 + q * 128 + 68, 0);
+			r_dput2356 = r_pkst2355;
+			r_dput2356;
+		}
+		r_m_pris2318 = sk_m_pris2318;
+		chk = chk + r_m_pris2318;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2357 = 0; o_clearo2357 < 8; o_clearo2357 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2357, 0);
+		}
+		r_clearo2357 = 0;
+		chk = chk + r_clearo2357;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 105; q < 107; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		base_m_cass2358 = 1466368 + (q - 105) * 8192;
+		age_m_cass2358 = (clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1));
+		wow_m_cass2358 = (clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1));
+		flt_m_cass2358 = (clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1));
+		wrp_m_cass2358 = (clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1));
+		hiss_m_cass2358 = (clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1));
+		drp_m_cass2358 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1));
+		mix_m_cass2358 = (clamp(peek(ctl, q * 64 + 6, 0) + peek(moff, q * 64 + 6, 0), 0, 1));
+		sx_inp2366 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2366 = 0;
+		if (sx_inp2366 > 0.5) {
+			v_inp2366 = peek(bus, sx_inp2366 - 1, 0);
+		}
+		r_inp2366 = v_inp2366;
+		xl_m_cass2358 = r_inp2366;
+		xr_inr2367 = xl_m_cass2358;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2369 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2369 = 0;
+			if (sx_inp2369 > 0.5) {
+				v_inp2369 = peek(bus, sx_inp2369 - 1, 0);
+			}
+			r_inp2369 = v_inp2369;
+			xr_inr2367 = r_inp2369;
+		}
+		r_inr2367 = xr_inr2367;
+		xr_m_cass2358 = r_inr2367;
+		wc_m_cass2358 = ((peek(st, q * 128 + 0, 0)) + 1) % 1048576;
+		poke(st, wc_m_cass2358, q * 128 + 0, 0);
+		r_ss2371 = wc_m_cass2358;
+		r_ss2371;
+		wp_m_cass2358 = fract((peek(st, q * 128 + 1, 0)) + 0.6 / samplerate);
+		poke(st, wp_m_cass2358, q * 128 + 1, 0);
+		r_ss2373 = wp_m_cass2358;
+		r_ss2373;
+		fp_m_cass2358 = fract((peek(st, q * 128 + 2, 0)) + 9 / samplerate);
+		poke(st, fp_m_cass2358, q * 128 + 2, 0);
+		r_ss2375 = fp_m_cass2358;
+		r_ss2375;
+		if (dtick) {
+			if ((noise() * 0.5 + 0.5) < 0.004) {
+				v_ss2377 = noise();
+				poke(st, v_ss2377, q * 128 + 4, 0);
+				r_ss2377 = v_ss2377;
+				r_ss2377;
+			}
+			if ((peek(st, q * 128 + 6, 0)) <= 0 && (noise() * 0.5 + 0.5) < drp_m_cass2358 * drp_m_cass2358 * 0.003) {
+				v_ss2381 = (0.03 + (noise() * 0.5 + 0.5) * 0.12) * samplerate;
+				poke(st, v_ss2381, q * 128 + 6, 0);
+				r_ss2381 = v_ss2381;
+				r_ss2381;
+			}
+		}
+		wv_m_cass2358 = (peek(st, q * 128 + 3, 0)) + ((peek(st, q * 128 + 4, 0)) - (peek(st, q * 128 + 3, 0))) * 0.00005;
+		poke(st, wv_m_cass2358, q * 128 + 3, 0);
+		r_ss2385 = wv_m_cass2358;
+		r_ss2385;
+		dl_m_cass2358 = (6 + wow_m_cass2358 * 4 * sin(6.2831853 * wp_m_cass2358) + flt_m_cass2358 * 0.35 * sin(6.2831853 * fp_m_cass2358) + wrp_m_cass2358 * 3 * wv_m_cass2358) * 0.001 * samplerate;
+		dl_m_cass2358 = clamp(dl_m_cass2358, 2, 4000);
+		dg_m_cass2358 = 1;
+		if ((peek(st, q * 128 + 6, 0)) > 0) {
+			v_ss2388 = (peek(st, q * 128 + 6, 0)) - 1;
+			poke(st, v_ss2388, q * 128 + 6, 0);
+			r_ss2388 = v_ss2388;
+			r_ss2388;
+			dg_m_cass2358 = 0.15;
+		}
+		dgs_m_cass2358 = (peek(st, q * 128 + 5, 0)) + (dg_m_cass2358 - (peek(st, q * 128 + 5, 0))) * 0.002;
+		poke(st, dgs_m_cass2358, q * 128 + 5, 0);
+		r_ss2391 = dgs_m_cass2358;
+		r_ss2391;
+		lpf_m_cass2358 = 16000 * pow(0.2, age_m_cass2358);
+		hpf_m_cass2358 = 30 + age_m_cass2358 * 120;
+		poke(fxb, xl_m_cass2358, base_m_cass2358 + wc_m_cass2358 % 4096, 0);
+		r_dlw2392 = xl_m_cass2358;
+		chk_m_cass2358 = r_dlw2392;
+		base_dlw2393 = base_m_cass2358 + 4096;
+		poke(fxb, xr_m_cass2358, base_dlw2393 + wc_m_cass2358 % 4096, 0);
+		r_dlw2393 = xr_m_cass2358;
+		chk_m_cass2358 = r_dlw2393;
+		rp_dlr2394 = wc_m_cass2358 - clamp(dl_m_cass2358, 0, 4096 - 2);
+		rp_dlr2394 = rp_dlr2394 - floor(rp_dlr2394 / 4096) * 4096;
+		i0_dlr2394 = floor(rp_dlr2394);
+		fr_dlr2394 = rp_dlr2394 - i0_dlr2394;
+		a_dlr2394 = peek(fxb, base_m_cass2358 + i0_dlr2394, 0);
+		i1_dlr2394 = i0_dlr2394 + 1;
+		if (i1_dlr2394 >= 4096) {
+			i1_dlr2394 = 0;
+		}
+		r_dlr2394 = a_dlr2394 + (peek(fxb, base_m_cass2358 + i1_dlr2394, 0) - a_dlr2394) * fr_dlr2394;
+		yl_m_cass2358 = r_dlr2394;
+		base_dlr2395 = base_m_cass2358 + 4096;
+		rp_dlr2395 = wc_m_cass2358 - clamp(dl_m_cass2358, 0, 4096 - 2);
+		rp_dlr2395 = rp_dlr2395 - floor(rp_dlr2395 / 4096) * 4096;
+		i0_dlr2395 = floor(rp_dlr2395);
+		fr_dlr2395 = rp_dlr2395 - i0_dlr2395;
+		a_dlr2395 = peek(fxb, base_dlr2395 + i0_dlr2395, 0);
+		i1_dlr2395 = i0_dlr2395 + 1;
+		if (i1_dlr2395 >= 4096) {
+			i1_dlr2395 = 0;
+		}
+		r_dlr2395 = a_dlr2395 + (peek(fxb, base_dlr2395 + i1_dlr2395, 0) - a_dlr2395) * fr_dlr2395;
+		yr_m_cass2358 = r_dlr2395;
+		yl_m_cass2358 = tanh(yl_m_cass2358 * (1 + age_m_cass2358 * 1.5)) / (1 + age_m_cass2358 * 0.6) + noise() * hiss_m_cass2358 * hiss_m_cass2358 * 0.05;
+		yr_m_cass2358 = tanh(yr_m_cass2358 * (1 + age_m_cass2358 * 1.5)) / (1 + age_m_cass2358 * 0.6) + noise() * hiss_m_cass2358 * hiss_m_cass2358 * 0.05;
+		i_olp2396 = q * 128 + 7;
+		cf_olp2396 = exp(-6.2831853 * min(lpf_m_cass2358, samplerate * 0.45) / samplerate);
+		y_olp2396 = yl_m_cass2358 + (peek(st, i_olp2396, 0) - yl_m_cass2358) * cf_olp2396;
+		poke(st, y_olp2396, i_olp2396, 0);
+		r_olp2396 = y_olp2396;
+		yl_m_cass2358 = r_olp2396;
+		i_olp2397 = q * 128 + 8;
+		cf_olp2397 = exp(-6.2831853 * min(lpf_m_cass2358, samplerate * 0.45) / samplerate);
+		y_olp2397 = yr_m_cass2358 + (peek(st, i_olp2397, 0) - yr_m_cass2358) * cf_olp2397;
+		poke(st, y_olp2397, i_olp2397, 0);
+		r_olp2397 = y_olp2397;
+		yr_m_cass2358 = r_olp2397;
+		i_olp2398 = q * 128 + 9;
+		cf_olp2398 = exp(-6.2831853 * min(hpf_m_cass2358, samplerate * 0.45) / samplerate);
+		y_olp2398 = yl_m_cass2358 + (peek(st, i_olp2398, 0) - yl_m_cass2358) * cf_olp2398;
+		poke(st, y_olp2398, i_olp2398, 0);
+		r_olp2398 = y_olp2398;
+		yl_m_cass2358 = (yl_m_cass2358 - r_olp2398) * dgs_m_cass2358;
+		i_olp2399 = q * 128 + 10;
+		cf_olp2399 = exp(-6.2831853 * min(hpf_m_cass2358, samplerate * 0.45) / samplerate);
+		y_olp2399 = yr_m_cass2358 + (peek(st, i_olp2399, 0) - yr_m_cass2358) * cf_olp2399;
+		poke(st, y_olp2399, i_olp2399, 0);
+		r_olp2399 = y_olp2399;
+		yr_m_cass2358 = (yr_m_cass2358 - r_olp2399) * dgs_m_cass2358;
+		ol_m_cass2358 = xl_m_cass2358 * (1 - mix_m_cass2358) + yl_m_cass2358 * mix_m_cass2358;
+		orr_m_cass2358 = xr_m_cass2358 * (1 - mix_m_cass2358) + yr_m_cass2358 * mix_m_cass2358;
+		poke(bus, ol_m_cass2358, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_cass2358)), q * 8 + 0, 0);
+		r_outp2400 = ol_m_cass2358;
+		r_outp2400;
+		poke(bus, orr_m_cass2358, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_cass2358)), q * 8 + 1, 0);
+		r_outp2401 = orr_m_cass2358;
+		r_outp2401;
+		ci_scope2402 = peek(st, q * 128 + 120, 0);
+		cnt_scope2402 = peek(st, q * 128 + 121, 0);
+		arm_scope2402 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2402 < 0.5) {
+			if ((0 > 0.5 && arm_scope2402 <= 0) || arm_scope2402 < -24000) {
+				ci_scope2402 = 1;
+				cnt_scope2402 = 0;
+			}
+		}
+		if (ci_scope2402 > 0.5) {
+			if (cnt_scope2402 <= 0) {
+				poke(mon, ol_m_cass2358, 4096 + q * 128 + ci_scope2402 - 1, 0);
+				ci_scope2402 = ci_scope2402 + 1;
+				cnt_scope2402 = 32;
+				if (ci_scope2402 > 64) {
+					ci_scope2402 = 0;
+					arm_scope2402 = 1200;
+				}
+			}
+			cnt_scope2402 = cnt_scope2402 - 1;
+		}
+		poke(st, ci_scope2402, q * 128 + 120, 0);
+		poke(st, cnt_scope2402, q * 128 + 121, 0);
+		poke(st, arm_scope2402, q * 128 + 122, 0);
+		r_scope2402 = 0;
+		sk_m_cass2358 = r_scope2402;
+		if (dtick) {
+			v_dput2403 = dl_m_cass2358 * 1000 / samplerate;
+			poke(mon, v_dput2403, 4096 + q * 128 + 64, 0);
+			r_dput2403 = v_dput2403;
+			r_dput2403;
+			poke(mon, dgs_m_cass2358, 4096 + q * 128 + 65, 0);
+			r_dput2404 = dgs_m_cass2358;
+			r_dput2404;
+			pv_pkst2405 = max(abs(ol_m_cass2358), peek(st, q * 128 + 11, 0) * 0.9995);
+			poke(st, pv_pkst2405, q * 128 + 11, 0);
+			r_pkst2405 = pv_pkst2405;
+			poke(mon, r_pkst2405, 4096 + q * 128 + 66, 0);
+			r_dput2406 = r_pkst2405;
+			r_dput2406;
+			poke(mon, wp_m_cass2358, 4096 + q * 128 + 67, 0);
+			r_dput2407 = wp_m_cass2358;
+			r_dput2407;
+		}
+		r_m_cass2358 = sk_m_cass2358;
+		chk = chk + r_m_cass2358;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2408 = 0; o_clearo2408 < 8; o_clearo2408 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2408, 0);
+		}
+		r_clearo2408 = 0;
+		chk = chk + r_clearo2408;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 107; q < 108; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		base_m_hori2409 = 1482752 + (q - 107) * 131072;
+		sz_m_hori2409 = (20 * pow(600 / 20, ((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1))))) * 0.001 * samplerate;
+		grav_m_hori2409 = (clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1)) * 1.08;
+		damp_m_hori2409 = (300 * pow(14000 / 300, ((clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1)))));
+		chs_m_hori2409 = (clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1));
+		wrp_m_hori2409 = (clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1));
+		frz_m_hori2409 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1)) > 0.5;
+		mix_m_hori2409 = (clamp(peek(ctl, q * 64 + 6, 0) + peek(moff, q * 64 + 6, 0), 0, 1));
+		sx_inp2419 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2419 = 0;
+		if (sx_inp2419 > 0.5) {
+			v_inp2419 = peek(bus, sx_inp2419 - 1, 0);
+		}
+		r_inp2419 = v_inp2419;
+		xl_m_hori2409 = r_inp2419;
+		xr_inr2420 = xl_m_hori2409;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2422 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2422 = 0;
+			if (sx_inp2422 > 0.5) {
+				v_inp2422 = peek(bus, sx_inp2422 - 1, 0);
+			}
+			r_inp2422 = v_inp2422;
+			xr_inr2420 = r_inp2422;
+		}
+		r_inr2420 = xr_inr2420;
+		xr_m_hori2409 = r_inr2420;
+		wc_m_hori2409 = ((peek(st, q * 128 + 0, 0)) + 1) % 1048576;
+		poke(st, wc_m_hori2409, q * 128 + 0, 0);
+		r_ss2424 = wc_m_hori2409;
+		r_ss2424;
+		lp_m_hori2409 = fract((peek(st, q * 128 + 5, 0)) + 0.17 / samplerate);
+		poke(st, lp_m_hori2409, q * 128 + 5, 0);
+		r_ss2426 = lp_m_hori2409;
+		r_ss2426;
+		if (dtick) {
+			for (k_m_hori2409 = 0; k_m_hori2409 < 4; k_m_hori2409 += 1) {
+				if ((noise() * 0.5 + 0.5) < 0.01 * chs_m_hori2409) {
+					k_ss2428 = 6 + k_m_hori2409;
+					v_ss2428 = noise();
+					poke(st, v_ss2428, q * 128 + k_ss2428, 0);
+					r_ss2428 = v_ss2428;
+					r_ss2428;
+				}
+				k_ss2432 = 10 + k_m_hori2409;
+				v_ss2432 = (peek(st, q * 128 + (10 + k_m_hori2409), 0)) + ((peek(st, q * 128 + (6 + k_m_hori2409), 0)) - (peek(st, q * 128 + (10 + k_m_hori2409), 0))) * 0.02;
+				poke(st, v_ss2432, q * 128 + k_ss2432, 0);
+				r_ss2432 = v_ss2432;
+				r_ss2432;
+			}
+		}
+		for (k_m_hori2409 = 0; k_m_hori2409 < 4; k_m_hori2409 += 1) {
+			rr_m_hori2409 = 0.47;
+			if (k_m_hori2409 == 1) {
+				rr_m_hori2409 = 0.61;
+			} else if (k_m_hori2409 == 2) {
+				rr_m_hori2409 = 0.81;
+			} else if (k_m_hori2409 == 3) {
+				rr_m_hori2409 = 1;
+			}
+			ln_m_hori2409 = sz_m_hori2409 * rr_m_hori2409 * (1 + wrp_m_hori2409 * 0.02 * sin(6.2831853 * (lp_m_hori2409 + k_m_hori2409 * 0.25)) + chs_m_hori2409 * 0.05 * (peek(st, q * 128 + (10 + k_m_hori2409), 0)));
+			base_dlr2434 = base_m_hori2409 + k_m_hori2409 * 32768;
+			dl_dlr2434 = min(ln_m_hori2409, 32700);
+			rp_dlr2434 = wc_m_hori2409 - clamp(dl_dlr2434, 0, 32768 - 2);
+			rp_dlr2434 = rp_dlr2434 - floor(rp_dlr2434 / 32768) * 32768;
+			i0_dlr2434 = floor(rp_dlr2434);
+			fr_dlr2434 = rp_dlr2434 - i0_dlr2434;
+			a_dlr2434 = peek(fxb, base_dlr2434 + i0_dlr2434, 0);
+			i1_dlr2434 = i0_dlr2434 + 1;
+			if (i1_dlr2434 >= 32768) {
+				i1_dlr2434 = 0;
+			}
+			r_dlr2434 = a_dlr2434 + (peek(fxb, base_dlr2434 + i1_dlr2434, 0) - a_dlr2434) * fr_dlr2434;
+			y_m_hori2409 = r_dlr2434;
+			i_olp2435 = q * 128 + 1 + k_m_hori2409;
+			cf_olp2435 = exp(-6.2831853 * min(damp_m_hori2409, samplerate * 0.45) / samplerate);
+			y_olp2435 = y_m_hori2409 + (peek(st, i_olp2435, 0) - y_m_hori2409) * cf_olp2435;
+			poke(st, y_olp2435, i_olp2435, 0);
+			r_olp2435 = y_olp2435;
+			k_ss2436 = 14 + k_m_hori2409;
+			poke(st, r_olp2435, q * 128 + k_ss2436, 0);
+			r_ss2436 = r_olp2435;
+			r_ss2436;
+		}
+		y0_m_hori2409 = (peek(st, q * 128 + 14, 0));
+		y1_m_hori2409 = (peek(st, q * 128 + 15, 0));
+		y2_m_hori2409 = (peek(st, q * 128 + 16, 0));
+		y3_m_hori2409 = (peek(st, q * 128 + 17, 0));
+		h0_m_hori2409 = (y0_m_hori2409 + y1_m_hori2409 + y2_m_hori2409 + y3_m_hori2409) * 0.5;
+		h1_m_hori2409 = (y0_m_hori2409 - y1_m_hori2409 + y2_m_hori2409 - y3_m_hori2409) * 0.5;
+		h2_m_hori2409 = (y0_m_hori2409 + y1_m_hori2409 - y2_m_hori2409 - y3_m_hori2409) * 0.5;
+		h3_m_hori2409 = (y0_m_hori2409 - y1_m_hori2409 - y2_m_hori2409 + y3_m_hori2409) * 0.5;
+		if (chs_m_hori2409 > 0.5 && (peek(st, q * 128 + 10, 0)) > 0.6) {
+			h1_m_hori2409 = -h1_m_hori2409;
+		}
+		gk_m_hori2409 = grav_m_hori2409;
+		il_m_hori2409 = xl_m_hori2409;
+		ir_m_hori2409 = xr_m_hori2409;
+		if (frz_m_hori2409) {
+			gk_m_hori2409 = 1;
+			il_m_hori2409 = 0;
+			ir_m_hori2409 = 0;
+		}
+		x_dlw2442 = tanh(h0_m_hori2409 * gk_m_hori2409 + il_m_hori2409 * 0.5);
+		poke(fxb, x_dlw2442, base_m_hori2409 + wc_m_hori2409 % 32768, 0);
+		r_dlw2442 = x_dlw2442;
+		chk_m_hori2409 = r_dlw2442;
+		base_dlw2443 = base_m_hori2409 + 32768;
+		x_dlw2443 = tanh(h1_m_hori2409 * gk_m_hori2409 + ir_m_hori2409 * 0.5);
+		poke(fxb, x_dlw2443, base_dlw2443 + wc_m_hori2409 % 32768, 0);
+		r_dlw2443 = x_dlw2443;
+		chk_m_hori2409 = r_dlw2443;
+		base_dlw2444 = base_m_hori2409 + 65536;
+		x_dlw2444 = tanh(h2_m_hori2409 * gk_m_hori2409 + il_m_hori2409 * 0.5);
+		poke(fxb, x_dlw2444, base_dlw2444 + wc_m_hori2409 % 32768, 0);
+		r_dlw2444 = x_dlw2444;
+		chk_m_hori2409 = r_dlw2444;
+		base_dlw2445 = base_m_hori2409 + 98304;
+		x_dlw2445 = tanh(h3_m_hori2409 * gk_m_hori2409 + ir_m_hori2409 * 0.5);
+		poke(fxb, x_dlw2445, base_dlw2445 + wc_m_hori2409 % 32768, 0);
+		r_dlw2445 = x_dlw2445;
+		chk_m_hori2409 = r_dlw2445;
+		wl_m_hori2409 = (y0_m_hori2409 + y2_m_hori2409) * 0.5;
+		wr_m_hori2409 = (y1_m_hori2409 + y3_m_hori2409) * 0.5;
+		ol_m_hori2409 = xl_m_hori2409 * (1 - mix_m_hori2409) + wl_m_hori2409 * mix_m_hori2409;
+		orr_m_hori2409 = xr_m_hori2409 * (1 - mix_m_hori2409) + wr_m_hori2409 * mix_m_hori2409;
+		poke(bus, ol_m_hori2409, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_hori2409)), q * 8 + 0, 0);
+		r_outp2446 = ol_m_hori2409;
+		r_outp2446;
+		poke(bus, orr_m_hori2409, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_hori2409)), q * 8 + 1, 0);
+		r_outp2447 = orr_m_hori2409;
+		r_outp2447;
+		ci_scope2448 = peek(st, q * 128 + 120, 0);
+		cnt_scope2448 = peek(st, q * 128 + 121, 0);
+		arm_scope2448 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2448 < 0.5) {
+			if ((0 > 0.5 && arm_scope2448 <= 0) || arm_scope2448 < -24000) {
+				ci_scope2448 = 1;
+				cnt_scope2448 = 0;
+			}
+		}
+		if (ci_scope2448 > 0.5) {
+			if (cnt_scope2448 <= 0) {
+				poke(mon, wl_m_hori2409, 4096 + q * 128 + ci_scope2448 - 1, 0);
+				ci_scope2448 = ci_scope2448 + 1;
+				cnt_scope2448 = 24;
+				if (ci_scope2448 > 64) {
+					ci_scope2448 = 0;
+					arm_scope2448 = 1200;
+				}
+			}
+			cnt_scope2448 = cnt_scope2448 - 1;
+		}
+		poke(st, ci_scope2448, q * 128 + 120, 0);
+		poke(st, cnt_scope2448, q * 128 + 121, 0);
+		poke(st, arm_scope2448, q * 128 + 122, 0);
+		r_scope2448 = 0;
+		sk_m_hori2409 = r_scope2448;
+		if (dtick) {
+			v_dput2449 = abs(y0_m_hori2409);
+			poke(mon, v_dput2449, 4096 + q * 128 + 64, 0);
+			r_dput2449 = v_dput2449;
+			r_dput2449;
+			v_dput2450 = abs(y1_m_hori2409);
+			poke(mon, v_dput2450, 4096 + q * 128 + 65, 0);
+			r_dput2450 = v_dput2450;
+			r_dput2450;
+			v_dput2451 = abs(y2_m_hori2409);
+			poke(mon, v_dput2451, 4096 + q * 128 + 66, 0);
+			r_dput2451 = v_dput2451;
+			r_dput2451;
+			v_dput2452 = abs(y3_m_hori2409);
+			poke(mon, v_dput2452, 4096 + q * 128 + 67, 0);
+			r_dput2452 = v_dput2452;
+			r_dput2452;
+			poke(mon, wl_m_hori2409, 4096 + q * 128 + 68, 0);
+			r_dput2453 = wl_m_hori2409;
+			r_dput2453;
+			poke(mon, wr_m_hori2409, 4096 + q * 128 + 69, 0);
+			r_dput2454 = wr_m_hori2409;
+			r_dput2454;
+			poke(mon, gk_m_hori2409, 4096 + q * 128 + 70, 0);
+			r_dput2455 = gk_m_hori2409;
+			r_dput2455;
+		}
+		r_m_hori2409 = sk_m_hori2409;
+		chk = chk + r_m_hori2409;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2456 = 0; o_clearo2456 < 8; o_clearo2456 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2456, 0);
+		}
+		r_clearo2456 = 0;
+		chk = chk + r_clearo2456;
+		poke(wasact, 0, q, 0);
+	}
+}
+for (q = 108; q < 110; q += 1) {
+	if (peek(ctl, 9216 + q, 0) > 0.5) {
+		md_m_twin2457 = (floor(((clamp(peek(ctl, q * 64 + 0, 0) + peek(moff, q * 64 + 0, 0), 0, 1))) * (3 - 1) + 0.5));
+		p24_m_twin2457 = (clamp(peek(ctl, q * 64 + 1, 0) + peek(moff, q * 64 + 1, 0), 0, 1)) > 0.5;
+		cut_m_twin2457 = (60 * pow(18000 / 60, ((clamp(peek(ctl, q * 64 + 2, 0) + peek(moff, q * 64 + 2, 0), 0, 1)))));
+		hpf_m_twin2457 = (20 * pow(2000 / 20, ((clamp(peek(ctl, q * 64 + 3, 0) + peek(moff, q * 64 + 3, 0), 0, 1)))));
+		res_m_twin2457 = (clamp(peek(ctl, q * 64 + 4, 0) + peek(moff, q * 64 + 4, 0), 0, 1));
+		spr_m_twin2457 = (clamp(peek(ctl, q * 64 + 5, 0) + peek(moff, q * 64 + 5, 0), 0, 1)) * 0.75;
+		mot_m_twin2457 = (clamp(peek(ctl, q * 64 + 6, 0) + peek(moff, q * 64 + 6, 0), 0, 1));
+		rate_m_twin2457 = (0.02 * pow(2 / 0.02, ((clamp(peek(ctl, q * 64 + 7, 0) + peek(moff, q * 64 + 7, 0), 0, 1)))));
+		ena_m_twin2457 = (clamp(peek(ctl, q * 64 + 8, 0) + peek(moff, q * 64 + 8, 0), 0, 1)) * 2 - 1;
+		drv_m_twin2457 = (0.5 * pow(3 / 0.5, ((clamp(peek(ctl, q * 64 + 9, 0) + peek(moff, q * 64 + 9, 0), 0, 1)))));
+		mix_m_twin2457 = (clamp(peek(ctl, q * 64 + 10, 0) + peek(moff, q * 64 + 10, 0), 0, 1));
+		sx_inp2474 = peek(ctl, 8192 + q * 8 + 0, 0);
+		v_inp2474 = 0;
+		if (sx_inp2474 > 0.5) {
+			v_inp2474 = peek(bus, sx_inp2474 - 1, 0);
+		}
+		r_inp2474 = v_inp2474;
+		xl_m_twin2457 = r_inp2474;
+		xr_inr2475 = xl_m_twin2457;
+		if ((peek(ctl, 8192 + q * 8 + 1, 0)) > 0.5) {
+			sx_inp2477 = peek(ctl, 8192 + q * 8 + 1, 0);
+			v_inp2477 = 0;
+			if (sx_inp2477 > 0.5) {
+				v_inp2477 = peek(bus, sx_inp2477 - 1, 0);
+			}
+			r_inp2477 = v_inp2477;
+			xr_inr2475 = r_inp2477;
+		}
+		r_inr2475 = xr_inr2475;
+		xr_m_twin2457 = r_inr2475;
+		ph_m_twin2457 = fract((peek(st, q * 128 + 0, 0)) + rate_m_twin2457 / samplerate);
+		poke(st, ph_m_twin2457, q * 128 + 0, 0);
+		r_ss2479 = ph_m_twin2457;
+		r_ss2479;
+		lv_m_twin2457 = sin(6.2831853 * ph_m_twin2457);
+		ev_m_twin2457 = max(abs(xl_m_twin2457 + xr_m_twin2457) * 0.5, (peek(st, q * 128 + 1, 0)) * exp(-12 / samplerate));
+		poke(st, ev_m_twin2457, q * 128 + 1, 0);
+		r_ss2481 = ev_m_twin2457;
+		r_ss2481;
+		sx_inp2482 = peek(ctl, 8192 + q * 8 + 2, 0);
+		v_inp2482 = 0;
+		if (sx_inp2482 > 0.5) {
+			v_inp2482 = peek(bus, sx_inp2482 - 1, 0);
+		}
+		r_inp2482 = v_inp2482;
+		eo_m_twin2457 = ena_m_twin2457 * clamp(ev_m_twin2457 * 3, 0, 1) * 4 + r_inp2482 * 2;
+		fcl_m_twin2457 = clamp(cut_m_twin2457 * pow(2, -spr_m_twin2457 + mot_m_twin2457 * lv_m_twin2457 * 1.5 + eo_m_twin2457), 20, samplerate * 0.45);
+		fcr_m_twin2457 = clamp(cut_m_twin2457 * pow(2, spr_m_twin2457 - mot_m_twin2457 * lv_m_twin2457 * 1.5 + eo_m_twin2457), 20, samplerate * 0.45);
+		kq_m_twin2457 = max(2 - res_m_twin2457 * 1.9, 0.08);
+		ol_m_twin2457 = 0;
+		orr_m_twin2457 = 0;
+		for (ch_m_twin2457 = 0; ch_m_twin2457 < 2; ch_m_twin2457 += 1) {
+			x_m_twin2457 = xl_m_twin2457;
+			fc_m_twin2457 = fcl_m_twin2457;
+			if (ch_m_twin2457 == 1) {
+				x_m_twin2457 = xr_m_twin2457;
+				fc_m_twin2457 = fcr_m_twin2457;
+			}
+			i_olp2483 = q * 128 + 10 + ch_m_twin2457;
+			cf_olp2483 = exp(-6.2831853 * min(hpf_m_twin2457, samplerate * 0.45) / samplerate);
+			y_olp2483 = x_m_twin2457 + (peek(st, i_olp2483, 0) - x_m_twin2457) * cf_olp2483;
+			poke(st, y_olp2483, i_olp2483, 0);
+			r_olp2483 = y_olp2483;
+			h_m_twin2457 = x_m_twin2457 - r_olp2483;
+			h_m_twin2457 = tanh(h_m_twin2457 * drv_m_twin2457) / max(tanh(drv_m_twin2457), 0.5);
+			i_svf2484 = q * 128 + 2 + ch_m_twin2457 * 4;
+			gg_svf2484 = tan(3.14159265 * clamp(fc_m_twin2457, 10, samplerate * 0.45) / samplerate);
+			ic1_svf2484 = peek(st, i_svf2484, 0);
+			ic2_svf2484 = peek(st, i_svf2484 + 1, 0);
+			a1_svf2484 = 1 / (1 + gg_svf2484 * (gg_svf2484 + kq_m_twin2457));
+			a2_svf2484 = gg_svf2484 * a1_svf2484;
+			a3_svf2484 = gg_svf2484 * a2_svf2484;
+			v3_svf2484 = h_m_twin2457 - ic2_svf2484;
+			v1_svf2484 = a1_svf2484 * ic1_svf2484 + a2_svf2484 * v3_svf2484;
+			v2_svf2484 = ic2_svf2484 + a2_svf2484 * ic1_svf2484 + a3_svf2484 * v3_svf2484;
+			poke(st, 2 * v1_svf2484 - ic1_svf2484, i_svf2484, 0);
+			poke(st, 2 * v2_svf2484 - ic2_svf2484, i_svf2484 + 1, 0);
+			r_svf2484 = v2_svf2484;
+			if (md_m_twin2457 > 1.5) {
+				r_svf2484 = h_m_twin2457 - kq_m_twin2457 * v1_svf2484 - v2_svf2484;
+			} else if (md_m_twin2457 > 0.5) {
+				r_svf2484 = v1_svf2484;
+			}
+			r_svf2484 = r_svf2484;
+			y_m_twin2457 = r_svf2484;
+			if (md_m_twin2457 == 1) {
+				y_m_twin2457 = y_m_twin2457 * kq_m_twin2457;
+			}
+			if (p24_m_twin2457) {
+				i_svf2485 = q * 128 + 4 + ch_m_twin2457 * 4;
+				gg_svf2485 = tan(3.14159265 * clamp(fc_m_twin2457, 10, samplerate * 0.45) / samplerate);
+				ic1_svf2485 = peek(st, i_svf2485, 0);
+				ic2_svf2485 = peek(st, i_svf2485 + 1, 0);
+				a1_svf2485 = 1 / (1 + gg_svf2485 * (gg_svf2485 + 1.41));
+				a2_svf2485 = gg_svf2485 * a1_svf2485;
+				a3_svf2485 = gg_svf2485 * a2_svf2485;
+				v3_svf2485 = y_m_twin2457 - ic2_svf2485;
+				v1_svf2485 = a1_svf2485 * ic1_svf2485 + a2_svf2485 * v3_svf2485;
+				v2_svf2485 = ic2_svf2485 + a2_svf2485 * ic1_svf2485 + a3_svf2485 * v3_svf2485;
+				poke(st, 2 * v1_svf2485 - ic1_svf2485, i_svf2485, 0);
+				poke(st, 2 * v2_svf2485 - ic2_svf2485, i_svf2485 + 1, 0);
+				r_svf2485 = v2_svf2485;
+				if (md_m_twin2457 > 1.5) {
+					r_svf2485 = y_m_twin2457 - 1.41 * v1_svf2485 - v2_svf2485;
+				} else if (md_m_twin2457 > 0.5) {
+					r_svf2485 = v1_svf2485;
+				}
+				r_svf2485 = r_svf2485;
+				y_m_twin2457 = r_svf2485;
+				if (md_m_twin2457 == 1) {
+					y_m_twin2457 = y_m_twin2457 * 1.41;
+				}
+			}
+			y_m_twin2457 = x_m_twin2457 * (1 - mix_m_twin2457) + y_m_twin2457 * mix_m_twin2457;
+			if (ch_m_twin2457 == 0) {
+				ol_m_twin2457 = y_m_twin2457;
+			} else {
+				orr_m_twin2457 = y_m_twin2457;
+			}
+		}
+		poke(bus, ol_m_twin2457, q * 8 + 0, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 0, 0), abs(ol_m_twin2457)), q * 8 + 0, 0);
+		r_outp2486 = ol_m_twin2457;
+		r_outp2486;
+		poke(bus, orr_m_twin2457, q * 8 + 1, 0);
+		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(orr_m_twin2457)), q * 8 + 1, 0);
+		r_outp2487 = orr_m_twin2457;
+		r_outp2487;
+		lx_zcross2488 = peek(st, q * 128 + 123, 0);
+		poke(st, xl_m_twin2457, q * 128 + 123, 0);
+		r_zcross2488 = (xl_m_twin2457 > 0) && (lx_zcross2488 <= 0);
+		ci_scope2489 = peek(st, q * 128 + 120, 0);
+		cnt_scope2489 = peek(st, q * 128 + 121, 0);
+		arm_scope2489 = peek(st, q * 128 + 122, 0) - 1;
+		if (ci_scope2489 < 0.5) {
+			if ((r_zcross2488 > 0.5 && arm_scope2489 <= 0) || arm_scope2489 < -24000) {
+				ci_scope2489 = 1;
+				cnt_scope2489 = 0;
+			}
+		}
+		if (ci_scope2489 > 0.5) {
+			if (cnt_scope2489 <= 0) {
+				poke(mon, ol_m_twin2457, 4096 + q * 128 + ci_scope2489 - 1, 0);
+				ci_scope2489 = ci_scope2489 + 1;
+				cnt_scope2489 = 4;
+				if (ci_scope2489 > 64) {
+					ci_scope2489 = 0;
+					arm_scope2489 = 1200;
+				}
+			}
+			cnt_scope2489 = cnt_scope2489 - 1;
+		}
+		poke(st, ci_scope2489, q * 128 + 120, 0);
+		poke(st, cnt_scope2489, q * 128 + 121, 0);
+		poke(st, arm_scope2489, q * 128 + 122, 0);
+		r_scope2489 = 0;
+		sk_m_twin2457 = r_scope2489;
+		if (dtick) {
+			poke(mon, fcl_m_twin2457, 4096 + q * 128 + 64, 0);
+			r_dput2490 = fcl_m_twin2457;
+			r_dput2490;
+			poke(mon, fcr_m_twin2457, 4096 + q * 128 + 65, 0);
+			r_dput2491 = fcr_m_twin2457;
+			r_dput2491;
+			poke(mon, kq_m_twin2457, 4096 + q * 128 + 66, 0);
+			r_dput2492 = kq_m_twin2457;
+			r_dput2492;
+			poke(mon, md_m_twin2457, 4096 + q * 128 + 67, 0);
+			r_dput2493 = md_m_twin2457;
+			r_dput2493;
+			poke(mon, p24_m_twin2457, 4096 + q * 128 + 68, 0);
+			r_dput2494 = p24_m_twin2457;
+			r_dput2494;
+		}
+		r_m_twin2457 = sk_m_twin2457;
+		chk = chk + r_m_twin2457;
+		poke(wasact, 1, q, 0);
+	} else if (peek(wasact, q, 0) > 0.5) {
+		for (o_clearo2495 = 0; o_clearo2495 < 8; o_clearo2495 += 1) {
+			poke(bus, 0, q * 8 + o_clearo2495, 0);
+		}
+		r_clearo2495 = 0;
+		chk = chk + r_clearo2495;
 		poke(wasact, 0, q, 0);
 	}
 }

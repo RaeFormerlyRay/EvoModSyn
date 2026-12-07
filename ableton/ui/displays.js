@@ -1328,3 +1328,319 @@ DISPLAYS.reel.title = function (m) {
 	var d = m.d;
 	return 'REEL ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + fmtVal(m.type.knobs[1], m.vals[1]) + (d[67] > 0.5 ? '  ' + noteName(60 + (d[70] || 0) * 12) : '');
 };
+
+// ================================================================ batch 4 (effects)
+var COL_B = [1, 0.8, 0.35, 1];
+function meterV(g, x, y, h, v, c) {
+	box(g, x, y, 3, h, [1, 1, 1], 0.07);
+	box(g, x, y + h, 3, -h * clamp01(v), c, 0.9);
+}
+
+// ---- HALLS: the decay shape after the pre-delay, and the 8-line network
+DISPLAYS.halls = function (g, m, x, y, w, h, c) {
+	var d = m.d, t60 = knobexp(m, 'decay'), pre = knobv(m, 'pre') * 0.25, ww = w * 0.55, i;
+	var span = Math.max(1, t60 * 0.8 + pre), px = x + ww * pre / span, p = [];
+	faint(g, scopePts(d, x, y, ww, h, 1.4), c, 1, 0.18);
+	p.push(x, y + h - 1, px, y + h - 1);
+	for (i = 0; i <= 40; i++) {
+		var tt = i / 40 * (span - pre);
+		p.push(px + (x + ww - px) * i / 40, y + h - 1 - (h - 6) * Math.pow(10, -3 * tt / t60) * (i === 0 ? 1 : 0.9 + 0.1 * Math.sin(i * 1.7)));
+	}
+	pathPts(g, p); g.line_to(x + ww, y + h); g.close_path();
+	lin(g, 0, y, 0, y + h, [[0, [c[0], c[1], c[2], 0.3]], [1, [c[0], c[1], c[2], 0.02]]]);
+	g.fill();
+	glow(g, p, c, 1.1, 0.9);
+	small(g, t60.toFixed(1) + 's', x + ww, y + 8, [1, 1, 1, 0.5], 'r', 6.5);
+	// network: 8 nodes, all coupled, lit by their energy
+	var cx = x + ww + (w - ww) / 2, cy = y + h / 2, r = Math.min((w - ww) / 2 - 8, h / 2 - 4), pts = [];
+	for (i = 0; i < 8; i++) { var a = i / 8 * Math.PI * 2 + frame * 0.004; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+	g.set_line_width(0.6);
+	for (i = 0; i < 8; i++) for (var j = i + 1; j < 8; j++) {
+		var en = clamp01(((d[80 + i] || 0) + (d[80 + j] || 0)) * 2);
+		g.move_to(pts[i][0], pts[i][1]); g.line_to(pts[j][0], pts[j][1]);
+		g.set_source_rgba(c[0], c[1], c[2], 0.04 + 0.3 * en);
+		g.stroke();
+	}
+	for (i = 0; i < 8; i++) dot(g, pts[i][0], pts[i][1], 1.5 + 2.5 * clamp01((d[80 + i] || 0) * 4), c, 0.4 + 0.6 * clamp01((d[80 + i] || 0) * 4));
+	meterV(g, x + w - 3, y, h, (d[65] || 0) * 1.5, c);
+};
+DISPLAYS.halls.title = function (m) { return 'HALLS ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  MIX ' + Math.round(m.vals[10] * 100) + '%'; };
+
+// ---- ECHOES: repeats as a fading row of taps along the tape
+DISPLAYS.echoes = function (g, m, x, y, w, h, c) {
+	var d = m.d, fb = knobv(m, 'fb') * 1.1, dl = d[64] || 0.3, frz = knobv(m, 'freeze') > 0.5, i;
+	var span = Math.max(dl * 6, 0.5), md = knobi(m, 'mode', 5);
+	if (frz) { rrect(g, x, y, w, h, 3); g.set_source_rgba(0.6, 0.85, 1, 0.08); g.fill(); }
+	// moving tape
+	var off = (m.h.tape || 0) % 12;
+	for (i = -1; i < w / 12; i++) box(g, x + i * 12 + off, y + h - 3, 6, 1, [1, 1, 1], 0.12);
+	box(g, x, y + h * 0.75, w, 1, [1, 1, 1], 0.07);
+	var lv = clamp01((d[66] || 0) * 2), a = 1;
+	for (i = 1; i <= 12; i++) {
+		a = a * (frz ? 1 : Math.min(fb, 1.05));
+		var tx = x + w * (i * dl) / span;
+		if (tx > x + w || a < 0.02) break;
+		var hh = (h * 0.7) * Math.min(1, a);
+		box(g, tx - 1.5, y + h * 0.75, 3, -hh, i % 2 && md === 2 ? COL_B : c, 0.35 + 0.5 * Math.min(1, a));
+		if (md === 3) { box(g, x + w * (i * dl * 0.66) / span - 1, y + h * 0.75, 2, -hh * 0.6, c, 0.3); }
+	}
+	dot(g, x + 3, y + h * 0.75 - lv * h * 0.6, 2.4, [1, 1, 1], 0.5 + 0.5 * lv);
+	traceLine(g, hist(m, 'wet', 60), x + w * 0.55, y + 1, w * 0.45, h * 0.3, c, 1, 0.7, true);
+	if ((d[67] || 1) < 0.95) box(g, x, y, w * (1 - (d[67] || 1)), 2, COL_B, 0.8);
+};
+DISPLAYS.echoes.poll = function (m) {
+	m.h.tape = (m.h.tape || 0) + 0.8 + Math.sin((m.d[69] || 0) * 6.283) * knobv(m, 'wow') * 0.6;
+	histPush(m, 'wet', clamp01((m.d[65] || 0) * 1.5), 60);
+};
+DISPLAYS.echoes.title = function (m) {
+	var t = knobv(m, 'sync') > 0.5 ? fmtVal(m.type.knobs[2], m.vals[2]) : fmtVal(m.type.knobs[3], m.vals[3]);
+	return 'ECHOES ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + t + (m.vals[10] > 0.5 ? '  FROZEN' : '');
+};
+
+// ---- ENSEMBLE: the voices weaving around each other
+DISPLAYS.ensemble = function (g, m, x, y, w, h, c) {
+	var d = m.d, md = knobi(m, 'mode', 5), nv = md === 1 ? 3 : 2, dep = knobv(m, 'depth'), ph = d[64] || 0, i, k;
+	faint(g, scopePts(d, x, y, w, h, 1.3), c, 1, 0.15);
+	var cols = [c, COL_B, [0.7, 0.6, 1, 1]];
+	for (k = 0; k < nv; k++) {
+		var off = k / nv + (k ? knobv(m, 'width') * 0.5 : 0), p = [];
+		for (i = 0; i <= 60; i++) {
+			var u = i / 60;
+			p.push(x + w * u, y + h / 2 - Math.sin(2 * Math.PI * (u * 1.5 - ph + off)) * (h / 2 - 3) * (0.25 + 0.75 * dep));
+		}
+		glow(g, p, cols[k], 1.1, 0.8);
+		dot(g, x + w, p[p.length - 1], 2.2, cols[k], 1);
+	}
+	small(g, (d[65] || 0).toFixed(1) + ' ms', x + w, y + h, [1, 1, 1, 0.5], 'r', 6);
+};
+DISPLAYS.ensemble.title = function (m) { return 'ENSEMBLE ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + fmtVal(m.type.knobs[1], m.vals[1]); };
+
+// ---- PHASE 12: the comb of notches the stages carve, L and R
+function phaserPts(fc, spr, ns, x, y, w, h) {
+	var p = [];
+	for (var i = 0; i <= 80; i++) {
+		var f = 20 * Math.pow(1000, i / 80), ph = 0;
+		for (var k = 0; k < ns; k++) ph += 2 * Math.atan(f / (k % 2 ? fc / spr : fc * spr));
+		p.push(x + w * i / 80, y + 2 + (1 - Math.abs(Math.cos(ph / 2))) * (h - 4));
+	}
+	return p;
+}
+DISPLAYS.phaser = function (g, m, x, y, w, h, c) {
+	var d = m.d, ns = d[66] || 8, spr = d[67] || 1.5;
+	faint(g, phaserPts(d[65] || 500, spr, ns, x, y, w, h), COL_B, 1.2, 0.5);
+	var p = phaserPts(d[64] || 500, spr, ns, x, y, w, h);
+	pathPts(g, p); g.line_to(x + w, y); g.line_to(x, y); g.close_path();
+	lin(g, 0, y, 0, y + h, [[0, [c[0], c[1], c[2], 0.22]], [1, [c[0], c[1], c[2], 0.02]]]);
+	g.fill();
+	glow(g, p, c, 1.2, 1);
+	dot(g, fcX(d[64] || 500, x, w), y + 3, 2, c, 1);
+	dot(g, fcX(d[65] || 500, x, w), y + 3, 2, COL_B, 1);
+};
+DISPLAYS.phaser.title = function (m) { return 'PHASE 12 ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + ' STAGES  ' + fmtVal(m.type.knobs[8], m.vals[8]); };
+
+// ---- HEAT: the transfer curve with the signal riding it
+function heatJS(mdl, u, bias) {
+	if (mdl === 0) return Math.tanh(u + bias * 0.4) - Math.tanh(bias * 0.4);
+	if (mdl === 1) { var v = u * 0.7 + bias * 0.2; return v / (1 + Math.abs(v)) * 1.4; }
+	if (mdl === 2) return Math.max(-1, Math.min(1, u * 3 + bias * 0.5)) * 0.8;
+	if (mdl === 3) return Math.sin(u * 1.5 + bias * Math.PI / 2);
+	if (mdl === 4) return Math.tanh(Math.abs(u) * 2 - 0.6 * (1 - bias)) * 0.9;
+	return Math.round(Math.tanh(u) * 8) / 8;
+}
+DISPLAYS.heat = function (g, m, x, y, w, h, c) {
+	var d = m.d, mdl = knobi(m, 'model', 6), bias = knobv(m, 'bias') * 2 - 1, gn = d[66] || 1, ww = w - 14, p = [], i;
+	box(g, x + ww / 2, y, 1, h, [1, 1, 1], 0.07);
+	box(g, x, y + h / 2, ww, 1, [1, 1, 1], 0.07);
+	faint(g, [x, y + h, x + ww, y], [1, 1, 1], 1, 0.12);
+	for (i = 0; i <= 80; i++) {
+		var u = (i / 40 - 1);
+		p.push(x + ww * i / 80, y + h / 2 - Math.max(-1.1, Math.min(1.1, heatJS(mdl, u * gn * 0.3, bias))) * (h / 2 - 2));
+	}
+	glow(g, p, c, 1.3, 1);
+	var lv = clamp01(d[64] || 0), ox = x + ww / 2 + lv * ww / 2;
+	dot(g, ox, y + h / 2 - Math.max(-1.1, Math.min(1.1, heatJS(mdl, lv * gn * 0.3, bias))) * (h / 2 - 2), 2.6, COL_B, 1);
+	meterV(g, x + w - 10, y, h, d[64] || 0, [1, 1, 1]);
+	meterV(g, x + w - 4, y, h, d[65] || 0, c);
+};
+DISPLAYS.heat.title = function (m) { return 'HEAT ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  DRIVE ' + Math.round(m.vals[1] * 100) + '%'; };
+
+// ---- BODE: a turning phasor and the spectrum sliding by the shift
+DISPLAYS.bode = function (g, m, x, y, w, h, c) {
+	var d = m.d, shf = d[64] || 0, ph = d[65] || 0, r = h / 2 - 3, cx = x + r + 2, cy = y + h / 2, i;
+	g.ellipse(cx - r, cy - r, r * 2, r * 2);
+	g.set_source_rgba(c[0], c[1], c[2], 0.25);
+	g.set_line_width(1);
+	g.stroke();
+	var a = -ph * Math.PI * 2;
+	glow(g, [cx, cy, cx + Math.cos(a) * r, cy + Math.sin(a) * r], c, 1.2, 1);
+	dot(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.2, [1, 1, 1], 1);
+	// harmonic comb at 110 Hz and its shifted copy, 0..2 kHz
+	var sx = x + r * 2 + 10, sw = w - r * 2 - 10, lv = clamp01((d[66] || 0) * 2);
+	for (i = 1; i <= 16; i++) {
+		var f = 110 * i, hgt = (h - 6) / Math.sqrt(i) * (0.3 + 0.7 * lv);
+		box(g, sx + sw * f / 2000, y + h, 1, -hgt, [1, 1, 1], 0.2);
+		var f2 = f + shf;
+		if (f2 > 0 && f2 < 2000) box(g, sx + sw * f2 / 2000, y + h, 2, -hgt, c, 0.9);
+		if (knobi(m, 'mode', 3) === 1 && f - shf > 0 && f - shf < 2000) box(g, sx + sw * (f - shf) / 2000, y + h, 2, -hgt * 0.7, COL_B, 0.8);
+	}
+};
+DISPLAYS.bode.title = function (m) { var v = Math.round(m.d[64] || 0); return 'BODE ' + (m.i + 1) + '  ' + (v > 0 ? '+' : '') + v + ' Hz  ' + fmtVal(m.type.knobs[1], m.vals[1]); };
+
+// ---- SYMPATHY: six strings ringing in sympathy
+DISPLAYS.sympathy = function (g, m, x, y, w, h, c) {
+	var d = m.d, lh = h / 6;
+	for (var k = 0; k < 6; k++) {
+		var e = Math.min(1, (d[80 + k] || 0) * 6), cy = y + lh * (k + 0.5), p = [];
+		var nt = d[88 + k] || 0, cyc = 1 + k * 0.5;
+		for (var i = 0; i <= 60; i++) {
+			var u = i / 60;
+			p.push(x + 22 + (w - 22) * u, cy + Math.sin(Math.PI * u) * Math.sin(2 * Math.PI * cyc * u * 3 + frame * (0.5 + k * 0.13)) * (lh / 2 - 0.5) * e);
+		}
+		glow(g, p, c, 0.9, 0.25 + 0.75 * e);
+		small(g, noteName(60 + nt), x, cy + 3, [c[0], c[1], c[2], 0.4 + 0.6 * e], 'l', 6);
+	}
+};
+DISPLAYS.sympathy.title = function (m) { return 'SYMPATHY ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + ' ' + fmtVal(m.type.knobs[1], m.vals[1]) + '  ' + fmtVal(m.type.knobs[3], m.vals[3]); };
+
+// ---- VOWEL: the vowel cursor and the formant response
+var VOWELS_F = [[800, 1150, 2900], [400, 1600, 2700], [350, 2300, 3000], [450, 800, 2830], [325, 700, 2530]];
+DISPLAYS.vowel = function (g, m, x, y, w, h, c) {
+	var d = m.d, vp = d[64] !== undefined ? d[64] : knobv(m, 'vowel') * 4, shf = d[65] || 1, q = knobexp(m, 'res') * 3;
+	var vi = Math.min(3, Math.floor(vp)), vf = vp - vi, i, k;
+	var L = ['A', 'E', 'I', 'O', 'U'];
+	for (i = 0; i < 5; i++) {
+		var on = Math.max(0, 1 - Math.abs(vp - i));
+		small(g, L[i], x + 6 + (w - 12) * i / 4, y + 8, [c[0], c[1], c[2], 0.3 + 0.7 * on], 'c', 8 + on * 3);
+	}
+	box(g, x + 6 + (w - 12) * vp / 4 - 6, y + 11, 12, 1.5, COL_B, 1);
+	var p = [], fy = y + 14, fh = h - 14;
+	for (i = 0; i <= 80; i++) {
+		var f = 100 * Math.pow(50, i / 80), mag = 0;
+		for (k = 0; k < 3; k++) {
+			var ff = (VOWELS_F[vi][k] + (VOWELS_F[vi + 1][k] - VOWELS_F[vi][k]) * vf) * shf, r = f / ff;
+			mag += [1, 0.6, 0.35][k] * (r / q) / Math.sqrt((1 - r * r) * (1 - r * r) + (r / q) * (r / q));
+		}
+		p.push(x + w * i / 80, fy + fh - Math.min(1, mag) * (fh - 2));
+	}
+	pathPts(g, p); g.line_to(x + w, fy + fh); g.line_to(x, fy + fh); g.close_path();
+	lin(g, 0, fy, 0, fy + fh, [[0, [c[0], c[1], c[2], 0.3]], [1, [c[0], c[1], c[2], 0.02]]]);
+	g.fill();
+	glow(g, p, c, 1.2, 1);
+};
+DISPLAYS.vowel.title = function (m) { return 'VOWEL ' + (m.i + 1) + '  ' + ['A', 'E', 'I', 'O', 'U'][Math.round(m.d[64] || 0)] + '  RESO ' + fmtVal(m.type.knobs[2], m.vals[2]); };
+
+// ---- PUMP: the pump curve with its playhead, gain reduction and band levels
+DISPLAYS.pump = function (g, m, x, y, w, h, c) {
+	var d = m.d, pmp = knobv(m, 'pump'), rel = knobexp(m, 'rel') / 1000, cyc = d[70] || 0.5, ww = w - 26, p = [], i;
+	for (i = 0; i <= 60; i++) {
+		var tt = i / 60 * cyc;
+		p.push(x + ww * i / 60, y + 2 + (1 - (1 - pmp * 0.92 * Math.exp(-tt / (rel / 3)))) * (h - 4));
+	}
+	glow(g, p, c, 1.2, 0.5 + 0.5 * Math.min(1, pmp * 3));
+	var hx = x + ww * clamp01((d[66] || 0) / cyc);
+	box(g, hx, y, 1, h, COL_B, 0.6);
+	dot(g, hx, y + 2 + (1 - (d[64] || 1)) * (h - 4), 2.4, COL_B, 1);
+	// gain reduction from the top, band levels
+	box(g, x + ww + 4, y, 4, h, [1, 1, 1], 0.07);
+	box(g, x + ww + 4, y, 4, h * (1 - (d[65] || 1) * (d[64] || 1)), [1, 0.35, 0.3], 0.9);
+	for (i = 0; i < 3; i++) meterV(g, x + ww + 11 + i * 5, y, h, (d[67 + i] || 0) * 3, [c, COL_B, [0.7, 0.6, 1, 1]][i]);
+};
+DISPLAYS.pump.title = function (m) { return 'PUMP ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[3], m.vals[3]) + '  ' + fmtVal(m.type.knobs[5], m.vals[5]); };
+
+// ---- STUTTER: the captured slice repeating, reversing or slowing down
+DISPLAYS.stutter = function (g, m, x, y, w, h, c) {
+	var d = m.d, act = d[64] > 0.5, left = d[65] || 0, sl = Math.max(0.02, d[66] || 0.25), typ = knobi(m, 'type', 4), i;
+	faint(g, scopePts(d, x, y, w, h * 0.6, 1.3), c, 1, 0.25);
+	var n = Math.max(1, Math.round(1 / sl)), bw = w / n, prog = act ? 1 - left : 0;
+	for (i = 0; i < n; i++) {
+		var on = act && i / n <= prog, a = typ === 0 ? Math.pow(1 - knobv(m, 'decay') * 0.6, i) : 1;
+		if (typ === 2 || typ === 3) a = 1 - i / n;
+		rrect(g, x + i * bw + 1, y + h - 12, bw - 2, 10, 2);
+		g.set_source_rgba(c[0], c[1], c[2], (on ? 0.85 : 0.15) * a + 0.05);
+		g.fill();
+		if (typ === 1 && on) small(g, '<', x + i * bw + bw / 2, y + h - 4, [0, 0, 0, 0.8], 'c', 7);
+	}
+	if (act) { box(g, x + w * prog, y, 1.5, h, [1, 1, 1], 0.9); rrect(g, x, y, w, h, 3); g.set_source_rgba(c[0], c[1], c[2], 0.08 + 0.06 * Math.sin(frame)); g.fill(); }
+};
+DISPLAYS.stutter.title = function (m) { return 'STUTTER  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + (m.d[64] > 0.5 ? 'ON' : 'CHANCE ' + Math.round(m.vals[1] * 100) + '%'); };
+
+// ---- PRISM: two staircases of echoes climbing by their intervals
+DISPLAYS.prism = function (g, m, x, y, w, h, c) {
+	var d = m.d, fb = knobv(m, 'fb') * 0.9, i, k;
+	var ivs = [d[64] || 7, d[65] || 12], lv = [d[66] || 0, d[67] || 0], cols = [c, COL_B];
+	box(g, x, y + h / 2, w, 1, [1, 1, 1], 0.08);
+	dot(g, x + 3, y + h / 2, 2 + clamp01((d[68] || 0) * 2) * 2, [1, 1, 1], 0.8);
+	for (k = 0; k < 2; k++) {
+		var a = 1, pit = 0, p = [x + 3, y + h / 2];
+		for (i = 1; i <= 7; i++) {
+			pit += ivs[k];
+			var px = x + 3 + (w - 8) * i / 7 + k * 3, py = y + h / 2 - Math.max(-1, Math.min(1, pit / 36)) * (h / 2 - 3);
+			p.push(px, py);
+			dot(g, px, py, 1 + 2.5 * a * (0.4 + clamp01(lv[k] * 3)), cols[k], 0.3 + 0.7 * a);
+			a *= fb;
+			if (a < 0.05) break;
+		}
+		faint(g, p, cols[k], 1, 0.5);
+	}
+};
+DISPLAYS.prism.title = function (m) { return 'PRISM  ' + fmtVal(m.type.knobs[0], m.vals[0]) + ' / ' + fmtVal(m.type.knobs[1], m.vals[1]) + '  ' + fmtVal(m.type.knobs[4], m.vals[4]); };
+
+// ---- CASSETTE: a tape in the window, hubs turning with the wow
+DISPLAYS.cassette = function (g, m, x, y, w, h, c) {
+	var d = m.d, cw = Math.min(w * 0.6, h * 2.1), cx = x, dg = d[65] === undefined ? 1 : d[65];
+	rrect(g, cx, y, cw, h, 4);
+	g.set_source_rgba(0.85, 0.78, 0.62, 0.12);
+	g.fill();
+	rrect(g, cx + cw * 0.15, y + h * 0.22, cw * 0.7, h * 0.5, 3);
+	g.set_source_rgba(0.05, 0.05, 0.06, 0.8);
+	g.fill();
+	var r = h * 0.2, ang = m.h.ang || 0;
+	drawReel(g, cx + cw * 0.32, y + h * 0.47, r, r * 0.55, ang, c, dg);
+	drawReel(g, cx + cw * 0.68, y + h * 0.47, r, r * 0.55, ang * 1.1, c, dg);
+	box(g, cx + cw * 0.3, y + h - 6, cw * 0.4, 3, dg < 0.6 ? [1, 0.3, 0.25] : c, 0.8);
+	var rx = x + cw + 8, rw = w - cw - 8;
+	traceLine(g, hist(m, 'dl', 60), rx, y, rw, h * 0.6, COL_B, 1, 0.9);
+	meterV(g, x + w - 3, y + h * 0.65, h * 0.35, (d[66] || 0) * 1.5, c);
+	small(g, (d[64] || 0).toFixed(1) + ' ms', rx, y + h - 1, [1, 1, 1, 0.5], 'l', 6);
+};
+DISPLAYS.cassette.poll = function (m) {
+	m.h.ang = (m.h.ang || 0) + 0.15;
+	histPush(m, 'dl', Math.max(-1, Math.min(1, ((m.d[64] || 6) - 6) / 4)), 60);
+};
+DISPLAYS.cassette.title = function (m) { return 'CASSETTE ' + (m.i + 1) + '  AGE ' + Math.round(m.vals[0] * 100) + '%' + ((m.d[65] || 1) < 0.6 ? '  DROPOUT' : ''); };
+
+// ---- HORIZON: the four lines and the stereo field they draw
+DISPLAYS.horizon = function (g, m, x, y, w, h, c) {
+	var d = m.d, tr = m.h.trail || [], n = tr.length / 2, cx = x + w * 0.62, cy = y + h / 2, rx = w * 0.36, ry = h / 2 - 2, i;
+	for (i = 1; i < n; i++) {
+		var a = i / n;
+		faint(g, [cx + tr[i * 2 - 2] * rx, cy - tr[i * 2 - 1] * ry, cx + tr[i * 2] * rx, cy - tr[i * 2 + 1] * ry], c, 1, 0.1 + 0.8 * a * a);
+	}
+	var gk = d[70] || 0;
+	for (i = 0; i < 4; i++) {
+		var e = clamp01((d[64 + i] || 0) * 3), nx = x + 8 + (i % 2) * 22, ny = y + 8 + Math.floor(i / 2) * 22;
+		dot(g, nx, ny, 2 + e * 4, gk > 1 ? [1, 0.45, 0.35] : c, 0.3 + 0.7 * e);
+	}
+	faint(g, [x + 8, y + 8, x + 30, y + 30], c, 1, 0.3);
+	faint(g, [x + 30, y + 8, x + 8, y + 30], c, 1, 0.3);
+};
+DISPLAYS.horizon.poll = function (m) {
+	var tr = m.h.trail || (m.h.trail = []);
+	var gn = 3;
+	tr.push(Math.max(-1, Math.min(1, (m.d[68] || 0) * gn)), Math.max(-1, Math.min(1, (m.d[69] || 0) * gn)));
+	if (tr.length > 240) tr.splice(0, 2);
+};
+DISPLAYS.horizon.title = function (m) { return 'HORIZON  GRAVITY ' + Math.round(m.vals[1] * 108) + '%' + (m.vals[5] > 0.5 ? '  FROZEN' : ''); };
+
+// ---- TWIN: the left and right filters, spread apart and moving
+DISPLAYS.twin = function (g, m, x, y, w, h, c) {
+	var d = m.d, md = Math.round(d[67] || 0), q = 1 / (d[66] || 1.4);
+	faint(g, respPts(md, d[65] || 1000, q, x, y, w, h, 24), COL_B, 1.2, 0.8);
+	var p = respPts(md, d[64] || 1000, q, x, y, w, h, 24);
+	glow(g, p, c, 1.3, 1);
+	dot(g, fcX(d[64] || 1000, x, w), y + 3, 2.2, c, 1);
+	dot(g, fcX(d[65] || 1000, x, w), y + 3, 2.2, COL_B, 1);
+	small(g, 'L', fcX(d[64] || 1000, x, w), y + h, [c[0], c[1], c[2], 0.8], 'c', 6);
+	small(g, 'R', fcX(d[65] || 1000, x, w), y + h, [1, 0.8, 0.35, 0.8], 'c', 6);
+};
+DISPLAYS.twin.title = function (m) { return 'TWIN ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + ' ' + fmtVal(m.type.knobs[1], m.vals[1]) + '  ' + fmtHz(m.d[64] || 0) + ' / ' + fmtHz(m.d[65] || 0); };

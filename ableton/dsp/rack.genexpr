@@ -1482,6 +1482,7 @@ Data scales(384);
 Data dly(262144, 2);
 Data rv(131072);
 Data tdl(32768);
+Data fxb(@FXTOTAL@);
 History sink(0);
 
 chk = 0;

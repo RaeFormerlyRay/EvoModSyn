@@ -522,6 +522,180 @@ MODULES += [
 ]
 
 
+# ---------------------------------------------------------------- batch 4: effects
+# 'mem' = samples of the shared effect memory (Data fxb) each instance owns
+HALL_TYPES = ['ROOM', 'HALL', 'PLATE', 'CHAMBER', 'CATHEDRAL', 'CLOUD']
+HALL_SCALE = [0.35, 1.0, 0.55, 0.7, 1.6, 1.3]
+HALL_DIFF = [0.5, 0.62, 0.75, 0.6, 0.65, 0.72]
+HALL_MOD = [0.3, 0.5, 0.4, 0.4, 0.6, 1.5]
+ECHO_DIVS = [('1/32', 0.125), ('1/16', 0.25), ('1/16.', 0.375), ('1/8', 0.5), ('1/8.', 0.75), ('1/4', 1),
+             ('1/4.', 1.5), ('1/2', 2), ('1/2.', 3), ('1 BAR', 4)]
+PUMP_RATES = [('1/2', 0.5), ('1/4', 1), ('1/8', 2), ('1/16', 4)]
+ST_SLICES = [('1/32', 0.125), ('1/16', 0.25), ('1/8', 0.5), ('1/4', 1)]
+ST_LENS = [('1/4 BAR', 1), ('1/2 BAR', 2), ('1 BAR', 4)]
+PRISM_IV = [-24, -12, -7, -5, -4, -3, 3, 4, 5, 7, 12, 19, 24]
+SYM_CHORDS = [('MAJ', [0, 4, 7]), ('MIN', [0, 3, 7]), ('SUS', [0, 5, 7]), ('5TH', [0, 7]), ('MAJ7', [0, 4, 7, 11]),
+              ('MIN7', [0, 3, 7, 10]), ('ADD9', [0, 4, 7, 14])]
+VOWELS = [[800, 1150, 2900], [400, 1600, 2700], [350, 2300, 3000], [450, 800, 2830], [325, 700, 2530]]
+FX_IO = dict(ins=[('L', 'a'), ('R', 'a')], outs=[('L', 'a'), ('R', 'a')])
+
+MODULES += [
+    dict(id='halls', name='HALLS', sub='algorithmic reverb, 6 spaces, shimmer', color='#6fa8ff', count=2, w=420, mem=90112,
+         knobs=[K('type', 'SPACE', 0.2, ('list', HALL_TYPES)),
+                K('decay', 'DECAY', 0.52, ('exp', 0.2, 16, 's')),
+                K('size', 'SIZE', 0.5, ('pct',)),
+                K('damp', 'DAMPING', 0.45, ('pct',)),
+                K('pre', 'PRE-DELAY', 0.3, ('lin', 0, 250, 'ms')),
+                K('tone', 'TONE', 0.62, ('exp', 800, 18000, 'Hz')),
+                K('locut', 'LOW CUT', 0.35, ('exp', 20, 1000, 'Hz')),
+                K('mod', 'MOTION', 0.25, ('pct',)),
+                K('shim', 'SHIMMER', 0.0, ('lin', 0, 80, '%')),
+                K('width', 'WIDTH', 0.47, ('lin', 0, 150, '%')),
+                K('mix', 'MIX', 0.35, ('pct',))],
+         **FX_IO),
+    dict(id='echoes', name='ECHOES', sub='tape, digital, ping-pong, multi-head, cloud', color='#ffb347', count=2, w=420, mem=262144,
+         knobs=[K('mode', 'MODE', 0.0, LST('TAPE', 'DIGITAL', 'PING-PONG', 'MULTI', 'CLOUD')),
+                K('sync', 'SYNC', 1.0, LST('FREE', 'SYNC')),
+                K('div', 'DIVISION', 4 / 9, ('list', [x[0] for x in ECHO_DIVS])),
+                K('time', 'FREE TIME', 0.57, ('exp', 20, 2000, 'ms')),
+                K('fb', 'FEEDBACK', 0.38, ('lin', 0, 110, '%')),
+                K('wow', 'WOW', 0.25, ('pct',)),
+                K('drive', 'SATURATE', 0.3, ('pct',)),
+                K('tone', 'TONE', 0.55, ('exp', 600, 16000, 'Hz')),
+                K('locut', 'LOW CUT', 0.4, ('exp', 20, 1500, 'Hz')),
+                K('duck', 'DUCK', 0.2, ('pct',)),
+                K('freeze', 'FREEZE', 0.0, LST('OFF', 'ON')),
+                K('mix', 'MIX', 0.35, ('pct',))],
+         ins=[('L', 'a'), ('R', 'a'), ('TIME', 'c')], outs=[('L', 'a'), ('R', 'a')]),
+    dict(id='ensemble', name='ENSEMBLE', sub='chorus, strings, dimension, flanger, through-zero', color='#7fe0c8', count=2, w=330, mem=8192,
+         knobs=[K('mode', 'MODE', 0.0, LST('CHORUS', 'STRINGS', 'DIMENSION', 'FLANGER', 'TZ FLANGE')),
+                K('rate', 'RATE', 0.38, ('exp', 0.03, 12, 'Hz')),
+                K('depth', 'DEPTH', 0.6, ('pct',)),
+                K('fb', 'FEEDBACK', 0.5, ('lin', -95, 95, '%')),
+                K('width', 'WIDTH', 0.8, ('pct',)),
+                K('mix', 'MIX', 0.5, ('pct',))],
+         **FX_IO),
+    dict(id='phaser', name='PHASE 12', sub='4-12 stage stereo phaser, LFO or envelope', color='#b48cff', count=2, w=420,
+         knobs=[K('stages', 'STAGES', 2 / 3, LST('4', '6', '8', '12')),
+                K('rate', 'RATE', 0.35, ('exp', 0.02, 10, 'Hz')),
+                K('depth', 'DEPTH', 0.7, ('pct',)),
+                K('center', 'CENTER', 0.45, ('exp', 120, 4000, 'Hz')),
+                K('spread', 'SPREAD', 0.35, ('pct',)),
+                K('regen', 'REGEN', 0.47, ('lin', 0, 85, '%')),
+                K('stereo', 'STEREO', 0.5, ('lin', 0, 180, 'deg')),
+                K('shape', 'SHAPE', 0.0, LST('SINE', 'TRI')),
+                K('src', 'SWEEP', 0.0, LST('LFO', 'ENV')),
+                K('mix', 'MIX', 1.0, ('pct',))],
+         ins=[('L', 'a'), ('R', 'a'), ('SWEEP', 'c')], outs=[('L', 'a'), ('R', 'a')]),
+    dict(id='heat', name='HEAT', sub='tube, tape, fuzz, folder, rectifier, crusher', color='#ff6a3d', count=2, w=330,
+         knobs=[K('model', 'MODEL', 0.0, LST('TUBE', 'TAPE', 'FUZZ', 'FOLD', 'RECT', 'CRUSH')),
+                K('drive', 'DRIVE', 0.35, ('pct',)),
+                K('bias', 'BIAS', 0.5, ('lin', -1, 1, '')),
+                K('bits', 'BITS', 0.55, ('lin', 1, 12, '')),
+                K('rate', 'SAMPLE RATE', 1.0, ('exp', 300, 24000, 'Hz')),
+                K('tight', 'TIGHT', 0.2, ('exp', 20, 800, 'Hz')),
+                K('tone', 'TONE', 0.7, ('lin', -1, 1, '')),
+                K('level', 'LEVEL', 0.6, ('pct',)),
+                K('mix', 'MIX', 1.0, ('pct',))],
+         ins=[('L', 'a'), ('R', 'a'), ('DRIVE', 'c')], outs=[('L', 'a'), ('R', 'a')]),
+    dict(id='bode', name='BODE', sub='frequency shifter, ring mod, spiral feedback', color='#e8e05a', count=2, w=330, mem=73728,
+         knobs=[K('shift', 'SHIFT', 0.56, ('lin', -500, 500, 'Hz')),
+                K('mode', 'MODE', 0.0, LST('SINGLE', 'STEREO', 'RING')),
+                K('fb', 'SPIRAL', 0.32, ('lin', 0, 95, '%')),
+                K('dtime', 'SPIRAL TIME', 0.55, ('exp', 10, 1500, 'ms')),
+                K('tone', 'TONE', 0.6, ('exp', 500, 16000, 'Hz')),
+                K('mix', 'MIX', 0.5, ('pct',))],
+         ins=[('L', 'a'), ('R', 'a'), ('SHIFT', 'c')], outs=[('L', 'a'), ('R', 'a')]),
+    dict(id='sympathy', name='SYMPATHY', sub='sympathetic strings tuned to a chord', color='#d9a6ff', count=2, w=420, mem=24576,
+         knobs=[K('root', 'ROOT', 0.0, ('list', NOTE_NAMES)),
+                K('chord', 'CHORD', 0.0, ('list', [x[0] for x in SYM_CHORDS])),
+                K('oct', 'OCTAVE', 1 / 3, ('int', 2, 5, '')),
+                K('body', 'BODY', 0.0, LST('HARP', 'SITAR', 'DRONE')),
+                K('decay', 'DECAY', 0.55, ('exp', 0.2, 12, 's')),
+                K('bright', 'BRIGHT', 0.45, ('pct',)),
+                K('damp', 'DAMP', 0.4, ('pct',)),
+                K('spread', 'SPREAD', 0.7, ('pct',)),
+                K('excite', 'EXCITE', 0.25, ('lin', 0, 200, '%')),
+                K('mix', 'MIX', 0.4, ('pct',))],
+         ins=[('L', 'a'), ('R', 'a'), ('PITCH', 'c')], outs=[('L', 'a'), ('R', 'a')]),
+    dict(id='vowel', name='VOWEL', sub='formant filter, A-E-I-O-U morph', color='#ff8fb8', count=2, w=330,
+         knobs=[K('vowel', 'VOWEL', 0.0, ('pct',)),
+                K('shift', 'FORMANT', 0.5, ('lin', -1, 1, '')),
+                K('res', 'RESO', 0.45, ('exp', 0.5, 4, '')),
+                K('drive', 'DRIVE', 0.35, ('exp', 0.3, 4, 'x')),
+                K('mix', 'MIX', 1.0, ('pct',))],
+         ins=[('L', 'a'), ('R', 'a'), ('VOWEL', 'c')], outs=[('L', 'a'), ('R', 'a')]),
+    dict(id='pump', name='PUMP', sub='glue, 3-band squash, sidechain pump', color='#ff5fa2', count=2, w=330,
+         knobs=[K('glue', 'GLUE', 0.3, ('pct',)),
+                K('ott', 'SQUASH', 0.0, ('pct',)),
+                K('pump', 'PUMP', 0.0, ('pct',)),
+                K('rate', 'PUMP RATE', 1 / 3, ('list', [x[0] for x in PUMP_RATES])),
+                K('rel', 'RELEASE', 0.5, ('exp', 40, 600, 'ms')),
+                K('src', 'KEY', 0.0, LST('CLOCK', 'TRIG')),
+                K('gain', 'OUTPUT', 0.55, ('pct',))],
+         ins=[('L', 'a'), ('R', 'a'), ('TRIG', 'g')], outs=[('L', 'a'), ('R', 'a'), ('GR', 'c')]),
+    dict(id='stutter', name='STUTTER', sub='beat repeat, reverse, tape stop, backspin', color='#ff4f4f', count=1, w=330, mem=393216,
+         knobs=[K('type', 'TYPE', 0.0, LST('REPEAT', 'REVERSE', 'TAPE STOP', 'BACKSPIN')),
+                K('chance', 'CHANCE', 0.25, ('pct',)),
+                K('size', 'SLICE', 1 / 3, ('list', [x[0] for x in ST_SLICES])),
+                K('len', 'LENGTH', 0.5, ('list', [x[0] for x in ST_LENS])),
+                K('gate', 'GATE', 0.75, ('lin', 20, 100, '%')),
+                K('decay', 'DECAY', 0.33, ('lin', 0, 60, '%'))],
+         ins=[('L', 'a'), ('R', 'a'), ('TRIG', 'g')], outs=[('L', 'a'), ('R', 'a'), ('ACTIVE', 'g')]),
+    dict(id='prism', name='PRISM', sub='harmonizer, cascading pitch-shift echoes', color='#8ff0ff', count=1, w=420, mem=155648,
+         knobs=[K('i1', 'VOICE 1', 10 / 12, ('list', [('+' if v > 0 else '') + str(v) for v in PRISM_IV])),
+                K('i2', 'VOICE 2', 9 / 12, ('list', [('+' if v > 0 else '') + str(v) for v in PRISM_IV])),
+                K('detune', 'DETUNE', 0.15, ('lin', 0, 40, 'c')),
+                K('lv', 'BALANCE', 0.5, ('pct',)),
+                K('time', 'TIME', 0.6, ('exp', 20, 1500, 'ms')),
+                K('fb', 'CASCADE', 0.39, ('lin', 0, 90, '%')),
+                K('tone', 'TONE', 0.55, ('exp', 800, 16000, 'Hz')),
+                K('mix', 'MIX', 0.4, ('pct',))],
+         **FX_IO),
+    dict(id='cassette', name='CASSETTE', sub='wow, flutter, hiss, dropouts, warped tape', color='#c9a46b', count=2, w=330, mem=8192,
+         knobs=[K('age', 'AGE', 0.4, ('pct',)),
+                K('wow', 'WOW', 0.35, ('pct',)),
+                K('flutter', 'FLUTTER', 0.3, ('pct',)),
+                K('warp', 'WARP', 0.2, ('pct',)),
+                K('hiss', 'HISS', 0.15, ('pct',)),
+                K('drop', 'DROPOUTS', 0.15, ('pct',)),
+                K('mix', 'MIX', 1.0, ('pct',))],
+         **FX_IO),
+    dict(id='horizon', name='HORIZON', sub='chaotic feedback network, self-oscillating drones', color='#5a7bff', count=1, w=330, mem=131072,
+         knobs=[K('size', 'SIZE', 0.5, ('exp', 20, 600, 'ms')),
+                K('gravity', 'GRAVITY', 0.72, ('lin', 0, 108, '%')),
+                K('damp', 'DAMP', 0.55, ('exp', 300, 14000, 'Hz')),
+                K('chaos', 'CHAOS', 0.2, ('pct',)),
+                K('warp', 'WARP', 0.3, ('pct',)),
+                K('freeze', 'FREEZE', 0.0, LST('OFF', 'ON')),
+                K('mix', 'MIX', 0.5, ('pct',))],
+         **FX_IO),
+    dict(id='twin', name='TWIN', sub='stereo dual filter, spread, motion, envelope', color='#4fd1a5', count=2, w=420,
+         knobs=[K('mode', 'MODE', 0.0, LST('LP', 'BP', 'HP')),
+                K('poles', 'SLOPE', 1.0, LST('12 dB', '24 dB')),
+                K('cutoff', 'CUTOFF', 0.62, ('exp', 60, 18000, 'Hz')),
+                K('hp', 'LOW CUT', 0.25, ('exp', 20, 2000, 'Hz')),
+                K('res', 'RESO', 0.25, ('pct',)),
+                K('spread', 'SPREAD', 0.3, ('lin', 0, 0.75, 'oct')),
+                K('motion', 'MOTION', 0.2, ('pct',)),
+                K('rate', 'RATE', 0.3, ('exp', 0.02, 2, 'Hz')),
+                K('env', 'ENV', 0.5, ('lin', -1, 1, '')),
+                K('drive', 'DRIVE', 0.3, ('exp', 0.5, 3, 'x')),
+                K('mix', 'MIX', 1.0, ('pct',))],
+         ins=[('L', 'a'), ('R', 'a'), ('CUT', 'c')], outs=[('L', 'a'), ('R', 'a')]),
+]
+
+
+def fx_map():
+    """Offsets of each effect type in the shared effect memory: id -> (base, per-instance size)."""
+    out, off = {}, 0
+    for m in MODULES:
+        if m.get('mem'):
+            out[m['id']] = (off, m['mem'])
+            off += m['mem'] * m['count']
+    return out, off
+
+
 def slot_map():
     """Fixed slot ranges per module type, in DSP processing order."""
     base = 0
