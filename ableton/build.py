@@ -399,7 +399,8 @@ def send_device():
     P.wire(pset, 0, pp, 0)
     P.wire(mi, 0, pp, 0)
     P.wire(pp, 0, snd, 0)
-    lb = P.obj('loadbang', 300, 40, 1, 1, ["bang"])
+    # live.thisdevice fires once Live has restored the saved SEND choice (loadbang can fire before that)
+    lb = P.obj('live.thisdevice', 300, 40, 1, 3, ["bang", "int", "int"])
     P.wire(lb, 0, menu, 0)
     P.box(dict(maxclass="panel", numinlets=1, numoutlets=0, patching_rect=[400, 20, W, H], presentation=1,
                presentation_rect=[0, 0, W, H], bgfillcolor_type="gradient",
@@ -432,8 +433,9 @@ def audio_send_device():
     P.comment('THRU (keep the track audible)', [390, 40, 120, 18], [32, 84, 110, 30], fontsize=9.0,
               textcolor=[0.2, 0.22, 0.25, 1.0], linecount=2)
     add = P.obj('+ 1', 240, 70, 2, 1, ["int"])
-    lb = P.obj('loadbang', 240, 10, 1, 1, ["bang"])
+    lb = P.obj('live.thisdevice', 240, 10, 1, 3, ["bang", "int", "int"])
     P.wire(lb, 0, menu, 0)
+    P.wire(lb, 0, thru, 0)
     P.wire(menu, 0, add, 0)
     for ci, side in enumerate('lr'):
         sp = P.obj('sprintf symout pm_aud%%d%s' % side, 240 + ci * 160, 100, 1, 1)
