@@ -277,9 +277,6 @@ def rack_device(gcode, ujs):
     P.wire(wx, 0, wp, 1)
     P.wire(tr, 0, wp, 0)
     P.wire(wp, 0, pk, 0)
-    # trace: every MIDI byte written into the control buffer shows in the Max Console
-    dbg = P.obj('print PM_MIDI', 200, 820, 1, 0)
-    P.wire(sw, 0, dbg, 0)
     # transport running flag
     ps = P.obj('plugsync~', 600, 600, 1, 9, ["int", "int", "int", "float", "list", "float", "float", "int", "int"])
     chg = P.obj('change', 600, 630, 1, 3, ["", "int", "int"])
