@@ -456,6 +456,12 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .nextrow{flex-wrap:nowrap;align-items:stretch}
 .nextrow textarea{flex:1;min-width:0}
 .nextrow .btn{white-space:nowrap}
+/* CPU meter in the top bar (loadmeter.js) */
+.btn.loadm{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.btn.loadm .segs{color:#7fc79a;margin-left:4px;letter-spacing:-1px}
+.btn.loadm .segs i{font-style:normal;color:#ffffff1f}
+.btn.loadm.warm .segs{color:#e3c26a}
+.btn.loadm.hot .segs{color:#e07a5f}
 /* Duet: connect row, read-out, reaction toggles (LED push buttons the AI's hands can press) */
 .duet-row{display:flex;gap:6px;align-items:center;font-size:10px}
 .duet-btn{flex:none;background:#2a1714;border:1px solid #6a3a2c;color:#f4dcb8;border-radius:3px;padding:3px 8px;font-size:10px;letter-spacing:.06em;cursor:pointer}

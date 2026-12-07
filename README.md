@@ -15,6 +15,10 @@ Press **Power on** (browsers only allow sound after a click), type an action suc
 
 `python3 build.py` inlines everything into `dist/patchmind.html`, a single page that can be published as a Claude artifact. The sample library is copied next to it as `dist/samples/` and loaded on demand, so the page itself stays small.
 
+## Ableton Live version
+
+`ableton/` holds a native Max for Live version of the modules, without the AI performer. It has a rack instrument with patch cables, a MIDI Send device, and an Audio Send device. You play it from Live's tracks and transport. See [ableton/README.md](ableton/README.md).
+
 ## Modules
 
 | Module | What it is |
@@ -277,3 +281,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Scribe** is a gesture recorder (wishlist item 22), modelled on what the Bela Trails and Intellijel Planar 2 manuals describe. Draw on the pad and the movement is recorded; let go and it loops, stretched to the nearest whole 1, 2, 4 or 8 bars so it stays in time. X and Y come out as two modulation signals for any knob. On the clock the same gesture also plays a melody: X picks a note of the scale (within Range) and Y sets how hard it is played, with Density spreading the notes evenly. Steps turns the line into a staircase, Smooth rounds it off, Speed plays it at half, normal or double time, and NEXT switches between five built-in gestures (circle, swell, zigzag, drift, spiral).
 - The AI draws a gesture and patches X and Y onto two knobs, like a hand on the controls, and sometimes lets it play an idle voice. It sometimes picks Scribe instead of an LFO module. Live moves redraw the gesture, switch between smooth and stepped, and change its speed.
 - **Spools Degrade:** a new knob keeps a little of the old take under each new one when a loop refreshes, fainter each pass, like Frippertronics. The Hold-in-breaks switch moved to a button on the tape display to make room.
+
+## Mantle drone and CPU meter (daily run, 7 December 2026)
+
+- **Mantle** is a four-voice drone, inspired by news of Ghost In Translation's Drone module. The four voices hold a chord (Voicing: open, triad, sus, cluster, octaves or ninth) in the key, on the song's chords, or on a note played into NOTE. Each voice blends a triangle and a saw (Colour), beats slightly against itself (Beating), wanders in pitch (Drift) and breathes in and out at its own speed (Breathe, Breath Rate), so the chord never sits still. Chord changes glide in voice by voice. Tone, a fixed high-shelf cut, Air (soft noise), Sub and Width keep it dark and wide. BREATH out carries the swell as CV, and NEXT steps through the voicings.
+- The AI adds Mantle through a hall or ensemble, sometimes lets its breathing move another knob, and plays it with voicing, breathe, drift, open and darken moves. Tim Hecker, Selected Ambient Works II and Boards of Canada designs often bring it in.
+- **CPU meter:** five segments in the top bar show how busy the page is. Click it to see which module is the heaviest. While the load stays high for ten seconds, the AI stops adding modules.
