@@ -76,7 +76,7 @@ def main():
     import re as _re
     assert '_m_voic' in code and not _re.search(r'@[A-Z]+@', code)
     # gen~ codegen breaks on user functions calling functions: the shipped code has none
-    assert not _re.search(r'^[A-Za-z_]\w*\s*\([^)]*\)\s*\{', code, _re.M), 'user function left in gen code'
+    assert not _re.search(r'^(?!if\b|for\b)[A-Za-z_]\w*\s*\([^)]*\)\s*\{', code, _re.M), 'user function left in gen code'
     names = {b['box'].get('varname') for b in dev['patcher']['boxes']}
     for i in range(1, 9):
         assert 'macro%d' % i in names
