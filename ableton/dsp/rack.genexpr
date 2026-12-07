@@ -1318,9 +1318,11 @@ port = 0;
 for (q = 0; q < 8; q += 1) {
 	if (go) {
 		cell = peek(ctl, @FIFO@ + rd, 0);
-		if (cell > 0.5) {
+		// cells hold (port*256 + byte + 1) / 4096, kept below 1 because
+		// peek~ may clip what it writes to -1..1
+		if (cell > 0.0001) {
 			poke(ctl, 0, @FIFO@ + rd, 0);
-			code = cell - 1;
+			code = floor(cell * 4096 + 0.5) - 1;
 			port = floor(code / 256);
 			chk = chk + midibyte(mid, glob, clamp(port, 0, 8), code - port * 256);
 			rd = rd + 1;

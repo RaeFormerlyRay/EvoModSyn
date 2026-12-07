@@ -249,11 +249,11 @@ def rack_device(gcode, ujs):
     mi = P.obj('midiin', 40, 600, 1, 1, ["int"])
     p0 = P.obj('prepend 0', 40, 630, 1, 1)
     rs = P.obj('r pm_midi_bus', 140, 600, 0, 1)
-    ex = P.obj('expr $i1*256 + $i2 + 1', 40, 670, 2, 1)
-    tr = P.obj('t i b', 40, 700, 1, 2, ["int", "bang"])
+    ex = P.obj('expr ($i1*256 + $i2 + 1) / 4096.', 40, 670, 2, 1)
+    tr = P.obj('t f b', 40, 700, 1, 2, ["float", "bang"])
     ct = P.obj('counter 0 %d' % 1023, 120, 730, 5, 4, ["int", "", "", "int"])
     ad = P.obj('+ %d' % C.FIFO, 120, 760, 2, 1, ["int"])
-    pkk = P.obj('pack 0 0', 40, 790, 2, 1)
+    pkk = P.obj('pack 0. 0', 40, 790, 2, 1)
     sw = P.msg('$2 $1', 40, 820)
     P.wire(mi, 0, p0, 0)
     P.wire(p0, 0, ex, 0)
@@ -274,6 +274,9 @@ def rack_device(gcode, ujs):
     P.wire(pr, 0, pk, 0)
     lb = P.obj('loadbang', 700, 600, 1, 1, ["bang"])
     P.wire(lb, 0, ps, 0)
+    noclip = P.msg('clip 0', 380, 730)
+    P.wire(lb, 0, noclip, 0)
+    P.wire(noclip, 0, pk, 0)
     # presentation: title, rack button, 8 macro dials, meter
     P.box(dict(maxclass="panel", numinlets=1, numoutlets=0, patching_rect=[900, 20, W, H],
                presentation=1, presentation_rect=[0, 0, W, H], bgcolor=[0.78, 0.79, 0.81, 1.0],

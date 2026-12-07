@@ -1440,9 +1440,9 @@ port = 0;
 for (q = 0; q < 8; q += 1) {
 	if (go) {
 		cell = peek(ctl, 2400 + rd, 0);
-		if (cell > 0.5) {
+		if (cell > 0.0001) {
 			poke(ctl, 0, 2400 + rd, 0);
-			code = cell - 1;
+			code = floor(cell * 4096 + 0.5) - 1;
 			port = floor(code / 256);
 			p_midiby2 = clamp(port, 0, 8);
 			bt_midiby2 = code - port * 256;

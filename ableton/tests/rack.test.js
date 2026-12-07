@@ -33,7 +33,7 @@ function makeRack(sr) {
       ctl[s * cat.NP + j] = v;
     },
     cable(src, out, dst, inp) { ctl[cat.CAB + dst * cat.NI + inp] = src * cat.NO + out + 1; },
-    midi(port, bytes) { bytes.forEach(b => { ctl[2400 + R.fifo] = port * 256 + b + 1; R.fifo = (R.fifo + 1) % 1024; }); },
+    midi(port, bytes) { bytes.forEach(b => { ctl[2400 + R.fifo] = (port * 256 + b + 1) / 4096; R.fifo = (R.fifo + 1) % 1024; }); },
     run(seconds) {
       const n = Math.round(seconds * R.sr);
       const L = new Float64Array(n), Rr = new Float64Array(n);
