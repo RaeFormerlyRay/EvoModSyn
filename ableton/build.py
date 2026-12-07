@@ -30,7 +30,7 @@ COMB_L = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617]
 ALLPASS_L = [556, 441, 341, 225]
 REVERB_MAX_SCALE = 2.2   # combs keep their 44.1 kHz tuning up to 97 kHz
 RACK_W, RACK_H = 1280, 940
-DSP_PARTS = ['batch2.genexpr', 'batch3.genexpr', 'batch4.genexpr']
+DSP_PARTS = ['batch2.genexpr', 'batch3.genexpr', 'batch4.genexpr', 'batch5.genexpr']
 
 
 # ------------------------------------------------------------------ gen~ code
@@ -96,6 +96,14 @@ def gen_code():
     for v, fs in enumerate(C.VOWELS):
         for k, f in enumerate(fs):
             init.append('\tpoke(g, %d, %d, 0);' % (f, 840 + v * 3 + k))
+    # batch 5 tables
+    for k, (_n, degs) in enumerate(C.WEAVE_CHORDS):
+        init.append('\tpoke(g, %d, %d, 0);' % (len(degs), 876 + k))
+        for i, dg in enumerate(degs):
+            init.append('\tpoke(g, %d, %d, 0);' % (dg, 850 + k * 5 + i))
+    for tbl, at in ((C.GLACIER_WINS, 880), (C.GLACIER_TAKES, 885), (C.GLACIER_REGRAB, 890)):
+        for k, (_n, v) in enumerate(tbl):
+            init.append('\tpoke(g, %r, %d, 0);' % (v, at + k))
     lens = COMB_L + [x + 23 for x in COMB_L]
     alens = ALLPASS_L + [x + 23 for x in ALLPASS_L]
     off = 0
@@ -135,6 +143,9 @@ def gen_code():
         'sympathy': 'ctl, bus, st, glob, q', 'vowel': 'ctl, bus, st, glob, q', 'pump': 'ctl, bus, st, glob, q',
         'stutter': 'ctl, bus, st, glob, q', 'prism': 'ctl, bus, st, glob, q', 'cassette': 'ctl, bus, st, q',
         'horizon': 'ctl, bus, st, q', 'twin': 'ctl, bus, st, q',
+        'prime': 'ctl, bus, st, glob, q', 'terrain': 'ctl, bus, st, glob, q', 'tumbler': 'ctl, bus, st, scales, glob, q',
+        'weave': 'ctl, bus, st, scales, glob, q', 'grains': 'ctl, bus, st, glob, q', 'glacier': 'ctl, bus, st, glob, q',
+        'lattice': 'ctl, bus, st, q', 'cipher': 'ctl, bus, st, q',
     }
     for m in C.MODULES:
         base, count = sm[m['id']]
@@ -180,11 +191,11 @@ def ui_catalog():
             'MAC': C.MAC, 'NS': C.NS, 'RUN': C.RUN, 'MOD': C.MOD, 'NMOD': C.NMOD, 'FIFO': C.FIFO,
             'FIFO_WR': C.FIFO_WR, 'MON_CUR': C.MON_CUR, 'MON_HOLD': C.MON_HOLD, 'MON_G': C.MON_G,
             'DISP': C.DISP, 'NSCALES': len(C.SCALES), 'CTL_SIZE': C.CTL_SIZE, 'MON_SIZE': C.MON_SIZE,
-            'scales': [s[0] for s in C.SCALES]}
+            'scales': [s[0] for s in C.SCALES], 'PAT_AT': C.PAT_AT}
 
 
 def ui_code():
-    src = open(os.path.join(HERE, 'ui', 'rack_ui.js')).read() + '\n' + open(os.path.join(HERE, 'ui', 'displays.js')).read()
+    src = '\n'.join(open(os.path.join(HERE, 'ui', f)).read() for f in ('rack_ui.js', 'displays.js', 'patterns.js'))
     cat = json.dumps(ui_catalog(), separators=(',', ':'))
     assert '/*@CATALOG@*/null' in src
     return src.replace('/*@CATALOG@*/null', cat)

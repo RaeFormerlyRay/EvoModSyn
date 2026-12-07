@@ -1,0 +1,589 @@
+// ================================================================ batch 5
+// sequencers, granular, matrix and vocoder.
+
+// gate/trigger countdown helper: start a countdown of n samples at st k
+tstart(d, s, k, n) {
+	poke(d, n, s * 128 + k, 0);
+	return n;
+}
+// state variable filter with a precomputed g = tan(pi fc / sr)
+svfg(d, i, x, gg, kq, mode) {
+	ic1 = peek(d, i, 0);
+	ic2 = peek(d, i + 1, 0);
+	a1 = 1 / (1 + gg * (gg + kq));
+	a2 = gg * a1;
+	a3 = gg * a2;
+	v3 = x - ic2;
+	v1 = a1 * ic1 + a2 * v3;
+	v2 = ic2 + a2 * ic1 + a3 * v3;
+	poke(d, 2 * v1 - ic1, i, 0);
+	poke(d, 2 * v2 - ic2, i + 1, 0);
+	r = v2;
+	if (mode > 0.5) {
+		r = v1;
+	}
+	return r;
+}
+
+// PRIME: steps come pre-computed from the rack window in hidden params 20..51,
+// value = (c1 + 3 c2 + 9 c3 + 27 c4) / 81 with 0 rest, 1 hit, 2 accent.
+// state 0 position, 1 last clock, 2 last reset, 10-17 trigger countdowns, 20 hits
+m_prime(c, b, d, g, s) {
+	n = 8;
+	ln = stp(prm(c, s, 2), 5);
+	if (ln == 1) {
+		n = 12;
+	} else if (ln == 2) {
+		n = 16;
+	} else if (ln == 3) {
+		n = 24;
+	} else if (ln == 4) {
+		n = 32;
+	}
+	prob = prm(c, s, 7);
+	ck = clk16(c, b, g, s, 0);
+	rk = rst16(c, b, g, s, 1);
+	if (rk > 0.5 && sg(d, s, 2) <= 0.5) {
+		ss(d, s, 0, -1);
+	}
+	ss(d, s, 2, rk);
+	if (ck > 0.5 && sg(d, s, 1) <= 0.5) {
+		pos = (sg(d, s, 0) + 1) % n;
+		ss(d, s, 0, pos);
+		code = floor(peek(c, s * @NP@ + 20 + pos, 0) * 81 + 0.5);
+		for (k = 0; k < 4; k += 1) {
+			v = floor(code / pow(3, k)) % 3;
+			if (v > 0.5 && rnd01() < prob) {
+				chk = tstart(d, s, 10 + k, mstosamps(5));
+				ss(d, s, 20, sg(d, s, 20) + 1);
+				if (v > 1.5) {
+					chk = tstart(d, s, 14 + k, mstosamps(5));
+				}
+			}
+		}
+	}
+	ss(d, s, 1, ck);
+	for (k = 0; k < 8; k += 1) {
+		outp(b, s, k, cdown(d, s, 10 + k));
+	}
+	if (dtick) {
+		dput(s, 64, sg(d, s, 0));
+		dput(s, 65, n);
+		dput(s, 66, sg(d, s, 20));
+	}
+	return 0;
+}
+
+// TERRAIN: step heights pre-computed in hidden params 20..35,
+// value = (kick + 16 snare + 256 hats) / 4096 with heights 0..15.
+// state 0 step, 1 last clock, 2 last reset, 10-13 trigger countdowns, 20-23 hit counters
+m_terrain(c, b, d, g, s) {
+	md = prm(c, s, 0) > 0.5;
+	chs = prm(c, s, 3);
+	ck = clk16(c, b, g, s, 0);
+	rk = rst16(c, b, g, s, 1);
+	if (rk > 0.5 && sg(d, s, 2) <= 0.5) {
+		ss(d, s, 0, -1);
+	}
+	ss(d, s, 2, rk);
+	if (ck > 0.5 && sg(d, s, 1) <= 0.5) {
+		stv = (sg(d, s, 0) + 1) % 16;
+		ss(d, s, 0, stv);
+		code = floor(peek(c, s * @NP@ + 20 + stv, 0) * 4096 + 0.5);
+		acc = 0;
+		for (k = 0; k < 3; k += 1) {
+			fill = prm(c, s, 4 + k);
+			lev = floor(code / pow(16, k)) % 16;
+			hit = 0;
+			if (md) {
+				kk = floor(fill * 16 + 0.5);
+				hit = ((stv * kk) % 16) < kk;
+			} else {
+				lev = lev + (rnd01() - 0.5) * chs * 10;
+				hit = lev / 15 > 1 - fill && lev > 0.5;
+			}
+			if (hit) {
+				chk = tstart(d, s, 10 + k, mstosamps(5));
+				ss(d, s, 20 + k, sg(d, s, 20 + k) + 1);
+				if (k == 0 && lev >= 13) {
+					acc = 1;
+				}
+			}
+		}
+		if (acc) {
+			chk = tstart(d, s, 13, mstosamps(5));
+		}
+	}
+	ss(d, s, 1, ck);
+	for (k = 0; k < 4; k += 1) {
+		outp(b, s, k, cdown(d, s, 10 + k));
+	}
+	if (dtick) {
+		dput(s, 64, sg(d, s, 0));
+		dput(s, 65, sg(d, s, 20));
+		dput(s, 66, sg(d, s, 21));
+		dput(s, 67, sg(d, s, 22));
+	}
+	return 0;
+}
+
+// TUMBLER: state 0 count, 1 last clock, 2 last reset, 3 gate countdown, 4 trig countdown,
+// 5 clock interval, 6 samples since clock, 7 pitch, 8 degree
+m_tumbler(c, b, d, sc, g, s) {
+	da = stp(prm(c, s, 0), 8) + 1;
+	db = stp(prm(c, s, 1), 8) + 1;
+	dc = stp(prm(c, s, 2), 8) + 1;
+	root = stp(prm(c, s, 3), 12);
+	scl = stp(prm(c, s, 4), @NSCALES@);
+	octv = stp(prm(c, s, 5), 5) - 2;
+	glen = 0.1 + prm(c, s, 6) * 0.9;
+	prob = prm(c, s, 7);
+	ck = clk16(c, b, g, s, 0);
+	rk = rst16(c, b, g, s, 1);
+	inh = inp(c, b, s, 2) > 0.5;
+	if (rk > 0.5 && sg(d, s, 2) <= 0.5) {
+		ss(d, s, 0, -1);
+	}
+	ss(d, s, 2, rk);
+	ss(d, s, 6, sg(d, s, 6) + 1);
+	if (ck > 0.5 && sg(d, s, 1) <= 0.5) {
+		ss(d, s, 5, sg(d, s, 6));
+		ss(d, s, 6, 0);
+		if (!inh) {
+			cnt = sg(d, s, 0) + 1;
+			ss(d, s, 0, cnt);
+			ba = floor(cnt / da) % 2;
+			bb = floor(cnt / db) % 2;
+			bc = floor(cnt / dc) % 2;
+			deg = ba + bb * 2 + bc * 4;
+			ss(d, s, 8, deg);
+			ss(d, s, 7, (root + degsemi(sc, scl, deg)) / 12 + octv);
+			if (rnd01() < prob) {
+				chk = tstart(d, s, 3, max(16, sg(d, s, 5) * glen));
+				chk = tstart(d, s, 4, mstosamps(5));
+			}
+		}
+	}
+	ss(d, s, 1, ck);
+	gt = cdown(d, s, 3);
+	cnt = max(sg(d, s, 0), 0);
+	outp(b, s, 0, sg(d, s, 7));
+	outp(b, s, 1, gt);
+	outp(b, s, 2, cdown(d, s, 4));
+	outp(b, s, 3, floor(cnt / da) % 2);
+	outp(b, s, 4, sg(d, s, 8) / 7);
+	if (dtick) {
+		dput(s, 64, cnt);
+		dput(s, 65, sg(d, s, 8));
+		dput(s, 66, gt);
+		dput(s, 67, sg(d, s, 7));
+		dput(s, 68, da);
+		dput(s, 69, db);
+		dput(s, 70, dc);
+	}
+	return 0;
+}
+
+// WEAVE index of step i in a pattern over L notes
+weaveidx(pat, i, L) {
+	r = i % L;
+	if (pat == 1) {
+		r = L - 1 - (i % L);
+	} else if (pat == 2) {
+		pp = i % max(1, 2 * L - 2);
+		r = pp;
+		if (pp >= L) {
+			r = 2 * L - 2 - pp;
+		}
+	} else if (pat == 3) {
+		kk = i % L;
+		r = kk / 2;
+		if (kk % 2 == 1) {
+			r = L - 1 - floor(kk / 2);
+		}
+	} else if (pat == 4) {
+		r = floor(rnd01() * L);
+	} else if (pat == 5) {
+		kk = i % max(1, 2 * (L - 1));
+		r = 0;
+		if (kk % 2 == 1) {
+			r = 1 + floor(kk / 2);
+		}
+	}
+	return clamp(floor(r), 0, L - 1);
+}
+// WEAVE: state 0 last clock, 1 last reset, 2 step 1, 3 step 2, 4 clock count,
+// 5 interval, 6 since clock, 7-8 pitches, 9-10 gate countdowns, 11-12 wrap countdowns, 13-14 indexes
+m_weave(c, b, d, sc, g, s) {
+	root = stp(prm(c, s, 0), 12);
+	scl = stp(prm(c, s, 1), @NSCALES@);
+	chd = stp(prm(c, s, 2), 5);
+	p1 = stp(prm(c, s, 3), 6);
+	p2 = stp(prm(c, s, 4), 6);
+	o1 = stp(prm(c, s, 5), 3) + 1;
+	o2 = stp(prm(c, s, 6), 3) + 1;
+	dv = stp(prm(c, s, 7), 4) + 1;
+	glen = 0.1 + prm(c, s, 8) * 0.9;
+	drp = stp(prm(c, s, 9), 5) - 2;
+	nc = peek(g, 876 + chd, 0);
+	ssz = peek(g, 160 + scl, 0);
+	ck = clk16(c, b, g, s, 0);
+	rk = rst16(c, b, g, s, 1);
+	if (rk > 0.5 && sg(d, s, 1) <= 0.5) {
+		ss(d, s, 2, -1);
+		ss(d, s, 3, -1);
+		ss(d, s, 4, -1);
+	}
+	ss(d, s, 1, rk);
+	ss(d, s, 6, sg(d, s, 6) + 1);
+	if (ck > 0.5 && sg(d, s, 0) <= 0.5) {
+		ss(d, s, 5, sg(d, s, 6));
+		ss(d, s, 6, 0);
+		cc = sg(d, s, 4) + 1;
+		ss(d, s, 4, cc);
+		tr = floor(inp(c, b, s, 2) * 12 + 0.5);
+		dg = floor(inp(c, b, s, 3) * 7 + 0.5);
+		for (v = 0; v < 2; v += 1) {
+			go = 1;
+			if (v == 1) {
+				go = cc % dv == 0;
+			}
+			if (go) {
+				i = sg(d, s, 2 + v) + 1;
+				ss(d, s, 2 + v, i);
+				ln = nc * o1;
+				pt = p1;
+				if (v == 1) {
+					ln = nc * o2;
+					pt = p2;
+				}
+				ix = weaveidx(pt, i, ln);
+				deg = peek(g, 850 + chd * 5 + ix % nc, 0) + floor(ix / nc) * ssz + dg;
+				pv = (root + tr + degsemi(sc, scl, deg)) / 12 - 1 + v * drp;
+				ss(d, s, 7 + v, pv);
+				ss(d, s, 13 + v, ix);
+				chk = tstart(d, s, 9 + v, max(16, sg(d, s, 5) * glen * (1 + v * (dv - 1))));
+				if (i % ln == 0) {
+					chk = tstart(d, s, 11 + v, mstosamps(5));
+				}
+			}
+		}
+	}
+	ss(d, s, 0, ck);
+	outp(b, s, 0, sg(d, s, 7));
+	outp(b, s, 1, cdown(d, s, 9));
+	outp(b, s, 2, sg(d, s, 8));
+	outp(b, s, 3, cdown(d, s, 10));
+	outp(b, s, 4, cdown(d, s, 11));
+	outp(b, s, 5, cdown(d, s, 12));
+	if (dtick) {
+		dput(s, 64, sg(d, s, 13));
+		dput(s, 65, sg(d, s, 14));
+		dput(s, 66, sg(d, s, 9) > 0);
+		dput(s, 67, sg(d, s, 10) > 0);
+		dput(s, 68, nc * o1);
+		dput(s, 69, nc * o2);
+		dput(s, 70, sg(d, s, 7));
+		dput(s, 71, sg(d, s, 8));
+	}
+	return 0;
+}
+
+// GRAINS: ring of 131072 (unwrapped write count in st 0), 8 grains at
+// st 10 + k*6: 0 age, 1 length, 2 read position, 3 rate, 4 pan, 5 amp.
+// state 1 countdown, 2 last trig, 3 last wet (feedback), 4 active grains
+m_grains(c, b, d, g, s) {
+	base = @FXB_grains@ + (s - @BASE_grains@) * @FXS_grains@;
+	gl = expm(prm(c, s, 0), 10, 500) * 0.001 * samplerate;
+	dens = expm(prm(c, s, 1), 1, 60);
+	pos = clamp(prm(c, s, 2) + inp(c, b, s, 3), 0, 1);
+	spray = prm(c, s, 3);
+	ptc = (prm(c, s, 4) * 2 - 1) * 24 + inp(c, b, s, 2) * 12;
+	prnd = prm(c, s, 5);
+	frz = prm(c, s, 6) > 0.5;
+	fb = prm(c, s, 7) * 0.9;
+	wid = prm(c, s, 8);
+	mix = prm(c, s, 9);
+	x = inp(c, b, s, 0);
+	wc = sg(d, s, 0);
+	if (!frz) {
+		wc = wc + 1;
+		ss(d, s, 0, wc);
+		chk = dlw(base, 131072, wc, x + sg(d, s, 3) * fb);
+	}
+	nb = 1;
+	tg = inp(c, b, s, 1);
+	if (tg > 0.5 && sg(d, s, 2) <= 0.5) {
+		nb = 4;
+		ss(d, s, 1, 0);
+	}
+	ss(d, s, 2, tg);
+	cd = sg(d, s, 1) - 1;
+	if (cd <= 0) {
+		cd = samplerate / dens * (0.7 + rnd01() * 0.6);
+		for (j = 0; j < nb; j += 1) {
+			fr = -1;
+			for (k = 0; k < 8; k += 1) {
+				if (fr < 0 && sg(d, s, 10 + k * 6) >= sg(d, s, 11 + k * 6)) {
+					fr = k;
+				}
+			}
+			if (fr >= 0) {
+				o = 10 + fr * 6;
+				rt = pow(2, (ptc + (rnd01() * 2 - 1) * prnd * 12) / 12);
+				back = gl * max(rt, 1) + 64 + (pos * 0.8 + spray * rnd01() * 0.2) * 100000;
+				ss(d, s, o, 0);
+				ss(d, s, o + 1, gl * (0.8 + rnd01() * 0.4));
+				ss(d, s, o + 2, wc - min(back, 130000));
+				ss(d, s, o + 3, rt);
+				ss(d, s, o + 4, 0.5 + (rnd01() - 0.5) * wid);
+				ss(d, s, o + 5, 0.6 + rnd01() * 0.4);
+			}
+		}
+	}
+	ss(d, s, 1, cd);
+	wl = 0;
+	wr = 0;
+	na = 0;
+	for (k = 0; k < 8; k += 1) {
+		o = 10 + k * 6;
+		age = sg(d, s, o);
+		ln = sg(d, s, o + 1);
+		if (age < ln) {
+			rp = sg(d, s, o + 2) + age * sg(d, s, o + 3);
+			wv = sin(3.14159265 * age / ln);
+			y = dlr(base, 131072, wc, wc - rp) * wv * wv * sg(d, s, o + 5);
+			pn = sg(d, s, o + 4);
+			wl = wl + y * (1 - pn);
+			wr = wr + y * pn;
+			ss(d, s, o, age + 1);
+			na = na + 1;
+		}
+	}
+	ss(d, s, 3, (wl + wr) * 0.5);
+	ol = x * (1 - mix) + wl * mix;
+	orr = x * (1 - mix) + wr * mix;
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, wl + wr, 0, 32);
+	if (dtick) {
+		dput(s, 64, na);
+		for (k = 0; k < 8; k += 1) {
+			o = 10 + k * 6;
+			dput(s, 80 + k, (wc - sg(d, s, o + 2) - sg(d, s, o) * sg(d, s, o + 3)) / 131072);
+			dput(s, 88 + k, (sg(d, s, o) < sg(d, s, o + 1)) * sin(3.14159265 * sg(d, s, o) / max(sg(d, s, o + 1), 1)));
+			dput(s, 96 + k, sg(d, s, o + 4));
+		}
+		dput(s, 65, pkst(d, s, 5, x));
+	}
+	return sk;
+}
+
+// GLACIER: a take of up to 8 s, read by four long grains crawling through it.
+// state 0 record position (-1 idle), 1 take length, 2 play head, 3 last grab,
+// 4 bars counted, 5 last bar phase, 10 + k*4: grain age, start, pan, rate; 30-31 tone
+m_glacier(c, b, d, g, s) {
+	base = @FXB_glacier@ + (s - @BASE_glacier@) * @FXS_glacier@;
+	stch = expm(prm(c, s, 0), 2, 40);
+	wn = peek(g, 880 + stp(prm(c, s, 1), 4), 0) * samplerate;
+	tk = min(peek(g, 885 + stp(prm(c, s, 2), 3), 0) * samplerate, 390000);
+	rg = peek(g, 890 + stp(prm(c, s, 3), 4), 0);
+	drift = prm(c, s, 4);
+	tone = expm(prm(c, s, 5), 400, 6000);
+	dry = prm(c, s, 6);
+	lvl = prm(c, s, 7) * 2;
+	x = inp(c, b, s, 0);
+	rec = sg(d, s, 0);
+	grab = 0;
+	gb = inp(c, b, s, 1);
+	if (gb > 0.5 && sg(d, s, 3) <= 0.5) {
+		grab = 1;
+	}
+	ss(d, s, 3, gb);
+	bp = peek(g, 0, 0);
+	if (peek(g, 1, 0) > 0.5 && bp < sg(d, s, 5)) {
+		bc = sg(d, s, 4) + 1;
+		ss(d, s, 4, bc);
+		if (rg > 0 && bc % rg == 0) {
+			grab = 1;
+		}
+	}
+	ss(d, s, 5, bp);
+	if (sg(d, s, 1) < 1 && rec < 0.5 && abs(x) > 0.001) {
+		grab = 1;
+	}
+	if (grab && rec < 0.5) {
+		rec = 1;
+	}
+	if (rec > 0.5) {
+		poke(fxb, x, base + rec - 1, 0);
+		rec = rec + 1;
+		if (rec > tk) {
+			ss(d, s, 1, tk);
+			ss(d, s, 2, 0);
+			rec = 0;
+			// four grains, a quarter window apart
+			for (k = 0; k < 4; k += 1) {
+				ss(d, s, 10 + k * 4, k * wn / 4);
+				ss(d, s, 11 + k * 4, 0);
+				ss(d, s, 12 + k * 4, k % 2);
+				ss(d, s, 13 + k * 4, 1);
+			}
+		}
+	}
+	ss(d, s, 0, rec);
+	tl = sg(d, s, 1);
+	wl = 0;
+	wr = 0;
+	if (tl > wn * 2) {
+		hd = sg(d, s, 2) + 1 / stch;
+		if (hd > tl - wn) {
+			hd = 0;
+		}
+		ss(d, s, 2, hd);
+		for (k = 0; k < 4; k += 1) {
+			o = 10 + k * 4;
+			age = sg(d, s, o);
+			if (age >= wn) {
+				// restart this grain near the head, smeared by up to a window
+				age = 0;
+				ss(d, s, o + 1, clamp(hd + (rnd01() - 0.5) * wn, 0, tl - wn * 1.2 - 2));
+				ss(d, s, o + 3, pow(2, (rnd01() - 0.5) * drift * 0.4 / 12));
+			}
+			ip = sg(d, s, o + 1) + age * sg(d, s, o + 3);
+			i0 = floor(ip);
+			fr = ip - i0;
+			a = peek(fxb, base + i0, 0);
+			y = (a + (peek(fxb, base + i0 + 1, 0) - a) * fr) * (0.5 - 0.5 * cos(6.2831853 * age / wn));
+			if (sg(d, s, o + 2) < 0.5) {
+				wl = wl + y;
+			} else {
+				wr = wr + y;
+			}
+			ss(d, s, o, age + 1);
+		}
+	}
+	wl = olp(d, s * 128 + 30, wl, tone) * lvl * 0.7;
+	wr = olp(d, s * 128 + 31, wr, tone) * lvl * 0.7;
+	outp(b, s, 0, wl + x * dry);
+	outp(b, s, 1, wr + x * dry);
+	sk = scope(d, s, wl + wr, 0, 64);
+	if (dtick) {
+		dput(s, 64, rec / max(tk, 1));
+		dput(s, 65, sg(d, s, 2) / max(tl, 1));
+		dput(s, 66, tl / samplerate);
+		dput(s, 67, wn / max(tl, 1));
+		for (k = 0; k < 4; k += 1) {
+			dput(s, 80 + k, (sg(d, s, 11 + k * 4) + sg(d, s, 10 + k * 4)) / max(tl, 1));
+			dput(s, 84 + k, sin(3.14159265 * sg(d, s, 10 + k * 4) / max(wn, 1)));
+		}
+		dput(s, 68, pkst(d, s, 40, wl + wr));
+	}
+	return sk;
+}
+
+// LATTICE: out o = sum over i of gain(o,i) * (in i + half the loop-delayed out i).
+// memory 4 x 16384. state 0 write count, 1-4 tone, 5-8 outputs, 10-13 in meters, 14-17 out meters
+m_lattice(c, b, d, s) {
+	base = @FXB_lattice@ + (s - @BASE_lattice@) * @FXS_lattice@;
+	ld = expm(prm(c, s, 16), 3, 300) * 0.001 * samplerate;
+	drv = expm(prm(c, s, 17), 0.5, 3);
+	tone = expm(prm(c, s, 18), 500, 9000);
+	lvl = prm(c, s, 19);
+	wc = (sg(d, s, 0) + 1) % 1048576;
+	ss(d, s, 0, wc);
+	e0 = inp(c, b, s, 0) + dlr(base, 16384, wc, ld) * 0.5;
+	e1 = inp(c, b, s, 1) + dlr(base + 16384, 16384, wc, ld * 1.13) * 0.5;
+	e2 = inp(c, b, s, 2) + dlr(base + 32768, 16384, wc, ld * 1.29) * 0.5;
+	e3 = inp(c, b, s, 3) + dlr(base + 49152, 16384, wc, ld * 1.41) * 0.5;
+	for (o = 0; o < 4; o += 1) {
+		sm = e0 * (prm(c, s, o * 4) * 2 - 1) + e1 * (prm(c, s, o * 4 + 1) * 2 - 1) + e2 * (prm(c, s, o * 4 + 2) * 2 - 1) + e3 * (prm(c, s, o * 4 + 3) * 2 - 1);
+		y = olp(d, s * 128 + 1 + o, tanh(sm * drv) / drv, tone);
+		chk = dlw(base + o * 16384, 16384, wc, y);
+		outp(b, s, o, y * lvl * 1.2);
+		if (dtick) {
+			dput(s, 64 + o, pkst(d, s, 14 + o, y));
+		}
+	}
+	if (dtick) {
+		dput(s, 68, pkst(d, s, 10, e0));
+		dput(s, 69, pkst(d, s, 11, e1));
+		dput(s, 70, pkst(d, s, 12, e2));
+		dput(s, 71, pkst(d, s, 13, e3));
+	}
+	return 0;
+}
+
+// CIPHER: 12 bands from 150 Hz to 6 kHz. state 0 osc phase, 1 tone, 2 gate env,
+// 10.. analysis svfs (k*2), 40.. synthesis svfs, 70.. band envs, 84.. analysis g, 96.. synthesis g
+m_cipher(c, b, d, s) {
+	shf = expm(prm(c, s, 0), 0.5, 2);
+	q = expm(prm(c, s, 1), 2, 14);
+	react = expm(prm(c, s, 2), 4, 60);
+	hiss = prm(c, s, 3);
+	vint = prm(c, s, 4);
+	wv = stp(prm(c, s, 5), 3);
+	octv = stp(prm(c, s, 6), 3) - 1;
+	tone = expm(prm(c, s, 7), 1500, 7000);
+	dry = prm(c, s, 8);
+	frz = prm(c, s, 9) > 0.5;
+	lvl = prm(c, s, 10);
+	if (dtick) {
+		for (k = 0; k < 12; k += 1) {
+			fk = 150 * pow(40, k / 11);
+			ss(d, s, 84 + k, tan(3.14159265 * min(fk, samplerate * 0.45) / samplerate));
+			ss(d, s, 96 + k, tan(3.14159265 * min(fk * shf, samplerate * 0.45) / samplerate));
+		}
+	}
+	md = inp(c, b, s, 0);
+	car = inp(c, b, s, 1);
+	if (srcof(c, s, 1) < 0.5) {
+		f = cvhz(inp(c, b, s, 2) + octv - 1);
+		dt = min(f / samplerate, 0.45);
+		ph = sg(d, s, 0) + dt;
+		if (ph >= 1) {
+			ph = ph - 1;
+		}
+		ss(d, s, 0, ph);
+		ov = 2 * ph - 1 - blep(ph, dt);
+		if (wv == 1) {
+			ov = (ph < 0.3) * 2 - 1 + blep(ph, dt) - blep(fract(ph + 0.7), dt);
+		} else if (wv == 2) {
+			ov = sin(6.2831853 * ph) * sin(6.2831853 * ph * 7) + ov * 0.5;
+		}
+		ge = 1;
+		if (srcof(c, s, 3) > 0.5) {
+			gt = inp(c, b, s, 3) > 0.5;
+			ge = gt + (sg(d, s, 2) - gt) * exp(-200 / samplerate);
+			ss(d, s, 2, ge);
+		}
+		car = ov * vint * ge;
+	}
+	kq = 1 / q;
+	ec = 1 - exp(-6.2831853 * react / samplerate);
+	y = 0;
+	for (k = 0; k < 12; k += 1) {
+		en = sg(d, s, 70 + k);
+		if (!frz) {
+			a = svfg(d, s * 128 + 10 + k * 2, md, sg(d, s, 84 + k), kq, 1) * kq;
+			en = en + (abs(a) - en) * ec;
+			ss(d, s, 70 + k, en);
+		}
+		cx = car;
+		if (k >= 8) {
+			cx = car + noise() * hiss * 0.6;
+		}
+		y = y + svfg(d, s * 128 + 40 + k * 2, cx, sg(d, s, 96 + k), kq, 1) * kq * en * 6;
+	}
+	y = olp(d, s * 128 + 1, y, tone) * lvl * 1.3 + md * dry * 0.8;
+	outp(b, s, 0, y);
+	outp(b, s, 1, clamp(sg(d, s, 70) * 4 + sg(d, s, 74) * 4, 0, 1));
+	sk = scope(d, s, y, 0, 16);
+	if (dtick) {
+		for (k = 0; k < 12; k += 1) {
+			dput(s, 80 + k, sg(d, s, 70 + k));
+		}
+		dput(s, 64, frz);
+	}
+	return sk;
+}

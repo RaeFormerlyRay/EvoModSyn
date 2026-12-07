@@ -7,6 +7,7 @@ const assert = require('node:assert');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { compile } = require('./gensim');
+const { PATTERNS } = require('../ui/patterns');
 
 const ROOT = path.join(__dirname, '..');
 const code = execFileSync('python3', ['-c', 'import build; print(build.gen_code())'], { cwd: ROOT }).toString();
@@ -24,7 +25,13 @@ function makeRack(sr) {
       const s = R.slot(id, i);
       ctl[cat.ACT + s] = 1;
       mods[id].knobs.forEach((kn, j) => { ctl[s * cat.NP + j] = kn.def; });
+      R.pattern(s, id);
       return s;
+    },
+    pattern(s, id) {
+      if (!PATTERNS[id]) return;
+      const vals = []; for (let j = 0; j < cat.NP; j++) vals.push(ctl[s * cat.NP + j]);
+      PATTERNS[id](vals).forEach((v, i) => { ctl[s * cat.NP + cat.PAT_AT + i] = v; });
     },
     knob(s, key, v) {
       const m = cat.modules.find(mm => s >= mm.base && s < mm.base + mm.count);
@@ -393,4 +400,35 @@ test('batch 4: every effect passes sound, in every mode, stays bounded, and tail
   assert.ok(tail.halls > 1e-4, 'halls tail ' + tail.halls);
   const mon = R.k.buffers.mon.ch[0];
   assert.ok(mon[cat.DISP + S.stutter * 128 + 67] >= 1, 'stutter fired on a bar');
+});
+
+
+test('batch 5: sequencers step, Grains, Glacier, Lattice and Cipher make sound', () => {
+  const R = makeRack();
+  R.running = true;
+  const S = {};
+  ['pulse', 'bodies', 'prime', 'terrain', 'tumbler', 'weave', 'grains', 'glacier', 'lattice', 'cipher'].forEach(id => { S[id] = R.add(id); });
+  R.cable(S.pulse, 2, S.bodies, 1);
+  R.cable(S.tumbler, 0, S.bodies, 0);
+  ['grains', 'glacier', 'lattice', 'cipher'].forEach(id => R.cable(S.bodies, 0, S[id], 0));
+  R.knob(S.glacier, 'take', 0);
+  const watch = [['prime', 0], ['prime', 1], ['prime', 2], ['prime', 3], ['terrain', 0], ['terrain', 1], ['terrain', 2],
+    ['tumbler', 0], ['tumbler', 1], ['weave', 0], ['weave', 1], ['weave', 2], ['weave', 3]];
+  const seen = {}, e = { grains: 0, glacier: 0, lattice: 0, cipher: 0 }, pk = {};
+  Object.keys(e).forEach(k => { pk[k] = 0; });
+  for (let f = 0; f < 2000; f++) {
+    R.run(0.002);
+    watch.forEach(([id, o]) => {
+      const v = R.bus(S[id], o); const k = id + o;
+      seen[k] = seen[k] || { lo: v, hi: v }; seen[k].lo = Math.min(seen[k].lo, v); seen[k].hi = Math.max(seen[k].hi, v);
+    });
+    Object.keys(e).forEach(id => { const v = R.bus(S[id], 0); assert.ok(Number.isFinite(v), id); e[id] += v * v; pk[id] = Math.max(pk[id], Math.abs(v)); });
+  }
+  const dead = watch.filter(([id, o]) => seen[id + o].hi - seen[id + o].lo < 1e-3).map(([id, o]) => id + ':' + o);
+  assert.deepStrictEqual(dead, [], 'outputs that never moved');
+  Object.keys(e).forEach(id => {
+    if (process.env.PM_LEVELS) console.log(id, pk[id].toFixed(3), e[id].toExponential(2));
+    assert.ok(e[id] > 1e-4, id + ' made sound ' + e[id]);
+    assert.ok(pk[id] < 3, id + ' peak ' + pk[id]);
+  });
 });

@@ -162,6 +162,7 @@ function newModule(T, i, x, row) {
 	for (var k = 0; k < NP; k++) m.vals.push(0);
 	for (k = 0; k < T.knobs.length; k++) m.vals[k] = T.knobs[k].def;
 	if (T.ui === 'perf') { applyPerfPreset(m, 0); applyPerfPreset(m, 1); }
+	if (PATTERNS[T.id]) updatePattern(m, false);
 	if (T.ui === 'steps') {
 		for (k = 0; k < 16; k++) { m.vals[16 + k] = [0, 2, 4, 0, 7, 4, 2, 9, 0, 4, 7, 11, 9, 7, 4, 2][k] / 14; m.vals[32 + k] = (k % 4 === 3) ? 0 : 1; m.vals[48 + k] = (k % 8 === 0) ? 1 : 0; }
 	}
@@ -224,6 +225,15 @@ function moduleAtSlot(s) {
 }
 
 // ------------------------------------------------------------ buffer writes
+// PRIME / TERRAIN: rewrite the hidden step params from the knobs
+function updatePattern(m, write) {
+	var f = PATTERNS[m.type.id];
+	if (!f) return;
+	var codes = f(m.vals);
+	for (var i = 0; i < codes.length; i++) {
+		if (m.vals[CAT.PAT_AT + i] !== codes[i]) { m.vals[CAT.PAT_AT + i] = codes[i]; if (write) writeParam(m, CAT.PAT_AT + i); }
+	}
+}
 function writeParam(m, k) {
 	if (ctlBuf) ctlBuf.poke(1, m.slot * NP + k, m.vals[k]);
 }
@@ -466,7 +476,7 @@ var pollTask = new Task(function () {
 			if (R.steps < 2) continue;
 			var mm = moduleAtSlot(R.slot);
 			var cv = ctlBuf.peek(1, R.slot * NP + R.k, 1);
-			if (mm && typeof cv === 'number' && cv !== mm.vals[R.k]) { mm.vals[R.k] = cv; mm.dirty = true; changedQuiet(); }
+			if (mm && typeof cv === 'number' && cv !== mm.vals[R.k]) { mm.vals[R.k] = cv; mm.dirty = true; changedQuiet(); updatePattern(mm, true); }
 		}
 	}
 	if (statusT > 0) statusT--;
@@ -1204,6 +1214,7 @@ function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 		if (n > 1) nv = Math.round(nv * (n - 1)) / (n - 1);
 		if (nv !== d.m.vals[d.k]) {
 			d.m.vals[d.k] = nv; writeParam(d.m, d.k); d.m.dirty = true; changed();
+			updatePattern(d.m, true);
 			if (d.m.type.ui === 'perf' && (kn.key === 'pre1' || kn.key === 'pre2')) applyPerfPreset(d.m, kn.key === 'pre1' ? 0 : 1, true);
 		}
 	} else if (d.kind === 'depth') {
@@ -1266,6 +1277,7 @@ function ondblclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	if (t.what === 'knob') {
 		h.m.vals[t.k] = h.m.type.knobs[t.k].def;
 		writeParam(h.m, t.k); h.m.dirty = true; changed();
+		updatePattern(h.m, true);
 	} else if (t.what === 'in') {
 		delete cab[h.m.slot * NI + t.k];
 		writeCables(); changed();

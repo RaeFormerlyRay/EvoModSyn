@@ -686,6 +686,120 @@ MODULES += [
 ]
 
 
+# ---------------------------------------------------------------- batch 5: sequencers, granular, matrix, vocoder
+# Prime and Terrain patterns are worked out by the rack window from the knobs
+# and written to hidden params from PAT_AT on (one per step), so the screen
+# shows exactly what gen~ plays.
+PAT_AT = 20
+PRIME_BANKS = ['EUCLID', 'NUMERIC', 'TIMELINE', 'BREAK']
+PRIME_LENS = [8, 12, 16, 24, 32]
+PRIME_TIMELINES = ['X..x..x...x.x...', 'X..x...x..x.x...', 'X..x..x...x..x..', 'X..x..x.X..x..x.', 'X.xx.xx.X.xx.xx.',
+                   'X..x..x...x...x.', 'X...x.x...x.x...', 'X..x..x...xx....', 'X.x.x..x.x.x..x.', 'X...x..x..x.x...']
+PRIME_BREAKS = ['....X..x.x..X...', '..x.X....x..X.x.', '....X.x...x.X..x', 'x...X..x..x.X...', '....X...x.x.X.x.',
+                '..x.X..x...xX...', '.x..X....x..X..x', '....X.xx..x.X...']
+TERRAIN_ARCH = ['FOUR', 'DRIVE', 'BROKEN', 'BREAK', 'HALF']
+TUMBLER_DIVS = [1, 2, 3, 4, 5, 6, 7, 8]
+WEAVE_CHORDS = [('TRIAD', [0, 2, 4]), ('7TH', [0, 2, 4, 6]), ('SUS', [0, 3, 4]), ('9TH', [0, 2, 4, 6, 8]), ('POWER', [0, 4, 7])]
+WEAVE_PATS = ['UP', 'DOWN', 'UP-DOWN', 'CONVERGE', 'RANDOM', 'THUMB']
+GLACIER_WINS = [('100ms', 0.1), ('250ms', 0.25), ('500ms', 0.5), ('1s', 1.0)]
+GLACIER_TAKES = [('2s', 2), ('4s', 4), ('8s', 8)]
+GLACIER_REGRAB = [('OFF', 0), ('4 BAR', 4), ('8 BAR', 8), ('16 BAR', 16)]
+
+MODULES += [
+    dict(id='prime', name='PRIME', sub='rhythm generator, 4 channels, accents', color='#e05d44', count=2, w=420,
+         knobs=[K('bank', 'BANK', 0.0, ('list', PRIME_BANKS)),
+                K('prime', 'PRIME', 0.35, ('pct',)),
+                K('len', 'LENGTH', 0.5, ('list', [str(n) for n in PRIME_LENS])),
+                K('f1', 'FADER 1', 0.5, ('pct',)),
+                K('f2', 'FADER 2', 0.25, ('pct',)),
+                K('f3', 'FADER 3', 0.4, ('pct',)),
+                K('f4', 'FADER 4', 0.3, ('pct',)),
+                K('prob', 'CHANCE', 1.0, ('pct',))],
+         ins=[('CLK', 'g'), ('RST', 'g')],
+         outs=[('T1', 'g'), ('T2', 'g'), ('T3', 'g'), ('T4', 'g'), ('A1', 'g'), ('A2', 'g'), ('A3', 'g'), ('A4', 'g')]),
+    dict(id='terrain', name='TERRAIN', sub='topographic drum map: kick, snare, hats', color='#c8a24a', count=2, w=330,
+         knobs=[K('mode', 'MODE', 0.0, LST('MAP', 'EUCLID')),
+                K('x', 'MAP X', 0.2, ('list', TERRAIN_ARCH)),
+                K('y', 'MAP Y', 0.35, ('pct',)),
+                K('chaos', 'CHAOS', 0.1, ('pct',)),
+                K('fk', 'KICK FILL', 0.5, ('pct',)),
+                K('fs', 'SNARE FILL', 0.5, ('pct',)),
+                K('fh', 'HAT FILL', 0.6, ('pct',))],
+         ins=[('CLK', 'g'), ('RST', 'g')],
+         outs=[('KICK', 'g'), ('SNARE', 'g'), ('HATS', 'g'), ('ACCENT', 'g')]),
+    dict(id='tumbler', name='TUMBLER', sub='bit-counter melodies, 3 dividers', color='#7ec8ff', count=2, w=330,
+         knobs=[K('diva', 'BIT A', 0.0, ('list', ['/%d' % v for v in TUMBLER_DIVS])),
+                K('divb', 'BIT B', 2 / 7, ('list', ['/%d' % v for v in TUMBLER_DIVS])),
+                K('divc', 'BIT C', 4 / 7, ('list', ['/%d' % v for v in TUMBLER_DIVS])),
+                K('root', 'ROOT', 0.0, ('list', NOTE_NAMES)),
+                K('scale', 'SCALE', 2 / 7, ('list', [s[0] for s in SCALES])),
+                K('oct', 'OCTAVE', 0.5, ('int', -2, 2, 'oct')),
+                K('gate', 'GATE', 0.5, ('lin', 10, 100, '%')),
+                K('prob', 'CHANCE', 1.0, ('pct',))],
+         ins=[('CLK', 'g'), ('RST', 'g'), ('INH', 'g')],
+         outs=[('PITCH', 'c'), ('GATE', 'g'), ('TRIG', 'g'), ('HALF', 'g'), ('BITS', 'c')]),
+    dict(id='weave', name='WEAVE', sub='dual arpeggiator: one chord, two patterns', color='#a0e86f', count=2, w=420,
+         knobs=[K('root', 'ROOT', 0.0, ('list', NOTE_NAMES)),
+                K('scale', 'SCALE', 2 / 7, ('list', [s[0] for s in SCALES])),
+                K('chord', 'CHORD', 0.0, ('list', [c[0] for c in WEAVE_CHORDS])),
+                K('pat1', 'PATTERN 1', 0.0, ('list', WEAVE_PATS)),
+                K('pat2', 'PATTERN 2', 2 / 5, ('list', WEAVE_PATS)),
+                K('oct1', 'RANGE 1', 0.5, ('int', 1, 3, 'oct')),
+                K('oct2', 'RANGE 2', 0.0, ('int', 1, 3, 'oct')),
+                K('div2', 'CLOCK 2', 1 / 3, LST('1:1', '1:2', '1:3', '1:4')),
+                K('glen', 'GATE LEN', 0.5, ('lin', 10, 100, '%')),
+                K('drop2', 'VOICE 2', 0.5, ('int', -2, 2, 'oct'))],
+         ins=[('CLK', 'g'), ('RST', 'g'), ('TRANSP', 'c'), ('DEG', 'c')],
+         outs=[('PITCH1', 'c'), ('GATE1', 'g'), ('PITCH2', 'c'), ('GATE2', 'g'), ('WRAP1', 'g'), ('WRAP2', 'g')]),
+    dict(id='grains', name='GRAINS', sub='granular texture, freeze, spray, feedback', color='#d9c48f', count=2, w=420, mem=131072,
+         knobs=[K('size', 'SIZE', 0.45, ('exp', 10, 500, 'ms')),
+                K('dens', 'DENSITY', 0.5, ('exp', 1, 60, '/s')),
+                K('pos', 'POSITION', 0.2, ('pct',)),
+                K('spray', 'SPRAY', 0.3, ('pct',)),
+                K('pitch', 'PITCH', 0.5, ('lin', -24, 24, 'st')),
+                K('prand', 'PITCH RND', 0.0, ('pct',)),
+                K('freeze', 'FREEZE', 0.0, LST('OFF', 'ON')),
+                K('fb', 'FEEDBACK', 0.0, ('lin', 0, 90, '%')),
+                K('width', 'WIDTH', 0.6, ('pct',)),
+                K('mix', 'MIX', 0.6, ('pct',))],
+         ins=[('IN', 'a'), ('TRIG', 'g'), ('PITCH', 'c'), ('POS', 'c')],
+         outs=[('L', 'a'), ('R', 'a')]),
+    dict(id='glacier', name='GLACIER', sub='extreme time-stretch, 2-40x, spectral smear', color='#9ad8ff', count=1, w=420, mem=393216,
+         knobs=[K('stretch', 'STRETCH', 0.5, ('exp', 2, 40, 'x')),
+                K('win', 'SMEAR', 2 / 3, ('list', [w[0] for w in GLACIER_WINS])),
+                K('take', 'TAKE', 0.5, ('list', [t[0] for t in GLACIER_TAKES])),
+                K('auto', 'REGRAB', 2 / 3, ('list', [a[0] for a in GLACIER_REGRAB])),
+                K('drift', 'DRIFT', 0.2, ('pct',)),
+                K('tone', 'TONE', 0.6, ('exp', 400, 6000, 'Hz')),
+                K('dry', 'DRY', 0.0, ('pct',)),
+                K('level', 'LEVEL', 0.7, ('pct',))],
+         ins=[('IN', 'a'), ('GRAB', 'g')],
+         outs=[('L', 'a'), ('R', 'a')]),
+    dict(id='lattice', name='LATTICE', sub='4x4 matrix mixer with feedback loop', color='#ffd166', count=1, w=420, mem=65536,
+         knobs=[K('g%d%d' % (o, i), '%d>%d' % (i + 1, o + 1), 1.0 if i == o else 0.0, ('lin', -1, 1, '')) for o in range(4) for i in range(4)] +
+               [K('loop', 'LOOP', 0.25, ('exp', 3, 300, 'ms')),
+                K('drive', 'DRIVE', 0.3, ('exp', 0.5, 3, 'x')),
+                K('tone', 'TONE', 0.8, ('exp', 500, 9000, 'Hz')),
+                K('level', 'LEVEL', 0.75, ('pct',))],
+         ins=[('IN1', 'a'), ('IN2', 'a'), ('IN3', 'a'), ('IN4', 'a')],
+         outs=[('OUT1', 'a'), ('OUT2', 'a'), ('OUT3', 'a'), ('OUT4', 'a')]),
+    dict(id='cipher', name='CIPHER', sub='12-band vocoder with a built-in voice', color='#ff7ad9', count=1, w=420,
+         knobs=[K('shift', 'SHIFT', 0.5, ('exp', 0.5, 2, 'x')),
+                K('q', 'SHARP', 0.55, ('exp', 2, 14, '')),
+                K('react', 'REACT', 0.55, ('exp', 4, 60, 'Hz')),
+                K('hiss', 'HISS', 0.25, ('pct',)),
+                K('int', 'VOICE', 0.7, ('pct',)),
+                K('wave', 'WAVE', 0.0, LST('SAW', 'PULSE', 'BUZZ')),
+                K('oct', 'OCTAVE', 0.5, ('int', -1, 1, 'oct')),
+                K('tone', 'TONE', 0.7, ('exp', 1500, 7000, 'Hz')),
+                K('dry', 'DRY', 0.0, ('pct',)),
+                K('hold', 'FREEZE', 0.0, LST('OFF', 'ON')),
+                K('level', 'LEVEL', 0.7, ('pct',))],
+         ins=[('MOD', 'a'), ('CAR', 'a'), ('PITCH', 'c'), ('GATE', 'g')],
+         outs=[('OUT', 'a'), ('ENV', 'c')]),
+]
+
+
 def fx_map():
     """Offsets of each effect type in the shared effect memory: id -> (base, per-instance size)."""
     out, off = {}, 0

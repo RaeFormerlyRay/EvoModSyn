@@ -118,6 +118,14 @@ toolbar write and read `.json` patch files.
 | CASSETTE | 2 | Wow, flutter, warp, hiss, dropouts, age |
 | HORIZON | 1 | Chaotic four-line feedback network that self-oscillates past 100% gravity, freeze |
 | TWIN | 2 | Stereo dual filter with spread, motion LFO and envelope |
+| PRIME | 2 | Four-channel rhythm generator: Euclid, numeric, world timelines, breakbeat ghosts; per-channel faders, accents (A1–A4) |
+| TERRAIN | 2 | Topographic drum map (kick, snare, hats) with fills, chaos and accent; or Euclid mode |
+| TUMBLER | 2 | Bit-counter melodies from three dividers, scale and root; INH holds it |
+| WEAVE | 2 | Two arpeggiators over one chord: six patterns, ranges, voice 2 on a slower clock, TRANSP and DEG inputs |
+| GRAINS | 2 | Granular texture from IN: size, density, position, spray, pitch and its randomness, freeze, feedback |
+| GLACIER | 1 | Grabs 2–8 s of IN (on GRAB, every few bars, or the first sound) and stretches it 2–40x |
+| LATTICE | 1 | 4x4 matrix mixer (–1…+1 per cross point) with a short feedback loop, drive and tone |
+| CIPHER | 1 | 12-band vocoder: MOD is the voice, CAR the carrier, or a built-in saw/pulse/buzz voice on PITCH/GATE |
 
 Effects take L and R (R uses L when nothing is patched) and give L and R.
 

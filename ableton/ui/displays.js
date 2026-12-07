@@ -1644,3 +1644,159 @@ DISPLAYS.twin = function (g, m, x, y, w, h, c) {
 	small(g, 'R', fcX(d[65] || 1000, x, w), y + h, [1, 0.8, 0.35, 0.8], 'c', 6);
 };
 DISPLAYS.twin.title = function (m) { return 'TWIN ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + ' ' + fmtVal(m.type.knobs[1], m.vals[1]) + '  ' + fmtHz(m.d[64] || 0) + ' / ' + fmtHz(m.d[65] || 0); };
+
+// ================================================================ batch 5
+function flashOn(m, key, cnt) {
+	m.h[key + 'f'] = (m.h[key + 'f'] || 0) * 0.75;
+	if (cnt !== m.h[key]) { if (m.h[key] !== undefined) m.h[key + 'f'] = 1; m.h[key] = cnt; }
+}
+
+// ---- PRIME: four lanes of the pattern, accents bright, the playhead sweeping
+DISPLAYS.prime = function (g, m, x, y, w, h, c) {
+	var P = m.h.pat;
+	if (!P || m.h.patKey !== m.vals.slice(0, 8).join(',')) { P = m.h.pat = primePattern(m.vals); m.h.patKey = m.vals.slice(0, 8).join(','); }
+	var n = P.n, cur = Math.round(m.d[64] || 0), cw = w / n, lh = h / 4, cols = [c, COL_B, [0.7, 0.6, 1, 1], [0.5, 0.95, 0.7, 1]];
+	box(g, x + cur * cw, y, cw, h, [1, 1, 1], 0.1 + 0.15 * (m.h.hitsf || 0));
+	for (var l = 0; l < 4; l++) for (var i = 0; i < n; i++) {
+		var v = P.lanes[l][i];
+		var on = i === cur && v > 0;
+		rrect(g, x + i * cw + 0.8, y + l * lh + 1, cw - 1.6, lh - 2, 1.5);
+		var col = cols[l];
+		g.set_source_rgba(col[0], col[1], col[2], v === 0 ? 0.07 : (v === 2 ? 0.95 : 0.45) + (on ? 0.3 : 0));
+		g.fill();
+	}
+};
+DISPLAYS.prime.poll = function (m) { flashOn(m, 'hits', m.d[66]); };
+DISPLAYS.prime.title = function (m) {
+	var P = m.h.pat || primePattern(m.vals);
+	return 'PRIME ' + (m.i + 1) + '  ' + PRIME_BANKS[P.bank] + ' #' + (P.idx + 1) + '  ' + P.n + ' STEPS';
+};
+
+// ---- TERRAIN: the height map for each drum with the fill line cutting it
+DISPLAYS.terrain = function (g, m, x, y, w, h, c) {
+	var T = terrainPattern(m.vals), cur = Math.round(m.d[64] || 0), cw = w / 16, lh = h / 3, euc = m.vals[0] > 0.5;
+	var cols = [c, COL_B, [0.55, 0.85, 1, 1]];
+	for (var l = 0; l < 3; l++) {
+		var ly = y + l * lh, fill = m.vals[4 + l], fl = m.h['l' + l + 'f'] || 0, kk = Math.round(fill * 16);
+		for (var i = 0; i < 16; i++) {
+			var hv = euc ? (((i * kk) % 16) < kk ? 1 : 0) : T.lanes[l][i] / 15;
+			var hit = euc ? hv > 0 : (hv > 1 - fill && hv > 0.04);
+			box(g, x + i * cw + 1, ly + lh - 1, cw - 2, -(lh - 3) * Math.max(hv, 0.04), cols[l], hit ? (i === cur ? 1 : 0.7) : 0.18);
+		}
+		if (!euc) box(g, x, ly + lh - 1 - (lh - 3) * (1 - fill), w, 1, [1, 1, 1], 0.5);
+		if (fl > 0.05) box(g, x + cur * cw, ly, cw, lh, [1, 1, 1], 0.25 * fl);
+	}
+	box(g, x + cur * cw + cw / 2, y, 1, h, [1, 1, 1], 0.3);
+};
+DISPLAYS.terrain.poll = function (m) { for (var l = 0; l < 3; l++) flashOn(m, 'l' + l, m.d[65 + l]); };
+DISPLAYS.terrain.title = function (m) { return 'TERRAIN ' + (m.i + 1) + '  ' + (m.vals[0] > 0.5 ? 'EUCLID' : fmtVal(m.type.knobs[1], m.vals[1]) + '  Y ' + Math.round(m.vals[2] * 100) + '%'); };
+
+// ---- TUMBLER: the three counter bits running and the melody they spell
+DISPLAYS.tumbler = function (g, m, x, y, w, h, c) {
+	var d = m.d, cnt = d[64] || 0, dv = [d[68] || 1, d[69] || 3, d[70] || 5], bw = w * 0.5, cw = bw / 16, i, k;
+	for (k = 0; k < 3; k++) {
+		for (i = 0; i < 16; i++) {
+			var cc = cnt - 15 + i, bit = cc >= 0 ? Math.floor(cc / dv[k]) % 2 : 0;
+			box(g, x + i * cw + 0.5, y + k * (h / 3) + 2, cw - 1, h / 3 - 5, k === 0 ? c : (k === 1 ? COL_B : [0.7, 0.6, 1, 1]), bit ? (i === 15 ? 1 : 0.55) : 0.07);
+		}
+		small(g, 'ABC'.charAt(k), x - 1, y + k * (h / 3) + 9, [1, 1, 1, 0.5], 'r', 6);
+	}
+	var hs = hist(m, 'deg', 32), gs = hist(m, 'gt', 32), rx = x + bw + 8, rw = w - bw - 8, sw = rw / 32;
+	for (i = 0; i < 32; i++) if (gs[i]) box(g, rx + i * sw, y + h - 3 - hs[i] / 7 * (h - 8), sw + 0.3, 3, c, 0.3 + 0.7 * i / 32);
+	if (d[66] > 0.5) dot(g, rx + rw, y + h - 3 - (d[65] || 0) / 7 * (h - 8) + 1.5, 2.2, c, 1);
+};
+DISPLAYS.tumbler.poll = function (m) { histPush(m, 'deg', m.d[65] || 0, 32); histPush(m, 'gt', m.d[66] > 0.5 ? 1 : 0, 32); };
+DISPLAYS.tumbler.title = function (m) { return 'TUMBLER ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[3], m.vals[3]) + ' ' + fmtVal(m.type.knobs[4], m.vals[4]) + (m.d[66] > 0.5 ? '  ' + noteName(60 + (m.d[67] || 0) * 12) : ''); };
+
+// ---- WEAVE: two arpeggio lines climbing the chord ladder
+DISPLAYS.weave = function (g, m, x, y, w, h, c) {
+	var d = m.d, cols = [c, COL_B], i;
+	for (var v = 0; v < 2; v++) {
+		var L = Math.max(1, d[68 + v] || 3), a = hist(m, 'ix' + v, 48), gt = hist(m, 'g' + v, 48), sw = w / 48, p = [];
+		for (i = 0; i < 48; i++) {
+			var py = y + h - 3 - (a[i] / Math.max(1, L - 1)) * (h - 6) + v * 2;
+			p.push(x + i * sw + sw / 2, py);
+			if (gt[i]) dot(g, x + i * sw + sw / 2, py, 1.6, cols[v], 0.35 + 0.65 * i / 48);
+		}
+		faint(g, p, cols[v], 1, 0.35);
+		if (d[66 + v] > 0.5) dot(g, x + w - sw / 2, p[p.length - 1], 2.8, cols[v], 1);
+	}
+};
+DISPLAYS.weave.poll = function (m) {
+	for (var v = 0; v < 2; v++) { histPush(m, 'ix' + v, m.d[64 + v] || 0, 48); histPush(m, 'g' + v, m.d[66 + v] > 0.5 ? 1 : 0, 48); }
+};
+DISPLAYS.weave.title = function (m) { return 'WEAVE ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[2], m.vals[2]) + '  ' + fmtVal(m.type.knobs[3], m.vals[3]) + ' / ' + fmtVal(m.type.knobs[4], m.vals[4]); };
+
+// ---- GRAINS: the recent past as a strip, grains as glowing seeds in it
+DISPLAYS.grains = function (g, m, x, y, w, h, c) {
+	var d = m.d, frz = m.vals[6] > 0.5, i;
+	faint(g, scopePts(d, x, y + h * 0.15, w, h * 0.7, 1.2), c, 1, 0.2);
+	if (frz) { rrect(g, x, y, w, h, 3); g.set_source_rgba(0.6, 0.85, 1, 0.08); g.fill(); }
+	box(g, x + w - 1, y, 1, h, [1, 1, 1], 0.4);
+	for (i = 0; i < 8; i++) {
+		var a = d[88 + i] || 0;
+		if (a < 0.02) continue;
+		var back = clamp01((d[80 + i] || 0) * 1.3), px = x + w - back * w, py = y + 4 + (d[96 + i] || 0.5) * (h - 8);
+		g.ellipse(px - 6 * a, py - 6 * a, 12 * a, 12 * a);
+		g.set_source_rgba(c[0], c[1], c[2], 0.18 * a);
+		g.fill();
+		dot(g, px, py, 1 + 2 * a, c, 0.4 + 0.6 * a);
+	}
+	small(g, Math.round(d[64] || 0) + ' GRAINS', x + w - 3, y + h - 1, [1, 1, 1, 0.5], 'r', 6);
+};
+DISPLAYS.grains.title = function (m) { return 'GRAINS ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + fmtVal(m.type.knobs[1], m.vals[1]) + (m.vals[6] > 0.5 ? '  FROZEN' : ''); };
+
+// ---- GLACIER: the take as a sheet of ice, the head crawling, grains melting off it
+DISPLAYS.glacier = function (g, m, x, y, w, h, c) {
+	var d = m.d, rec = d[64] || 0, hd = d[65] || 0, wn = d[67] || 0.1, i;
+	rrect(g, x, y + h * 0.3, w, h * 0.4, 3);
+	lin(g, 0, y + h * 0.3, 0, y + h * 0.7, [[0, [0.75, 0.9, 1, 0.22]], [1, [0.4, 0.6, 0.85, 0.08]]]);
+	g.fill();
+	for (i = 0; i < 24; i++) box(g, x + (hshJS(i, 3) * w), y + h * 0.3 + hshJS(i, 7) * h * 0.4, 1, 2 + hshJS(i, 9) * 6, [1, 1, 1], 0.15);
+	if (rec > 0) { box(g, x, y + h * 0.3, w * rec, h * 0.4, [1, 0.35, 0.3], 0.35); small(g, 'GRABBING', x + 2, y + 8, [1, 0.5, 0.4, 0.9], 'l', 6.5); }
+	for (i = 0; i < 4; i++) {
+		var a = d[84 + i] || 0, gx = x + clamp01(d[80 + i] || 0) * w;
+		g.ellipse(gx - w * wn / 2, y + h * 0.5 - 8 * a - 2, w * wn, 16 * a + 4);
+		g.set_source_rgba(c[0], c[1], c[2], 0.12 + 0.3 * a);
+		g.fill();
+	}
+	box(g, x + hd * w, y + 2, 1.5, h - 4, [1, 1, 1], 0.9);
+	meterV(g, x + w - 3, y, h, (d[68] || 0) * 1.5, c);
+	small(g, (d[66] || 0).toFixed(1) + 's', x + w - 6, y + h - 1, [1, 1, 1, 0.5], 'r', 6);
+};
+DISPLAYS.glacier.title = function (m) { return 'GLACIER  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + fmtVal(m.type.knobs[1], m.vals[1]) + '  REGRAB ' + fmtVal(m.type.knobs[3], m.vals[3]); };
+
+// ---- LATTICE: the 4x4 matrix, each cross point sized by its gain and lit by its signal
+DISPLAYS.lattice = function (g, m, x, y, w, h, c) {
+	var d = m.d, gx = x + 14, cw = (w - 24) / 4, ch = (h - 8) / 4, r = Math.min(cw, ch) * 0.46, i, o;
+	for (i = 0; i < 4; i++) box(g, gx + i * cw + 4, y + h - 3, cw - 8, 2, c, 0.2 + 0.8 * clamp01((d[68 + i] || 0) * 2));
+	for (o = 0; o < 4; o++) {
+		box(g, x + 2, y + o * ch + 2, 3, ch - 4, COL_B, 0.2 + 0.8 * clamp01((d[64 + o] || 0) * 2));
+		for (i = 0; i < 4; i++) {
+			var gn = m.vals[o * 4 + i] * 2 - 1, cx = gx + i * cw + cw / 2, cy = y + o * ch + ch / 2, a = Math.abs(gn);
+			var lv = clamp01((d[68 + i] || 0) * 2) * a, col = gn >= 0 ? c : [1, 0.4, 0.35, 1];
+			box(g, gx + i * cw + 2, cy - 0.5, cw - 4, 1, [1, 1, 1], 0.06);
+			g.ellipse(cx - r * a, cy - r * a, r * 2 * a, r * 2 * a);
+			g.set_source_rgba(col[0], col[1], col[2], 0.15 + 0.75 * lv);
+			g.fill();
+		}
+	}
+};
+DISPLAYS.lattice.title = function (m) { return 'LATTICE  LOOP ' + fmtVal(m.type.knobs[16], m.vals[16]); };
+
+// ---- CIPHER: the twelve bands as a glowing spectrum
+DISPLAYS.cipher = function (g, m, x, y, w, h, c) {
+	var d = m.d, frz = d[64] > 0.5, bw = w / 12, pk = hist(m, 'pk', 12);
+	if (frz) { rrect(g, x, y, w, h, 3); g.set_source_rgba(0.6, 0.85, 1, 0.08); g.fill(); }
+	for (var k = 0; k < 12; k++) {
+		var v = clamp01(Math.sqrt((d[80 + k] || 0) * 8));
+		pk[k] = Math.max(pk[k] * 0.96, v);
+		var segs = 12;
+		for (var s2 = 0; s2 < segs; s2++) {
+			var on = v * segs > s2;
+			box(g, x + k * bw + 1, y + h - (s2 + 1) * (h / segs) + 1, bw - 2, h / segs - 1.5, k >= 8 ? COL_B : c, on ? 0.9 : 0.08);
+		}
+		box(g, x + k * bw + 1, y + h - pk[k] * h, bw - 2, 1.5, [1, 1, 1], 0.8);
+	}
+};
+DISPLAYS.cipher.title = function (m) { return 'CIPHER  ' + fmtVal(m.type.knobs[5], m.vals[5]) + '  SHIFT ' + fmtVal(m.type.knobs[0], m.vals[0]) + (m.d[64] > 0.5 ? '  FROZEN' : ''); };

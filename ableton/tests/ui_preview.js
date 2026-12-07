@@ -139,6 +139,14 @@ fs.mkdirSync(out, { recursive: true });
         if (id === 'cassette') { mon[b + 64] = 6 + 2 * Math.sin(tick * 0.3); mon[b + 65] = 1; }
         if (id === 'horizon') { mon[b + 68] = 0.2 * Math.sin(tick * 0.31); mon[b + 69] = 0.2 * Math.cos(tick * 0.17); mon[b + 70] = 0.9; }
         if (id === 'twin') { mon[b + 64] = 700; mon[b + 65] = 1600; mon[b + 66] = 0.6; mon[b + 67] = 0; }
+        if (id === 'prime') { mon[b + 64] = tick % 16; }
+        if (id === 'terrain') { mon[b + 64] = tick % 16; }
+        if (id === 'tumbler') { mon[b + 64] = tick; mon[b + 65] = (tick * 3) % 8; mon[b + 66] = tick % 2; mon[b + 68] = 1; mon[b + 69] = 3; mon[b + 70] = 5; }
+        if (id === 'weave') { mon[b + 64] = tick % 6; mon[b + 65] = 5 - tick % 6; mon[b + 66] = 1; mon[b + 67] = tick % 2; mon[b + 68] = 6; mon[b + 69] = 6; }
+        if (id === 'grains') { for (let i = 0; i < 8; i++) { mon[b + 80 + i] = (i * 0.11 + tick * 0.01) % 0.7; mon[b + 88 + i] = Math.abs(Math.sin(tick * 0.3 + i)); mon[b + 96 + i] = (i % 4) / 3; } mon[b + 64] = 6; }
+        if (id === 'glacier') { mon[b + 64] = 0; mon[b + 65] = (tick * 0.003) % 1; mon[b + 66] = 4; mon[b + 67] = 0.12; for (let i = 0; i < 4; i++) { mon[b + 80 + i] = ((tick * 0.003) % 1) + i * 0.03; mon[b + 84 + i] = Math.abs(Math.sin(tick * 0.1 + i)); } }
+        if (id === 'lattice') { for (let i = 0; i < 8; i++) mon[b + 64 + i] = 0.3; }
+        if (id === 'cipher') { for (let i = 0; i < 12; i++) mon[b + 80 + i] = 0.05 * Math.abs(Math.sin(tick * 0.2 + i)); mon[b + 64] = 0; }
         if (id === 'lpg') { mon[b + 66] = Math.floor(tick / 6); mon[b + 67] = Math.floor(tick / 9); }
       });
     };
