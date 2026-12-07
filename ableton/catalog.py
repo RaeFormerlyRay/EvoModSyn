@@ -228,6 +228,152 @@ MODULES = [
 ]
 
 
+
+# ------------------------------------------------------------ batch 2: modulation, clocks, logic
+ORBIT_SHAPES = ['SINE', 'TRI', 'SAW', 'RAMP', 'SQR', 'PULSE', 'S&H', 'DRIFT', 'BOUNCE', 'STAIRS', 'PLUCK']
+ORBIT_SYNC = [('8 BAR', 32), ('4 BAR', 16), ('2 BAR', 8), ('1 BAR', 4), ('1/2.', 3), ('1/2', 2), ('1/4.', 1.5),
+              ('1/2T', 4 / 3), ('1/4', 1), ('1/8.', 0.75), ('1/4T', 2 / 3), ('1/8', 0.5), ('1/8T', 1 / 3),
+              ('1/16', 0.25), ('1/16T', 1 / 6), ('1/32', 0.125)]
+PERF_SHAPES = ['HOLD', 'UP', 'DOWN', 'TRI', 'HUMP', 'EXP UP', 'EXP DN', 'DOUBLE', 'WOBBLE', 'OFF']
+PERF_PRESETS = ['-', 'PUMP', 'GATE', 'RISE', 'WOB8', 'WOB16', 'WOB3', 'SWEEP', 'STAIRS', 'STUTTER', 'DUB', 'TALK']
+WO_RATES = ['4BAR', '2BAR', 'BAR', '1/2', '1/4', '1/8', '1/8T', '1/16', '1/16T', '1/32']
+WO_PPB = [1 / 16, 1 / 8, 1 / 4, 1 / 2, 1, 2, 3, 4, 6, 8]
+WO_DEF = ['BAR', '1/4', '1/8', '1/16', '1/8T', '1/2', '2BAR', '1/16']
+MASKS = ['xxxx', 'x.x.', 'x...', '.x.x', 'xx.x', 'x..x..x.', 'x.xx.x..', '.xxx', 'x.......', 'xxxxxxxxxxxx.x.x',
+         'x...x...x...xxxx']
+
+
+def orbit_knobs():
+    defs = [[0.55, 0, 0.8], [0.4, 0.1, 0.8], [0.72, 0.6, 0.6], [0.3, 0.7, 0.7]]
+    out = []
+    for i in range(4):
+        r, sh, d = defs[i]
+        out += [K('r%d' % (i + 1), 'RATE %d' % (i + 1), r, ('orate', [n for n, _b in ORBIT_SYNC])),
+                K('s%d' % (i + 1), 'SHAPE %d' % (i + 1), sh, ('morph', ORBIT_SHAPES)),
+                K('d%d' % (i + 1), 'DEPTH %d' % (i + 1), (d + 1) / 2, ('lin', -1, 1, ''))]
+    return out + [K('sync', 'CLOCK', 1.0, LST('FREE', 'SYNC')),
+                  K('xmod', 'X-MOD', 0.0, ('pct',)),
+                  K('fade', 'FADE IN', 0.0, ('lin', 0, 4, 's')),
+                  K('phs', 'PHASE SPR', 0.0, ('pct',)),
+                  K('pol', 'POLARITY', 0.0, LST('BI', 'UNI'))]
+
+
+MODULES += [
+    dict(id='orbit', name='ORBIT', sub='4 morphing LFOs, sync, cross-mod', color='#52f2ff', count=2, w=330,
+         knobs=orbit_knobs(), ins=[('TRIG', 'g'), ('RATE', 'c')],
+         outs=[('O1', 'c'), ('O2', 'c'), ('O3', 'c'), ('O4', 'c'), ('SUM', 'c')]),
+    dict(id='attract', name='ATTRACTOR', sub='strange attractors, never-repeating', color='#a46ff0', count=2, w=240,
+         knobs=[K('model', 'SYSTEM', 0.0, LST('LORENZ', 'ROSSLER', 'THOMAS', 'LOGISTIC')),
+                K('speed', 'SPEED', 0.35, ('exp', 0.02, 6, 'x')),
+                K('chaos', 'CHAOS', 0.5, ('pct',)),
+                K('smooth', 'SMOOTH', 0.2, ('pct',)),
+                K('depth', 'DEPTH', 0.8, ('pct',))],
+         ins=[('RESET', 'g'), ('SPEED', 'c')],
+         outs=[('X', 'c'), ('Y', 'c'), ('Z', 'c'), ('CROSS', 'g')]),
+    dict(id='perf', name='PERFORMER', sub='2 lanes of 16 drawn curve steps', color='#ffb03b', count=2, w=420,
+         knobs=[K('len1', 'LENGTH 1', 1 / 3, LST('1/2 BAR', '1 BAR', '2 BAR', '4 BAR')),
+                K('len2', 'LENGTH 2', 1 / 3, LST('1/2 BAR', '1 BAR', '2 BAR', '4 BAR')),
+                K('d1', 'DEPTH 1', 0.95, ('lin', -1, 1, '')),
+                K('d2', 'DEPTH 2', 0.925, ('lin', -1, 1, '')),
+                K('smooth', 'SMOOTH', 0.2, ('pct',)),
+                K('pol', 'POLARITY', 0.0, LST('UNI', 'BI')),
+                K('pre1', 'PRESET 1', 4 / 11, ('list', PERF_PRESETS)),
+                K('pre2', 'PRESET 2', 1 / 11, ('list', PERF_PRESETS))],
+         ins=[('RESET', 'g')],
+         outs=[('P1', 'c'), ('P2', 'c'), ('STEP1', 'g'), ('STEP2', 'g')],
+         ui='perf'),
+    dict(id='follow', name='FOLLOWER', sub='envelope follower, transient trigger', color='#9ef0b7', count=2, w=196,
+         knobs=[K('gain', 'GAIN', 0.35, ('exp', 0.5, 12, 'x')),
+                K('speed', 'SPEED', 0.45, ('exp', 2, 40, 'Hz')),
+                K('thr', 'THRESHOLD', 0.5, ('pct',))],
+         ins=[('IN', 'a')],
+         outs=[('ENV', 'c'), ('INV', 'c'), ('TRIG', 'g')]),
+    dict(id='build', name='BUILD', sub='riser over 1-16 bars, drop trigger', color='#ff5fa2', count=1, w=150,
+         knobs=[K('bars', 'BARS', 0.5, LST('1', '2', '4', '8', '16')),
+                K('curve', 'CURVE', 0.6, ('pct',)),
+                K('arm', 'START', 0.0, LST('WAIT', 'GO'))],
+         ins=[('BUILD', 'g')],
+         outs=[('RISE', 'c'), ('DROP', 'g'), ('ON', 'g')]),
+    dict(id='slope', name='SLOPE', sub='rise/fall function, Serge style', color='#3fb6c9', count=4, w=196,
+         knobs=[K('rise', 'RISE', 0.45, ('exp', 3, 12000, 'ms')),
+                K('fall', 'FALL', 0.55, ('exp', 3, 12000, 'ms')),
+                K('shape', 'SHAPE', 0.5, ('lin', -1, 1, '')),
+                K('cycle', 'CYCLE', 1.0, LST('OFF', 'ON')),
+                K('level', 'LEVEL', 0.95, ('lin', -1, 1, ''))],
+         ins=[('TRIG', 'g'), ('TIME', 'c')],
+         outs=[('OUT', 'c'), ('EOR', 'g'), ('EOC', 'g')]),
+    dict(id='workout', name='WORKOUT', sub='8 clocks: divide, multiply, euclid, chance', color='#ffb03b', count=2, w=420,
+         knobs=[K('r%d' % (i + 1), 'RATE %d' % (i + 1), WO_RATES.index(WO_DEF[i]) / 9, ('list', WO_RATES)) for i in range(8)]
+         + [K('e%d' % (i + 1), 'EUC %d' % (i + 1), (5 / 15 if i == 7 else 0.0), ('list', ['OFF'] + [str(k) for k in range(1, 16)])) for i in range(8)]
+         + [K('p%d' % (i + 1), 'PROB %d' % (i + 1), 1.0, ('pct',)) for i in range(8)]
+         + [K('shift', 'SHIFT', 0.0, ('int', 0, 15, ''))],
+         ins=[('CLK', 'g'), ('RST', 'g')],
+         outs=[('O%d' % (i + 1), 'g') for i in range(8)]),
+    dict(id='marbles', name='MARBLES', sub='random gates and voltages, deja vu', color='#4fd0d8', count=2, w=330,
+         knobs=[K('div', 'RATE', 1 / 3, LST('1/16', '1/8', '1/4', '1/2')),
+                K('jitter', 'JITTER', 0.1, ('pct',)),
+                K('tbias', 'T BIAS', 0.5, ('pct',)),
+                K('deja', 'DEJA VU', 0.5, ('pct',)),
+                K('len', 'LOOP', 7 / 15, ('int', 1, 16, '')),
+                K('spread', 'SPREAD', 0.5, ('pct',)),
+                K('xbias', 'X BIAS', 0.5, ('pct',)),
+                K('steps', 'STEPS', 0.5, LST('SMOOTH', 'STEPPED', 'QUANT')),
+                K('scale', 'SCALE', 2 / 7, ('list', [s[0] for s in SCALES])),
+                K('root', 'ROOT', 9 / 11, ('list', NOTE_NAMES)),
+                K('oct', 'OCTAVE', 0.5, ('int', -2, 2, 'oct')),
+                K('range', 'RANGE', 0.2, ('lin', 0.25, 4, 'oct'))],
+         ins=[('CLK', 'g'), ('RST', 'g'), ('QIN', 'c')],
+         outs=[('T1', 'g'), ('T2', 'g'), ('T3', 'g'), ('X1', 'c'), ('X2', 'c'), ('X3', 'c'), ('QOUT', 'c')]),
+    dict(id='entropy', name='ENTROPY', sub='noise-driven shift register sequencer', color='#9c7bff', count=2, w=330,
+         knobs=[K('dens', 'DENSITY', 0.6, ('pct',)),
+                K('lock', 'LOCK', 0.5, ('pct',)),
+                K('len', 'LOOP', 0.65, LST('2', '3', '4', '5', '6', '7', '8', '10', '12', '16')),
+                K('color', 'NOISE', 1 / 3, LST('WHITE', 'PINK', 'BROWN', 'CHAOS')),
+                K('range', 'RANGE', 0.3, ('lin', 0.1, 3, 'oct')),
+                K('scale', 'SCALE', 5 / 7, ('list', [s[0] for s in SCALES])),
+                K('root', 'ROOT', 0.0, ('list', NOTE_NAMES)),
+                K('oct', 'OCTAVE', 0.5, ('int', -2, 2, 'oct')),
+                K('div', 'DIV', 0.0, LST('1', '2', '3', '4', '8')),
+                K('slew', 'SLEW', 0.2, ('exp', 1, 1000, 'ms'))],
+         ins=[('CLK', 'g'), ('RST', 'g')],
+         outs=[('PITCH', 'c'), ('GATE', 'g'), ('TRIG', 'g'), ('CV', 'c')]),
+    dict(id='logic', name='LOGIC', sub='AND, OR, XOR, one-hot gates', color='#7ee0a0', count=4, w=196,
+         knobs=[K('fn', 'FUNCTION', 0.0, LST('AND', 'OR', 'XOR', 'ONEHOT'))],
+         ins=[('A', 'g'), ('B', 'g'), ('C', 'g')],
+         outs=[('OUT', 'g'), ('INV', 'g'), ('GATE', 'g'), ('NGATE', 'g')]),
+    dict(id='compare', name='COMPARE', sub='signals to gates, window, Schmitt', color='#7ee0a0', count=2, w=196,
+         knobs=[K('thr', 'THRESH', 0.5, ('lin', -1, 1, '')),
+                K('win', 'WINDOW', 0.2, ('lin', 0, 0.5, '')),
+                K('hyst', 'HYST', 0.1, ('lin', 0, 0.5, ''))],
+         ins=[('A', 'c'), ('B', 'c')],
+         outs=[('GT', 'g'), ('LT', 'g'), ('WIN', 'g'), ('UP', 'g'), ('DOWN', 'g')]),
+    dict(id='edge', name='EDGE', sub='rise, fall and both-edge triggers', color='#7ee0a0', count=2, w=196,
+         knobs=[K('width', 'WIDTH', 0.0, ('exp', 4, 2000, 'ms')),
+                K('inv', 'INVERT', 0.0, LST('OFF', 'ON'))],
+         ins=[('IN', 'g')],
+         outs=[('RISE', 'g'), ('FALL', 'g'), ('BOTH', 'g'), ('GATE', 'g')]),
+    dict(id='flip', name='FLIP', sub='flip-flops and latches', color='#7ee0a0', count=2, w=240,
+         knobs=[K('mode1', 'MODE 1', 0.0, LST('TOGGLE', 'D', 'T', 'JK', 'SR')),
+                K('mode2', 'MODE 2', 0.0, LST('TOGGLE', 'D', 'T', 'JK', 'SR'))],
+         ins=[('CLK1', 'g'), ('D1', 'g'), ('K1', 'g'), ('CLK2', 'g'), ('D2', 'g'), ('K2', 'g'), ('RST', 'g')],
+         outs=[('Q1', 'g'), ('NQ1', 'g'), ('Q2', 'g'), ('NQ2', 'g')]),
+    dict(id='count', name='COUNT', sub='counter, divider, bits, staircase', color='#7ee0a0', count=2, w=240,
+         knobs=[K('n', 'MODULO', 2 / 14, ('int', 2, 16, '')),
+                K('width', 'DIV WIDTH', 0.0, LST('TRIG', 'HALF', 'FOLLOW'))],
+         ins=[('CLK', 'g'), ('DIR', 'g'), ('RST', 'g')],
+         outs=[('DIV', 'g'), ('CARRY', 'g'), ('B1', 'g'), ('B2', 'g'), ('B4', 'g'), ('B8', 'g'), ('STEP', 'c')]),
+    dict(id='timing', name='TIMING', sub='delay, stretch, one-shot, ratchet, mask', color='#7ee0a0', count=2, w=240,
+         knobs=[K('mode', 'MODE', 0.0, LST('DELAY', 'STRETCH', 'ONESHOT', 'RATCHET', 'MASK')),
+                K('time', 'TIME', 0.55, ('exp', 5, 2000, 'ms')),
+                K('sync', 'SYNC', 2 / 6, LST('FREE', '1/32', '1/16', '1/8', '1/4', '1/2', '1 BAR')),
+                K('count', 'COUNT', 0.2, LST('2', '3', '4', '5', '6', '8')),
+                K('mask', 'MASK', 0.1, ('list', MASKS)),
+                K('retrig', 'RETRIG', 0.0, LST('OFF', 'ON'))],
+         ins=[('IN', 'g'), ('CLK', 'g')],
+         outs=[('OUT', 'g'), ('EOG', 'g')]),
+]
+
+
 def slot_map():
     """Fixed slot ranges per module type, in DSP processing order."""
     base = 0

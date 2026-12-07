@@ -1,0 +1,1109 @@
+// ================================================================ batch 2
+// modulation, clocks and logic. Shared tables in glob: 130.. ORBIT sync
+// lengths (beats), 150.. WORKOUT pulses per beat, 160.. scale sizes,
+// 170.. ENTROPY loop lengths, 180.. ENTROPY dividers, 290../300.. TIMING masks.
+
+rnd01() {
+	return noise() * 0.5 + 0.5;
+}
+// countdown at st k: decrement, return 1 while it runs
+cdown(d, s, k) {
+	cv0 = peek(d, s * 128 + k, 0);
+	if (cv0 > 0) {
+		poke(d, cv0 - 1, s * 128 + k, 0);
+	}
+	return cv0 > 0;
+}
+// the patched clock on input i, else the shared 16th-note clock
+clk16(c, b, g, s, i) {
+	ck = peek(g, 3, 0);
+	if (srcof(c, s, i) > 0.5) {
+		ck = inp(c, b, s, i);
+	}
+	return ck;
+}
+rst16(c, b, g, s, i) {
+	rk = peek(g, 4, 0);
+	if (srcof(c, s, i) > 0.5) {
+		rk = inp(c, b, s, i);
+	}
+	return rk;
+}
+// scale degree to semitones (scale table, 48 degrees per scale)
+degsemi(sc, scl, deg) {
+	return peek(sc, scl * 48 + clamp(deg, 0, 47), 0);
+}
+// nearest scale note to a pitch CV (volts, 0 = C4), root in semitones
+quant(sc, g, scl, root, cv) {
+	semis = cv * 12 - root;
+	oc = floor(semis / 12);
+	rr = semis - oc * 12;
+	nn = peek(g, 160 + scl, 0);
+	best = 0;
+	bd = 99;
+	cand = 0;
+	for (qk = 0; qk <= nn; qk += 1) {
+		cand = peek(sc, scl * 48 + qk, 0);
+		if (abs(cand - rr) < bd) {
+			bd = abs(cand - rr);
+			best = cand;
+		}
+	}
+	return (oc * 12 + best + root) / 12;
+}
+hsh(k, l) {
+	hx = sin(k * 12.9898 + l * 78.233) * 43758.5453;
+	return hx - floor(hx);
+}
+// ORBIT shapes: 0 SINE 1 TRI 2 SAW 3 RAMP 4 SQR 5 PULSE 6 S&H 7 DRIFT 8 BOUNCE 9 STAIRS 10 PLUCK
+oshape(i, ph, cyc, ln) {
+	r = 0;
+	ha = 0;
+	hb = 0;
+	if (i < 0.5) {
+		r = sin(6.2831853 * ph);
+	} else if (i < 1.5) {
+		r = 1 - 4 * abs(fract(ph + 0.25) - 0.5);
+	} else if (i < 2.5) {
+		r = 1 - 2 * ph;
+	} else if (i < 3.5) {
+		r = 2 * ph - 1;
+	} else if (i < 4.5) {
+		r = ph < 0.5 ? 1 : -1;
+	} else if (i < 5.5) {
+		r = ph < 0.22 ? 1 : -1;
+	} else if (i < 6.5) {
+		r = hsh(cyc, ln) * 2 - 1;
+	} else if (i < 7.5) {
+		ha = hsh(cyc, ln);
+		hb = hsh(cyc + 1, ln);
+		r = (ha + (hb - ha) * (1 - cos(3.14159265 * ph)) * 0.5) * 2 - 1;
+	} else if (i < 8.5) {
+		r = abs(cos(3.14159265 * 4 * pow(ph, 0.7))) * (1 - ph) * 2 - 1;
+	} else if (i < 9.5) {
+		r = floor(ph * 4) / 3 * 2 - 1;
+	} else {
+		r = exp(-6 * ph) * 2 - 1;
+	}
+	return r;
+}
+
+// ORBIT: four morphing LFOs. lane i state at i*8: 0 phase, 1 cycle, 2 last
+// sync cycle, 3 sync offset (beats), 4 last value. 100 trig edge, 101 time
+// since trig (s), 102 fade armed
+m_orbit(c, b, d, g, s) {
+	osync = prm(c, s, 12) > 0.5;
+	xm = prm(c, s, 13);
+	fade = prm(c, s, 14) * 4;
+	ps = prm(c, s, 15);
+	uni = prm(c, s, 16) > 0.5;
+	ratecv = pow(2, inp(c, b, s, 1) * 2);
+	beats = (peek(g, 6, 0) + peek(g, 0, 0)) * 4;
+	if (redge(d, s, 100, inp(c, b, s, 0))) {
+		for (i = 0; i < 4; i += 1) {
+			ss(d, s, i * 8, 0);
+			ss(d, s, i * 8 + 3, beats);
+			ss(d, s, i * 8 + 1, sg(d, s, i * 8 + 1) + 1);
+		}
+		ss(d, s, 101, 0);
+		ss(d, s, 102, 1);
+	}
+	ft = sg(d, s, 101) + 1 / samplerate;
+	ss(d, s, 101, ft);
+	fg = 1;
+	if (fade > 0.01 && sg(d, s, 102) > 0.5) {
+		fg = clamp(ft / fade, 0, 1);
+	}
+	osum = 0;
+	prev = 0;
+	rn = 0;
+	ph = 0;
+	si = 0;
+	bb = 0;
+	cc = 0;
+	p0 = 0;
+	sx = 0;
+	k = 0;
+	f = 0;
+	cyc = 0;
+	v = 0;
+	for (i = 0; i < 4; i += 1) {
+		prev = sg(d, s, ((i + 3) % 4) * 8 + 4);
+		rn = prm(c, s, i * 3);
+		if (osync) {
+			si = floor(rn * 15 + 0.5);
+			bb = (beats - sg(d, s, i * 8 + 3)) / peek(g, 130 + si, 0) + i * ps * 0.25 + xm * 0.25 * prev;
+			cc = floor(bb);
+			if (cc != sg(d, s, i * 8 + 2)) {
+				ss(d, s, i * 8 + 2, cc);
+				ss(d, s, i * 8 + 1, sg(d, s, i * 8 + 1) + 1);
+			}
+			ph = bb - cc;
+		} else {
+			p0 = sg(d, s, i * 8) + 0.01 * pow(4000, rn) * ratecv * pow(2, xm * 3 * prev) / samplerate;
+			if (p0 >= 1) {
+				p0 = p0 - floor(p0);
+				ss(d, s, i * 8 + 1, sg(d, s, i * 8 + 1) + 1);
+			}
+			ss(d, s, i * 8, p0);
+			ph = fract(p0 + i * ps * 0.25);
+		}
+		sx = clamp(prm(c, s, i * 3 + 1), 0, 1) * 10;
+		k = min(9, floor(sx));
+		f = sx - k;
+		cyc = sg(d, s, i * 8 + 1);
+		v = (oshape(k, ph, cyc, i) * (1 - f) + oshape(k + 1, ph, cyc, i) * f) * fg;
+		ss(d, s, i * 8 + 4, v);
+		if (uni) {
+			v = (v + 1) * 0.5;
+		}
+		v = v * (prm(c, s, i * 3 + 2) * 2 - 1);
+		outp(b, s, i, v);
+		osum = osum + v;
+		if (dtick) {
+			dput(s, 64 + i, v);
+			dput(s, 68 + i, ph);
+			dput(s, 72 + i, cyc);
+		}
+	}
+	outp(b, s, 4, osum * 0.25);
+	if (dtick) {
+		dput(s, 76, fg);
+	}
+	return 0;
+}
+
+// ATTRACTOR: state 0-2 x y z, 3-5 logistic, 6 logistic timer, 7-9 smoothed,
+// 10 last x sign, 11 cross countdown, 12 step counter, 13 started, 16 model,
+// 17 reset edge, 18-20 targets, 21 trail counter, 22 trail index, 23 trail count
+m_attract(c, b, d, g, s) {
+	md = stp(prm(c, s, 0), 4);
+	sp = expm(prm(c, s, 1), 0.02, 6) * pow(2, inp(c, b, s, 1) * 2);
+	ch = prm(c, s, 2);
+	smo = prm(c, s, 3);
+	dep = prm(c, s, 4);
+	rs = redge(d, s, 17, inp(c, b, s, 0));
+	if (sg(d, s, 13) < 0.5 || md != sg(d, s, 16) || rs) {
+		ss(d, s, 13, 1);
+		ss(d, s, 16, md);
+		if (md == 0) {
+			ss(d, s, 0, -8 + noise() * 0.1);
+			ss(d, s, 1, 8);
+			ss(d, s, 2, 27);
+		} else if (md == 1) {
+			ss(d, s, 0, 1 + noise() * 0.1);
+			ss(d, s, 1, 1);
+			ss(d, s, 2, 0.2);
+		} else {
+			ss(d, s, 0, 1.1 + noise() * 0.1);
+			ss(d, s, 1, 0.4);
+			ss(d, s, 2, -0.6);
+		}
+		ss(d, s, 3, 0.4);
+		ss(d, s, 4, 0.3);
+		ss(d, s, 5, 0.2);
+	}
+	cnt = sg(d, s, 12) + 1;
+	ox = sg(d, s, 18);
+	oy = sg(d, s, 19);
+	oz = sg(d, s, 20);
+	if (cnt >= 32) {
+		cnt = 0;
+		if (md == 3) {
+			lgt = sg(d, s, 6) - 32 / samplerate;
+			if (lgt <= 0) {
+				lr = 3.5 + ch * 0.5;
+				l0 = sg(d, s, 3);
+				ln = lr * l0 * (1 - l0);
+				if (ln <= 0 || ln >= 1) {
+					ln = 0.4;
+				}
+				ss(d, s, 5, sg(d, s, 4));
+				ss(d, s, 4, l0);
+				ss(d, s, 3, ln);
+				lgt = 0.25 / sp;
+			}
+			ss(d, s, 6, lgt);
+			ox = sg(d, s, 3) * 2 - 1;
+			oy = sg(d, s, 4) * 2 - 1;
+			oz = sg(d, s, 5) * 2 - 1;
+		} else {
+			kk = 25;
+			if (md == 0) {
+				kk = 0.7;
+			} else if (md == 1) {
+				kk = 6;
+			}
+			hh = sp * (32 / samplerate) * kk * 0.5;
+			x = sg(d, s, 0);
+			y = sg(d, s, 1);
+			z = sg(d, s, 2);
+			ax = 0;
+			ay = 0;
+			az = 0;
+			mx = 0;
+			my = 0;
+			mz = 0;
+			for (k = 0; k < 2; k += 1) {
+				// midpoint step: derivative at the start, then at the midpoint
+				if (md == 0) {
+					ax = 10 * (y - x);
+					ay = x * (26 + ch * 22 - z) - y;
+					az = x * y - 2.6666667 * z;
+				} else if (md == 1) {
+					ax = -y - z;
+					ay = x + 0.2 * y;
+					az = 0.2 + z * (x - (3 + ch * 5));
+				} else {
+					ax = sin(y) - (0.32 - ch * 0.14) * x;
+					ay = sin(z) - (0.32 - ch * 0.14) * y;
+					az = sin(x) - (0.32 - ch * 0.14) * z;
+				}
+				mx = x + ax * hh * 0.5;
+				my = y + ay * hh * 0.5;
+				mz = z + az * hh * 0.5;
+				if (md == 0) {
+					ax = 10 * (my - mx);
+					ay = mx * (26 + ch * 22 - mz) - my;
+					az = mx * my - 2.6666667 * mz;
+				} else if (md == 1) {
+					ax = -my - mz;
+					ay = mx + 0.2 * my;
+					az = 0.2 + mz * (mx - (3 + ch * 5));
+				} else {
+					ax = sin(my) - (0.32 - ch * 0.14) * mx;
+					ay = sin(mz) - (0.32 - ch * 0.14) * my;
+					az = sin(mx) - (0.32 - ch * 0.14) * mz;
+				}
+				x = x + ax * hh;
+				y = y + ay * hh;
+				z = z + az * hh;
+			}
+			if (isnan(x) || isnan(y) || isnan(z) || abs(x) > 10000) {
+				x = 1;
+				y = 1;
+				z = 1;
+				ss(d, s, 13, 0);
+			}
+			ss(d, s, 0, x);
+			ss(d, s, 1, y);
+			ss(d, s, 2, z);
+			if (md == 0) {
+				ox = clamp(x / 20, -1, 1);
+				oy = clamp(y / 27, -1, 1);
+				oz = clamp(z / 50 * 2 - 1, -1, 1);
+			} else if (md == 1) {
+				ox = clamp(x / 12, -1, 1);
+				oy = clamp(y / 12, -1, 1);
+				oz = clamp(z / 22 * 2 - 1, -1, 1);
+			} else {
+				ox = clamp(x / 4.5, -1, 1);
+				oy = clamp(y / 4.5, -1, 1);
+				oz = clamp(z / 4.5, -1, 1);
+			}
+		}
+		ss(d, s, 18, ox);
+		ss(d, s, 19, oy);
+		ss(d, s, 20, oz);
+	}
+	ss(d, s, 12, cnt);
+	aa = 1 - exp(-1 / ((0.0005 + smo * 0.15) * samplerate));
+	sx = sg(d, s, 7) + aa * (ox - sg(d, s, 7));
+	sy = sg(d, s, 8) + aa * (oy - sg(d, s, 8));
+	sz = sg(d, s, 9) + aa * (oz - sg(d, s, 9));
+	ss(d, s, 7, sx);
+	ss(d, s, 8, sy);
+	ss(d, s, 9, sz);
+	if ((sx > 0) != (sg(d, s, 10) > 0)) {
+		ss(d, s, 11, mstosamps(4));
+	}
+	ss(d, s, 10, sx);
+	outp(b, s, 0, sx * dep);
+	outp(b, s, 1, sy * dep);
+	outp(b, s, 2, sz * dep);
+	outp(b, s, 3, cdown(d, s, 11));
+	// trail for the screen: (x, z) pairs into display 0..63, count at 64
+	tc = sg(d, s, 21) + 1;
+	if (tc >= max(48, floor(400 / sqrt(sp)))) {
+		tc = 0;
+		ti = sg(d, s, 22);
+		dput(s, ti * 2, sx);
+		dput(s, ti * 2 + 1, sz);
+		ss(d, s, 22, (ti + 1) % 32);
+		ss(d, s, 23, sg(d, s, 23) + 1);
+		dput(s, 64, sg(d, s, 23));
+	}
+	ss(d, s, 21, tc);
+	if (dtick) {
+		dput(s, 65, md);
+		dput(s, 66, sx);
+		dput(s, 67, sy);
+		dput(s, 68, sz);
+	}
+	return 0;
+}
+
+// PERFORMER curve shapes: 0 HOLD 1 UP 2 DOWN 3 TRI 4 HUMP 5 EXP UP 6 EXP DN
+// 7 DOUBLE 8 WOBBLE 9 OFF
+pfn(shp, x) {
+	r = 0;
+	if (shp < 0.5) {
+		r = 1;
+	} else if (shp < 1.5) {
+		r = x;
+	} else if (shp < 2.5) {
+		r = 1 - x;
+	} else if (shp < 3.5) {
+		r = 1 - abs(2 * x - 1);
+	} else if (shp < 4.5) {
+		r = sin(3.14159265 * x);
+	} else if (shp < 5.5) {
+		r = x * x * x;
+	} else if (shp < 6.5) {
+		r = (1 - x) * (1 - x) * (1 - x);
+	} else if (shp < 7.5) {
+		r = 1 - fract(x * 2);
+	} else if (shp < 8.5) {
+		r = 0.5 - 0.5 * cos(12.5663706 * x);
+	}
+	return r;
+}
+// PERFORMER: params 16+i lane 1, 32+i lane 2, value (shape + level*0.999)/10.
+// state 0/1 smoothed lanes, 2/3 last step, 4/5 step trig countdowns, 6 offset, 7 reset edge
+m_perf(c, b, d, g, s) {
+	beats = (peek(g, 6, 0) + peek(g, 0, 0)) * 4;
+	if (redge(d, s, 7, inp(c, b, s, 0))) {
+		ss(d, s, 6, beats);
+	}
+	tau = 0.0005 + prm(c, s, 4) * 0.06;
+	aa = 1 - exp(-1 / (tau * samplerate));
+	bip = prm(c, s, 5) > 0.5;
+	lb = 0;
+	x = 0;
+	fs = 0;
+	i = 0;
+	code = 0;
+	shp = 0;
+	lvl = 0;
+	y = 0;
+	ys = 0;
+	for (l = 0; l < 2; l += 1) {
+		lb = 4;
+		li = stp(prm(c, s, l), 4);
+		if (li < 0.5) {
+			lb = 2;
+		} else if (li > 2.5) {
+			lb = 16;
+		} else if (li > 1.5) {
+			lb = 8;
+		}
+		x = fract((beats - sg(d, s, 6)) / lb);
+		fs = x * 16;
+		i = min(15, floor(fs));
+		code = clamp(prm(c, s, 16 + l * 16 + i), 0, 0.99999) * 10;
+		shp = floor(code);
+		lvl = (code - shp) / 0.999;
+		y = lvl * pfn(shp, fs - i);
+		ys = sg(d, s, l) + aa * (y - sg(d, s, l));
+		ss(d, s, l, ys);
+		if (i != sg(d, s, 2 + l)) {
+			ss(d, s, 2 + l, i);
+			ss(d, s, 4 + l, mstosamps(4));
+		}
+		outp(b, s, l, (bip ? ys * 2 - 1 : ys) * (prm(c, s, 2 + l) * 2 - 1));
+		outp(b, s, 2 + l, cdown(d, s, 4 + l));
+		if (dtick) {
+			dput(s, 64 + l, ys);
+			dput(s, 66 + l, i);
+			dput(s, 68 + l, fs - i);
+		}
+	}
+	return 0;
+}
+
+// FOLLOWER: state 0/1 two one-pole stages, 2 armed, 3 trig countdown, 4 hits
+m_follow(c, b, d, s) {
+	gn = expm(prm(c, s, 0), 0.5, 12);
+	fc = expm(prm(c, s, 1), 2, 40);
+	thr = prm(c, s, 2);
+	rx = min(abs(inp(c, b, s, 0) * gn), 1);
+	e1 = olp(d, s * 128, rx, fc);
+	en = olp(d, s * 128 + 1, e1, fc);
+	if (sg(d, s, 2) < 0.5 && en < thr * 0.6) {
+		ss(d, s, 2, 1);
+	}
+	if (sg(d, s, 2) > 0.5 && en > thr) {
+		ss(d, s, 2, 0);
+		ss(d, s, 3, mstosamps(4));
+		ss(d, s, 4, sg(d, s, 4) + 1);
+		dput(s, 66, sg(d, s, 4));
+	}
+	outp(b, s, 0, en);
+	outp(b, s, 1, 1 - en);
+	outp(b, s, 2, cdown(d, s, 3));
+	if (dtick) {
+		dput(s, 64, en);
+		dput(s, 65, thr);
+	}
+	return 0;
+}
+
+// BUILD: state 0 armed, 1 running, 2 start bar, 3 drop countdown, 4 last bar,
+// 10 start edge
+m_build(c, b, d, g, s) {
+	bi = stp(prm(c, s, 0), 5);
+	nb = pow(2, bi);
+	kc = 1 + prm(c, s, 1) * 4;
+	go = max(inp(c, b, s, 0), prm(c, s, 2) > 0.5);
+	if (redge(d, s, 10, go)) {
+		ss(d, s, 0, 1);
+	}
+	barpos = peek(g, 6, 0) + peek(g, 0, 0);
+	bar = floor(barpos);
+	if (bar != sg(d, s, 4)) {
+		ss(d, s, 4, bar);
+		if (sg(d, s, 0) > 0.5) {
+			ss(d, s, 0, 0);
+			ss(d, s, 1, 1);
+			ss(d, s, 2, bar);
+		}
+	}
+	prog = 0;
+	rise = 0;
+	if (sg(d, s, 1) > 0.5) {
+		prog = (barpos - sg(d, s, 2)) / nb;
+		if (prog >= 1 || prog < 0) {
+			ss(d, s, 1, 0);
+			ss(d, s, 3, mstosamps(6));
+			prog = 0;
+		} else {
+			rise = pow(prog, kc);
+		}
+	}
+	outp(b, s, 0, rise);
+	outp(b, s, 1, cdown(d, s, 3));
+	outp(b, s, 2, sg(d, s, 1));
+	if (dtick) {
+		dput(s, 64, prog);
+		dput(s, 65, sg(d, s, 0));
+		dput(s, 66, sg(d, s, 1));
+		dput(s, 67, nb);
+		dput(s, 68, kc);
+		dput(s, 69, barpos);
+	}
+	return 0;
+}
+
+// SLOPE: state 0 position (0..1 rise, 1..2 fall), 1 running, 2 EOR, 3 EOC,
+// 10 trig edge
+m_slope(c, b, d, s) {
+	tm = pow(2, -inp(c, b, s, 1) * 2);
+	rise = max(mstosamps(expm(prm(c, s, 0), 3, 12000) * tm), 1);
+	fall = max(mstosamps(expm(prm(c, s, 1), 3, 12000) * tm), 1);
+	shp = prm(c, s, 2) * 2 - 1;
+	cyc = prm(c, s, 3) > 0.5;
+	lvl = prm(c, s, 4) * 2 - 1;
+	p = sg(d, s, 0);
+	if (redge(d, s, 10, inp(c, b, s, 0)) || (cyc && sg(d, s, 1) < 0.5)) {
+		ss(d, s, 1, 1);
+		p = 0;
+	}
+	if (sg(d, s, 1) > 0.5) {
+		if (p < 1) {
+			p = p + 1 / rise;
+			if (p >= 1) {
+				p = 1;
+				ss(d, s, 2, mstosamps(4));
+			}
+		} else {
+			p = p + 1 / fall;
+			if (p >= 2) {
+				p = 2;
+				ss(d, s, 1, 0);
+				ss(d, s, 3, mstosamps(4));
+			}
+		}
+	}
+	ss(d, s, 0, p);
+	u = 0;
+	if (sg(d, s, 1) > 0.5 || p < 2) {
+		u = p < 1 ? p : 2 - p;
+	}
+	y = u;
+	if (shp > 0.02) {
+		y = pow(u, 1 + 3 * shp);
+	} else if (shp < -0.02) {
+		y = 1 - pow(1 - u, 1 - 3 * shp);
+	}
+	outp(b, s, 0, y * lvl);
+	outp(b, s, 1, cdown(d, s, 2));
+	outp(b, s, 2, cdown(d, s, 3));
+	if (dtick) {
+		dput(s, 64, p);
+		dput(s, 65, y);
+		dput(s, 66, sg(d, s, 1));
+		dput(s, 67, rise / samplerate);
+		dput(s, 68, fall / samplerate);
+	}
+	return 0;
+}
+
+// WORKOUT: state 0 clock count, 1 period, 2 samples since clock, 10-17 last
+// pulse index, 20-27 gate countdowns, 30-37 hit counters, 40/41 edges
+m_workout(c, b, d, g, s) {
+	if (redge(d, s, 40, rst16(c, b, g, s, 1))) {
+		ss(d, s, 0, 0);
+		for (i = 0; i < 8; i += 1) {
+			ss(d, s, 10 + i, -1);
+		}
+	}
+	cnt = sg(d, s, 2) + 1;
+	if (redge(d, s, 41, clk16(c, b, g, s, 0))) {
+		ss(d, s, 1, cnt);
+		cnt = 0;
+		ss(d, s, 0, sg(d, s, 0) + 1);
+	}
+	ss(d, s, 2, cnt);
+	per = max(sg(d, s, 1), 1);
+	ce = sg(d, s, 0);
+	pos16 = ce - 1 + min(cnt / per, 0.999);
+	sh = stp(prm(c, s, 24), 16);
+	r = 0;
+	n = 0;
+	kk = 0;
+	fire = 0;
+	for (i = 0; i < 8; i += 1) {
+		if (ce > 0.5) {
+			r = peek(g, 150 + stp(prm(c, s, i), 10), 0);
+			n = floor(pos16 / 4 * r + 0.000001);
+			if (n != sg(d, s, 10 + i)) {
+				ss(d, s, 10 + i, n);
+				fire = 1;
+				kk = stp(prm(c, s, 8 + i), 16);
+				if (kk > 0.5) {
+					if (((((n + sh) % 16) + 16) % 16 * kk) % 16 >= kk) {
+						fire = 0;
+					}
+				}
+				if (rnd01() > prm(c, s, 16 + i)) {
+					fire = 0;
+				}
+				if (fire) {
+					ss(d, s, 20 + i, min(mstosamps(15), per * 4 / r * 0.5));
+					ss(d, s, 30 + i, sg(d, s, 30 + i) + 1);
+					dput(s, 64 + i, sg(d, s, 30 + i));
+				}
+			}
+		}
+		outp(b, s, i, cdown(d, s, 20 + i));
+	}
+	return 0;
+}
+
+// MARBLES: state 0 clock count, 1 pulse index, 2 period, 3 since clock,
+// 4 pending countdown (-1 none), 5 pending coin, 6-8 x targets, 9-11 x now,
+// 12-14 T gates, 15 rst edge, 16 clk edge, 17 quant timer, 18 quantized,
+// 19 hit counter, 20-35 coin memory (0 unset, 1 tails, 2 heads),
+// 40-87 x memory (v + 1, 0 unset)
+m_marbles(c, b, d, sc, g, s) {
+	dv = pow(2, stp(prm(c, s, 0), 4));
+	jit = prm(c, s, 1);
+	tb = prm(c, s, 2);
+	deja = prm(c, s, 3);
+	len = stp(prm(c, s, 4), 16) + 1;
+	spr = prm(c, s, 5);
+	xb = prm(c, s, 6);
+	mode = stp(prm(c, s, 7), 3);
+	scl = stp(prm(c, s, 8), 8);
+	root = stp(prm(c, s, 9), 12);
+	octv = stp(prm(c, s, 10), 5) - 2;
+	rng = 0.25 + prm(c, s, 11) * 3.75;
+	if (redge(d, s, 15, rst16(c, b, g, s, 1))) {
+		ss(d, s, 0, 0);
+		ss(d, s, 1, 0);
+	}
+	since = sg(d, s, 3) + 1;
+	slot = 0;
+	coin = 0;
+	tm = 0;
+	xm = 0;
+	v = 0;
+	gg = 0;
+	uu = 0;
+	deg = 0;
+	cvv = 0;
+	if (redge(d, s, 16, clk16(c, b, g, s, 0))) {
+		ss(d, s, 2, since);
+		since = 0;
+		if ((sg(d, s, 0) % dv) < 0.5) {
+			slot = sg(d, s, 1) % len;
+			ss(d, s, 1, sg(d, s, 1) + 1);
+			tm = sg(d, s, 20 + slot);
+			if (tm < 0.5 || rnd01() > deja) {
+				coin = rnd01() < tb;
+				ss(d, s, 20 + slot, coin + 1);
+			} else {
+				coin = tm > 1.5;
+			}
+			ss(d, s, 5, coin);
+			ss(d, s, 4, floor(rnd01() * jit * sg(d, s, 2) * dv * 0.45));
+			for (k = 0; k < 3; k += 1) {
+				xm = sg(d, s, 40 + k * 16 + slot);
+				if (xm < 0.5 || rnd01() > deja) {
+					gg = (rnd01() + rnd01() + rnd01() + rnd01() - 2) * 0.5;
+					uu = rnd01() * 2 - 1;
+					v = xb + gg * spr * 0.9;
+					if (spr >= 0.5) {
+						v = xb + (gg * (1 - spr) * 2 + uu * (spr - 0.5) * 2) * 0.5;
+					}
+					v = clamp(v, 0, 1);
+					ss(d, s, 40 + k * 16 + slot, v + 1);
+				} else {
+					v = xm - 1;
+				}
+				if (mode > 1.5) {
+					deg = floor(v * rng * peek(g, 160 + scl, 0) + 0.5);
+					cvv = octv + (root + degsemi(sc, scl, deg)) / 12;
+				} else {
+					cvv = octv + (root + v * rng * 12) / 12;
+				}
+				ss(d, s, 6 + k, cvv);
+				dput(s, 72 + k, v);
+			}
+		}
+		ss(d, s, 0, sg(d, s, 0) + 1);
+	}
+	ss(d, s, 3, since);
+	pend = sg(d, s, 4);
+	if (pend >= 0) {
+		pend = pend - 1;
+		if (pend < 0) {
+			ss(d, s, 13, mstosamps(8));
+			if (sg(d, s, 5) > 0.5) {
+				ss(d, s, 12, mstosamps(8));
+			} else {
+				ss(d, s, 14, mstosamps(8));
+			}
+			if (mode > 0.5) {
+				for (k = 0; k < 3; k += 1) {
+					ss(d, s, 9 + k, sg(d, s, 6 + k));
+				}
+			}
+			ss(d, s, 19, sg(d, s, 19) + 1);
+			dput(s, 64, sg(d, s, 19));
+			dput(s, 65, sg(d, s, 5));
+		}
+		ss(d, s, 4, pend);
+	}
+	if (mode < 0.5) {
+		aa = 1 - exp(-1 / max(sg(d, s, 2) * dv * 0.35, 1));
+		for (k = 0; k < 3; k += 1) {
+			ss(d, s, 9 + k, sg(d, s, 9 + k) + aa * (sg(d, s, 6 + k) - sg(d, s, 9 + k)));
+		}
+	}
+	outp(b, s, 0, cdown(d, s, 12));
+	outp(b, s, 1, cdown(d, s, 13));
+	outp(b, s, 2, cdown(d, s, 14));
+	outp(b, s, 3, sg(d, s, 9));
+	outp(b, s, 4, sg(d, s, 10));
+	outp(b, s, 5, sg(d, s, 11));
+	qt = sg(d, s, 17) + 1;
+	if (qt >= 16) {
+		qt = 0;
+		ss(d, s, 18, quant(sc, g, scl, root, inp(c, b, s, 2)));
+	}
+	ss(d, s, 17, qt);
+	outp(b, s, 6, sg(d, s, 18));
+	if (dtick) {
+		dput(s, 66, sg(d, s, 9));
+		dput(s, 67, sg(d, s, 10));
+		dput(s, 68, sg(d, s, 11));
+		dput(s, 69, len);
+		dput(s, 70, sg(d, s, 1) % len);
+	}
+	return 0;
+}
+
+// ENTROPY: state 0-15 shift register, 16 clock count, 17 brown, 18-20 pink,
+// 21 logistic, 22 gate countdown, 23 trig countdown, 24 cv target, 25 cv,
+// 26 pitch, 27 period, 28 since clock, 29/30 edges, 31 step counter, 32 started
+m_entropy(c, b, d, sc, g, s) {
+	dens = prm(c, s, 0);
+	lock = prm(c, s, 1);
+	len = peek(g, 170 + stp(prm(c, s, 2), 10), 0);
+	col = stp(prm(c, s, 3), 4);
+	rng = 0.1 + prm(c, s, 4) * 2.9;
+	scl = stp(prm(c, s, 5), 8);
+	root = stp(prm(c, s, 6), 12);
+	octv = stp(prm(c, s, 7), 5) - 2;
+	dv = peek(g, 180 + stp(prm(c, s, 8), 5), 0);
+	slew = expm(prm(c, s, 9), 1, 1000);
+	if (sg(d, s, 32) < 0.5) {
+		ss(d, s, 32, 1);
+		for (k = 0; k < 16; k += 1) {
+			ss(d, s, k, rnd01());
+		}
+		ss(d, s, 17, 0.5);
+		ss(d, s, 21, 0.37);
+	}
+	if (redge(d, s, 30, rst16(c, b, g, s, 1))) {
+		ss(d, s, 16, 0);
+	}
+	since = sg(d, s, 28) + 1;
+	head = 0;
+	nv = 0;
+	v = 0;
+	on = 0;
+	deg = 0;
+	if (redge(d, s, 29, clk16(c, b, g, s, 0))) {
+		ss(d, s, 27, since);
+		since = 0;
+		if ((sg(d, s, 16) % dv) < 0.5) {
+			head = sg(d, s, 0);
+			for (k = 0; k < 15; k += 1) {
+				ss(d, s, k, sg(d, s, k + 1));
+			}
+			if (rnd01() < lock) {
+				nv = head;
+			} else if (col < 0.5) {
+				nv = rnd01();
+			} else if (col < 1.5) {
+				ss(d, s, 18, 0.99 * sg(d, s, 18) + rnd01() * 0.1);
+				ss(d, s, 19, 0.9 * sg(d, s, 19) + rnd01() * 0.1);
+				ss(d, s, 20, rnd01());
+				nv = clamp(sg(d, s, 18) * 0.1 + sg(d, s, 19) * 0.3 + sg(d, s, 20) * 0.6, 0, 1);
+			} else if (col < 2.5) {
+				ss(d, s, 17, clamp(sg(d, s, 17) + noise() * 0.125, 0, 1));
+				nv = sg(d, s, 17);
+			} else {
+				ss(d, s, 21, 3.99 * sg(d, s, 21) * (1 - sg(d, s, 21)));
+				nv = sg(d, s, 21);
+			}
+			ss(d, s, 15, nv);
+			v = sg(d, s, 16 - len);
+			on = (rnd01() * 0.3 + fract(v * 7.31) * 0.7) < dens;
+			deg = floor(v * rng * peek(g, 160 + scl, 0) + 0.5);
+			ss(d, s, 26, octv + (root + degsemi(sc, scl, deg)) / 12);
+			ss(d, s, 24, v * 2 - 1);
+			if (on) {
+				ss(d, s, 22, max(sg(d, s, 27), 1) * dv * 0.7);
+				ss(d, s, 23, mstosamps(4));
+			}
+			ss(d, s, 31, sg(d, s, 31) + 1);
+			for (k = 0; k < 16; k += 1) {
+				dput(s, 64 + k, sg(d, s, k));
+			}
+			dput(s, 80, len);
+			dput(s, 81, on);
+			dput(s, 82, sg(d, s, 31));
+		}
+		ss(d, s, 16, sg(d, s, 16) + 1);
+	}
+	ss(d, s, 28, since);
+	ss(d, s, 25, sg(d, s, 24) + (sg(d, s, 25) - sg(d, s, 24)) * exp(-1 / (slew * 0.001 * samplerate)));
+	gt = cdown(d, s, 22);
+	outp(b, s, 0, sg(d, s, 26));
+	outp(b, s, 1, gt);
+	outp(b, s, 2, cdown(d, s, 23));
+	outp(b, s, 3, sg(d, s, 25));
+	if (dtick) {
+		dput(s, 83, gt);
+		dput(s, 84, lock);
+	}
+	return 0;
+}
+
+// LOGIC: state 0 last function value, 1/2 trig countdowns
+m_logic(c, b, d, s) {
+	fnc = stp(prm(c, s, 0), 4);
+	la = inp(c, b, s, 0) > 0.5;
+	lb = inp(c, b, s, 1) > 0.5;
+	lc = inp(c, b, s, 2) > 0.5;
+	np = (srcof(c, s, 0) > 0.5) + (srcof(c, s, 1) > 0.5) + (srcof(c, s, 2) > 0.5);
+	n = la * (srcof(c, s, 0) > 0.5) + lb * (srcof(c, s, 1) > 0.5) + lc * (srcof(c, s, 2) > 0.5);
+	q = 0;
+	if (fnc < 0.5) {
+		q = np > 0 && n == np;
+	} else if (fnc < 1.5) {
+		q = n > 0;
+	} else if (fnc < 2.5) {
+		q = (n % 2) == 1;
+	} else {
+		q = n == 1;
+	}
+	if (q > 0.5 && sg(d, s, 0) < 0.5) {
+		ss(d, s, 1, mstosamps(4));
+	}
+	if (q < 0.5 && sg(d, s, 0) > 0.5) {
+		ss(d, s, 2, mstosamps(4));
+	}
+	ss(d, s, 0, q);
+	outp(b, s, 0, cdown(d, s, 1));
+	outp(b, s, 1, cdown(d, s, 2));
+	outp(b, s, 2, q);
+	outp(b, s, 3, 1 - q);
+	if (dtick) {
+		dput(s, 64, la);
+		dput(s, 65, lb);
+		dput(s, 66, lc);
+		dput(s, 67, q);
+		dput(s, 68, np);
+	}
+	return 0;
+}
+
+// COMPARE: state 0 Schmitt state, 1/2 UP/DOWN countdowns, 3/4 counters
+m_compare(c, b, d, s) {
+	a = inp(c, b, s, 0);
+	bv = prm(c, s, 0) * 2 - 1;
+	if (srcof(c, s, 1) > 0.5) {
+		bv = inp(c, b, s, 1);
+	}
+	win = prm(c, s, 1) * 0.5;
+	hy = prm(c, s, 2) * 0.5;
+	df = a - bv;
+	st0 = sg(d, s, 0);
+	if (st0 < 0.5 && df > hy) {
+		st0 = 1;
+		ss(d, s, 1, mstosamps(4));
+		ss(d, s, 3, sg(d, s, 3) + 1);
+	} else if (st0 > 0.5 && df < -hy) {
+		st0 = 0;
+		ss(d, s, 2, mstosamps(4));
+		ss(d, s, 4, sg(d, s, 4) + 1);
+	}
+	ss(d, s, 0, st0);
+	outp(b, s, 0, df > 0);
+	outp(b, s, 1, df < 0);
+	outp(b, s, 2, abs(df) <= win);
+	outp(b, s, 3, cdown(d, s, 1));
+	outp(b, s, 4, cdown(d, s, 2));
+	if (dtick) {
+		dput(s, 64, a);
+		dput(s, 65, bv);
+		dput(s, 66, win);
+		dput(s, 67, hy);
+		dput(s, 68, st0);
+		dput(s, 69, sg(d, s, 3));
+		dput(s, 70, sg(d, s, 4));
+	}
+	return 0;
+}
+
+// EDGE: state 0 last level, 1-3 RISE/FALL/BOTH countdowns, 4/5 counters
+m_edge(c, b, d, s) {
+	w = mstosamps(expm(prm(c, s, 0), 4, 2000));
+	x = (inp(c, b, s, 0) > 0.5) != (prm(c, s, 1) > 0.5);
+	if (x && sg(d, s, 0) < 0.5) {
+		ss(d, s, 1, w);
+		ss(d, s, 3, w);
+		ss(d, s, 4, sg(d, s, 4) + 1);
+	}
+	if (!x && sg(d, s, 0) > 0.5) {
+		ss(d, s, 2, w);
+		ss(d, s, 3, w);
+		ss(d, s, 5, sg(d, s, 5) + 1);
+	}
+	ss(d, s, 0, x);
+	outp(b, s, 0, cdown(d, s, 1));
+	outp(b, s, 1, cdown(d, s, 2));
+	outp(b, s, 2, cdown(d, s, 3));
+	outp(b, s, 3, x);
+	if (dtick) {
+		dput(s, 64, x);
+		dput(s, 65, sg(d, s, 4));
+		dput(s, 66, sg(d, s, 5));
+	}
+	return 0;
+}
+
+// FLIP: state 0/1 q, 2/3 clock edges, 4 reset edge
+m_flip(c, b, d, s) {
+	rs = redge(d, s, 4, inp(c, b, s, 6));
+	md = 0;
+	q = 0;
+	dd = 0;
+	kk = 0;
+	ck = 0;
+	for (ch = 0; ch < 2; ch += 1) {
+		md = stp(prm(c, s, ch), 5);
+		q = sg(d, s, ch);
+		dd = inp(c, b, s, ch * 3 + 1) > 0.5;
+		kk = inp(c, b, s, ch * 3 + 2) > 0.5;
+		ck = redge(d, s, 2 + ch, inp(c, b, s, ch * 3));
+		if (md > 3.5) {
+			if (dd) {
+				q = 1;
+			}
+			if (kk) {
+				q = 0;
+			}
+		} else if (ck) {
+			if (md < 0.5) {
+				q = 1 - q;
+			} else if (md < 1.5) {
+				q = dd;
+			} else if (md < 2.5) {
+				if (dd) {
+					q = 1 - q;
+				}
+			} else {
+				if (dd && kk) {
+					q = 1 - q;
+				} else if (dd) {
+					q = 1;
+				} else if (kk) {
+					q = 0;
+				}
+			}
+		}
+		if (rs) {
+			q = 0;
+		}
+		ss(d, s, ch, q);
+		outp(b, s, ch * 2, q);
+		outp(b, s, ch * 2 + 1, 1 - q);
+	}
+	if (dtick) {
+		dput(s, 64, sg(d, s, 0));
+		dput(s, 65, sg(d, s, 1));
+	}
+	return 0;
+}
+
+// COUNT: state 0 count, 1 DIV countdown, 2 CARRY countdown, 3/4 edges,
+// 5 clock level, 6 carries
+m_count(c, b, d, s) {
+	n = stp(prm(c, s, 0), 15) + 2;
+	wm = stp(prm(c, s, 1), 3);
+	cnt = sg(d, s, 0) % n;
+	if (redge(d, s, 4, inp(c, b, s, 2))) {
+		cnt = 0;
+	}
+	ckv = inp(c, b, s, 0);
+	if (redge(d, s, 3, ckv)) {
+		if (inp(c, b, s, 1) > 0.5) {
+			cnt = cnt - 1;
+			if (cnt < 0) {
+				cnt = n - 1;
+				ss(d, s, 2, mstosamps(4));
+				ss(d, s, 6, sg(d, s, 6) + 1);
+			}
+		} else {
+			cnt = cnt + 1;
+			if (cnt >= n) {
+				cnt = 0;
+				ss(d, s, 2, mstosamps(4));
+				ss(d, s, 6, sg(d, s, 6) + 1);
+			}
+		}
+		if (cnt == 0) {
+			ss(d, s, 1, mstosamps(4));
+		}
+	}
+	ss(d, s, 0, cnt);
+	dvo = cdown(d, s, 1);
+	if (wm == 1) {
+		dvo = cnt < n * 0.5;
+	} else if (wm == 2) {
+		dvo = (cnt == 0) && (ckv > 0.5);
+	}
+	outp(b, s, 0, dvo);
+	outp(b, s, 1, cdown(d, s, 2));
+	outp(b, s, 2, (cnt % 2) >= 1);
+	outp(b, s, 3, (floor(cnt / 2) % 2) >= 1);
+	outp(b, s, 4, (floor(cnt / 4) % 2) >= 1);
+	outp(b, s, 5, (floor(cnt / 8) % 2) >= 1);
+	outp(b, s, 6, cnt / max(n - 1, 1));
+	if (dtick) {
+		dput(s, 64, cnt);
+		dput(s, 65, n);
+		dput(s, 66, sg(d, s, 6));
+	}
+	return 0;
+}
+
+// TIMING: state 0 last in, 1 out level, 2 timer (samples since rise), 3 gate
+// length (stretch/oneshot), 4 ratchet hits left, 5 ratchet spacing, 6 ratchet
+// countdown, 7 mask step, 8 clk edge, 9 clock period, 10 since clock,
+// 11 EOG countdown, 12 delay write index, 13 last out; delay line in tdl
+m_timing(c, b, d, dl, g, s) {
+	md = stp(prm(c, s, 0), 5);
+	sy = stp(prm(c, s, 2), 7);
+	tsamp = mstosamps(expm(prm(c, s, 1), 5, 2000));
+	if (sy > 0.5) {
+		tsamp = peek(g, 2, 0) * 0.125 * pow(2, sy - 1);
+	}
+	cnt = stp(prm(c, s, 3), 6) + 2;
+	if (cnt > 7.5) {
+		cnt = 8;
+	}
+	msk = stp(prm(c, s, 4), 11);
+	retr = prm(c, s, 5) > 0.5;
+	x = inp(c, b, s, 0) > 0.5;
+	rise = x && sg(d, s, 0) < 0.5;
+	ss(d, s, 0, x);
+	since = sg(d, s, 10) + 1;
+	ck = redge(d, s, 8, clk16(c, b, g, s, 1));
+	if (ck) {
+		ss(d, s, 9, since);
+		since = 0;
+		ss(d, s, 7, (sg(d, s, 7) + 1) % peek(g, 290 + msk, 0));
+	}
+	ss(d, s, 10, since);
+	tmr = sg(d, s, 2) + 1;
+	if (rise) {
+		tmr = 0;
+	}
+	ss(d, s, 2, tmr);
+	o = 0;
+	if (md < 0.5) {
+		// DELAY: the input gate, tsamp later (control-rate line, 8 samples a cell)
+		wi = sg(d, s, 12);
+		if ((smpc % 8) == 0) {
+			poke(dl, x, (s - @BASE_timing@) * 16384 + wi, 0);
+			wi = (wi + 1) % 16384;
+			ss(d, s, 12, wi);
+		}
+		ri = (wi - 1 - floor(min(tsamp, 16000 * 8) / 8) + 16384 * 2) % 16384;
+		o = peek(dl, (s - @BASE_timing@) * 16384 + ri, 0);
+	} else if (md < 1.5) {
+		o = x || tmr < tsamp;
+	} else if (md < 2.5) {
+		on2 = sg(d, s, 1);
+		if (rise && (on2 < 0.5 || retr)) {
+			ss(d, s, 3, tsamp);
+		}
+		o = cdown(d, s, 3);
+	} else if (md < 3.5) {
+		if (rise) {
+			ss(d, s, 4, cnt);
+			ss(d, s, 5, max(sg(d, s, 9) > 1 ? sg(d, s, 9) : tsamp, cnt * 8) / cnt);
+			ss(d, s, 6, 0);
+		}
+		rc = sg(d, s, 6) - 1;
+		if (rc <= 0 && sg(d, s, 4) > 0.5) {
+			ss(d, s, 4, sg(d, s, 4) - 1);
+			rc = sg(d, s, 5);
+		}
+		ss(d, s, 6, rc);
+		o = rc > sg(d, s, 5) * 0.5;
+	} else {
+		o = x && peek(g, 300 + msk * 16 + sg(d, s, 7), 0) > 0.5;
+	}
+	if (o < 0.5 && sg(d, s, 13) > 0.5) {
+		ss(d, s, 11, mstosamps(4));
+	}
+	ss(d, s, 13, o);
+	ss(d, s, 1, o);
+	outp(b, s, 0, o);
+	outp(b, s, 1, cdown(d, s, 11));
+	if (dtick) {
+		dput(s, 64, x);
+		dput(s, 65, o);
+		dput(s, 66, sg(d, s, 7));
+		dput(s, 67, peek(g, 290 + msk, 0));
+		dput(s, 68, msk);
+	}
+	return 0;
+}

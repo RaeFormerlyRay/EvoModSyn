@@ -598,7 +598,7 @@ function paintDisplay(g, m) {
 	var s;
 	if (focus && focus.m === m) {
 		var kn = T.knobs[focus.k];
-		s = kn.label + '  ' + fmtVal(kn, m.vals[focus.k]);
+		s = kn.label + '  ' + fmtVal(kn, m.vals[focus.k], m);
 		var rt = routesOn(m.slot, focus.k);
 		if (rt.length) s += '  MOD ' + (rt[rt.length - 1].steps > 1 ? 'STEP' : (rt[rt.length - 1].depth > 0 ? '+' : '') + Math.round(rt[rt.length - 1].depth * 100) + '%');
 	} else if (D.title && m.d) s = D.title(m);
@@ -619,3 +619,360 @@ function paintDisplay(g, m) {
 		g.restore();
 	}
 }
+
+// ================================================================ batch 2
+// shared: a history trace (values -1..1 or 0..1) across a rectangle
+function traceLine(g, a, x, y, w, h, c, lw, alpha, uni) {
+	var p = [];
+	for (var i = 0; i < a.length; i++) {
+		var v = Math.max(uni ? 0 : -1, Math.min(1, a[i]));
+		p.push(x + w * i / (a.length - 1), uni ? y + h - v * h : y + h / 2 - v * h / 2);
+	}
+	glow(g, p, c, lw || 1.2, alpha === undefined ? 1 : alpha);
+}
+function gateLane(g, a, x, y, w, h, c) {
+	var sw = w / a.length;
+	for (var i = 0; i < a.length; i++) if (a[i] > 0.5) box(g, x + i * sw, y, sw + 0.4, h, c, 0.3 + 0.7 * i / a.length);
+}
+// lanes of hit history driven by counters in the display values
+function hitLanes(m, base, n, len) {
+	var lanes = hist(m, 'lanes', n * len), lc = hist(m, 'lastc', n);
+	for (var k = 0; k < n; k++) {
+		for (var i = 0; i < len - 1; i++) lanes[k * len + i] = lanes[k * len + i + 1];
+		var hit = m.d[base + k] !== lc[k];
+		lc[k] = m.d[base + k];
+		lanes[k * len + len - 1] = hit ? 1 : 0;
+	}
+}
+var ORBIT_C = [[0.32, 0.95, 1, 1], [1, 0.62, 0.3, 1], [0.7, 0.5, 1, 1], [0.5, 1, 0.55, 1]];
+function hshJS(k, l) { var x = Math.sin(k * 12.9898 + l * 78.233) * 43758.5453; return x - Math.floor(x); }
+function oshapeJS(i, ph, cyc, ln) {
+	switch (i) {
+		case 0: return Math.sin(6.2831853 * ph);
+		case 1: return 1 - 4 * Math.abs(((ph + 0.25) % 1) - 0.5);
+		case 2: return 1 - 2 * ph;
+		case 3: return 2 * ph - 1;
+		case 4: return ph < 0.5 ? 1 : -1;
+		case 5: return ph < 0.22 ? 1 : -1;
+		case 6: return hshJS(cyc, ln) * 2 - 1;
+		case 7: { var a = hshJS(cyc, ln), b = hshJS(cyc + 1, ln); return (a + (b - a) * (1 - Math.cos(Math.PI * ph)) / 2) * 2 - 1; }
+		case 8: return Math.abs(Math.cos(Math.PI * 4 * Math.pow(ph, 0.7))) * (1 - ph) * 2 - 1;
+		case 9: return Math.floor(ph * 4) / 3 * 2 - 1;
+		default: return Math.exp(-6 * ph) * 2 - 1;
+	}
+}
+DISPLAYS.orbit = function (g, m, x, y, w, h, c) {
+	var d = m.d, pw = (w - 6) / 2, ph = (h - 4) / 2;
+	for (var i = 0; i < 4; i++) {
+		var px = x + (i % 2) * (pw + 6), py = y + Math.floor(i / 2) * (ph + 4), col = ORBIT_C[i];
+		var sx = Math.max(0, Math.min(1, m.vals[i * 3 + 1])) * 10, k = Math.min(9, Math.floor(sx)), f = sx - k;
+		var dep = m.vals[i * 3 + 2] * 2 - 1, cyc = d[72 + i] || 0, pts = [];
+		for (var j = 0; j <= 40; j++) {
+			var p = j / 40, v = (oshapeJS(k, p, cyc, i) * (1 - f) + oshapeJS(k + 1, p, cyc, i) * f) * dep;
+			pts.push(px + pw * p, py + ph / 2 - v * (ph / 2 - 2));
+		}
+		box(g, px, py + ph / 2, pw, 1, [1, 1, 1], 0.08);
+		glow(g, pts, col, 1, 0.75);
+		var hp = d[68 + i] || 0, hv = d[64 + i] || 0;
+		if (m.vals[16] > 0.5) hv = hv * 2 - Math.abs(dep);
+		dot(g, px + pw * hp, py + ph / 2 - Math.max(-1, Math.min(1, hv)) * (ph / 2 - 2), 1.8, col, 1);
+		small(g, '' + (i + 1), px + 1, py + 7, [col[0], col[1], col[2], 0.7], 'l', 6.5);
+	}
+};
+DISPLAYS.orbit.title = function (m) { return 'ORBIT ' + (m.i + 1) + '  ' + (m.vals[12] > 0.5 ? 'SYNC' : 'FREE') + '  ' + fmtVal(m.type.knobs[1], m.vals[1]); };
+
+DISPLAYS.attract = function (g, m, x, y, w, h, c) {
+	var tr = m.h.trail || [], n = tr.length / 2, cx = x + w / 2, cy = y + h / 2, rx = w / 2 - 4, ry = h / 2 - 3;
+	box(g, x, cy, w, 1, [1, 1, 1], 0.06);
+	box(g, cx, y, 1, h, [1, 1, 1], 0.06);
+	var chunk = 24;
+	for (var s0 = 0; s0 < n - 1; s0 += chunk) {
+		var p = [];
+		for (var i = s0; i <= Math.min(n - 1, s0 + chunk); i++) p.push(cx + tr[i * 2] * rx, cy - tr[i * 2 + 1] * ry);
+		var a = (s0 + chunk / 2) / n;
+		faint(g, p, c, 2.6, 0.08 * a);
+		faint(g, p, c, 1, 0.15 + 0.85 * a * a);
+	}
+	if (n) dot(g, cx + tr[(n - 1) * 2] * rx, cy - tr[(n - 1) * 2 + 1] * ry, 2.2, [1, 1, 1], 1);
+	var d = m.d;
+	box(g, x + w - 4, y + h / 2, 3, -(d[67] || 0) * (h / 2 - 2), c, 0.9);
+};
+DISPLAYS.attract.poll = function (m) {
+	var d = m.d, cnt = d[64] || 0, last = m.h.tcount === undefined ? cnt : m.h.tcount;
+	var tr = m.h.trail || (m.h.trail = []);
+	var nnew = Math.min(32, cnt - last);
+	if (cnt < last) nnew = 0;
+	for (var j = nnew; j >= 1; j--) {
+		var idx = ((cnt - j) % 32 + 32) % 32;
+		tr.push(d[idx * 2] || 0, d[idx * 2 + 1] || 0);
+	}
+	if (tr.length > 1400) tr.splice(0, tr.length - 1400);
+	m.h.tcount = cnt;
+};
+DISPLAYS.attract.title = function (m) { return 'ATTRACTOR ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  CHAOS ' + Math.round(m.vals[2] * 100) + '%'; };
+
+// ---- PERFORMER: shapes and the step field
+var PERF_N = ['HOLD', 'UP', 'DOWN', 'TRI', 'HUMP', 'EXP UP', 'EXP DN', 'DOUBLE', 'WOBBLE', 'OFF'];
+function pfnJS(sh, x) { return [1, x, 1 - x, 1 - Math.abs(2 * x - 1), Math.sin(Math.PI * x), x * x * x, Math.pow(1 - x, 3), 1 - ((x * 2) % 1), 0.5 - 0.5 * Math.cos(4 * Math.PI * x), 0][sh] || 0; }
+function perfShape(v) { return Math.min(9, Math.floor(Math.max(0, Math.min(0.99999, v)) * 10)); }
+function perfLevel(v) { var c = Math.max(0, Math.min(0.99999, v)) * 10; return Math.min(1, (c - Math.floor(c)) / 0.999); }
+function perfCode(sh, lv) { return (sh + Math.max(0, Math.min(1, lv)) * 0.999) / 10; }
+function setPerfStep(m, k, sh, lv) {
+	var v = perfCode(sh, lv);
+	if (m.vals[k] === v) return;
+	m.vals[k] = v; writeParam(m, k); m.dirty = true; changed();
+}
+var PERF_PRE = {
+	PUMP: function (i) { return [i % 4 === 0 ? 5 : 0, 1]; },
+	GATE: function (i) { return ['x.xxx.x.x.xxx.xx'.charAt(i) === 'x' ? 0 : 9, 1]; },
+	RISE: function (i) { return [0, (i + 1) / 16]; },
+	WOB8: function (i) { return [i % 2 ? 1 : 2, 1]; },
+	WOB16: function (i) { return [3, 1]; },
+	WOB3: function (i) { return i % 3 === 2 ? [1, 1] : [2, 0.9]; },
+	SWEEP: function (i) { return [0, 0.5 - 0.5 * Math.cos(Math.PI * 2 * i / 16)]; },
+	STAIRS: function (i) { return [0, Math.round(Math.random() * 6) / 6]; },
+	STUTTER: function (i) { return i >= 12 ? [7, 1] : (i % 2 ? [9, 1] : [0, 1]); },
+	DUB: function (i) { return [[8, 1], [8, 1], [4, 1], [9, 1], [2, 1], [2, 1], [8, 0.8], [1, 1], [3, 1], [3, 1], [4, 0.7], [9, 1], [7, 1], [7, 1], [8, 1], [1, 1]][i]; },
+	TALK: function (i) { return [[4, 3, 5, 8, 2][Math.floor(Math.random() * 5)], 0.5 + Math.random() * 0.5]; }
+};
+function applyPerfPreset(m, lane, write) {
+	var kn = m.type.knobs[6 + lane], name = fmtVal(kn, m.vals[6 + lane]), f = PERF_PRE[name];
+	if (!f) return;
+	for (var i = 0; i < 16; i++) {
+		var st = f(i);
+		m.vals[16 + lane * 16 + i] = perfCode(st[0], st[1]);
+		if (write) writeParam(m, 16 + lane * 16 + i);
+	}
+	m.dirty = true;
+}
+function drawPerfField(g, m, col) {
+	var P = m.L.perf, lh = P[3] / 2, cw = P[2] / 16;
+	rrect(g, P[0] - 2, P[1] - 2, P[2] + 4, P[3] + 4, 5);
+	g.set_source_rgba(1, 1, 1, 0.4);
+	g.fill();
+	drawLCD(g, P[0], P[1], P[2], P[3]);
+	for (var l = 0; l < 2; l++) {
+		var ly = P[1] + l * lh, c = l ? [1, 0.62, 0.3, 1] : traceCol(m.type);
+		for (var i = 0; i < 16; i++) {
+			var v = m.vals[16 + l * 16 + i], sh = perfShape(v), lv = perfLevel(v), cx = P[0] + i * cw, p = [];
+			rrect(g, cx + 1.5, ly + 3, cw - 3, lh - 6, 2);
+			g.set_source_rgba(1, 1, 1, i % 4 === 0 ? 0.07 : 0.035);
+			g.fill();
+			for (var j = 0; j <= 10; j++) p.push(cx + 3 + (cw - 6) * j / 10, ly + lh - 6 - lv * pfnJS(sh, j / 10) * (lh - 12));
+			if (sh !== 9) glow(g, p, c, 1.1, 0.95);
+			else { g.set_source_rgba(1, 1, 1, 0.2); g.rectangle(cx + cw / 2 - 1, ly + lh - 7, 2, 2); g.fill(); }
+		}
+		small(g, 'P' + (l + 1), P[0] + 2, ly + 9, [1, 1, 1, 0.45], 'l', 6.5);
+	}
+}
+function drawPerfHeads(g, m) {
+	var P = m.L.perf, lh = P[3] / 2, cw = P[2] / 16, d = m.d;
+	if (!d) return;
+	for (var l = 0; l < 2; l++) {
+		var st = Math.round(d[66 + l] || 0), fr = d[68 + l] || 0, ly = P[1] + l * lh;
+		var c = l ? [1, 0.62, 0.3, 1] : traceCol(m.type);
+		g.rectangle(P[0] + st * cw + 1, ly + 2, cw - 2, lh - 4);
+		g.set_source_rgba(c[0], c[1], c[2], 0.15);
+		g.fill();
+		dot(g, P[0] + st * cw + 3 + (cw - 6) * fr, ly + lh - 6 - Math.max(0, Math.min(1, d[64 + l] || 0)) * (lh - 12), 1.8, c, 1);
+	}
+}
+DISPLAYS.perf = function (g, m, x, y, w, h, c) {
+	var lh = h / 2 - 2;
+	for (var l = 0; l < 2; l++) {
+		var a = hist(m, 'p' + l, 90), col = l ? [1, 0.62, 0.3, 1] : c, ly = y + l * (lh + 4);
+		traceLine(g, a, x, ly, w - 10, lh, col, 1.2, 1, true);
+		var v = Math.max(0, Math.min(1, a[a.length - 1]));
+		box(g, x + w - 6, ly + lh * (1 - v), 5, lh * v, col, 0.9);
+	}
+};
+DISPLAYS.perf.poll = function (m) { histPush(m, 'p0', m.d[64] || 0, 90); histPush(m, 'p1', m.d[65] || 0, 90); };
+DISPLAYS.perf.title = function (m) { return 'PERFORMER ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[6], m.vals[6]) + ' / ' + fmtVal(m.type.knobs[7], m.vals[7]); };
+
+DISPLAYS.follow = function (g, m, x, y, w, h, c) {
+	var a = hist(m, 'env', 90), fl = m.h.flash || 0, p = [];
+	for (var i = 0; i < a.length; i++) p.push(x + w * i / (a.length - 1), y + h - Math.min(1, a[i]) * h);
+	pathPts(g, p); g.line_to(x + w, y + h); g.line_to(x, y + h); g.close_path();
+	lin(g, 0, y, 0, y + h, [[0, [c[0], c[1], c[2], 0.35]], [1, [c[0], c[1], c[2], 0.03]]]);
+	g.fill();
+	glow(g, p, c, 1.2, 1);
+	var ty = y + h - (m.d[65] || 0) * h;
+	box(g, x, ty, w, 1, [1, 0.8, 0.3], 0.8);
+	if (fl > 0.05) { box(g, x, y, w, h, [1, 1, 1], 0.12 * fl); dot(g, x + w - 4, ty, 2.2, [1, 0.8, 0.3], fl); }
+};
+DISPLAYS.follow.poll = function (m) {
+	histPush(m, 'env', m.d[64] || 0, 90);
+	m.h.flash = (m.h.flash || 0) * 0.8;
+	if (m.d[66] !== m.h.lastHit) { m.h.lastHit = m.d[66]; m.h.flash = 1; }
+};
+
+DISPLAYS.build = function (g, m, x, y, w, h, c) {
+	var d = m.d, k = d[68] || 2, pr = d[64] || 0, run = d[66] > 0.5, p = [];
+	for (var i = 0; i <= 40; i++) p.push(x + w * i / 40, y + h - 2 - Math.pow(i / 40, k) * (h - 4));
+	glow(g, p, c, 1.1, 0.4);
+	if (run) {
+		var tr = [];
+		for (i = 0; i <= 40 * pr; i++) tr.push(x + w * i / 40, y + h - 2 - Math.pow(i / 40, k) * (h - 4));
+		glow(g, tr, c, 1.8, 1);
+		dot(g, x + w * pr, y + h - 2 - Math.pow(pr, k) * (h - 4), 2.4, c, 1);
+		small(g, (d[67] - pr * d[67]).toFixed(1) + ' BARS', x, y + 7, c, 'l', 7.5);
+	} else if (d[65] > 0.5) small(g, 'ARMED', x, y + 7, frame % 16 < 8 ? [1, 0.8, 0.3, 1] : [1, 0.8, 0.3, 0.3], 'l', 8);
+	else small(g, 'READY', x, y + 7, [1, 1, 1, 0.4], 'l', 7.5);
+};
+
+DISPLAYS.slope = function (g, m, x, y, w, h, c) {
+	var d = m.d, R = Math.log(1 + (d[67] || 0.5) * 50), F = Math.log(1 + (d[68] || 0.5) * 50), sh = m.vals[2] * 2 - 1;
+	var xr = x + w * R / (R + F);
+	function Y(u) { var yv = u; if (sh > 0.02) yv = Math.pow(u, 1 + 3 * sh); else if (sh < -0.02) yv = 1 - Math.pow(1 - u, 1 - 3 * sh); return y + h - 2 - yv * (h - 4); }
+	var p = [];
+	for (var i = 0; i <= 24; i++) p.push(x + (xr - x) * i / 24, Y(i / 24));
+	for (i = 1; i <= 24; i++) p.push(xr + (x + w - xr) * i / 24, Y(1 - i / 24));
+	pathPts(g, p); g.close_path();
+	lin(g, 0, y, 0, y + h, [[0, [c[0], c[1], c[2], 0.25]], [1, [c[0], c[1], c[2], 0.02]]]);
+	g.fill();
+	glow(g, p, c, 1.1, 0.5);
+	if (d[66] > 0.5 || (d[64] || 0) < 2) {
+		var pp = d[64] || 0, hx = pp < 1 ? x + (xr - x) * pp : xr + (x + w - xr) * (pp - 1);
+		var tr = [];
+		for (i = 0; i < p.length; i += 2) if (p[i] <= hx) tr.push(p[i], p[i + 1]);
+		tr.push(hx, Y(pp < 1 ? pp : 2 - pp));
+		glow(g, tr, c, 1.8, 1);
+		dot(g, hx, Y(pp < 1 ? pp : 2 - pp), 2.4, c, 1);
+	}
+};
+DISPLAYS.slope.title = function (m) { return 'SLOPE ' + (m.i + 1) + '  ' + (m.vals[3] > 0.5 ? 'CYCLE' : 'ONE-SHOT') + '  ' + fmtVal(m.type.knobs[2], m.vals[2]); };
+
+DISPLAYS.workout = function (g, m, x, y, w, h, c) {
+	var n = 48, lanes = hist(m, 'lanes', 8 * n), lh = h / 8, lw = (w - 32) / n;
+	for (var k = 0; k < 8; k++) {
+		var ly = y + k * lh;
+		small(g, fmtVal(m.type.knobs[k], m.vals[k]), x, ly + lh - 1, [1, 1, 1, 0.5], 'l', 5.5);
+		for (var i = 0; i < n; i++) if (lanes[k * n + i] > 0) box(g, x + 30 + i * lw, ly + 1, Math.max(1, lw - 0.6), lh - 2, ORBIT_C[k % 4], 0.3 + 0.7 * i / n);
+		if (lanes[k * n + n - 1] > 0) dot(g, x + w - 2, ly + lh / 2, 1.6, ORBIT_C[k % 4], 1);
+	}
+};
+DISPLAYS.workout.poll = function (m) { hitLanes(m, 64, 8, 48); };
+
+DISPLAYS.marbles = function (g, m, x, y, w, h, c) {
+	var a = m.h.mb || [], n = a.length / 2;
+	for (var i = 0; i < n; i++) {
+		var age = (n - i) / 40, px = x + (w - 40) * (1 - age), v = a[i * 2], coin = a[i * 2 + 1];
+		if (px < x) continue;
+		var col = coin ? [1, 0.75, 0.3, 1] : c;
+		var r = 1.2 + 1.8 * (1 - age);
+		g.ellipse(px - r, y + h - 3 - v * (h - 6) - r, 2 * r, 2 * r);
+		g.set_source_rgba(col[0], col[1], col[2], 0.25 + 0.75 * (1 - age));
+		g.fill();
+	}
+	if (n) dot(g, x + w - 40, y + h - 3 - a[(n - 1) * 2] * (h - 6), 2.2, a[(n - 1) * 2 + 1] ? [1, 0.75, 0.3] : c, 1);
+	// loop ring
+	var len = Math.max(1, Math.round(m.d[69] || 8)), cur = Math.round(m.d[70] || 0), cx = x + w - 16, cy = y + h / 2, rr = 13;
+	for (i = 0; i < len; i++) {
+		var an = -Math.PI / 2 + i / len * Math.PI * 2;
+		box(g, cx + Math.cos(an) * rr - 1.5, cy + Math.sin(an) * rr - 1.5, 3, 3, c, i === cur ? 1 : 0.25);
+	}
+	small(g, Math.round(m.vals[3] * 100) + '', cx, cy + 3, [1, 1, 1, 0.6], 'c', 7);
+};
+DISPLAYS.marbles.poll = function (m) {
+	var a = m.h.mb || (m.h.mb = []);
+	if (m.d[64] !== m.h.lastc) { m.h.lastc = m.d[64]; a.push(m.d[72] || 0, m.d[65] > 0.5 ? 1 : 0); if (a.length > 80) a.splice(0, 2); }
+};
+
+DISPLAYS.entropy = function (g, m, x, y, w, h, c) {
+	var d = m.d, len = Math.round(d[80] || 8), cw = w / 16;
+	for (var i = 0; i < 16; i++) {
+		var v = d[64 + i] || 0, tap = i === 16 - len;
+		box(g, x + i * cw + 1, y + h - 4 - v * (h - 8), cw - 2, v * (h - 8), tap ? [1, 0.75, 0.3] : c, tap ? 1 : (i > 15 - len ? 0.75 : 0.25));
+	}
+	var fl = m.h.flash || 0;
+	if (fl > 0.05) dot(g, x + (16 - len) * cw + cw / 2, y + 4, 2.4, [1, 0.75, 0.3], fl);
+	box(g, x, y + h - 2, w * (d[84] || 0), 2, [1, 1, 1], 0.5);
+};
+DISPLAYS.entropy.poll = function (m) {
+	m.h.flash = (m.h.flash || 0) * 0.82;
+	if (m.d[82] !== m.h.lastc) { m.h.lastc = m.d[82]; if (m.d[81] > 0.5) m.h.flash = 1; }
+};
+DISPLAYS.entropy.title = function (m) { return 'ENTROPY ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[3], m.vals[3]) + '  LOCK ' + Math.round(m.vals[1] * 100) + '%'; };
+
+DISPLAYS.logic = function (g, m, x, y, w, h, c) {
+	var d = m.d, names = ['A', 'B', 'C', 'Q'], lh = h / 4;
+	for (var k = 0; k < 4; k++) {
+		var a = hist(m, 'l' + k, 60), ly = y + k * lh, col = k === 3 ? [1, 0.8, 0.3, 1] : c;
+		small(g, names[k], x, ly + lh - 2, [1, 1, 1, 0.55], 'l', 6.5);
+		gateLane(g, a, x + 10, ly + 1, w - 28, lh - 2, col);
+		box(g, x + w - 14, ly + 1, 12, lh - 2, col, a[a.length - 1] > 0.5 ? 1 : 0.12);
+	}
+};
+DISPLAYS.logic.poll = function (m) { for (var k = 0; k < 4; k++) histPush(m, 'l' + k, m.d[64 + k] || 0, 60); };
+
+DISPLAYS.compare = function (g, m, x, y, w, h, c) {
+	var d = m.d, a = hist(m, 'a', 90), bv = d[65] || 0, win = d[66] || 0;
+	var cy = y + h / 2;
+	function Y(v) { return cy - Math.max(-1, Math.min(1, v)) * (h / 2 - 2); }
+	box(g, x, Y(bv + win), w, Y(bv - win) - Y(bv + win), [1, 1, 1], 0.06);
+	box(g, x, Y(bv), w, 1, [1, 0.8, 0.3], 0.8);
+	traceLine(g, a, x, y + 2, w - 12, h - 4, c, 1.2, 1);
+	box(g, x + w - 8, y, 6, h, d[68] > 0.5 ? [0.4, 1, 0.5] : [1, 0.35, 0.3], 0.85);
+};
+DISPLAYS.compare.poll = function (m) { histPush(m, 'a', m.d[64] || 0, 90); };
+
+DISPLAYS.edge = function (g, m, x, y, w, h, c) {
+	var a = hist(m, 'in', 70), r = hist(m, 'r', 70), f = hist(m, 'f', 70), sw = (w - 4) / 70;
+	gateLane(g, a, x, y + h * 0.3, w - 4, h * 0.4, c);
+	for (var i = 0; i < 70; i++) {
+		if (r[i]) { box(g, x + i * sw, y, 2, h * 0.3, [0.4, 1, 0.5], 1); }
+		if (f[i]) { box(g, x + i * sw, y + h * 0.7, 2, h * 0.3, [1, 0.5, 0.35], 1); }
+	}
+	small(g, 'RISE', x + w, y + 7, [0.4, 1, 0.5, 0.7], 'r', 6);
+	small(g, 'FALL', x + w, y + h, [1, 0.5, 0.35, 0.7], 'r', 6);
+};
+DISPLAYS.edge.poll = function (m) {
+	histPush(m, 'in', m.d[64] || 0, 70);
+	histPush(m, 'r', m.d[65] !== m.h.lr ? 1 : 0, 70); m.h.lr = m.d[65];
+	histPush(m, 'f', m.d[66] !== m.h.lf ? 1 : 0, 70); m.h.lf = m.d[66];
+};
+
+DISPLAYS.flip = function (g, m, x, y, w, h, c) {
+	for (var k = 0; k < 2; k++) {
+		var a = hist(m, 'q' + k, 60), ly = y + k * (h / 2), on = a[a.length - 1] > 0.5, col = k ? [1, 0.8, 0.3, 1] : c;
+		small(g, 'Q' + (k + 1) + ' ' + fmtVal(m.type.knobs[k], m.vals[k]), x, ly + 8, [1, 1, 1, 0.55], 'l', 6.5);
+		gateLane(g, a, x, ly + 11, w - 26, h / 2 - 14, col);
+		g.ellipse(x + w - 20, ly + 6, 16, 16);
+		g.set_source_rgba(col[0], col[1], col[2], on ? 1 : 0.12);
+		g.fill();
+		if (on) dot(g, x + w - 12, ly + 14, 2.5, col, 0.8);
+	}
+};
+DISPLAYS.flip.poll = function (m) { histPush(m, 'q0', m.d[64] || 0, 60); histPush(m, 'q1', m.d[65] || 0, 60); };
+
+DISPLAYS.count = function (g, m, x, y, w, h, c) {
+	var d = m.d, n = Math.max(2, Math.round(d[65] || 4)), cur = Math.round(d[64] || 0), cx = x + h / 2, cy = y + h / 2, r = h / 2 - 3;
+	for (var i = 0; i < n; i++) {
+		var a0 = -Math.PI / 2 + i / n * Math.PI * 2 + 0.06, a1 = -Math.PI / 2 + (i + 1) / n * Math.PI * 2 - 0.06;
+		g.set_line_width(5);
+		g.arc(cx, cy, r, a0, a1);
+		g.set_source_rgba(c[0], c[1], c[2], i === cur ? 1 : (i < cur ? 0.45 : 0.12));
+		g.stroke();
+	}
+	text(g, '' + (cur + 1), cx, cy + 6, 15, c, 'c', true);
+	var bx = x + h + 8;
+	for (var b = 0; b < 4; b++) {
+		var on = (cur >> b) & 1;
+		box(g, bx + b * 16, y + h - 14, 12, 12, [1, 0.8, 0.3], on ? 1 : 0.12);
+		small(g, '' + (1 << b), bx + b * 16 + 6, y + h - 17, [1, 1, 1, 0.5], 'c', 6);
+	}
+	small(g, 'OF ' + n, bx, y + 10, [1, 1, 1, 0.6], 'l', 8);
+};
+
+DISPLAYS.timing = function (g, m, x, y, w, h, c) {
+	var d = m.d, a = hist(m, 'in', 70), o = hist(m, 'out', 70);
+	small(g, 'IN', x, y + 8, [1, 1, 1, 0.5], 'l', 6.5);
+	gateLane(g, a, x + 18, y + 1, w - 18, h * 0.3, c);
+	small(g, 'OUT', x, y + h * 0.36 + 8, [1, 1, 1, 0.5], 'l', 6.5);
+	gateLane(g, o, x + 18, y + h * 0.36 + 1, w - 18, h * 0.3, [1, 0.8, 0.3, 1]);
+	var len = Math.round(d[67] || 4), mk = Math.round(d[68] || 0), pat = m.type.knobs[4].fmt[1][mk] || 'xxxx', st = Math.round(d[66] || 0);
+	var cw = Math.min(14, (w - 18) / Math.max(1, len));
+	for (var i = 0; i < len; i++) box(g, x + 18 + i * cw, y + h - 9, cw - 2, 8, pat.charAt(i) === 'x' ? c : [1, 1, 1], (i === st ? 1 : 0.35) * (pat.charAt(i) === 'x' ? 1 : 0.4));
+};
+DISPLAYS.timing.poll = function (m) { histPush(m, 'in', m.d[64] || 0, 70); histPush(m, 'out', m.d[65] || 0, 70); };
+DISPLAYS.timing.title = function (m) { return 'TIMING ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + fmtVal(m.type.knobs[2], m.vals[2]); };

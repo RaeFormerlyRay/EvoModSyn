@@ -61,7 +61,7 @@ toolbar write and read `.json` patch files.
   with a glowing head that follows the real timing, LFO traces, meters,
   pads and piano rolls.
 
-## Modules in this first release
+## Modules
 
 | Module | Slots | Notes |
 |---|---|---|
@@ -80,6 +80,21 @@ toolbar write and read `.json` patch files.
 | WAVEFOLD | 2 | Serge-style sine folder |
 | MIX DESK | 1 | 6 channels with level, pan, tempo-synced tape echo and plate sends |
 | MONITOR | 1 | Master out to Live with a limiter and meters |
+| ORBIT | 2 | Four morphing LFOs (11 shapes), free or synced 8 bars–1/32, cross-mod, fade-in, phase spread; O1–O4 and SUM |
+| ATTRACTOR | 2 | Lorenz, Rössler, Thomas and logistic chaos: X, Y, Z and a CROSS trigger; the screen draws the attractor |
+| PERFORMER | 2 | Two lanes of 16 drawn curve steps (click a step for its shape, drag for level), presets, bar-locked |
+| FOLLOWER | 2 | Envelope follower: ENV, INV (ducking) and TRIG on transients |
+| BUILD | 1 | Riser over 1–16 bars from the next bar, DROP trigger at the end |
+| SLOPE | 4 | Serge-style rise/fall function, log/lin/exp, cycle, EOR and EOC |
+| WORKOUT | 2 | Eight clock outputs: rates 4 bars–1/32, Euclid fills, probability, shift |
+| MARBLES | 2 | Random gates (T1–T3) and voltages (X1–X3) with déjà vu loop, spread, bias, scale quantizer (QIN→QOUT) |
+| ENTROPY | 2 | Noise shift-register sequencer: density, lock, loop, noise colour, scale |
+| LOGIC | 4 | AND, OR, XOR, one-hot of A/B/C: OUT/INV triggers, GATE/NGATE levels |
+| COMPARE | 2 | A against B or a threshold: GT, LT, WIN, Schmitt UP/DOWN |
+| EDGE | 2 | RISE, FALL, BOTH triggers of a set width, GATE |
+| FLIP | 2 | Two flip-flops: toggle, D, T, JK, SR latch |
+| COUNT | 2 | Counter/divider modulo 2–16: DIV, CARRY, bits 1/2/4/8, STEP staircase |
+| TIMING | 2 | Delay, stretch, one-shot, ratchet, mask (11 patterns, clocked) |
 
 ## Roadmap
 

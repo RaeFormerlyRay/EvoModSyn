@@ -61,8 +61,10 @@ function fmtNum(x) {
 	if (a >= 10) return x.toFixed(1);
 	return x.toFixed(2);
 }
-function fmtVal(kn, v) {
+function fmtVal(kn, v, m) {
 	var f = kn.fmt, t = f[0];
+	if (t === 'orate') return (m && m.vals[12] > 0.5) ? f[1][Math.round(v * (f[1].length - 1))] : (0.01 * Math.pow(4000, v)).toFixed(2) + ' Hz';
+	if (t === 'morph') { var xm = v * (f[1].length - 1), km = Math.round(xm); return Math.abs(xm - km) < 0.12 ? f[1][km] : f[1][Math.floor(xm)] + '>' + f[1][Math.min(f[1].length - 1, Math.floor(xm) + 1)]; }
 	if (t === 'list') return f[1][knobChoice(kn, v)];
 	if (t === 'pct') return Math.round(v * 100) + '%';
 	if (t === 'exp') return fmtNum(f[1] * Math.pow(f[2] / f[1], v)) + ' ' + f[3];
@@ -115,6 +117,7 @@ function layoutModule(m) {
 	var top = KNOB_TOP, avail = jackTop - 6 - top;
 	var nk = T.knobs.length;
 	if (T.ui === 'steps') avail -= 118;
+	if (T.ui === 'perf') avail -= 118;
 	if (T.ui === 'meter') avail -= 120;
 	if (T.ui === 'mixer') {
 		// six channel strips on the left, effects on the right
@@ -147,6 +150,7 @@ function layoutModule(m) {
 		}
 	}
 	if (T.ui === 'steps') L.steps = [12, L.knobBottom + 6, w - 24, 110];
+	if (T.ui === 'perf') L.perf = [12, L.knobBottom + 6, w - 24, 110];
 	if (T.ui === 'meter') L.meter = [w / 2 - 30, L.knobBottom + 6, 60, 112];
 	return L;
 }
@@ -157,6 +161,7 @@ function newModule(T, i, x, row) {
 	var m = { type: T, i: i, slot: slotOf(T, i), x: x, row: row, vals: [], img: null, dirty: true, h: {}, d: null };
 	for (var k = 0; k < NP; k++) m.vals.push(0);
 	for (k = 0; k < T.knobs.length; k++) m.vals[k] = T.knobs[k].def;
+	if (T.ui === 'perf') { applyPerfPreset(m, 0); applyPerfPreset(m, 1); }
 	if (T.ui === 'steps') {
 		for (k = 0; k < 16; k++) { m.vals[16 + k] = [0, 2, 4, 0, 7, 4, 2, 9, 0, 4, 7, 11, 9, 7, 4, 2][k] / 14; m.vals[32 + k] = (k % 4 === 3) ? 0 : 1; m.vals[48 + k] = (k % 8 === 0) ? 1 : 0; }
 	}
@@ -750,6 +755,7 @@ function renderPanel(m) {
 			if (st % 4 === 0) text(g, '' + (st + 1), sx + cw / 2, S[1] + 10, 7, [0.6, 0.8, 1, 0.8], 'c', true);
 		}
 	}
+	if (L.perf) drawPerfField(g, m, col);
 	m.img = new Image(g);
 	m.dirty = false;
 }
@@ -875,6 +881,7 @@ function paintDynamic(g, m) {
 			g.fill();
 		}
 	}
+	if (L.perf) drawPerfHeads(g, m);
 	if (L.meter) {
 		var M = L.meter;
 		var lv = [monG[0] || 0, monG[1] || 0];
@@ -1091,6 +1098,13 @@ function hitIn(h) {
 	var w = h.m.type.w;
 	if (h.lx >= w - 26 && h.lx <= w - 8 && h.ly >= 11 && h.ly <= 29) return { what: 'close' };
 	if (h.ly < 44) return { what: 'header' };
+	if (L.perf) {
+		var P = L.perf;
+		if (h.lx >= P[0] && h.lx < P[0] + P[2] && h.ly >= P[1] && h.ly < P[1] + P[3]) {
+			var lane = h.ly - P[1] < P[3] / 2 ? 0 : 1;
+			return { what: 'pstep', k: 16 + lane * 16 + Math.min(15, Math.floor((h.lx - P[0]) / (P[2] / 16))) };
+		}
+	}
 	if (L.steps) {
 		var S = L.steps;
 		if (h.lx >= S[0] && h.lx < S[0] + S[2] && h.ly >= S[1] && h.ly < S[1] + S[3]) {
@@ -1169,6 +1183,8 @@ function onclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	} else if (t.what === 'pitch') {
 		setStepPitch(m2, t.k, t.y);
 		drag = { kind: 'steps', m: m2 };
+	} else if (t.what === 'pstep') {
+		drag = { kind: 'pstep', m: m2, k: t.k, y0: y, v0: perfLevel(m2.vals[t.k]), moved: false, back: shift };
 	}
 	mgraphics.redraw();
 }
@@ -1186,7 +1202,10 @@ function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 		nv = Math.max(0, Math.min(1, nv));
 		var n = knobSteps(kn);
 		if (n > 1) nv = Math.round(nv * (n - 1)) / (n - 1);
-		if (nv !== d.m.vals[d.k]) { d.m.vals[d.k] = nv; writeParam(d.m, d.k); d.m.dirty = true; changed(); }
+		if (nv !== d.m.vals[d.k]) {
+			d.m.vals[d.k] = nv; writeParam(d.m, d.k); d.m.dirty = true; changed();
+			if (d.m.type.ui === 'perf' && (kn.key === 'pre1' || kn.key === 'pre2')) applyPerfPreset(d.m, kn.key === 'pre1' ? 0 : 1, true);
+		}
 	} else if (d.kind === 'depth') {
 		if (d.R.steps < 2) {
 			d.R.depth = Math.max(-1, Math.min(1, Math.round((d.d0 + (d.y0 - y) / (shift ? 600 : 150)) * 100) / 100));
@@ -1206,6 +1225,13 @@ function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 		scrollX = Math.max(0, Math.min(tw - W, d.s0 + (x - d.x0) * (tw - W) / Math.max(1, W - bw)));
 	} else if (d.kind === 'pan') {
 		scrollX = Math.max(0, Math.min(Math.max(0, totalWidth() - W), d.s0 - (x - d.x0)));
+	} else if (d.kind === 'pstep') {
+		if (Math.abs(y - d.y0) > 3) d.moved = true;
+		if (d.moved) setPerfStep(d.m, d.k, perfShape(d.m.vals[d.k]), Math.max(0, Math.min(1, d.v0 + (d.y0 - y) / 50)));
+		if (!but && !d.moved) {
+			var sh = perfShape(d.m.vals[d.k]), lv = perfLevel(d.m.vals[d.k]);
+			setPerfStep(d.m, d.k, (sh + (d.back ? 9 : 1)) % 10, lv < 0.05 ? 1 : lv);
+		}
 	} else if (d.kind === 'steps') {
 		var h = hitModule(x, y);
 		if (h && h.m === d.m) { var t = hitIn(h); if (t.what === 'pitch') setStepPitch(d.m, t.k, t.y); }

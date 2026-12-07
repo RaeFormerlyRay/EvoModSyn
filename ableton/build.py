@@ -30,17 +30,38 @@ COMB_L = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617]
 ALLPASS_L = [556, 441, 341, 225]
 REVERB_MAX_SCALE = 2.2   # combs keep their 44.1 kHz tuning up to 97 kHz
 RACK_W, RACK_H = 1280, 940
+DSP_PARTS = ['batch2.genexpr']
 
 
 # ------------------------------------------------------------------ gen~ code
 def gen_code():
     src = open(os.path.join(HERE, 'dsp', 'rack.genexpr')).read()
+    # module code from later batches goes in before the init function
+    extra = ''.join(open(os.path.join(HERE, 'dsp', f)).read() + '\n' for f in DSP_PARTS)
+    mark = '// ---------------------------------------------------------------- init'
+    assert mark in src
+    src = src.replace(mark, extra + mark)
     init = []
     for si, (_name, notes) in enumerate(C.SCALES):
         n = len(notes)
-        for deg in range(16):
+        for deg in range(48):
             semi = (deg // n) * 12 + notes[deg % n]
-            init.append('\tpoke(sc, %d, %d, 0);' % (semi, si * 16 + deg))
+            init.append('\tpoke(sc, %d, %d, 0);' % (semi, si * 48 + deg))
+        init.append('\tpoke(g, %d, %d, 0);' % (n, 160 + si))
+    # ORBIT sync lengths in beats, WORKOUT pulses per beat, ENTROPY loop lengths and dividers
+    for k, (_n, beats) in enumerate(C.ORBIT_SYNC):
+        init.append('\tpoke(g, %r, %d, 0);' % (beats, 130 + k))
+    for k, v in enumerate(C.WO_PPB):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 150 + k))
+    for k, v in enumerate([2, 3, 4, 5, 6, 7, 8, 10, 12, 16]):
+        init.append('\tpoke(g, %d, %d, 0);' % (v, 170 + k))
+    for k, v in enumerate([1, 2, 3, 4, 8]):
+        init.append('\tpoke(g, %d, %d, 0);' % (v, 180 + k))
+    # TIMING masks: length at 290 + p, steps at 300 + p*16
+    for p, pat in enumerate(C.MASKS):
+        init.append('\tpoke(g, %d, %d, 0);' % (len(pat), 290 + p))
+        for k, ch in enumerate(pat):
+            init.append('\tpoke(g, %d, %d, 0);' % (1 if ch == 'x' else 0, 300 + p * 16 + k))
     lens = COMB_L + [x + 23 for x in COMB_L]
     alens = ALLPASS_L + [x + 23 for x in ALLPASS_L]
     off = 0
@@ -66,6 +87,12 @@ def gen_code():
         'contour': 'ctl, bus, st, q', 'swarm': 'ctl, bus, st, glob, q',
         'toolbox': 'ctl, bus, st, q', 'fold': 'ctl, bus, st, q',
         'mixdesk': 'ctl, bus, st, dly, rv, glob, q', 'monitor': 'ctl, bus, st, glob, mon, q',
+        'orbit': 'ctl, bus, st, glob, q', 'attract': 'ctl, bus, st, glob, q', 'perf': 'ctl, bus, st, glob, q',
+        'follow': 'ctl, bus, st, q', 'build': 'ctl, bus, st, glob, q', 'slope': 'ctl, bus, st, q',
+        'workout': 'ctl, bus, st, glob, q', 'marbles': 'ctl, bus, st, scales, glob, q',
+        'entropy': 'ctl, bus, st, scales, glob, q', 'logic': 'ctl, bus, st, q', 'compare': 'ctl, bus, st, q',
+        'edge': 'ctl, bus, st, q', 'flip': 'ctl, bus, st, q', 'count': 'ctl, bus, st, q',
+        'timing': 'ctl, bus, st, tdl, glob, q',
     }
     for m in C.MODULES:
         base, count = sm[m['id']]
@@ -84,10 +111,12 @@ def gen_code():
            'MOD': C.MOD, 'NMOD': C.NMOD, 'NS': C.NS, 'NSNO': C.NS * C.NO, 'NSNP': C.NS * C.NP, 'NS128': C.NS * C.ST,
            'DISP': C.DISP, 'MONCUR': C.MON_CUR, 'MONHOLD': C.MON_HOLD, 'MONG': C.MON_G,
            'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls)}
+    for mid, (base, _n) in sm.items():
+        rep['BASE_' + mid] = base
     for k, v in rep.items():
         src = src.replace('@%s@' % k, str(v))
     import re
-    assert not re.search(r'@[A-Z]+@', src.split('\n', 3)[-1]), 'unfilled placeholder'
+    assert not re.search(r'@[A-Za-z_]+@', src.split('\n', 3)[-1]), 'unfilled placeholder'
     import geninline
     return geninline.flatten(src)
 

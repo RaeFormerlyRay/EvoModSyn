@@ -21,7 +21,7 @@ fs.mkdirSync(out, { recursive: true });
   await page.setContent('<html><body style="margin:0;background:#000"><canvas id="c" width="1280" height="940"></canvas></body></html>');
   await page.addScriptTag({ content: shim });
   await page.evaluate(() => window.__makeMain(document.getElementById('c')));
-  await page.addScriptTag({ content: ui + '\nwindow.__seqIndex = TYPES.findIndex(function (t) { return t.id === "seq"; });\nwindow.__cat = CAT; window.__ui = { poll: function () { pollTask.fn.call(this); }, paint: paint, set_buffers: set_buffers, onclick: onclick, ondrag: ondrag, onidle: onidle, initPatch: initPatch, restore: restore, stateList: stateList, mods: function(){return mods;}, cab: function(){return cab;}, scroll: function(){return scrollX;} };' });
+  await page.addScriptTag({ content: ui + '\nwindow.__seqIndex = TYPES.findIndex(function (t) { return t.id === "seq"; });\nwindow.__cat = CAT; window.__ui = { clear: function () { toolbar("clear"); }, types: function () { return TYPES; }, add: function (id) { return addModule(TYPE_BY_ID[id]); }, setScroll: function (v) { scrollX = Math.max(0, Math.min(Math.max(0, totalWidth() - W), v)); }, poll: function () { pollTask.fn.call(this); }, paint: paint, set_buffers: set_buffers, onclick: onclick, ondrag: ondrag, onidle: onidle, initPatch: initPatch, restore: restore, stateList: stateList, mods: function(){return mods;}, cab: function(){return cab;}, scroll: function(){return scrollX;} };' });
   await page.evaluate(() => {
     window.__ui.set_buffers('ctl', 'mon');
     window.__ui.initPatch();
@@ -94,7 +94,42 @@ fs.mkdirSync(out, { recursive: true });
     const s2 = ui.stateList();
     return JSON.stringify(s) === JSON.stringify(s2);
   });
-  console.log(JSON.stringify({ info, added, roundTrip: rt, errors }, null, 1));
+  // a rack of every module type, with fake engine data, in pages of screenshots
+  const pages = await page.evaluate(() => {
+    const ui = window.__ui, C = window.__cat, mon = window.__buffers.mon;
+    ui.clear();
+    const T = ui.types();
+    T.forEach(function (t) { ui.add(t.id); });
+    let tick = 0;
+    window.__fake = function () {
+      tick++;
+      ui.mods().forEach(function (m, j) {
+        const b = C.DISP + m.slot * 128;
+        for (let i = 0; i < 64; i++) mon[b + i] = Math.sin(i / 64 * Math.PI * 4 + j) * 0.6;
+        for (let i = 64; i < 128; i++) mon[b + i] = 0.5 + 0.45 * Math.sin(tick * 0.2 + i * 0.7 + j);
+        mon[b + 64] = (m.type.id === 'attract') ? tick * 3 : mon[b + 64];
+        if (m.type.id === 'workout' || m.type.id === 'drums' || m.type.id === 'miditrig') for (let i = 0; i < 8; i++) mon[b + 64 + i] = Math.floor(tick / (i + 1));
+        if (m.type.id === 'count') { mon[b + 64] = tick % 5; mon[b + 65] = 5; }
+        if (m.type.id === 'entropy') { mon[b + 80] = 8; mon[b + 82] = tick; mon[b + 81] = 1; }
+        if (m.type.id === 'marbles') { mon[b + 64] = tick; mon[b + 69] = 8; mon[b + 70] = tick % 8; }
+        if (m.type.id === 'timing') { mon[b + 67] = 4; mon[b + 68] = 1; mon[b + 66] = tick % 4; }
+        if (m.type.id === 'slope') { mon[b + 64] = (tick * 0.05) % 2; mon[b + 66] = 1; mon[b + 67] = 0.3; mon[b + 68] = 0.6; }
+        if (m.type.id === 'build') { mon[b + 64] = (tick * 0.01) % 1; mon[b + 66] = 1; mon[b + 67] = 4; mon[b + 68] = 2.5; }
+        if (m.type.id === 'perf') { mon[b + 66] = tick % 16; mon[b + 67] = (tick >> 1) % 16; }
+      });
+    };
+    for (let f = 0; f < 60; f++) { window.__fake(); ui.poll(); }
+    return ui.mods().length;
+  });
+  const shots = [];
+  for (let pg = 0; pg < 6; pg++) {
+    const more = await page.evaluate((pg) => { const ui = window.__ui; ui.setScroll(pg * 1240); window.__fake(); ui.poll(); ui.paint(); return ui.scroll() >= pg * 1240 - 1; }, pg);
+    if (!more && pg > 0) break;
+    const f = path.join(out, 'all' + pg + '.png');
+    await page.screenshot({ path: f });
+    shots.push(f);
+  }
+  console.log(JSON.stringify({ info, added, roundTrip: rt, pages, shots, errors }, null, 1));
   await browser.close();
   if (errors.length || !rt || added.cable !== added.expect || added.ctl !== added.expect + 1 || !(info.cut > 0.45)) process.exit(1);
 })();

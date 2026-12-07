@@ -528,7 +528,7 @@ m_seq(c, b, d, sc, g, s) {
 		}
 		if (prm(c, s, 32 + stepi) > 0.5) {
 			deg = stp(prm(c, s, 16 + stepi), 15);
-			semi = peek(sc, scl * 16 + deg, 0);
+			semi = peek(sc, scl * 48 + deg, 0);
 			ss(d, s, 6, octv + (root + semi + trn) / 12);
 			ss(d, s, 5, max(sg(d, s, 4), 1) * glen + 1);
 			ss(d, s, 8, mstosamps(4));
@@ -1477,10 +1477,11 @@ Data wasact(@NS@);
 Data medge(@NMOD@);
 Data st(@NS128@);
 Data mid(4608);
-Data glob(256);
-Data scales(128);
+Data glob(1024);
+Data scales(384);
 Data dly(262144, 2);
 Data rv(131072);
+Data tdl(32768);
 History sink(0);
 
 chk = 0;

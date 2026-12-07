@@ -10,6 +10,7 @@ var samplerate = __sr;
 function fract(x) { return x - Math.floor(x); }
 function clamp(x, lo, hi) { return x < lo ? lo : (x > hi ? hi : x); }
 function tanh(x) { return Math.tanh(x); }
+function isnan(x) { return Number.isNaN(x) ? 1 : 0; }
 function tan(x) { return Math.tan(x); }
 function sin(x) { return Math.sin(x); }
 function cos(x) { return Math.cos(x); }

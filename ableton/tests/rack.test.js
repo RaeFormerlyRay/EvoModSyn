@@ -258,3 +258,43 @@ test('display feeds: voice scope, envelope stage and drum hit counters', () => {
   assert.ok(mon[base + 64] > 0.1 && mon[base + 67] === 1, 'envelope level and gate shown');
   assert.ok(mon[cat.MON_G + 5] > 30, 'tempo shown');
 });
+
+test('batch 2: every modulation, clock and logic module runs and moves', () => {
+  const R = makeRack();
+  R.running = true;
+  const ids = ['pulse', 'orbit', 'attract', 'perf', 'follow', 'build', 'slope', 'workout', 'marbles', 'entropy',
+    'logic', 'compare', 'edge', 'flip', 'count', 'timing'];
+  const S = {};
+  ids.forEach(id => { S[id] = R.add(id); });
+  // Performer steps: default lanes (HUMP level 1)
+  for (let i = 0; i < 32; i++) R.k.buffers.ctl.ch[0][S.perf * cat.NP + 16 + i] = (4 + 0.999) / 10;
+  R.knob(S.attract, 'speed', 0.9);
+  R.cable(S.pulse, 3, S.logic, 0);            // BEAT into LOGIC A (OR passes it)
+  R.knob(S.logic, 'fn', 1 / 3);
+  R.cable(S.orbit, 0, S.compare, 0);          // LFO into COMPARE
+  R.cable(S.pulse, 1, S.count, 0);            // 16ths into COUNT
+  R.cable(S.pulse, 3, S.flip, 0);             // BEAT toggles FLIP 1
+  R.cable(S.pulse, 3, S.edge, 0);
+  R.cable(S.pulse, 3, S.timing, 0);
+  R.cable(S.orbit, 0, S.follow, 0);
+  R.knob(S.build, 'arm', 1);
+  const seen = {};
+  const watch = [['orbit', 0], ['attract', 0], ['attract', 2], ['perf', 0], ['slope', 0], ['workout', 0], ['workout', 7],
+    ['marbles', 1], ['marbles', 3], ['entropy', 0], ['entropy', 1], ['logic', 2], ['compare', 0],
+    ['edge', 0], ['flip', 0], ['count', 2], ['count', 6], ['timing', 0], ['follow', 0], ['build', 0]];
+  for (let f = 0; f < 300; f++) {
+    R.run(0.02);
+    watch.forEach(([id, o]) => {
+      const v = R.bus(S[id], o);
+      assert.ok(Number.isFinite(v), id + ' out ' + o + ' finite');
+      const k = id + o;
+      seen[k] = seen[k] || { lo: v, hi: v };
+      seen[k].lo = Math.min(seen[k].lo, v); seen[k].hi = Math.max(seen[k].hi, v);
+    });
+  }
+  const dead = watch.filter(([id, o]) => seen[id + o].hi - seen[id + o].lo < 1e-3).map(([id, o]) => id + ':' + o);
+  assert.deepStrictEqual(dead, [], 'outputs that never moved');
+  const mon = R.k.buffers.mon.ch[0];
+  assert.ok(mon[cat.DISP + S.compare * 128 + 69] > 2, 'COMPARE fired UP triggers');
+  assert.ok(mon[cat.DISP + S.attract * 128 + 64] > 10, 'ATTRACTOR trail written');
+});

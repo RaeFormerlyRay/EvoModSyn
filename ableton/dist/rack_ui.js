@@ -11,7 +11,7 @@ mgraphics.autofill = 0;
 inlets = 1;
 outlets = 1;
 
-var CAT = {"modules":[{"id":"midicv","name":"MIDI-CV","sub":"note to CV converter","color":"#2f7fd8","count":4,"w":196,"knobs":[{"key":"port","label":"PORT","def":0.0,"fmt":["list",["THIS TRK","SEND 1","SEND 2","SEND 3","SEND 4","SEND 5","SEND 6","SEND 7","SEND 8"]]},{"key":"glide","label":"GLIDE","def":0.0,"fmt":["exp",1,2000,"ms"]},{"key":"bend","label":"BEND","def":0.16666666666666666,"fmt":["int",0,12,"st"]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-3,3,"oct"]},{"key":"prio","label":"PRIORITY","def":0.0,"fmt":["list",["LAST","LOW","HIGH"]]}],"ins":[],"outs":[["PITCH","c"],["GATE","g"],["TRIG","g"],["VEL","c"],["MOD","c"],["BEND","c"],["AFTER","c"],["CC74","c"]],"ui":"","base":0},{"id":"miditrig","name":"MIDI DRUMS","sub":"notes to 8 triggers","color":"#2f7fd8","count":2,"w":150,"knobs":[{"key":"port","label":"PORT","def":0.0,"fmt":["list",["THIS TRK","SEND 1","SEND 2","SEND 3","SEND 4","SEND 5","SEND 6","SEND 7","SEND 8"]]},{"key":"base","label":"BASE NOTE","def":0.3,"fmt":["note",0,120]},{"key":"len","label":"TRIG LEN","def":0.4,"fmt":["exp",1,50,"ms"]}],"ins":[],"outs":[["T1","g"],["T2","g"],["T3","g"],["T4","g"],["T5","g"],["T6","g"],["T7","g"],["T8","g"]],"ui":"","base":4},{"id":"pulse","name":"PULSE","sub":"clock locked to Live","color":"#d8d4c4","count":1,"w":150,"knobs":[{"key":"src","label":"SOURCE","def":0.0,"fmt":["list",["LIVE","FREE"]]},{"key":"bpm","label":"FREE BPM","def":0.4,"fmt":["lin",40,240,"bpm"]},{"key":"swing","label":"SWING","def":0.0,"fmt":["pct"]},{"key":"run","label":"FREE RUN","def":0.0,"fmt":["list",["STOP","RUN"]]}],"ins":[],"outs":[["32ND","g"],["16TH","g"],["8TH","g"],["BEAT","g"],["BAR","g"],["RESET","g"],["RUN","g"],["PHASE","c"]],"ui":"","base":6},{"id":"macros","name":"LIVE MACROS","sub":"8 automatable dials","color":"#ff9a2e","count":1,"w":150,"knobs":[{"key":"slew","label":"SLEW","def":0.2,"fmt":["exp",1,1000,"ms"]}],"ins":[],"outs":[["M1","c"],["M2","c"],["M3","c"],["M4","c"],["M5","c"],["M6","c"],["M7","c"],["M8","c"]],"ui":"","base":7},{"id":"audioin","name":"AUDIO IN","sub":"audio from Live tracks","color":"#5a6b80","count":2,"w":150,"knobs":[{"key":"bus","label":"BUS","def":0.0,"fmt":["list",["BUS 1","BUS 2","BUS 3","BUS 4"]]},{"key":"gain","label":"GAIN","def":0.5,"fmt":["lin",0,400,"%"]},{"key":"follow","label":"FOLLOW","def":0.4,"fmt":["exp",5,1000,"ms"]},{"key":"thresh","label":"THRESH","def":0.3,"fmt":["lin",-60,0,"dB"]}],"ins":[],"outs":[["L","a"],["R","a"],["MONO","a"],["ENV","c"],["GATE","g"]],"ui":"","base":8},{"id":"seq","name":"SEQUENCER","sub":"16 steps, scales, 4 directions","color":"#9a6cff","count":2,"w":420,"knobs":[{"key":"len","label":"LENGTH","def":1.0,"fmt":["int",1,16,""]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-3,3,"oct"]},{"key":"scale","label":"SCALE","def":0.2857142857142857,"fmt":["list",["CHROM","MAJOR","MINOR","DORIAN","PHRYG","PENTA","MIN PENT","HARM MIN"]]},{"key":"root","label":"ROOT","def":0.0,"fmt":["list",["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]]},{"key":"glen","label":"GATE LEN","def":0.5,"fmt":["lin",5,100,"%"]},{"key":"dir","label":"DIRECTION","def":0.0,"fmt":["list",["FWD","REV","PING","RAND"]]},{"key":"trans","label":"TRANSPOSE","def":0.5,"fmt":["int",-12,12,"st"]}],"ins":[["CLK","g"],["RESET","g"],["TRANSP","c"]],"outs":[["PITCH","c"],["GATE","g"],["TRIG","g"],["ACCENT","g"],["EOC","g"],["STEP","c"]],"ui":"steps","base":10},{"id":"voice","name":"VOICE","sub":"analog modeling voice","color":"#e8532f","count":4,"w":330,"knobs":[{"key":"model","label":"MODEL","def":0.16666666666666666,"fmt":["list",["ACID","LADDER","SCREAM","JOVE","PROPHECY","SEM","ODYSSEY"]]},{"key":"wave","label":"WAVE","def":0.0,"fmt":["wave"]},{"key":"btune","label":"OSC B","def":0.5,"fmt":["lin",-12,12,"st"]},{"key":"blev","label":"B LEVEL","def":0.3,"fmt":["pct"]},{"key":"sub","label":"SUB","def":0.2,"fmt":["pct"]},{"key":"noise","label":"NOISE","def":0.0,"fmt":["pct"]},{"key":"cut","label":"CUTOFF","def":0.45,"fmt":["exp",20,18000,"Hz"]},{"key":"res","label":"RESO","def":0.3,"fmt":["pct"]},{"key":"envamt","label":"ENV AMT","def":0.5,"fmt":["pct"]},{"key":"att","label":"ATTACK","def":0.05,"fmt":["exp",0.5,5000,"ms"]},{"key":"dec","label":"DECAY","def":0.45,"fmt":["exp",5,5000,"ms"]},{"key":"sus","label":"SUSTAIN","def":0.5,"fmt":["pct"]},{"key":"rel","label":"RELEASE","def":0.4,"fmt":["exp",5,8000,"ms"]},{"key":"drive","label":"DRIVE","def":0.15,"fmt":["pct"]},{"key":"glide","label":"GLIDE","def":0.0,"fmt":["exp",1,1000,"ms"]},{"key":"level","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"accent","label":"ACCENT","def":0.5,"fmt":["pct"]},{"key":"ktrk","label":"KEY TRACK","def":0.5,"fmt":["pct"]}],"ins":[["PITCH","c"],["GATE","g"],["VEL","c"],["CUTOFF","c"],["FM","a"],["PW","c"],["AMP","c"],["RESO","c"]],"outs":[["OUT","a"],["ENV","c"],["OSC","a"]],"ui":"","base":12},{"id":"bitbox","name":"BITBOX","sub":"8-bit sound chip voice","color":"#3fc46c","count":2,"w":240,"knobs":[{"key":"wave","label":"WAVE","def":0.5,"fmt":["list",["PULSE 12","PULSE 25","PULSE 50","TRI 4BIT","NOISE"]]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-2,2,"oct"]},{"key":"arp","label":"ARP","def":0.0,"fmt":["list",["OFF","OCTAVE","MAJOR","MINOR"]]},{"key":"arprate","label":"ARP RATE","def":0.5,"fmt":["exp",5,60,"Hz"]},{"key":"vib","label":"VIBRATO","def":0.0,"fmt":["pct"]},{"key":"bits","label":"CRUSH","def":0.0,"fmt":["pct"]},{"key":"decay","label":"DECAY","def":0.6,"fmt":["exp",20,4000,"ms"]},{"key":"sweep","label":"SWEEP","def":0.0,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.5,"fmt":["pct"]}],"ins":[["PITCH","c"],["GATE","g"]],"outs":[["OUT","a"]],"ui":"","base":16},{"id":"drums","name":"RHYTHM COMPOSER","sub":"808 / 909 style drums, no cowbell","color":"#ff7a2e","count":2,"w":420,"knobs":[{"key":"kit","label":"KIT","def":0.0,"fmt":["list",["808","909","DIRT","LOFI"]]},{"key":"bdtune","label":"BD TUNE","def":0.4,"fmt":["lin",35,80,"Hz"]},{"key":"bddec","label":"BD DECAY","def":0.5,"fmt":["exp",80,2000,"ms"]},{"key":"bdlev","label":"BD LEVEL","def":0.8,"fmt":["pct"]},{"key":"sdtune","label":"SD TUNE","def":0.5,"fmt":["lin",120,260,"Hz"]},{"key":"snappy","label":"SNAPPY","def":0.5,"fmt":["pct"]},{"key":"sdlev","label":"SD LEVEL","def":0.6,"fmt":["pct"]},{"key":"cpdec","label":"CLAP DEC","def":0.4,"fmt":["exp",60,800,"ms"]},{"key":"cplev","label":"CLAP LEV","def":0.5,"fmt":["pct"]},{"key":"chdec","label":"CH DECAY","def":0.3,"fmt":["exp",15,300,"ms"]},{"key":"ohdec","label":"OH DECAY","def":0.4,"fmt":["exp",80,1500,"ms"]},{"key":"hatlev","label":"HAT LEVEL","def":0.35,"fmt":["pct"]},{"key":"tomtune","label":"TOM TUNE","def":0.4,"fmt":["lin",60,220,"Hz"]},{"key":"tomdec","label":"TOM DECAY","def":0.5,"fmt":["exp",80,1200,"ms"]},{"key":"tomlev","label":"TOM LEVEL","def":0.55,"fmt":["pct"]},{"key":"rslev","label":"RIM LEVEL","def":0.3,"fmt":["pct"]},{"key":"accent","label":"ACCENT","def":0.5,"fmt":["pct"]},{"key":"drive","label":"DRIVE","def":0.1,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.8,"fmt":["pct"]}],"ins":[["BD","g"],["SD","g"],["CLAP","g"],["CH","g"],["OH","g"],["LO TOM","g"],["HI TOM","g"],["RIM","g"]],"outs":[["MIX","a"],["BD","a"],["SD","a"],["CLAP","a"],["HATS","a"],["TOMS","a"],["RIM","a"]],"ui":"","base":18},{"id":"contour","name":"CONTOUR","sub":"ADSR / AD / looping envelope","color":"#2fc2d8","count":4,"w":196,"knobs":[{"key":"att","label":"ATTACK","def":0.1,"fmt":["exp",0.5,8000,"ms"]},{"key":"dec","label":"DECAY","def":0.4,"fmt":["exp",5,8000,"ms"]},{"key":"sus","label":"SUSTAIN","def":0.6,"fmt":["pct"]},{"key":"rel","label":"RELEASE","def":0.4,"fmt":["exp",5,10000,"ms"]},{"key":"mode","label":"MODE","def":0.0,"fmt":["list",["ADSR","AD","LOOP"]]},{"key":"amt","label":"AMOUNT","def":1.0,"fmt":["pct"]}],"ins":[["GATE","g"],["TRIG","g"]],"outs":[["ENV","c"],["INV","c"],["EOC","g"]],"ui":"","base":20},{"id":"swarm","name":"SWARM LFO","sub":"free or bar-synced modulation","color":"#c24fd8","count":2,"w":196,"knobs":[{"key":"rate","label":"RATE","def":0.35,"fmt":["exp",0.02,20,"Hz"]},{"key":"sync","label":"SYNC","def":0.0,"fmt":["list",["FREE","4 BAR","2 BAR","1 BAR","1/2","1/4","1/8","1/16"]]},{"key":"spread","label":"SPREAD","def":0.33,"fmt":["pct"]},{"key":"depth","label":"DEPTH","def":1.0,"fmt":["pct"]},{"key":"uni","label":"POLARITY","def":0.0,"fmt":["list",["BIPOLAR","UNIPOLAR"]]}],"ins":[["RESET","g"],["RATE","c"]],"outs":[["SINE","c"],["TRI","c"],["SAW","c"],["SQUARE","c"],["S&H","c"],["DRIFT","c"],["SIN 120","c"],["SIN 240","c"]],"ui":"","base":24},{"id":"toolbox","name":"TOOLBOX","sub":"2 VCAs, sample & hold","color":"#8f9aa8","count":2,"w":196,"knobs":[{"key":"g1","label":"GAIN 1","def":0.67,"fmt":["lin",0,150,"%"]},{"key":"a1","label":"CV AMT 1","def":1.0,"fmt":["pct"]},{"key":"o1","label":"OFFSET 1","def":0.5,"fmt":["lin",-1,1,""]},{"key":"g2","label":"GAIN 2","def":0.67,"fmt":["lin",0,150,"%"]},{"key":"a2","label":"CV AMT 2","def":1.0,"fmt":["pct"]},{"key":"o2","label":"OFFSET 2","def":0.5,"fmt":["lin",-1,1,""]},{"key":"slew","label":"S&H SLEW","def":0.0,"fmt":["exp",0.1,2000,"ms"]}],"ins":[["IN 1","a"],["CV 1","c"],["IN 2","a"],["CV 2","c"],["S&H IN","c"],["S&H TRG","g"]],"outs":[["OUT 1","a"],["OUT 2","a"],["SUM","a"],["INV","a"],["S&H","c"]],"ui":"","base":26},{"id":"fold","name":"WAVEFOLD","sub":"Serge-style sine multiplier","color":"#3fb6c9","count":2,"w":150,"knobs":[{"key":"fold","label":"FOLD","def":0.3,"fmt":["lin",1,8,"x"]},{"key":"sym","label":"SYMMETRY","def":0.5,"fmt":["lin",-1,1,""]},{"key":"mix","label":"MIX","def":1.0,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.7,"fmt":["pct"]}],"ins":[["IN","a"],["FOLD CV","c"]],"outs":[["OUT","a"]],"ui":"","base":28},{"id":"mixdesk","name":"MIX DESK","sub":"6 channels, tape echo, plate","color":"#b9bec7","count":1,"w":520,"knobs":[{"key":"lev1","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan1","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa1","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb1","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev2","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan2","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa2","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb2","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev3","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan3","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa3","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb3","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev4","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan4","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa4","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb4","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev5","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan5","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa5","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb5","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev6","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan6","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa6","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb6","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"dtime","label":"ECHO TIME","def":0.6,"fmt":["list",["1/16","1/8","3/16","1/4","3/8","1/2"]]},{"key":"dfb","label":"FEEDBACK","def":0.4,"fmt":["pct"]},{"key":"dtone","label":"TONE","def":0.5,"fmt":["exp",600,12000,"Hz"]},{"key":"dwow","label":"WOW","def":0.2,"fmt":["pct"]},{"key":"psize","label":"SIZE","def":0.6,"fmt":["pct"]},{"key":"pdamp","label":"DAMP","def":0.5,"fmt":["pct"]},{"key":"dret","label":"ECHO RET","def":0.6,"fmt":["pct"]},{"key":"pret","label":"PLATE RET","def":0.6,"fmt":["pct"]},{"key":"master","label":"MASTER","def":0.8,"fmt":["pct"]}],"ins":[["CH 1","a"],["CH 2","a"],["CH 3","a"],["CH 4","a"],["CH 5","a"],["CH 6","a"]],"outs":[["L","a"],["R","a"]],"ui":"mixer","base":30},{"id":"monitor","name":"MONITOR","sub":"master out to Live","color":"#52d2ff","count":1,"w":150,"knobs":[{"key":"level","label":"LEVEL","def":0.8,"fmt":["pct"]},{"key":"limit","label":"LIMITER","def":1.0,"fmt":["list",["OFF","ON"]]}],"ins":[["L","a"],["R","a"],["L 2","a"],["R 2","a"]],"outs":[],"ui":"meter","base":31}],"NP":64,"NI":8,"NO":8,"CAB":8192,"ACT":9216,"MAC":9344,"NS":128,"RUN":9352,"MOD":9360,"NMOD":64,"FIFO":9624,"FIFO_WR":9616,"MON_CUR":0,"MON_HOLD":1024,"MON_G":2048,"DISP":4096,"CTL_SIZE":10648,"MON_SIZE":20480,"scales":["CHROM","MAJOR","MINOR","DORIAN","PHRYG","PENTA","MIN PENT","HARM MIN"]};
+var CAT = {"modules":[{"id":"midicv","name":"MIDI-CV","sub":"note to CV converter","color":"#2f7fd8","count":4,"w":196,"knobs":[{"key":"port","label":"PORT","def":0.0,"fmt":["list",["THIS TRK","SEND 1","SEND 2","SEND 3","SEND 4","SEND 5","SEND 6","SEND 7","SEND 8"]]},{"key":"glide","label":"GLIDE","def":0.0,"fmt":["exp",1,2000,"ms"]},{"key":"bend","label":"BEND","def":0.16666666666666666,"fmt":["int",0,12,"st"]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-3,3,"oct"]},{"key":"prio","label":"PRIORITY","def":0.0,"fmt":["list",["LAST","LOW","HIGH"]]}],"ins":[],"outs":[["PITCH","c"],["GATE","g"],["TRIG","g"],["VEL","c"],["MOD","c"],["BEND","c"],["AFTER","c"],["CC74","c"]],"ui":"","base":0},{"id":"miditrig","name":"MIDI DRUMS","sub":"notes to 8 triggers","color":"#2f7fd8","count":2,"w":150,"knobs":[{"key":"port","label":"PORT","def":0.0,"fmt":["list",["THIS TRK","SEND 1","SEND 2","SEND 3","SEND 4","SEND 5","SEND 6","SEND 7","SEND 8"]]},{"key":"base","label":"BASE NOTE","def":0.3,"fmt":["note",0,120]},{"key":"len","label":"TRIG LEN","def":0.4,"fmt":["exp",1,50,"ms"]}],"ins":[],"outs":[["T1","g"],["T2","g"],["T3","g"],["T4","g"],["T5","g"],["T6","g"],["T7","g"],["T8","g"]],"ui":"","base":4},{"id":"pulse","name":"PULSE","sub":"clock locked to Live","color":"#d8d4c4","count":1,"w":150,"knobs":[{"key":"src","label":"SOURCE","def":0.0,"fmt":["list",["LIVE","FREE"]]},{"key":"bpm","label":"FREE BPM","def":0.4,"fmt":["lin",40,240,"bpm"]},{"key":"swing","label":"SWING","def":0.0,"fmt":["pct"]},{"key":"run","label":"FREE RUN","def":0.0,"fmt":["list",["STOP","RUN"]]}],"ins":[],"outs":[["32ND","g"],["16TH","g"],["8TH","g"],["BEAT","g"],["BAR","g"],["RESET","g"],["RUN","g"],["PHASE","c"]],"ui":"","base":6},{"id":"macros","name":"LIVE MACROS","sub":"8 automatable dials","color":"#ff9a2e","count":1,"w":150,"knobs":[{"key":"slew","label":"SLEW","def":0.2,"fmt":["exp",1,1000,"ms"]}],"ins":[],"outs":[["M1","c"],["M2","c"],["M3","c"],["M4","c"],["M5","c"],["M6","c"],["M7","c"],["M8","c"]],"ui":"","base":7},{"id":"audioin","name":"AUDIO IN","sub":"audio from Live tracks","color":"#5a6b80","count":2,"w":150,"knobs":[{"key":"bus","label":"BUS","def":0.0,"fmt":["list",["BUS 1","BUS 2","BUS 3","BUS 4"]]},{"key":"gain","label":"GAIN","def":0.5,"fmt":["lin",0,400,"%"]},{"key":"follow","label":"FOLLOW","def":0.4,"fmt":["exp",5,1000,"ms"]},{"key":"thresh","label":"THRESH","def":0.3,"fmt":["lin",-60,0,"dB"]}],"ins":[],"outs":[["L","a"],["R","a"],["MONO","a"],["ENV","c"],["GATE","g"]],"ui":"","base":8},{"id":"seq","name":"SEQUENCER","sub":"16 steps, scales, 4 directions","color":"#9a6cff","count":2,"w":420,"knobs":[{"key":"len","label":"LENGTH","def":1.0,"fmt":["int",1,16,""]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-3,3,"oct"]},{"key":"scale","label":"SCALE","def":0.2857142857142857,"fmt":["list",["CHROM","MAJOR","MINOR","DORIAN","PHRYG","PENTA","MIN PENT","HARM MIN"]]},{"key":"root","label":"ROOT","def":0.0,"fmt":["list",["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]]},{"key":"glen","label":"GATE LEN","def":0.5,"fmt":["lin",5,100,"%"]},{"key":"dir","label":"DIRECTION","def":0.0,"fmt":["list",["FWD","REV","PING","RAND"]]},{"key":"trans","label":"TRANSPOSE","def":0.5,"fmt":["int",-12,12,"st"]}],"ins":[["CLK","g"],["RESET","g"],["TRANSP","c"]],"outs":[["PITCH","c"],["GATE","g"],["TRIG","g"],["ACCENT","g"],["EOC","g"],["STEP","c"]],"ui":"steps","base":10},{"id":"voice","name":"VOICE","sub":"analog modeling voice","color":"#e8532f","count":4,"w":330,"knobs":[{"key":"model","label":"MODEL","def":0.16666666666666666,"fmt":["list",["ACID","LADDER","SCREAM","JOVE","PROPHECY","SEM","ODYSSEY"]]},{"key":"wave","label":"WAVE","def":0.0,"fmt":["wave"]},{"key":"btune","label":"OSC B","def":0.5,"fmt":["lin",-12,12,"st"]},{"key":"blev","label":"B LEVEL","def":0.3,"fmt":["pct"]},{"key":"sub","label":"SUB","def":0.2,"fmt":["pct"]},{"key":"noise","label":"NOISE","def":0.0,"fmt":["pct"]},{"key":"cut","label":"CUTOFF","def":0.45,"fmt":["exp",20,18000,"Hz"]},{"key":"res","label":"RESO","def":0.3,"fmt":["pct"]},{"key":"envamt","label":"ENV AMT","def":0.5,"fmt":["pct"]},{"key":"att","label":"ATTACK","def":0.05,"fmt":["exp",0.5,5000,"ms"]},{"key":"dec","label":"DECAY","def":0.45,"fmt":["exp",5,5000,"ms"]},{"key":"sus","label":"SUSTAIN","def":0.5,"fmt":["pct"]},{"key":"rel","label":"RELEASE","def":0.4,"fmt":["exp",5,8000,"ms"]},{"key":"drive","label":"DRIVE","def":0.15,"fmt":["pct"]},{"key":"glide","label":"GLIDE","def":0.0,"fmt":["exp",1,1000,"ms"]},{"key":"level","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"accent","label":"ACCENT","def":0.5,"fmt":["pct"]},{"key":"ktrk","label":"KEY TRACK","def":0.5,"fmt":["pct"]}],"ins":[["PITCH","c"],["GATE","g"],["VEL","c"],["CUTOFF","c"],["FM","a"],["PW","c"],["AMP","c"],["RESO","c"]],"outs":[["OUT","a"],["ENV","c"],["OSC","a"]],"ui":"","base":12},{"id":"bitbox","name":"BITBOX","sub":"8-bit sound chip voice","color":"#3fc46c","count":2,"w":240,"knobs":[{"key":"wave","label":"WAVE","def":0.5,"fmt":["list",["PULSE 12","PULSE 25","PULSE 50","TRI 4BIT","NOISE"]]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-2,2,"oct"]},{"key":"arp","label":"ARP","def":0.0,"fmt":["list",["OFF","OCTAVE","MAJOR","MINOR"]]},{"key":"arprate","label":"ARP RATE","def":0.5,"fmt":["exp",5,60,"Hz"]},{"key":"vib","label":"VIBRATO","def":0.0,"fmt":["pct"]},{"key":"bits","label":"CRUSH","def":0.0,"fmt":["pct"]},{"key":"decay","label":"DECAY","def":0.6,"fmt":["exp",20,4000,"ms"]},{"key":"sweep","label":"SWEEP","def":0.0,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.5,"fmt":["pct"]}],"ins":[["PITCH","c"],["GATE","g"]],"outs":[["OUT","a"]],"ui":"","base":16},{"id":"drums","name":"RHYTHM COMPOSER","sub":"808 / 909 style drums, no cowbell","color":"#ff7a2e","count":2,"w":420,"knobs":[{"key":"kit","label":"KIT","def":0.0,"fmt":["list",["808","909","DIRT","LOFI"]]},{"key":"bdtune","label":"BD TUNE","def":0.4,"fmt":["lin",35,80,"Hz"]},{"key":"bddec","label":"BD DECAY","def":0.5,"fmt":["exp",80,2000,"ms"]},{"key":"bdlev","label":"BD LEVEL","def":0.8,"fmt":["pct"]},{"key":"sdtune","label":"SD TUNE","def":0.5,"fmt":["lin",120,260,"Hz"]},{"key":"snappy","label":"SNAPPY","def":0.5,"fmt":["pct"]},{"key":"sdlev","label":"SD LEVEL","def":0.6,"fmt":["pct"]},{"key":"cpdec","label":"CLAP DEC","def":0.4,"fmt":["exp",60,800,"ms"]},{"key":"cplev","label":"CLAP LEV","def":0.5,"fmt":["pct"]},{"key":"chdec","label":"CH DECAY","def":0.3,"fmt":["exp",15,300,"ms"]},{"key":"ohdec","label":"OH DECAY","def":0.4,"fmt":["exp",80,1500,"ms"]},{"key":"hatlev","label":"HAT LEVEL","def":0.35,"fmt":["pct"]},{"key":"tomtune","label":"TOM TUNE","def":0.4,"fmt":["lin",60,220,"Hz"]},{"key":"tomdec","label":"TOM DECAY","def":0.5,"fmt":["exp",80,1200,"ms"]},{"key":"tomlev","label":"TOM LEVEL","def":0.55,"fmt":["pct"]},{"key":"rslev","label":"RIM LEVEL","def":0.3,"fmt":["pct"]},{"key":"accent","label":"ACCENT","def":0.5,"fmt":["pct"]},{"key":"drive","label":"DRIVE","def":0.1,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.8,"fmt":["pct"]}],"ins":[["BD","g"],["SD","g"],["CLAP","g"],["CH","g"],["OH","g"],["LO TOM","g"],["HI TOM","g"],["RIM","g"]],"outs":[["MIX","a"],["BD","a"],["SD","a"],["CLAP","a"],["HATS","a"],["TOMS","a"],["RIM","a"]],"ui":"","base":18},{"id":"contour","name":"CONTOUR","sub":"ADSR / AD / looping envelope","color":"#2fc2d8","count":4,"w":196,"knobs":[{"key":"att","label":"ATTACK","def":0.1,"fmt":["exp",0.5,8000,"ms"]},{"key":"dec","label":"DECAY","def":0.4,"fmt":["exp",5,8000,"ms"]},{"key":"sus","label":"SUSTAIN","def":0.6,"fmt":["pct"]},{"key":"rel","label":"RELEASE","def":0.4,"fmt":["exp",5,10000,"ms"]},{"key":"mode","label":"MODE","def":0.0,"fmt":["list",["ADSR","AD","LOOP"]]},{"key":"amt","label":"AMOUNT","def":1.0,"fmt":["pct"]}],"ins":[["GATE","g"],["TRIG","g"]],"outs":[["ENV","c"],["INV","c"],["EOC","g"]],"ui":"","base":20},{"id":"swarm","name":"SWARM LFO","sub":"free or bar-synced modulation","color":"#c24fd8","count":2,"w":196,"knobs":[{"key":"rate","label":"RATE","def":0.35,"fmt":["exp",0.02,20,"Hz"]},{"key":"sync","label":"SYNC","def":0.0,"fmt":["list",["FREE","4 BAR","2 BAR","1 BAR","1/2","1/4","1/8","1/16"]]},{"key":"spread","label":"SPREAD","def":0.33,"fmt":["pct"]},{"key":"depth","label":"DEPTH","def":1.0,"fmt":["pct"]},{"key":"uni","label":"POLARITY","def":0.0,"fmt":["list",["BIPOLAR","UNIPOLAR"]]}],"ins":[["RESET","g"],["RATE","c"]],"outs":[["SINE","c"],["TRI","c"],["SAW","c"],["SQUARE","c"],["S&H","c"],["DRIFT","c"],["SIN 120","c"],["SIN 240","c"]],"ui":"","base":24},{"id":"toolbox","name":"TOOLBOX","sub":"2 VCAs, sample & hold","color":"#8f9aa8","count":2,"w":196,"knobs":[{"key":"g1","label":"GAIN 1","def":0.67,"fmt":["lin",0,150,"%"]},{"key":"a1","label":"CV AMT 1","def":1.0,"fmt":["pct"]},{"key":"o1","label":"OFFSET 1","def":0.5,"fmt":["lin",-1,1,""]},{"key":"g2","label":"GAIN 2","def":0.67,"fmt":["lin",0,150,"%"]},{"key":"a2","label":"CV AMT 2","def":1.0,"fmt":["pct"]},{"key":"o2","label":"OFFSET 2","def":0.5,"fmt":["lin",-1,1,""]},{"key":"slew","label":"S&H SLEW","def":0.0,"fmt":["exp",0.1,2000,"ms"]}],"ins":[["IN 1","a"],["CV 1","c"],["IN 2","a"],["CV 2","c"],["S&H IN","c"],["S&H TRG","g"]],"outs":[["OUT 1","a"],["OUT 2","a"],["SUM","a"],["INV","a"],["S&H","c"]],"ui":"","base":26},{"id":"fold","name":"WAVEFOLD","sub":"Serge-style sine multiplier","color":"#3fb6c9","count":2,"w":150,"knobs":[{"key":"fold","label":"FOLD","def":0.3,"fmt":["lin",1,8,"x"]},{"key":"sym","label":"SYMMETRY","def":0.5,"fmt":["lin",-1,1,""]},{"key":"mix","label":"MIX","def":1.0,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.7,"fmt":["pct"]}],"ins":[["IN","a"],["FOLD CV","c"]],"outs":[["OUT","a"]],"ui":"","base":28},{"id":"mixdesk","name":"MIX DESK","sub":"6 channels, tape echo, plate","color":"#b9bec7","count":1,"w":520,"knobs":[{"key":"lev1","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan1","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa1","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb1","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev2","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan2","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa2","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb2","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev3","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan3","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa3","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb3","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev4","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan4","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa4","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb4","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev5","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan5","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa5","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb5","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev6","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan6","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa6","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb6","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"dtime","label":"ECHO TIME","def":0.6,"fmt":["list",["1/16","1/8","3/16","1/4","3/8","1/2"]]},{"key":"dfb","label":"FEEDBACK","def":0.4,"fmt":["pct"]},{"key":"dtone","label":"TONE","def":0.5,"fmt":["exp",600,12000,"Hz"]},{"key":"dwow","label":"WOW","def":0.2,"fmt":["pct"]},{"key":"psize","label":"SIZE","def":0.6,"fmt":["pct"]},{"key":"pdamp","label":"DAMP","def":0.5,"fmt":["pct"]},{"key":"dret","label":"ECHO RET","def":0.6,"fmt":["pct"]},{"key":"pret","label":"PLATE RET","def":0.6,"fmt":["pct"]},{"key":"master","label":"MASTER","def":0.8,"fmt":["pct"]}],"ins":[["CH 1","a"],["CH 2","a"],["CH 3","a"],["CH 4","a"],["CH 5","a"],["CH 6","a"]],"outs":[["L","a"],["R","a"]],"ui":"mixer","base":30},{"id":"monitor","name":"MONITOR","sub":"master out to Live","color":"#52d2ff","count":1,"w":150,"knobs":[{"key":"level","label":"LEVEL","def":0.8,"fmt":["pct"]},{"key":"limit","label":"LIMITER","def":1.0,"fmt":["list",["OFF","ON"]]}],"ins":[["L","a"],["R","a"],["L 2","a"],["R 2","a"]],"outs":[],"ui":"meter","base":31},{"id":"orbit","name":"ORBIT","sub":"4 morphing LFOs, sync, cross-mod","color":"#52f2ff","count":2,"w":330,"knobs":[{"key":"r1","label":"RATE 1","def":0.55,"fmt":["orate",["8 BAR","4 BAR","2 BAR","1 BAR","1/2.","1/2","1/4.","1/2T","1/4","1/8.","1/4T","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"s1","label":"SHAPE 1","def":0,"fmt":["morph",["SINE","TRI","SAW","RAMP","SQR","PULSE","S&H","DRIFT","BOUNCE","STAIRS","PLUCK"]]},{"key":"d1","label":"DEPTH 1","def":0.9,"fmt":["lin",-1,1,""]},{"key":"r2","label":"RATE 2","def":0.4,"fmt":["orate",["8 BAR","4 BAR","2 BAR","1 BAR","1/2.","1/2","1/4.","1/2T","1/4","1/8.","1/4T","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"s2","label":"SHAPE 2","def":0.1,"fmt":["morph",["SINE","TRI","SAW","RAMP","SQR","PULSE","S&H","DRIFT","BOUNCE","STAIRS","PLUCK"]]},{"key":"d2","label":"DEPTH 2","def":0.9,"fmt":["lin",-1,1,""]},{"key":"r3","label":"RATE 3","def":0.72,"fmt":["orate",["8 BAR","4 BAR","2 BAR","1 BAR","1/2.","1/2","1/4.","1/2T","1/4","1/8.","1/4T","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"s3","label":"SHAPE 3","def":0.6,"fmt":["morph",["SINE","TRI","SAW","RAMP","SQR","PULSE","S&H","DRIFT","BOUNCE","STAIRS","PLUCK"]]},{"key":"d3","label":"DEPTH 3","def":0.8,"fmt":["lin",-1,1,""]},{"key":"r4","label":"RATE 4","def":0.3,"fmt":["orate",["8 BAR","4 BAR","2 BAR","1 BAR","1/2.","1/2","1/4.","1/2T","1/4","1/8.","1/4T","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"s4","label":"SHAPE 4","def":0.7,"fmt":["morph",["SINE","TRI","SAW","RAMP","SQR","PULSE","S&H","DRIFT","BOUNCE","STAIRS","PLUCK"]]},{"key":"d4","label":"DEPTH 4","def":0.85,"fmt":["lin",-1,1,""]},{"key":"sync","label":"CLOCK","def":1.0,"fmt":["list",["FREE","SYNC"]]},{"key":"xmod","label":"X-MOD","def":0.0,"fmt":["pct"]},{"key":"fade","label":"FADE IN","def":0.0,"fmt":["lin",0,4,"s"]},{"key":"phs","label":"PHASE SPR","def":0.0,"fmt":["pct"]},{"key":"pol","label":"POLARITY","def":0.0,"fmt":["list",["BI","UNI"]]}],"ins":[["TRIG","g"],["RATE","c"]],"outs":[["O1","c"],["O2","c"],["O3","c"],["O4","c"],["SUM","c"]],"ui":"","base":32},{"id":"attract","name":"ATTRACTOR","sub":"strange attractors, never-repeating","color":"#a46ff0","count":2,"w":240,"knobs":[{"key":"model","label":"SYSTEM","def":0.0,"fmt":["list",["LORENZ","ROSSLER","THOMAS","LOGISTIC"]]},{"key":"speed","label":"SPEED","def":0.35,"fmt":["exp",0.02,6,"x"]},{"key":"chaos","label":"CHAOS","def":0.5,"fmt":["pct"]},{"key":"smooth","label":"SMOOTH","def":0.2,"fmt":["pct"]},{"key":"depth","label":"DEPTH","def":0.8,"fmt":["pct"]}],"ins":[["RESET","g"],["SPEED","c"]],"outs":[["X","c"],["Y","c"],["Z","c"],["CROSS","g"]],"ui":"","base":34},{"id":"perf","name":"PERFORMER","sub":"2 lanes of 16 drawn curve steps","color":"#ffb03b","count":2,"w":420,"knobs":[{"key":"len1","label":"LENGTH 1","def":0.3333333333333333,"fmt":["list",["1/2 BAR","1 BAR","2 BAR","4 BAR"]]},{"key":"len2","label":"LENGTH 2","def":0.3333333333333333,"fmt":["list",["1/2 BAR","1 BAR","2 BAR","4 BAR"]]},{"key":"d1","label":"DEPTH 1","def":0.95,"fmt":["lin",-1,1,""]},{"key":"d2","label":"DEPTH 2","def":0.925,"fmt":["lin",-1,1,""]},{"key":"smooth","label":"SMOOTH","def":0.2,"fmt":["pct"]},{"key":"pol","label":"POLARITY","def":0.0,"fmt":["list",["UNI","BI"]]},{"key":"pre1","label":"PRESET 1","def":0.36363636363636365,"fmt":["list",["-","PUMP","GATE","RISE","WOB8","WOB16","WOB3","SWEEP","STAIRS","STUTTER","DUB","TALK"]]},{"key":"pre2","label":"PRESET 2","def":0.09090909090909091,"fmt":["list",["-","PUMP","GATE","RISE","WOB8","WOB16","WOB3","SWEEP","STAIRS","STUTTER","DUB","TALK"]]}],"ins":[["RESET","g"]],"outs":[["P1","c"],["P2","c"],["STEP1","g"],["STEP2","g"]],"ui":"perf","base":36},{"id":"follow","name":"FOLLOWER","sub":"envelope follower, transient trigger","color":"#9ef0b7","count":2,"w":196,"knobs":[{"key":"gain","label":"GAIN","def":0.35,"fmt":["exp",0.5,12,"x"]},{"key":"speed","label":"SPEED","def":0.45,"fmt":["exp",2,40,"Hz"]},{"key":"thr","label":"THRESHOLD","def":0.5,"fmt":["pct"]}],"ins":[["IN","a"]],"outs":[["ENV","c"],["INV","c"],["TRIG","g"]],"ui":"","base":38},{"id":"build","name":"BUILD","sub":"riser over 1-16 bars, drop trigger","color":"#ff5fa2","count":1,"w":150,"knobs":[{"key":"bars","label":"BARS","def":0.5,"fmt":["list",["1","2","4","8","16"]]},{"key":"curve","label":"CURVE","def":0.6,"fmt":["pct"]},{"key":"arm","label":"START","def":0.0,"fmt":["list",["WAIT","GO"]]}],"ins":[["BUILD","g"]],"outs":[["RISE","c"],["DROP","g"],["ON","g"]],"ui":"","base":40},{"id":"slope","name":"SLOPE","sub":"rise/fall function, Serge style","color":"#3fb6c9","count":4,"w":196,"knobs":[{"key":"rise","label":"RISE","def":0.45,"fmt":["exp",3,12000,"ms"]},{"key":"fall","label":"FALL","def":0.55,"fmt":["exp",3,12000,"ms"]},{"key":"shape","label":"SHAPE","def":0.5,"fmt":["lin",-1,1,""]},{"key":"cycle","label":"CYCLE","def":1.0,"fmt":["list",["OFF","ON"]]},{"key":"level","label":"LEVEL","def":0.95,"fmt":["lin",-1,1,""]}],"ins":[["TRIG","g"],["TIME","c"]],"outs":[["OUT","c"],["EOR","g"],["EOC","g"]],"ui":"","base":41},{"id":"workout","name":"WORKOUT","sub":"8 clocks: divide, multiply, euclid, chance","color":"#ffb03b","count":2,"w":420,"knobs":[{"key":"r1","label":"RATE 1","def":0.2222222222222222,"fmt":["list",["4BAR","2BAR","BAR","1/2","1/4","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"r2","label":"RATE 2","def":0.4444444444444444,"fmt":["list",["4BAR","2BAR","BAR","1/2","1/4","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"r3","label":"RATE 3","def":0.5555555555555556,"fmt":["list",["4BAR","2BAR","BAR","1/2","1/4","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"r4","label":"RATE 4","def":0.7777777777777778,"fmt":["list",["4BAR","2BAR","BAR","1/2","1/4","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"r5","label":"RATE 5","def":0.6666666666666666,"fmt":["list",["4BAR","2BAR","BAR","1/2","1/4","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"r6","label":"RATE 6","def":0.3333333333333333,"fmt":["list",["4BAR","2BAR","BAR","1/2","1/4","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"r7","label":"RATE 7","def":0.1111111111111111,"fmt":["list",["4BAR","2BAR","BAR","1/2","1/4","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"r8","label":"RATE 8","def":0.7777777777777778,"fmt":["list",["4BAR","2BAR","BAR","1/2","1/4","1/8","1/8T","1/16","1/16T","1/32"]]},{"key":"e1","label":"EUC 1","def":0.0,"fmt":["list",["OFF","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"]]},{"key":"e2","label":"EUC 2","def":0.0,"fmt":["list",["OFF","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"]]},{"key":"e3","label":"EUC 3","def":0.0,"fmt":["list",["OFF","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"]]},{"key":"e4","label":"EUC 4","def":0.0,"fmt":["list",["OFF","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"]]},{"key":"e5","label":"EUC 5","def":0.0,"fmt":["list",["OFF","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"]]},{"key":"e6","label":"EUC 6","def":0.0,"fmt":["list",["OFF","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"]]},{"key":"e7","label":"EUC 7","def":0.0,"fmt":["list",["OFF","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"]]},{"key":"e8","label":"EUC 8","def":0.3333333333333333,"fmt":["list",["OFF","1","2","3","4","5","6","7","8","9","10","11","12","13","14","15"]]},{"key":"p1","label":"PROB 1","def":1.0,"fmt":["pct"]},{"key":"p2","label":"PROB 2","def":1.0,"fmt":["pct"]},{"key":"p3","label":"PROB 3","def":1.0,"fmt":["pct"]},{"key":"p4","label":"PROB 4","def":1.0,"fmt":["pct"]},{"key":"p5","label":"PROB 5","def":1.0,"fmt":["pct"]},{"key":"p6","label":"PROB 6","def":1.0,"fmt":["pct"]},{"key":"p7","label":"PROB 7","def":1.0,"fmt":["pct"]},{"key":"p8","label":"PROB 8","def":1.0,"fmt":["pct"]},{"key":"shift","label":"SHIFT","def":0.0,"fmt":["int",0,15,""]}],"ins":[["CLK","g"],["RST","g"]],"outs":[["O1","g"],["O2","g"],["O3","g"],["O4","g"],["O5","g"],["O6","g"],["O7","g"],["O8","g"]],"ui":"","base":45},{"id":"marbles","name":"MARBLES","sub":"random gates and voltages, deja vu","color":"#4fd0d8","count":2,"w":330,"knobs":[{"key":"div","label":"RATE","def":0.3333333333333333,"fmt":["list",["1/16","1/8","1/4","1/2"]]},{"key":"jitter","label":"JITTER","def":0.1,"fmt":["pct"]},{"key":"tbias","label":"T BIAS","def":0.5,"fmt":["pct"]},{"key":"deja","label":"DEJA VU","def":0.5,"fmt":["pct"]},{"key":"len","label":"LOOP","def":0.4666666666666667,"fmt":["int",1,16,""]},{"key":"spread","label":"SPREAD","def":0.5,"fmt":["pct"]},{"key":"xbias","label":"X BIAS","def":0.5,"fmt":["pct"]},{"key":"steps","label":"STEPS","def":0.5,"fmt":["list",["SMOOTH","STEPPED","QUANT"]]},{"key":"scale","label":"SCALE","def":0.2857142857142857,"fmt":["list",["CHROM","MAJOR","MINOR","DORIAN","PHRYG","PENTA","MIN PENT","HARM MIN"]]},{"key":"root","label":"ROOT","def":0.8181818181818182,"fmt":["list",["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-2,2,"oct"]},{"key":"range","label":"RANGE","def":0.2,"fmt":["lin",0.25,4,"oct"]}],"ins":[["CLK","g"],["RST","g"],["QIN","c"]],"outs":[["T1","g"],["T2","g"],["T3","g"],["X1","c"],["X2","c"],["X3","c"],["QOUT","c"]],"ui":"","base":47},{"id":"entropy","name":"ENTROPY","sub":"noise-driven shift register sequencer","color":"#9c7bff","count":2,"w":330,"knobs":[{"key":"dens","label":"DENSITY","def":0.6,"fmt":["pct"]},{"key":"lock","label":"LOCK","def":0.5,"fmt":["pct"]},{"key":"len","label":"LOOP","def":0.65,"fmt":["list",["2","3","4","5","6","7","8","10","12","16"]]},{"key":"color","label":"NOISE","def":0.3333333333333333,"fmt":["list",["WHITE","PINK","BROWN","CHAOS"]]},{"key":"range","label":"RANGE","def":0.3,"fmt":["lin",0.1,3,"oct"]},{"key":"scale","label":"SCALE","def":0.7142857142857143,"fmt":["list",["CHROM","MAJOR","MINOR","DORIAN","PHRYG","PENTA","MIN PENT","HARM MIN"]]},{"key":"root","label":"ROOT","def":0.0,"fmt":["list",["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-2,2,"oct"]},{"key":"div","label":"DIV","def":0.0,"fmt":["list",["1","2","3","4","8"]]},{"key":"slew","label":"SLEW","def":0.2,"fmt":["exp",1,1000,"ms"]}],"ins":[["CLK","g"],["RST","g"]],"outs":[["PITCH","c"],["GATE","g"],["TRIG","g"],["CV","c"]],"ui":"","base":49},{"id":"logic","name":"LOGIC","sub":"AND, OR, XOR, one-hot gates","color":"#7ee0a0","count":4,"w":196,"knobs":[{"key":"fn","label":"FUNCTION","def":0.0,"fmt":["list",["AND","OR","XOR","ONEHOT"]]}],"ins":[["A","g"],["B","g"],["C","g"]],"outs":[["OUT","g"],["INV","g"],["GATE","g"],["NGATE","g"]],"ui":"","base":51},{"id":"compare","name":"COMPARE","sub":"signals to gates, window, Schmitt","color":"#7ee0a0","count":2,"w":196,"knobs":[{"key":"thr","label":"THRESH","def":0.5,"fmt":["lin",-1,1,""]},{"key":"win","label":"WINDOW","def":0.2,"fmt":["lin",0,0.5,""]},{"key":"hyst","label":"HYST","def":0.1,"fmt":["lin",0,0.5,""]}],"ins":[["A","c"],["B","c"]],"outs":[["GT","g"],["LT","g"],["WIN","g"],["UP","g"],["DOWN","g"]],"ui":"","base":55},{"id":"edge","name":"EDGE","sub":"rise, fall and both-edge triggers","color":"#7ee0a0","count":2,"w":196,"knobs":[{"key":"width","label":"WIDTH","def":0.0,"fmt":["exp",4,2000,"ms"]},{"key":"inv","label":"INVERT","def":0.0,"fmt":["list",["OFF","ON"]]}],"ins":[["IN","g"]],"outs":[["RISE","g"],["FALL","g"],["BOTH","g"],["GATE","g"]],"ui":"","base":57},{"id":"flip","name":"FLIP","sub":"flip-flops and latches","color":"#7ee0a0","count":2,"w":240,"knobs":[{"key":"mode1","label":"MODE 1","def":0.0,"fmt":["list",["TOGGLE","D","T","JK","SR"]]},{"key":"mode2","label":"MODE 2","def":0.0,"fmt":["list",["TOGGLE","D","T","JK","SR"]]}],"ins":[["CLK1","g"],["D1","g"],["K1","g"],["CLK2","g"],["D2","g"],["K2","g"],["RST","g"]],"outs":[["Q1","g"],["NQ1","g"],["Q2","g"],["NQ2","g"]],"ui":"","base":59},{"id":"count","name":"COUNT","sub":"counter, divider, bits, staircase","color":"#7ee0a0","count":2,"w":240,"knobs":[{"key":"n","label":"MODULO","def":0.14285714285714285,"fmt":["int",2,16,""]},{"key":"width","label":"DIV WIDTH","def":0.0,"fmt":["list",["TRIG","HALF","FOLLOW"]]}],"ins":[["CLK","g"],["DIR","g"],["RST","g"]],"outs":[["DIV","g"],["CARRY","g"],["B1","g"],["B2","g"],["B4","g"],["B8","g"],["STEP","c"]],"ui":"","base":61},{"id":"timing","name":"TIMING","sub":"delay, stretch, one-shot, ratchet, mask","color":"#7ee0a0","count":2,"w":240,"knobs":[{"key":"mode","label":"MODE","def":0.0,"fmt":["list",["DELAY","STRETCH","ONESHOT","RATCHET","MASK"]]},{"key":"time","label":"TIME","def":0.55,"fmt":["exp",5,2000,"ms"]},{"key":"sync","label":"SYNC","def":0.3333333333333333,"fmt":["list",["FREE","1/32","1/16","1/8","1/4","1/2","1 BAR"]]},{"key":"count","label":"COUNT","def":0.2,"fmt":["list",["2","3","4","5","6","8"]]},{"key":"mask","label":"MASK","def":0.1,"fmt":["list",["xxxx","x.x.","x...",".x.x","xx.x","x..x..x.","x.xx.x..",".xxx","x.......","xxxxxxxxxxxx.x.x","x...x...x...xxxx"]]},{"key":"retrig","label":"RETRIG","def":0.0,"fmt":["list",["OFF","ON"]]}],"ins":[["IN","g"],["CLK","g"]],"outs":[["OUT","g"],["EOG","g"]],"ui":"","base":63}],"NP":64,"NI":8,"NO":8,"CAB":8192,"ACT":9216,"MAC":9344,"NS":128,"RUN":9352,"MOD":9360,"NMOD":64,"FIFO":9624,"FIFO_WR":9616,"MON_CUR":0,"MON_HOLD":1024,"MON_G":2048,"DISP":4096,"CTL_SIZE":10648,"MON_SIZE":20480,"scales":["CHROM","MAJOR","MINOR","DORIAN","PHRYG","PENTA","MIN PENT","HARM MIN"]};
 var NP = CAT.NP, NI = CAT.NI, NO = CAT.NO;
 var TYPES = CAT.modules;
 var TYPE_BY_ID = {};
@@ -61,8 +61,10 @@ function fmtNum(x) {
 	if (a >= 10) return x.toFixed(1);
 	return x.toFixed(2);
 }
-function fmtVal(kn, v) {
+function fmtVal(kn, v, m) {
 	var f = kn.fmt, t = f[0];
+	if (t === 'orate') return (m && m.vals[12] > 0.5) ? f[1][Math.round(v * (f[1].length - 1))] : (0.01 * Math.pow(4000, v)).toFixed(2) + ' Hz';
+	if (t === 'morph') { var xm = v * (f[1].length - 1), km = Math.round(xm); return Math.abs(xm - km) < 0.12 ? f[1][km] : f[1][Math.floor(xm)] + '>' + f[1][Math.min(f[1].length - 1, Math.floor(xm) + 1)]; }
 	if (t === 'list') return f[1][knobChoice(kn, v)];
 	if (t === 'pct') return Math.round(v * 100) + '%';
 	if (t === 'exp') return fmtNum(f[1] * Math.pow(f[2] / f[1], v)) + ' ' + f[3];
@@ -115,6 +117,7 @@ function layoutModule(m) {
 	var top = KNOB_TOP, avail = jackTop - 6 - top;
 	var nk = T.knobs.length;
 	if (T.ui === 'steps') avail -= 118;
+	if (T.ui === 'perf') avail -= 118;
 	if (T.ui === 'meter') avail -= 120;
 	if (T.ui === 'mixer') {
 		// six channel strips on the left, effects on the right
@@ -147,6 +150,7 @@ function layoutModule(m) {
 		}
 	}
 	if (T.ui === 'steps') L.steps = [12, L.knobBottom + 6, w - 24, 110];
+	if (T.ui === 'perf') L.perf = [12, L.knobBottom + 6, w - 24, 110];
 	if (T.ui === 'meter') L.meter = [w / 2 - 30, L.knobBottom + 6, 60, 112];
 	return L;
 }
@@ -157,6 +161,7 @@ function newModule(T, i, x, row) {
 	var m = { type: T, i: i, slot: slotOf(T, i), x: x, row: row, vals: [], img: null, dirty: true, h: {}, d: null };
 	for (var k = 0; k < NP; k++) m.vals.push(0);
 	for (k = 0; k < T.knobs.length; k++) m.vals[k] = T.knobs[k].def;
+	if (T.ui === 'perf') { applyPerfPreset(m, 0); applyPerfPreset(m, 1); }
 	if (T.ui === 'steps') {
 		for (k = 0; k < 16; k++) { m.vals[16 + k] = [0, 2, 4, 0, 7, 4, 2, 9, 0, 4, 7, 11, 9, 7, 4, 2][k] / 14; m.vals[32 + k] = (k % 4 === 3) ? 0 : 1; m.vals[48 + k] = (k % 8 === 0) ? 1 : 0; }
 	}
@@ -750,6 +755,7 @@ function renderPanel(m) {
 			if (st % 4 === 0) text(g, '' + (st + 1), sx + cw / 2, S[1] + 10, 7, [0.6, 0.8, 1, 0.8], 'c', true);
 		}
 	}
+	if (L.perf) drawPerfField(g, m, col);
 	m.img = new Image(g);
 	m.dirty = false;
 }
@@ -875,6 +881,7 @@ function paintDynamic(g, m) {
 			g.fill();
 		}
 	}
+	if (L.perf) drawPerfHeads(g, m);
 	if (L.meter) {
 		var M = L.meter;
 		var lv = [monG[0] || 0, monG[1] || 0];
@@ -1091,6 +1098,13 @@ function hitIn(h) {
 	var w = h.m.type.w;
 	if (h.lx >= w - 26 && h.lx <= w - 8 && h.ly >= 11 && h.ly <= 29) return { what: 'close' };
 	if (h.ly < 44) return { what: 'header' };
+	if (L.perf) {
+		var P = L.perf;
+		if (h.lx >= P[0] && h.lx < P[0] + P[2] && h.ly >= P[1] && h.ly < P[1] + P[3]) {
+			var lane = h.ly - P[1] < P[3] / 2 ? 0 : 1;
+			return { what: 'pstep', k: 16 + lane * 16 + Math.min(15, Math.floor((h.lx - P[0]) / (P[2] / 16))) };
+		}
+	}
 	if (L.steps) {
 		var S = L.steps;
 		if (h.lx >= S[0] && h.lx < S[0] + S[2] && h.ly >= S[1] && h.ly < S[1] + S[3]) {
@@ -1169,6 +1183,8 @@ function onclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	} else if (t.what === 'pitch') {
 		setStepPitch(m2, t.k, t.y);
 		drag = { kind: 'steps', m: m2 };
+	} else if (t.what === 'pstep') {
+		drag = { kind: 'pstep', m: m2, k: t.k, y0: y, v0: perfLevel(m2.vals[t.k]), moved: false, back: shift };
 	}
 	mgraphics.redraw();
 }
@@ -1186,7 +1202,10 @@ function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 		nv = Math.max(0, Math.min(1, nv));
 		var n = knobSteps(kn);
 		if (n > 1) nv = Math.round(nv * (n - 1)) / (n - 1);
-		if (nv !== d.m.vals[d.k]) { d.m.vals[d.k] = nv; writeParam(d.m, d.k); d.m.dirty = true; changed(); }
+		if (nv !== d.m.vals[d.k]) {
+			d.m.vals[d.k] = nv; writeParam(d.m, d.k); d.m.dirty = true; changed();
+			if (d.m.type.ui === 'perf' && (kn.key === 'pre1' || kn.key === 'pre2')) applyPerfPreset(d.m, kn.key === 'pre1' ? 0 : 1, true);
+		}
 	} else if (d.kind === 'depth') {
 		if (d.R.steps < 2) {
 			d.R.depth = Math.max(-1, Math.min(1, Math.round((d.d0 + (d.y0 - y) / (shift ? 600 : 150)) * 100) / 100));
@@ -1206,6 +1225,13 @@ function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 		scrollX = Math.max(0, Math.min(tw - W, d.s0 + (x - d.x0) * (tw - W) / Math.max(1, W - bw)));
 	} else if (d.kind === 'pan') {
 		scrollX = Math.max(0, Math.min(Math.max(0, totalWidth() - W), d.s0 - (x - d.x0)));
+	} else if (d.kind === 'pstep') {
+		if (Math.abs(y - d.y0) > 3) d.moved = true;
+		if (d.moved) setPerfStep(d.m, d.k, perfShape(d.m.vals[d.k]), Math.max(0, Math.min(1, d.v0 + (d.y0 - y) / 50)));
+		if (!but && !d.moved) {
+			var sh = perfShape(d.m.vals[d.k]), lv = perfLevel(d.m.vals[d.k]);
+			setPerfStep(d.m, d.k, (sh + (d.back ? 9 : 1)) % 10, lv < 0.05 ? 1 : lv);
+		}
 	} else if (d.kind === 'steps') {
 		var h = hitModule(x, y);
 		if (h && h.m === d.m) { var t = hitIn(h); if (t.what === 'pitch') setStepPitch(d.m, t.k, t.y); }
@@ -1873,7 +1899,7 @@ function paintDisplay(g, m) {
 	var s;
 	if (focus && focus.m === m) {
 		var kn = T.knobs[focus.k];
-		s = kn.label + '  ' + fmtVal(kn, m.vals[focus.k]);
+		s = kn.label + '  ' + fmtVal(kn, m.vals[focus.k], m);
 		var rt = routesOn(m.slot, focus.k);
 		if (rt.length) s += '  MOD ' + (rt[rt.length - 1].steps > 1 ? 'STEP' : (rt[rt.length - 1].depth > 0 ? '+' : '') + Math.round(rt[rt.length - 1].depth * 100) + '%');
 	} else if (D.title && m.d) s = D.title(m);
@@ -1894,3 +1920,360 @@ function paintDisplay(g, m) {
 		g.restore();
 	}
 }
+
+// ================================================================ batch 2
+// shared: a history trace (values -1..1 or 0..1) across a rectangle
+function traceLine(g, a, x, y, w, h, c, lw, alpha, uni) {
+	var p = [];
+	for (var i = 0; i < a.length; i++) {
+		var v = Math.max(uni ? 0 : -1, Math.min(1, a[i]));
+		p.push(x + w * i / (a.length - 1), uni ? y + h - v * h : y + h / 2 - v * h / 2);
+	}
+	glow(g, p, c, lw || 1.2, alpha === undefined ? 1 : alpha);
+}
+function gateLane(g, a, x, y, w, h, c) {
+	var sw = w / a.length;
+	for (var i = 0; i < a.length; i++) if (a[i] > 0.5) box(g, x + i * sw, y, sw + 0.4, h, c, 0.3 + 0.7 * i / a.length);
+}
+// lanes of hit history driven by counters in the display values
+function hitLanes(m, base, n, len) {
+	var lanes = hist(m, 'lanes', n * len), lc = hist(m, 'lastc', n);
+	for (var k = 0; k < n; k++) {
+		for (var i = 0; i < len - 1; i++) lanes[k * len + i] = lanes[k * len + i + 1];
+		var hit = m.d[base + k] !== lc[k];
+		lc[k] = m.d[base + k];
+		lanes[k * len + len - 1] = hit ? 1 : 0;
+	}
+}
+var ORBIT_C = [[0.32, 0.95, 1, 1], [1, 0.62, 0.3, 1], [0.7, 0.5, 1, 1], [0.5, 1, 0.55, 1]];
+function hshJS(k, l) { var x = Math.sin(k * 12.9898 + l * 78.233) * 43758.5453; return x - Math.floor(x); }
+function oshapeJS(i, ph, cyc, ln) {
+	switch (i) {
+		case 0: return Math.sin(6.2831853 * ph);
+		case 1: return 1 - 4 * Math.abs(((ph + 0.25) % 1) - 0.5);
+		case 2: return 1 - 2 * ph;
+		case 3: return 2 * ph - 1;
+		case 4: return ph < 0.5 ? 1 : -1;
+		case 5: return ph < 0.22 ? 1 : -1;
+		case 6: return hshJS(cyc, ln) * 2 - 1;
+		case 7: { var a = hshJS(cyc, ln), b = hshJS(cyc + 1, ln); return (a + (b - a) * (1 - Math.cos(Math.PI * ph)) / 2) * 2 - 1; }
+		case 8: return Math.abs(Math.cos(Math.PI * 4 * Math.pow(ph, 0.7))) * (1 - ph) * 2 - 1;
+		case 9: return Math.floor(ph * 4) / 3 * 2 - 1;
+		default: return Math.exp(-6 * ph) * 2 - 1;
+	}
+}
+DISPLAYS.orbit = function (g, m, x, y, w, h, c) {
+	var d = m.d, pw = (w - 6) / 2, ph = (h - 4) / 2;
+	for (var i = 0; i < 4; i++) {
+		var px = x + (i % 2) * (pw + 6), py = y + Math.floor(i / 2) * (ph + 4), col = ORBIT_C[i];
+		var sx = Math.max(0, Math.min(1, m.vals[i * 3 + 1])) * 10, k = Math.min(9, Math.floor(sx)), f = sx - k;
+		var dep = m.vals[i * 3 + 2] * 2 - 1, cyc = d[72 + i] || 0, pts = [];
+		for (var j = 0; j <= 40; j++) {
+			var p = j / 40, v = (oshapeJS(k, p, cyc, i) * (1 - f) + oshapeJS(k + 1, p, cyc, i) * f) * dep;
+			pts.push(px + pw * p, py + ph / 2 - v * (ph / 2 - 2));
+		}
+		box(g, px, py + ph / 2, pw, 1, [1, 1, 1], 0.08);
+		glow(g, pts, col, 1, 0.75);
+		var hp = d[68 + i] || 0, hv = d[64 + i] || 0;
+		if (m.vals[16] > 0.5) hv = hv * 2 - Math.abs(dep);
+		dot(g, px + pw * hp, py + ph / 2 - Math.max(-1, Math.min(1, hv)) * (ph / 2 - 2), 1.8, col, 1);
+		small(g, '' + (i + 1), px + 1, py + 7, [col[0], col[1], col[2], 0.7], 'l', 6.5);
+	}
+};
+DISPLAYS.orbit.title = function (m) { return 'ORBIT ' + (m.i + 1) + '  ' + (m.vals[12] > 0.5 ? 'SYNC' : 'FREE') + '  ' + fmtVal(m.type.knobs[1], m.vals[1]); };
+
+DISPLAYS.attract = function (g, m, x, y, w, h, c) {
+	var tr = m.h.trail || [], n = tr.length / 2, cx = x + w / 2, cy = y + h / 2, rx = w / 2 - 4, ry = h / 2 - 3;
+	box(g, x, cy, w, 1, [1, 1, 1], 0.06);
+	box(g, cx, y, 1, h, [1, 1, 1], 0.06);
+	var chunk = 24;
+	for (var s0 = 0; s0 < n - 1; s0 += chunk) {
+		var p = [];
+		for (var i = s0; i <= Math.min(n - 1, s0 + chunk); i++) p.push(cx + tr[i * 2] * rx, cy - tr[i * 2 + 1] * ry);
+		var a = (s0 + chunk / 2) / n;
+		faint(g, p, c, 2.6, 0.08 * a);
+		faint(g, p, c, 1, 0.15 + 0.85 * a * a);
+	}
+	if (n) dot(g, cx + tr[(n - 1) * 2] * rx, cy - tr[(n - 1) * 2 + 1] * ry, 2.2, [1, 1, 1], 1);
+	var d = m.d;
+	box(g, x + w - 4, y + h / 2, 3, -(d[67] || 0) * (h / 2 - 2), c, 0.9);
+};
+DISPLAYS.attract.poll = function (m) {
+	var d = m.d, cnt = d[64] || 0, last = m.h.tcount === undefined ? cnt : m.h.tcount;
+	var tr = m.h.trail || (m.h.trail = []);
+	var nnew = Math.min(32, cnt - last);
+	if (cnt < last) nnew = 0;
+	for (var j = nnew; j >= 1; j--) {
+		var idx = ((cnt - j) % 32 + 32) % 32;
+		tr.push(d[idx * 2] || 0, d[idx * 2 + 1] || 0);
+	}
+	if (tr.length > 1400) tr.splice(0, tr.length - 1400);
+	m.h.tcount = cnt;
+};
+DISPLAYS.attract.title = function (m) { return 'ATTRACTOR ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  CHAOS ' + Math.round(m.vals[2] * 100) + '%'; };
+
+// ---- PERFORMER: shapes and the step field
+var PERF_N = ['HOLD', 'UP', 'DOWN', 'TRI', 'HUMP', 'EXP UP', 'EXP DN', 'DOUBLE', 'WOBBLE', 'OFF'];
+function pfnJS(sh, x) { return [1, x, 1 - x, 1 - Math.abs(2 * x - 1), Math.sin(Math.PI * x), x * x * x, Math.pow(1 - x, 3), 1 - ((x * 2) % 1), 0.5 - 0.5 * Math.cos(4 * Math.PI * x), 0][sh] || 0; }
+function perfShape(v) { return Math.min(9, Math.floor(Math.max(0, Math.min(0.99999, v)) * 10)); }
+function perfLevel(v) { var c = Math.max(0, Math.min(0.99999, v)) * 10; return Math.min(1, (c - Math.floor(c)) / 0.999); }
+function perfCode(sh, lv) { return (sh + Math.max(0, Math.min(1, lv)) * 0.999) / 10; }
+function setPerfStep(m, k, sh, lv) {
+	var v = perfCode(sh, lv);
+	if (m.vals[k] === v) return;
+	m.vals[k] = v; writeParam(m, k); m.dirty = true; changed();
+}
+var PERF_PRE = {
+	PUMP: function (i) { return [i % 4 === 0 ? 5 : 0, 1]; },
+	GATE: function (i) { return ['x.xxx.x.x.xxx.xx'.charAt(i) === 'x' ? 0 : 9, 1]; },
+	RISE: function (i) { return [0, (i + 1) / 16]; },
+	WOB8: function (i) { return [i % 2 ? 1 : 2, 1]; },
+	WOB16: function (i) { return [3, 1]; },
+	WOB3: function (i) { return i % 3 === 2 ? [1, 1] : [2, 0.9]; },
+	SWEEP: function (i) { return [0, 0.5 - 0.5 * Math.cos(Math.PI * 2 * i / 16)]; },
+	STAIRS: function (i) { return [0, Math.round(Math.random() * 6) / 6]; },
+	STUTTER: function (i) { return i >= 12 ? [7, 1] : (i % 2 ? [9, 1] : [0, 1]); },
+	DUB: function (i) { return [[8, 1], [8, 1], [4, 1], [9, 1], [2, 1], [2, 1], [8, 0.8], [1, 1], [3, 1], [3, 1], [4, 0.7], [9, 1], [7, 1], [7, 1], [8, 1], [1, 1]][i]; },
+	TALK: function (i) { return [[4, 3, 5, 8, 2][Math.floor(Math.random() * 5)], 0.5 + Math.random() * 0.5]; }
+};
+function applyPerfPreset(m, lane, write) {
+	var kn = m.type.knobs[6 + lane], name = fmtVal(kn, m.vals[6 + lane]), f = PERF_PRE[name];
+	if (!f) return;
+	for (var i = 0; i < 16; i++) {
+		var st = f(i);
+		m.vals[16 + lane * 16 + i] = perfCode(st[0], st[1]);
+		if (write) writeParam(m, 16 + lane * 16 + i);
+	}
+	m.dirty = true;
+}
+function drawPerfField(g, m, col) {
+	var P = m.L.perf, lh = P[3] / 2, cw = P[2] / 16;
+	rrect(g, P[0] - 2, P[1] - 2, P[2] + 4, P[3] + 4, 5);
+	g.set_source_rgba(1, 1, 1, 0.4);
+	g.fill();
+	drawLCD(g, P[0], P[1], P[2], P[3]);
+	for (var l = 0; l < 2; l++) {
+		var ly = P[1] + l * lh, c = l ? [1, 0.62, 0.3, 1] : traceCol(m.type);
+		for (var i = 0; i < 16; i++) {
+			var v = m.vals[16 + l * 16 + i], sh = perfShape(v), lv = perfLevel(v), cx = P[0] + i * cw, p = [];
+			rrect(g, cx + 1.5, ly + 3, cw - 3, lh - 6, 2);
+			g.set_source_rgba(1, 1, 1, i % 4 === 0 ? 0.07 : 0.035);
+			g.fill();
+			for (var j = 0; j <= 10; j++) p.push(cx + 3 + (cw - 6) * j / 10, ly + lh - 6 - lv * pfnJS(sh, j / 10) * (lh - 12));
+			if (sh !== 9) glow(g, p, c, 1.1, 0.95);
+			else { g.set_source_rgba(1, 1, 1, 0.2); g.rectangle(cx + cw / 2 - 1, ly + lh - 7, 2, 2); g.fill(); }
+		}
+		small(g, 'P' + (l + 1), P[0] + 2, ly + 9, [1, 1, 1, 0.45], 'l', 6.5);
+	}
+}
+function drawPerfHeads(g, m) {
+	var P = m.L.perf, lh = P[3] / 2, cw = P[2] / 16, d = m.d;
+	if (!d) return;
+	for (var l = 0; l < 2; l++) {
+		var st = Math.round(d[66 + l] || 0), fr = d[68 + l] || 0, ly = P[1] + l * lh;
+		var c = l ? [1, 0.62, 0.3, 1] : traceCol(m.type);
+		g.rectangle(P[0] + st * cw + 1, ly + 2, cw - 2, lh - 4);
+		g.set_source_rgba(c[0], c[1], c[2], 0.15);
+		g.fill();
+		dot(g, P[0] + st * cw + 3 + (cw - 6) * fr, ly + lh - 6 - Math.max(0, Math.min(1, d[64 + l] || 0)) * (lh - 12), 1.8, c, 1);
+	}
+}
+DISPLAYS.perf = function (g, m, x, y, w, h, c) {
+	var lh = h / 2 - 2;
+	for (var l = 0; l < 2; l++) {
+		var a = hist(m, 'p' + l, 90), col = l ? [1, 0.62, 0.3, 1] : c, ly = y + l * (lh + 4);
+		traceLine(g, a, x, ly, w - 10, lh, col, 1.2, 1, true);
+		var v = Math.max(0, Math.min(1, a[a.length - 1]));
+		box(g, x + w - 6, ly + lh * (1 - v), 5, lh * v, col, 0.9);
+	}
+};
+DISPLAYS.perf.poll = function (m) { histPush(m, 'p0', m.d[64] || 0, 90); histPush(m, 'p1', m.d[65] || 0, 90); };
+DISPLAYS.perf.title = function (m) { return 'PERFORMER ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[6], m.vals[6]) + ' / ' + fmtVal(m.type.knobs[7], m.vals[7]); };
+
+DISPLAYS.follow = function (g, m, x, y, w, h, c) {
+	var a = hist(m, 'env', 90), fl = m.h.flash || 0, p = [];
+	for (var i = 0; i < a.length; i++) p.push(x + w * i / (a.length - 1), y + h - Math.min(1, a[i]) * h);
+	pathPts(g, p); g.line_to(x + w, y + h); g.line_to(x, y + h); g.close_path();
+	lin(g, 0, y, 0, y + h, [[0, [c[0], c[1], c[2], 0.35]], [1, [c[0], c[1], c[2], 0.03]]]);
+	g.fill();
+	glow(g, p, c, 1.2, 1);
+	var ty = y + h - (m.d[65] || 0) * h;
+	box(g, x, ty, w, 1, [1, 0.8, 0.3], 0.8);
+	if (fl > 0.05) { box(g, x, y, w, h, [1, 1, 1], 0.12 * fl); dot(g, x + w - 4, ty, 2.2, [1, 0.8, 0.3], fl); }
+};
+DISPLAYS.follow.poll = function (m) {
+	histPush(m, 'env', m.d[64] || 0, 90);
+	m.h.flash = (m.h.flash || 0) * 0.8;
+	if (m.d[66] !== m.h.lastHit) { m.h.lastHit = m.d[66]; m.h.flash = 1; }
+};
+
+DISPLAYS.build = function (g, m, x, y, w, h, c) {
+	var d = m.d, k = d[68] || 2, pr = d[64] || 0, run = d[66] > 0.5, p = [];
+	for (var i = 0; i <= 40; i++) p.push(x + w * i / 40, y + h - 2 - Math.pow(i / 40, k) * (h - 4));
+	glow(g, p, c, 1.1, 0.4);
+	if (run) {
+		var tr = [];
+		for (i = 0; i <= 40 * pr; i++) tr.push(x + w * i / 40, y + h - 2 - Math.pow(i / 40, k) * (h - 4));
+		glow(g, tr, c, 1.8, 1);
+		dot(g, x + w * pr, y + h - 2 - Math.pow(pr, k) * (h - 4), 2.4, c, 1);
+		small(g, (d[67] - pr * d[67]).toFixed(1) + ' BARS', x, y + 7, c, 'l', 7.5);
+	} else if (d[65] > 0.5) small(g, 'ARMED', x, y + 7, frame % 16 < 8 ? [1, 0.8, 0.3, 1] : [1, 0.8, 0.3, 0.3], 'l', 8);
+	else small(g, 'READY', x, y + 7, [1, 1, 1, 0.4], 'l', 7.5);
+};
+
+DISPLAYS.slope = function (g, m, x, y, w, h, c) {
+	var d = m.d, R = Math.log(1 + (d[67] || 0.5) * 50), F = Math.log(1 + (d[68] || 0.5) * 50), sh = m.vals[2] * 2 - 1;
+	var xr = x + w * R / (R + F);
+	function Y(u) { var yv = u; if (sh > 0.02) yv = Math.pow(u, 1 + 3 * sh); else if (sh < -0.02) yv = 1 - Math.pow(1 - u, 1 - 3 * sh); return y + h - 2 - yv * (h - 4); }
+	var p = [];
+	for (var i = 0; i <= 24; i++) p.push(x + (xr - x) * i / 24, Y(i / 24));
+	for (i = 1; i <= 24; i++) p.push(xr + (x + w - xr) * i / 24, Y(1 - i / 24));
+	pathPts(g, p); g.close_path();
+	lin(g, 0, y, 0, y + h, [[0, [c[0], c[1], c[2], 0.25]], [1, [c[0], c[1], c[2], 0.02]]]);
+	g.fill();
+	glow(g, p, c, 1.1, 0.5);
+	if (d[66] > 0.5 || (d[64] || 0) < 2) {
+		var pp = d[64] || 0, hx = pp < 1 ? x + (xr - x) * pp : xr + (x + w - xr) * (pp - 1);
+		var tr = [];
+		for (i = 0; i < p.length; i += 2) if (p[i] <= hx) tr.push(p[i], p[i + 1]);
+		tr.push(hx, Y(pp < 1 ? pp : 2 - pp));
+		glow(g, tr, c, 1.8, 1);
+		dot(g, hx, Y(pp < 1 ? pp : 2 - pp), 2.4, c, 1);
+	}
+};
+DISPLAYS.slope.title = function (m) { return 'SLOPE ' + (m.i + 1) + '  ' + (m.vals[3] > 0.5 ? 'CYCLE' : 'ONE-SHOT') + '  ' + fmtVal(m.type.knobs[2], m.vals[2]); };
+
+DISPLAYS.workout = function (g, m, x, y, w, h, c) {
+	var n = 48, lanes = hist(m, 'lanes', 8 * n), lh = h / 8, lw = (w - 32) / n;
+	for (var k = 0; k < 8; k++) {
+		var ly = y + k * lh;
+		small(g, fmtVal(m.type.knobs[k], m.vals[k]), x, ly + lh - 1, [1, 1, 1, 0.5], 'l', 5.5);
+		for (var i = 0; i < n; i++) if (lanes[k * n + i] > 0) box(g, x + 30 + i * lw, ly + 1, Math.max(1, lw - 0.6), lh - 2, ORBIT_C[k % 4], 0.3 + 0.7 * i / n);
+		if (lanes[k * n + n - 1] > 0) dot(g, x + w - 2, ly + lh / 2, 1.6, ORBIT_C[k % 4], 1);
+	}
+};
+DISPLAYS.workout.poll = function (m) { hitLanes(m, 64, 8, 48); };
+
+DISPLAYS.marbles = function (g, m, x, y, w, h, c) {
+	var a = m.h.mb || [], n = a.length / 2;
+	for (var i = 0; i < n; i++) {
+		var age = (n - i) / 40, px = x + (w - 40) * (1 - age), v = a[i * 2], coin = a[i * 2 + 1];
+		if (px < x) continue;
+		var col = coin ? [1, 0.75, 0.3, 1] : c;
+		var r = 1.2 + 1.8 * (1 - age);
+		g.ellipse(px - r, y + h - 3 - v * (h - 6) - r, 2 * r, 2 * r);
+		g.set_source_rgba(col[0], col[1], col[2], 0.25 + 0.75 * (1 - age));
+		g.fill();
+	}
+	if (n) dot(g, x + w - 40, y + h - 3 - a[(n - 1) * 2] * (h - 6), 2.2, a[(n - 1) * 2 + 1] ? [1, 0.75, 0.3] : c, 1);
+	// loop ring
+	var len = Math.max(1, Math.round(m.d[69] || 8)), cur = Math.round(m.d[70] || 0), cx = x + w - 16, cy = y + h / 2, rr = 13;
+	for (i = 0; i < len; i++) {
+		var an = -Math.PI / 2 + i / len * Math.PI * 2;
+		box(g, cx + Math.cos(an) * rr - 1.5, cy + Math.sin(an) * rr - 1.5, 3, 3, c, i === cur ? 1 : 0.25);
+	}
+	small(g, Math.round(m.vals[3] * 100) + '', cx, cy + 3, [1, 1, 1, 0.6], 'c', 7);
+};
+DISPLAYS.marbles.poll = function (m) {
+	var a = m.h.mb || (m.h.mb = []);
+	if (m.d[64] !== m.h.lastc) { m.h.lastc = m.d[64]; a.push(m.d[72] || 0, m.d[65] > 0.5 ? 1 : 0); if (a.length > 80) a.splice(0, 2); }
+};
+
+DISPLAYS.entropy = function (g, m, x, y, w, h, c) {
+	var d = m.d, len = Math.round(d[80] || 8), cw = w / 16;
+	for (var i = 0; i < 16; i++) {
+		var v = d[64 + i] || 0, tap = i === 16 - len;
+		box(g, x + i * cw + 1, y + h - 4 - v * (h - 8), cw - 2, v * (h - 8), tap ? [1, 0.75, 0.3] : c, tap ? 1 : (i > 15 - len ? 0.75 : 0.25));
+	}
+	var fl = m.h.flash || 0;
+	if (fl > 0.05) dot(g, x + (16 - len) * cw + cw / 2, y + 4, 2.4, [1, 0.75, 0.3], fl);
+	box(g, x, y + h - 2, w * (d[84] || 0), 2, [1, 1, 1], 0.5);
+};
+DISPLAYS.entropy.poll = function (m) {
+	m.h.flash = (m.h.flash || 0) * 0.82;
+	if (m.d[82] !== m.h.lastc) { m.h.lastc = m.d[82]; if (m.d[81] > 0.5) m.h.flash = 1; }
+};
+DISPLAYS.entropy.title = function (m) { return 'ENTROPY ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[3], m.vals[3]) + '  LOCK ' + Math.round(m.vals[1] * 100) + '%'; };
+
+DISPLAYS.logic = function (g, m, x, y, w, h, c) {
+	var d = m.d, names = ['A', 'B', 'C', 'Q'], lh = h / 4;
+	for (var k = 0; k < 4; k++) {
+		var a = hist(m, 'l' + k, 60), ly = y + k * lh, col = k === 3 ? [1, 0.8, 0.3, 1] : c;
+		small(g, names[k], x, ly + lh - 2, [1, 1, 1, 0.55], 'l', 6.5);
+		gateLane(g, a, x + 10, ly + 1, w - 28, lh - 2, col);
+		box(g, x + w - 14, ly + 1, 12, lh - 2, col, a[a.length - 1] > 0.5 ? 1 : 0.12);
+	}
+};
+DISPLAYS.logic.poll = function (m) { for (var k = 0; k < 4; k++) histPush(m, 'l' + k, m.d[64 + k] || 0, 60); };
+
+DISPLAYS.compare = function (g, m, x, y, w, h, c) {
+	var d = m.d, a = hist(m, 'a', 90), bv = d[65] || 0, win = d[66] || 0;
+	var cy = y + h / 2;
+	function Y(v) { return cy - Math.max(-1, Math.min(1, v)) * (h / 2 - 2); }
+	box(g, x, Y(bv + win), w, Y(bv - win) - Y(bv + win), [1, 1, 1], 0.06);
+	box(g, x, Y(bv), w, 1, [1, 0.8, 0.3], 0.8);
+	traceLine(g, a, x, y + 2, w - 12, h - 4, c, 1.2, 1);
+	box(g, x + w - 8, y, 6, h, d[68] > 0.5 ? [0.4, 1, 0.5] : [1, 0.35, 0.3], 0.85);
+};
+DISPLAYS.compare.poll = function (m) { histPush(m, 'a', m.d[64] || 0, 90); };
+
+DISPLAYS.edge = function (g, m, x, y, w, h, c) {
+	var a = hist(m, 'in', 70), r = hist(m, 'r', 70), f = hist(m, 'f', 70), sw = (w - 4) / 70;
+	gateLane(g, a, x, y + h * 0.3, w - 4, h * 0.4, c);
+	for (var i = 0; i < 70; i++) {
+		if (r[i]) { box(g, x + i * sw, y, 2, h * 0.3, [0.4, 1, 0.5], 1); }
+		if (f[i]) { box(g, x + i * sw, y + h * 0.7, 2, h * 0.3, [1, 0.5, 0.35], 1); }
+	}
+	small(g, 'RISE', x + w, y + 7, [0.4, 1, 0.5, 0.7], 'r', 6);
+	small(g, 'FALL', x + w, y + h, [1, 0.5, 0.35, 0.7], 'r', 6);
+};
+DISPLAYS.edge.poll = function (m) {
+	histPush(m, 'in', m.d[64] || 0, 70);
+	histPush(m, 'r', m.d[65] !== m.h.lr ? 1 : 0, 70); m.h.lr = m.d[65];
+	histPush(m, 'f', m.d[66] !== m.h.lf ? 1 : 0, 70); m.h.lf = m.d[66];
+};
+
+DISPLAYS.flip = function (g, m, x, y, w, h, c) {
+	for (var k = 0; k < 2; k++) {
+		var a = hist(m, 'q' + k, 60), ly = y + k * (h / 2), on = a[a.length - 1] > 0.5, col = k ? [1, 0.8, 0.3, 1] : c;
+		small(g, 'Q' + (k + 1) + ' ' + fmtVal(m.type.knobs[k], m.vals[k]), x, ly + 8, [1, 1, 1, 0.55], 'l', 6.5);
+		gateLane(g, a, x, ly + 11, w - 26, h / 2 - 14, col);
+		g.ellipse(x + w - 20, ly + 6, 16, 16);
+		g.set_source_rgba(col[0], col[1], col[2], on ? 1 : 0.12);
+		g.fill();
+		if (on) dot(g, x + w - 12, ly + 14, 2.5, col, 0.8);
+	}
+};
+DISPLAYS.flip.poll = function (m) { histPush(m, 'q0', m.d[64] || 0, 60); histPush(m, 'q1', m.d[65] || 0, 60); };
+
+DISPLAYS.count = function (g, m, x, y, w, h, c) {
+	var d = m.d, n = Math.max(2, Math.round(d[65] || 4)), cur = Math.round(d[64] || 0), cx = x + h / 2, cy = y + h / 2, r = h / 2 - 3;
+	for (var i = 0; i < n; i++) {
+		var a0 = -Math.PI / 2 + i / n * Math.PI * 2 + 0.06, a1 = -Math.PI / 2 + (i + 1) / n * Math.PI * 2 - 0.06;
+		g.set_line_width(5);
+		g.arc(cx, cy, r, a0, a1);
+		g.set_source_rgba(c[0], c[1], c[2], i === cur ? 1 : (i < cur ? 0.45 : 0.12));
+		g.stroke();
+	}
+	text(g, '' + (cur + 1), cx, cy + 6, 15, c, 'c', true);
+	var bx = x + h + 8;
+	for (var b = 0; b < 4; b++) {
+		var on = (cur >> b) & 1;
+		box(g, bx + b * 16, y + h - 14, 12, 12, [1, 0.8, 0.3], on ? 1 : 0.12);
+		small(g, '' + (1 << b), bx + b * 16 + 6, y + h - 17, [1, 1, 1, 0.5], 'c', 6);
+	}
+	small(g, 'OF ' + n, bx, y + 10, [1, 1, 1, 0.6], 'l', 8);
+};
+
+DISPLAYS.timing = function (g, m, x, y, w, h, c) {
+	var d = m.d, a = hist(m, 'in', 70), o = hist(m, 'out', 70);
+	small(g, 'IN', x, y + 8, [1, 1, 1, 0.5], 'l', 6.5);
+	gateLane(g, a, x + 18, y + 1, w - 18, h * 0.3, c);
+	small(g, 'OUT', x, y + h * 0.36 + 8, [1, 1, 1, 0.5], 'l', 6.5);
+	gateLane(g, o, x + 18, y + h * 0.36 + 1, w - 18, h * 0.3, [1, 0.8, 0.3, 1]);
+	var len = Math.round(d[67] || 4), mk = Math.round(d[68] || 0), pat = m.type.knobs[4].fmt[1][mk] || 'xxxx', st = Math.round(d[66] || 0);
+	var cw = Math.min(14, (w - 18) / Math.max(1, len));
+	for (var i = 0; i < len; i++) box(g, x + 18 + i * cw, y + h - 9, cw - 2, 8, pat.charAt(i) === 'x' ? c : [1, 1, 1], (i === st ? 1 : 0.35) * (pat.charAt(i) === 'x' ? 1 : 0.4));
+};
+DISPLAYS.timing.poll = function (m) { histPush(m, 'in', m.d[64] || 0, 70); histPush(m, 'out', m.d[65] || 0, 70); };
+DISPLAYS.timing.title = function (m) { return 'TIMING ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + fmtVal(m.type.knobs[2], m.vals[2]); };
