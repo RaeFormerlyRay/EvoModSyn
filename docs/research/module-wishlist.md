@@ -103,3 +103,7 @@ Priority mixes four things: how strongly the research shows demand, how big the 
 ## Added 2026-11-24
 
 - ✓ **Tape-replay voice, "Reel"** (inspired by the 20CC Spectron and Mellotron, scored 9). Built and live.
+
+## Added 2026-12-07
+
+- ✓ **Four-voice drone, "Mantle"** (inspired by Ghost In Translation Drone, scored 11). Built and live.
