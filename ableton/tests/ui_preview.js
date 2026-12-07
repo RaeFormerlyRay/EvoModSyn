@@ -21,7 +21,7 @@ fs.mkdirSync(out, { recursive: true });
   await page.setContent('<html><body style="margin:0;background:#000"><canvas id="c" width="1280" height="940"></canvas></body></html>');
   await page.addScriptTag({ content: shim });
   await page.evaluate(() => window.__makeMain(document.getElementById('c')));
-  await page.addScriptTag({ content: ui + '\nwindow.__seqIndex = TYPES.findIndex(function (t) { return t.id === "seq"; });\nwindow.__cat = CAT; window.__ui = { clear: function () { toolbar("clear"); }, types: function () { return TYPES; }, add: function (id) { return addModule(TYPE_BY_ID[id]); }, setScroll: function (v) { scrollX = Math.max(0, Math.min(Math.max(0, totalWidth() - W), v)); }, poll: function () { pollTask.fn.call(this); }, paint: paint, set_buffers: set_buffers, onclick: onclick, ondrag: ondrag, onidle: onidle, initPatch: initPatch, restore: restore, stateList: stateList, mods: function(){return mods;}, cab: function(){return cab;}, scroll: function(){return scrollX;} };' });
+  await page.addScriptTag({ content: ui + '\nwindow.__seqIndex = TYPES.findIndex(function (t) { return t.id === "seq"; });\nwindow.__cat = CAT; window.__ui = { clear: function () { toolbar("clear"); }, types: function () { return TYPES; }, add: function (id) { return addModule(TYPE_BY_ID[id]); }, setScroll: function (v) { scrollX = Math.max(0, Math.min(Math.max(0, totalWidth() - W), v)); }, poll: function () { pollTask.fn.call(this); }, paint: paint, set_buffers: set_buffers, onclick: onclick, ondrag: ondrag, onidle: onidle, initPatch: initPatch, restore: restore, stateList: stateList, mods: function(){return mods;}, cab: function(){return cab;}, scroll: function(){return scrollX;}, btns: function(){ return BTNS.map(function(b,i){ return {id:b.id, r:btnRects()[i]}; }); }, presetRects: function(){ return presetRects(); }, menuRects: function(){ return menuRects(); }, presets: function(){ return PRESETS; } };' });
   await page.evaluate(() => {
     window.__ui.set_buffers('ctl', 'mon');
     window.__ui.initPatch();
@@ -70,7 +70,8 @@ fs.mkdirSync(out, { recursive: true });
     const ui = window.__ui;
     const before = ui.mods().length;
     // the SEQUENCER is the 5th entry of the menu
-    ui.onclick(260, 34 + 2 + window.__seqIndex * 24 + 10, 1, 0, 0, 0, 0, 0);
+    const mr = ui.menuRects()[window.__seqIndex];
+    ui.onclick(mr[0] + 10, mr[1] + 5, 1, 0, 0, 0, 0, 0);
     // patch Pulse 16TH -> Sequencer CLK by dragging between jacks
     const mods = ui.mods();
     const seq = mods.find(mm => mm.type.id === 'seq');
@@ -94,6 +95,25 @@ fs.mkdirSync(out, { recursive: true });
     const s2 = ui.stateList();
     return JSON.stringify(s) === JSON.stringify(s2);
   });
+  // the PRESETS menu, then load one preset
+  const pre = await page.evaluate(() => {
+    const ui = window.__ui;
+    const b = ui.btns().find(bb => bb.id === 'presets').r;
+    ui.onclick(b[0] + 5, b[1] + 5, 1, 0, 0, 0, 0, 0);
+    ui.paint();
+    return { n: ui.presets().length, rects: ui.presetRects().length };
+  });
+  await page.screenshot({ path: path.join(out, 'presets.png') });
+  const loaded = await page.evaluate(() => {
+    const ui = window.__ui;
+    const i = ui.presets().findIndex(p => p.name === 'Glacier Field');
+    const r = ui.presetRects()[i];
+    ui.onclick(r[0] + 10, r[1] + 5, 1, 0, 0, 0, 0, 0);
+    for (let f = 0; f < 10; f++) ui.poll();
+    ui.paint();
+    return { mods: ui.mods().map(m => m.type.id), cables: Object.keys(ui.cab()).length };
+  });
+  await page.screenshot({ path: path.join(out, 'preset_loaded.png') });
   // a rack of every module type, with fake engine data, in pages of screenshots
   const pages = await page.evaluate(() => {
     const ui = window.__ui, C = window.__cat, mon = window.__buffers.mon;
@@ -161,7 +181,7 @@ fs.mkdirSync(out, { recursive: true });
     await page.screenshot({ path: f });
     shots.push(f);
   }
-  console.log(JSON.stringify({ info, added, roundTrip: rt, pages, shots, errors }, null, 1));
+  console.log(JSON.stringify({ pre, loaded, info, added, roundTrip: rt, pages, shots, errors }, null, 1));
   await browser.close();
   if (errors.length || !rt || added.cable !== added.expect || added.ctl !== added.expect + 1 || !(info.cut > 0.45)) process.exit(1);
 })();

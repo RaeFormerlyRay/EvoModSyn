@@ -12,6 +12,7 @@ inlets = 1;
 outlets = 1;
 
 var CAT = /*@CATALOG@*/null;
+var PRESETS = /*@PRESETS@*/[];
 var NP = CAT.NP, NI = CAT.NI, NO = CAT.NO;
 var TYPES = CAT.modules;
 var TYPE_BY_ID = {};
@@ -35,6 +36,7 @@ var cableAlpha = 0.85;
 var focus = null;       // {m, k}
 var drag = null;        // current drag action
 var menuOpen = false;
+var presetOpen = false;
 var restored = false;
 var status = '';
 var statusT = 0;
@@ -357,6 +359,7 @@ function loadList(a) {
 		if (!T) return false;
 		var m = newModule(T, i, x, row);
 		for (var k = 0; k < NP; k++) m.vals[k] = a[p++];
+		if (PATTERNS[T.id]) updatePattern(m, false);
 		nm.push(m);
 	}
 	var nc = a[p++], nc2 = {};
@@ -834,6 +837,7 @@ function paint() {
 	}
 	paintToolbar(g);
 	if (menuOpen) paintMenu(g);
+	if (presetOpen) paintPresets(g);
 	// scrollbar
 	var tw = totalWidth();
 	g.rectangle(0, H - SCROLL_H, W, SCROLL_H);
@@ -1001,6 +1005,7 @@ var BTNS = [
 	{ id: 'clear', label: 'CLEAR', w: 60 },
 	{ id: 'save', label: 'SAVE', w: 52 },
 	{ id: 'load', label: 'LOAD', w: 52 },
+	{ id: 'presets', label: 'PRESETS', w: 76 },
 	{ id: 'alpha', label: 'CABLES', w: 72 }
 ];
 function btnRects() {
@@ -1028,7 +1033,7 @@ function paintToolbar(g) {
 	for (var i = 0; i < BTNS.length; i++) {
 		var r = R[i];
 		rrect(g, r[0], r[1], r[2], r[3], 11);
-		var hot = (BTNS[i].id === 'add' && menuOpen);
+		var hot = (BTNS[i].id === 'add' && menuOpen) || (BTNS[i].id === 'presets' && presetOpen);
 		lin(g, 0, r[1], 0, r[1] + r[3], hot ? [[0, [0.5, 0.8, 1, 1]], [1, [0.1, 0.35, 0.7, 1]]] : [[0, [0.85, 0.87, 0.9, 1]], [0.5, [0.6, 0.62, 0.66, 1]], [0.51, [0.48, 0.5, 0.54, 1]], [1, [0.62, 0.64, 0.68, 1]]]);
 		g.fill();
 		rrect(g, r[0] + 0.5, r[1] + 0.5, r[2] - 1, r[3] - 1, 11);
@@ -1053,17 +1058,41 @@ function paintToolbar(g) {
 	g.move_to(lx + 8, 21);
 	g.show_text(s.toUpperCase());
 }
-function menuRects() {
-	var R = btnRects()[0], out = [];
-	for (var i = 0; i < TYPES.length; i++) out.push([R[0], TOOL_H + 2 + i * 24, 260, 24]);
+// menus run in columns so every entry fits the window
+var MENU_ROW = 21, MENU_W = 196;
+function colRects(n, x0) {
+	var rows = Math.floor((H - TOOL_H - 24) / MENU_ROW), out = [];
+	for (var i = 0; i < n; i++) out.push([x0 + Math.floor(i / rows) * (MENU_W + 4), TOOL_H + 2 + (i % rows) * MENU_ROW, MENU_W, MENU_ROW]);
 	return out;
+}
+function menuBack(g, R) {
+	var x1 = 0, y1 = 0;
+	for (var i = 0; i < R.length; i++) { x1 = Math.max(x1, R[i][0] + R[i][2]); y1 = Math.max(y1, R[i][1] + R[i][3]); }
+	rrect(g, R[0][0] - 3, R[0][1] - 3, x1 - R[0][0] + 6, y1 - R[0][1] + 6, 6);
+	g.set_source_rgba(0, 0, 0, 0.6);
+	g.fill();
+}
+function menuRects() { return colRects(TYPES.length, btnRects()[0][0]); }
+function presetRects() { return colRects(PRESETS.length, btnRects()[0][0]); }
+function paintPresets(g) {
+	var R = presetRects();
+	if (!R.length) return;
+	menuBack(g, R);
+	for (var i = 0; i < PRESETS.length; i++) {
+		var r = R[i], P = PRESETS[i];
+		g.rectangle(r[0], r[1], r[2], r[3]);
+		lin(g, 0, r[1], 0, r[1] + r[3], [[0, [0.9, 0.91, 0.93, 1]], [1, [0.72, 0.74, 0.77, 1]]]);
+		g.fill();
+		g.rectangle(r[0], r[1], 6, r[3]);
+		rgba(g, hex(P.color));
+		g.fill();
+		text(g, P.name, r[0] + 12, r[1] + 14, 9.5, [0.08, 0.09, 0.12, 1], 'l', true);
+		text(g, P.cat, r[0] + r[2] - 6, r[1] + 14, 7.5, [0.3, 0.32, 0.36, 1], 'r', true);
+	}
 }
 function paintMenu(g) {
 	var R = menuRects();
-	var last = R[R.length - 1];
-	rrect(g, R[0][0] - 3, R[0][1] - 3, 266, last[1] + last[3] - R[0][1] + 6, 6);
-	g.set_source_rgba(0, 0, 0, 0.5);
-	g.fill();
+	menuBack(g, R);
 	for (var i = 0; i < TYPES.length; i++) {
 		var r = R[i], T = TYPES[i];
 		var used = 0;
@@ -1075,8 +1104,8 @@ function paintMenu(g) {
 		rgba(g, hex(T.color));
 		g.fill();
 		var full = used >= T.count;
-		text(g, T.name, r[0] + 14, r[1] + 16, 10, full ? [0.5, 0.5, 0.5, 1] : [0.08, 0.09, 0.12, 1], 'l', true);
-		text(g, used + '/' + T.count, r[0] + r[2] - 8, r[1] + 16, 9, [0.25, 0.27, 0.3, 1], 'r', true);
+		text(g, T.name, r[0] + 14, r[1] + 14, 9.5, full ? [0.5, 0.5, 0.5, 1] : [0.08, 0.09, 0.12, 1], 'l', true);
+		text(g, used + '/' + T.count, r[0] + r[2] - 8, r[1] + 14, 8.5, [0.25, 0.27, 0.3, 1], 'r', true);
 	}
 }
 
@@ -1131,6 +1160,18 @@ function hitIn(h) {
 // ------------------------------------------------------------ mouse
 function onclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	var i, R;
+	if (presetOpen) {
+		R = presetRects();
+		for (i = 0; i < R.length; i++) {
+			if (x >= R[i][0] && x < R[i][0] + R[i][2] && y >= R[i][1] && y < R[i][1] + R[i][3]) {
+				if (loadList(PRESETS[i].state)) { scrollX = 0; say('Preset: ' + PRESETS[i].name); changed(); }
+				break;
+			}
+		}
+		presetOpen = false;
+		mgraphics.redraw();
+		return;
+	}
 	if (menuOpen) {
 		R = menuRects();
 		for (i = 0; i < R.length; i++) {
@@ -1301,7 +1342,8 @@ function scrollTo(m) {
 	if (m.x < scrollX) scrollX = Math.max(0, m.x - 20);
 }
 function toolbar(id) {
-	if (id === 'add') { menuOpen = !menuOpen; }
+	if (id === 'add') { menuOpen = !menuOpen; presetOpen = false; }
+	else if (id === 'presets') { presetOpen = !presetOpen; menuOpen = false; }
 	else if (id === 'init') { initPatch(); say('Starter patch'); }
 	else if (id === 'clear') { mods = []; cab = {}; routes = []; writeAll(); changed(); say('Rack cleared'); }
 	else if (id === 'save') { outlet(0, 'savedialog'); }

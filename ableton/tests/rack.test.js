@@ -432,3 +432,71 @@ test('batch 5: sequencers step, Grains, Glacier, Lattice and Cipher make sound',
     assert.ok(pk[id] < 3, id + ' peak ' + pk[id]);
   });
 });
+
+// ---------------------------------------------------------------- factory presets
+const PRESETS = JSON.parse(execFileSync('python3', ['-c', 'import sys, json; sys.path.insert(0, "tools"); import presets; print(json.dumps(presets.build_presets()))'], { cwd: ROOT }).toString());
+
+// writes a preset's state into the control buffer the way the rack window's loadList/writeAll does
+function loadPreset(R, a) {
+  const ctl = R.ctl;
+  assert.strictEqual(a[0], 2);
+  let p = 1;
+  const n = a[p++];
+  for (let j = 0; j < n; j++) {
+    const T = cat.modules[a[p++]], i = a[p++]; p += 2;
+    assert.ok(T && i < T.count, 'module type');
+    const s = T.base + i;
+    const vals = a.slice(p, p + cat.NP); p += cat.NP;
+    if (PATTERNS[T.id]) PATTERNS[T.id](vals).forEach((v, q) => { vals[cat.PAT_AT + q] = v; });
+    vals.forEach((v, k) => { ctl[s * cat.NP + k] = v; });
+    ctl[cat.ACT + s] = 1;
+  }
+  const nc = a[p++];
+  for (let j = 0; j < nc; j++) { const d = a[p++]; ctl[cat.CAB + d] = a[p++] + 1; }
+  p++; // cable alpha
+  const nr = a[p++];
+  for (let j = 0; j < nr; j++) {
+    const b = cat.MOD + j * 4;
+    ctl[b] = a[p] + 1; ctl[b + 1] = a[p + 1] * cat.NP + a[p + 2] + 1; ctl[b + 2] = a[p + 3] / 1000; ctl[b + 3] = a[p + 4];
+    p += 5;
+  }
+  assert.strictEqual(p, a.length, 'whole state read');
+}
+
+test('every factory preset loads and makes sound', () => {
+  assert.ok(PRESETS.length >= 30);
+  const names = new Set();
+  const report = [];
+  for (const pr of PRESETS) {
+    assert.ok(!names.has(pr.name), 'unique name ' + pr.name); names.add(pr.name);
+    const R = makeRack();
+    loadPreset(R, pr.state);
+    R.running = true;
+    const notes = [48, 55, 60, 63, 67];
+    let sum = 0, cnt = 0, pk = 0, ok = true;
+    const secs = 4, blk = 0.25;
+    for (let b = 0; b < secs / blk; b++) {
+      // a held chord for the keyboard presets, re-struck every second
+      if (b % 4 === 0) { R.midi(0, notes.flatMap(nn => [0x80, nn, 0])); R.midi(0, notes.flatMap(nn => [0x90, nn, 100])); }
+      const N = Math.round(blk * R.sr);
+      for (let i = 0; i < N; i++) {
+        R.phase += R.bpm / 240 / R.sr; if (R.phase >= 1) R.phase -= 1;
+        const t = (b * N + i) / R.sr;
+        // Live audio on every input: a plucked two-note figure with a pulse
+        const env = Math.exp(-((t * 4) % 1) * 3);
+        const x = 0.3 * env * (Math.sin(2 * Math.PI * 196 * t) + 0.6 * Math.sin(2 * Math.PI * 293.7 * t) + 0.3 * ((t * 110) % 1 - 0.5));
+        R.ctl[cat.RUN] = 1;
+        const o = R.k.main(R.phase, x, x, x, x, x, x, x, x);
+        if (!Number.isFinite(o[0]) || !Number.isFinite(o[1])) ok = false;
+        if (t > 1) { sum += o[0] * o[0] + o[1] * o[1]; cnt += 2; }
+        pk = Math.max(pk, Math.abs(o[0]), Math.abs(o[1]));
+      }
+    }
+    const r = Math.sqrt(sum / cnt);
+    report.push(pr.cat + ' / ' + pr.name + ': rms ' + r.toFixed(3) + ' peak ' + pk.toFixed(2));
+    assert.ok(ok, pr.name + ' finite');
+    assert.ok(r > 0.01, pr.name + ' audible, rms ' + r);
+    assert.ok(pk <= 1.0001, pr.name + ' limited, peak ' + pk);
+  }
+  if (process.env.PM_LEVELS) console.log(report.join('\n'));
+});

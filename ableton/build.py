@@ -197,8 +197,11 @@ def ui_catalog():
 def ui_code():
     src = '\n'.join(open(os.path.join(HERE, 'ui', f)).read() for f in ('rack_ui.js', 'displays.js', 'patterns.js'))
     cat = json.dumps(ui_catalog(), separators=(',', ':'))
-    assert '/*@CATALOG@*/null' in src
-    return src.replace('/*@CATALOG@*/null', cat)
+    assert '/*@CATALOG@*/null' in src and '/*@PRESETS@*/[]' in src
+    sys.path.insert(0, os.path.join(HERE, 'tools'))
+    import presets
+    pre = json.dumps(presets.build_presets(), separators=(',', ':'))
+    return src.replace('/*@CATALOG@*/null', cat).replace('/*@PRESETS@*/[]', pre)
 
 
 # ------------------------------------------------------------------ patchers
@@ -614,6 +617,9 @@ def main():
     open(os.path.join(DIST, 'PatchMind MIDI Send.amxd'), 'wb').write(data2)
     data3 = plain_amxd(b'aaaa', audio_send_device())
     open(os.path.join(DIST, 'PatchMind Audio Send.amxd'), 'wb').write(data3)
+    import presets
+    npre = presets.write_files(os.path.join(DIST, 'presets'))
+    print('wrote %d presets' % npre)
     print('built PatchMind Rack.amxd (%d bytes), PatchMind MIDI Send.amxd (%d bytes)' % (len(data), len(data2)))
 
 

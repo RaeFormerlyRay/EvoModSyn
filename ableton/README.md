@@ -36,6 +36,17 @@ self-contained.
 The rack is saved with your Live set. **SAVE** and **LOAD** in the rack
 toolbar write and read `.json` patch files.
 
+### Factory presets
+
+**PRESETS** in the toolbar opens 34 ready-made patches: bass, leads, keys,
+arps, pads, ambient, generative, rhythm and live-input processing. Picking one
+replaces the current rack (save first if you want to keep it). Keyboard
+patches play from MIDI on the rack's own track; LIVE IN patches process audio
+sent from another track with **PatchMind Audio Send**; generative and rhythm
+patches play as soon as Live's transport runs. The same patches are written to
+`dist/presets/*.pmrack` by the build, and LOAD opens them. They are defined in
+`tools/presets.py`; the test suite loads every one and checks it makes sound.
+
 ### Rack window controls
 
 * Drag a knob up or down (hold Shift for fine control). Double-click it to
