@@ -1486,6 +1486,8 @@ for (q = 0; q < 8; q += 1) {
 			}
 			r_midiby2 = 0;
 			chk = chk + r_midiby2;
+			poke(glob, peek(glob, 13, 0) + 1, 13, 0);
+			poke(glob, code, 14, 0);
 			rd = rd + 1;
 			if (rd >= 1024) {
 				rd = 0;
@@ -3936,6 +3938,8 @@ if (mc >= 64) {
 	poke(mon, peek(glob, 104, 0), 258, 0);
 	poke(mon, peek(glob, 6, 0) + peek(glob, 0, 0), 259, 0);
 	poke(mon, peek(glob, 1, 0), 260, 0);
+	poke(mon, peek(glob, 13, 0), 261, 0);
+	poke(mon, peek(glob, 14, 0), 262, 0);
 }
 poke(glob, mc, 12, 0);
 sink = sink * 0.5 + chk * 0;
