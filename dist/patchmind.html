@@ -9065,6 +9065,8 @@ const AI = (() => {
           : { do: 'insert', into: 'mantle', type: 'Ensemble', set: { mode: pick(['ENSEMBLE', 'DIMENSION']), depth: 0.45, mix: 0.4 }, why: 'an ensemble to widen the drone' }];
       const tg = modTargets().filter(([m]) => m !== 'mantle');
       if (tg.length && rnd() < 0.55) { const [mm, kk, sub] = pick(tg); acts.push({ do: 'mod', from: 'mantle.BREATH', to: `${mm}.${kk}`, depth: safeDepth(mm, kk, sub) * 0.7, why: 'the drone\'s breathing also moves this knob' }); }
+      return acts;
+    },
     // the CDJ decks (Rae 2026-12-04): your own tracks when you have loaded some (the rack then locks to the track's tempo
     // and beat), otherwise the decks sample the rack and the AI DJs with its own patch: rolls, echo outs, backspins
     cdjOn(o = {}) {
