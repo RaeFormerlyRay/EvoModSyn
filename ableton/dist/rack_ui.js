@@ -844,11 +844,14 @@ function paintToolbar(g) {
 		text(g, lbl, r[0] + r[2] / 2, r[1] + 15, 9, hot ? [1, 1, 1, 1] : [0.08, 0.09, 0.12, 1], 'c', true);
 	}
 	// transport LCD
-	var lx = W - 250;
-	drawLCD(g, lx, 6, 240, 22);
+	var lx = W - 380;
+	drawLCD(g, lx, 6, 370, 22);
 	var run = mon[260] > 0.5;
 	var bars = mon[259] || 0;
 	var s = (run ? '▶ LIVE  ' : '■ LIVE  ') + 'BAR ' + (Math.floor(bars) + 1) + '.' + (Math.floor((bars % 1) * 4) + 1);
+	var mb = mon[261] || 0;
+	if (mb > 0) { var lc = Math.round(mon[262] || 0); s += '  MIDI ' + mb + ' P' + Math.floor(lc / 256) + ':' + (lc % 256); }
+	else s += '  MIDI - r' + Math.round(mon[263] || 0) + ' w' + Math.round(mon[264] || 0);
 	if (statusT > 0) s = status;
 	g.select_font_face('Courier New', 'normal', 'bold');
 	g.set_font_size(11);

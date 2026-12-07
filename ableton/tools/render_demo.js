@@ -20,7 +20,7 @@ function add(id, i) { const m = T[id], s = m.base + (i || 0); ctl[cat.ACT + s] =
 function knob(s, id, key, v) { ctl[s * 64 + T[id].knobs.findIndex(kn => kn.key === key)] = v; }
 function cable(a, o, b, i) { ctl[cat.CAB + b * 8 + i] = a * 8 + o + 1; }
 let fifo = 0;
-function midi(port, bytes) { bytes.forEach(b => { ctl[2400 + fifo] = port * 256 + b + 1; fifo = (fifo + 1) % 1024; }); }
+function midi(port, bytes) { bytes.forEach(b => { ctl[2400 + fifo] = (port * 256 + b + 1) / 4096; fifo = (fifo + 1) % 1024; }); }
 
 const cv = add('midicv'), vo = add('voice'), tr = add('miditrig'), dr = add('drums'), mx = add('mixdesk'), mo = add('monitor');
 const lf = add('swarm');

@@ -73,7 +73,10 @@ def main():
     assert build.UI_JS in files and b'set_buffers' in files[build.UI_JS]
     gen = [b for b in ids.values() if b.get('text') == 'gen~'][0]
     code = [b['box']['code'] for b in gen['patcher']['boxes'] if b['box']['maxclass'] == 'codebox'][0]
-    assert 'm_voice' in code and '@' not in code.split('m_monitor')[1].split('inittables')[0]
+    import re as _re
+    assert '_m_voic' in code and not _re.search(r'@[A-Z]+@', code)
+    # gen~ codegen breaks on user functions calling functions: the shipped code has none
+    assert not _re.search(r'^(?!if\b|for\b)[A-Za-z_]\w*\s*\([^)]*\)\s*\{', code, _re.M), 'user function left in gen code'
     names = {b['box'].get('varname') for b in dev['patcher']['boxes']}
     for i in range(1, 9):
         assert 'macro%d' % i in names

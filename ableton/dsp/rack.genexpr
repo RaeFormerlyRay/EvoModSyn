@@ -7,16 +7,8 @@
 // bus[source], so a cable is just a number in ctl. Module state lives in
 // Data st (slot*128 + k), so one function serves every instance of a module.
 
-Buffer ctl;
-Buffer mon;
-Data bus(256);
-Data st(4096);
-Data mid(4608);
-Data glob(256);
-Data scales(128);
-Data dly(262144, 2);
-Data rv(131072);
-History sink(0);
+// gen~ wants every function definition first, then the declarations
+// (Buffer / Data / History), then the per-sample statements.
 
 // ---------------------------------------------------------------- helpers
 prm(c, s, k) {
@@ -1256,6 +1248,17 @@ inittables(sc, g) {
 }
 
 // ---------------------------------------------------------------- per sample
+Buffer ctl;
+Buffer mon;
+Data bus(256);
+Data st(4096);
+Data mid(4608);
+Data glob(256);
+Data scales(128);
+Data dly(262144, 2);
+Data rv(131072);
+History sink(0);
+
 chk = 0;
 if (peek(glob, 5, 0) < 0.5) {
 	chk = chk + inittables(scales, glob);
@@ -1306,30 +1309,36 @@ poke(glob, in7, 125, 0);
 poke(glob, in8, 126, 0);
 poke(glob, in9, 127, 0);
 
-// drain the MIDI FIFO (up to 8 bytes per sample)
+// drain the MIDI FIFO (up to 8 bytes per sample). Max writes each byte,
+// then the write position + 1 (as value/4096) into @FIFOWR@. Reading runs
+// until rd meets that position, skipping empty cells, so a read index that
+// drifted from Max's counter catches up instead of stalling.
 rd = peek(glob, 10, 0);
-go = 1;
+wr = floor(peek(ctl, @FIFOWR@, 0) * 4096 + 0.5) % 1024;
 cell = 0;
 code = 0;
 port = 0;
 for (q = 0; q < 8; q += 1) {
-	if (go) {
+	if (rd != wr) {
 		cell = peek(ctl, @FIFO@ + rd, 0);
-		if (cell > 0.5) {
+		// cells hold (port*256 + byte + 1) / 4096, kept below 1 because
+		// peek~ may clip what it writes to -1..1
+		if (cell > 0.0001) {
 			poke(ctl, 0, @FIFO@ + rd, 0);
-			code = cell - 1;
+			code = floor(cell * 4096 + 0.5) - 1;
 			port = floor(code / 256);
 			chk = chk + midibyte(mid, glob, clamp(port, 0, 8), code - port * 256);
-			rd = rd + 1;
-			if (rd >= 1024) {
-				rd = 0;
-			}
-		} else {
-			go = 0;
+			poke(glob, peek(glob, 13, 0) + 1, 13, 0);
+			poke(glob, code, 14, 0);
+		}
+		rd = rd + 1;
+		if (rd >= 1024) {
+			rd = 0;
 		}
 	}
 }
 poke(glob, rd, 10, 0);
+poke(glob, wr, 15, 0);
 
 @CALLS@
 
@@ -1348,6 +1357,10 @@ if (mc >= 64) {
 	poke(mon, peek(glob, 104, 0), 258, 0);
 	poke(mon, peek(glob, 6, 0) + peek(glob, 0, 0), 259, 0);
 	poke(mon, peek(glob, 1, 0), 260, 0);
+	poke(mon, peek(glob, 13, 0), 261, 0);
+	poke(mon, peek(glob, 14, 0), 262, 0);
+	poke(mon, peek(glob, 10, 0), 263, 0);
+	poke(mon, peek(glob, 15, 0), 264, 0);
 }
 poke(glob, mc, 12, 0);
 sink = sink * 0.5 + chk * 0;
