@@ -47,7 +47,19 @@ toolbar write and read `.json` patch files.
 * **CABLES** cycles cable transparency.
 * Drag empty space or the scrollbar to scroll.
 * Jack rings show the signal type: red is audio, amber is CV, green is
-  gate/clock/trigger. The LED next to each output shows activity.
+  gate/clock/trigger. The LED next to each output shows activity, and
+  cables glow with pulses running along them while signal flows.
+* **Modulate any knob:** drag a cable from an output and drop it on a knob.
+  An arc around the knob shows the range and a dot shows the live value.
+  Alt-drag the knob to set the depth (negative inverts). Drag the little
+  plug on the knob away to move or remove it, or double-click the plug.
+* **Gates flip switches:** drop a gate output on a two-way switch (the lit
+  push buttons) and every gate flips it. On a multi-choice knob each gate
+  steps to the next choice, and on a sequencer step or accent button each
+  gate toggles that step.
+* Every module has a screen that shows what it is doing: scopes, envelopes
+  with a glowing head that follows the real timing, LFO traces, meters,
+  pads and piano rolls.
 
 ## Modules in this first release
 

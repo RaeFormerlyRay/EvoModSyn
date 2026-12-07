@@ -11,20 +11,25 @@ mgraphics.autofill = 0;
 inlets = 1;
 outlets = 1;
 
-var CAT = {"modules":[{"id":"midicv","name":"MIDI-CV","sub":"note to CV converter","color":"#2f7fd8","count":4,"w":196,"knobs":[{"key":"port","label":"PORT","def":0.0,"fmt":["list",["THIS TRK","SEND 1","SEND 2","SEND 3","SEND 4","SEND 5","SEND 6","SEND 7","SEND 8"]]},{"key":"glide","label":"GLIDE","def":0.0,"fmt":["exp",1,2000,"ms"]},{"key":"bend","label":"BEND","def":0.16666666666666666,"fmt":["int",0,12,"st"]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-3,3,"oct"]},{"key":"prio","label":"PRIORITY","def":0.0,"fmt":["list",["LAST","LOW","HIGH"]]}],"ins":[],"outs":[["PITCH","c"],["GATE","g"],["TRIG","g"],["VEL","c"],["MOD","c"],["BEND","c"],["AFTER","c"],["CC74","c"]],"ui":"","base":0},{"id":"miditrig","name":"MIDI DRUMS","sub":"notes to 8 triggers","color":"#2f7fd8","count":2,"w":150,"knobs":[{"key":"port","label":"PORT","def":0.0,"fmt":["list",["THIS TRK","SEND 1","SEND 2","SEND 3","SEND 4","SEND 5","SEND 6","SEND 7","SEND 8"]]},{"key":"base","label":"BASE NOTE","def":0.3,"fmt":["note",0,120]},{"key":"len","label":"TRIG LEN","def":0.4,"fmt":["exp",1,50,"ms"]}],"ins":[],"outs":[["T1","g"],["T2","g"],["T3","g"],["T4","g"],["T5","g"],["T6","g"],["T7","g"],["T8","g"]],"ui":"","base":4},{"id":"pulse","name":"PULSE","sub":"clock locked to Live","color":"#d8d4c4","count":1,"w":150,"knobs":[{"key":"src","label":"SOURCE","def":0.0,"fmt":["list",["LIVE","FREE"]]},{"key":"bpm","label":"FREE BPM","def":0.4,"fmt":["lin",40,240,"bpm"]},{"key":"swing","label":"SWING","def":0.0,"fmt":["pct"]},{"key":"run","label":"FREE RUN","def":0.0,"fmt":["list",["STOP","RUN"]]}],"ins":[],"outs":[["32ND","g"],["16TH","g"],["8TH","g"],["BEAT","g"],["BAR","g"],["RESET","g"],["RUN","g"],["PHASE","c"]],"ui":"","base":6},{"id":"macros","name":"LIVE MACROS","sub":"8 automatable dials","color":"#ff9a2e","count":1,"w":150,"knobs":[{"key":"slew","label":"SLEW","def":0.2,"fmt":["exp",1,1000,"ms"]}],"ins":[],"outs":[["M1","c"],["M2","c"],["M3","c"],["M4","c"],["M5","c"],["M6","c"],["M7","c"],["M8","c"]],"ui":"","base":7},{"id":"audioin","name":"AUDIO IN","sub":"audio from Live tracks","color":"#5a6b80","count":2,"w":150,"knobs":[{"key":"bus","label":"BUS","def":0.0,"fmt":["list",["BUS 1","BUS 2","BUS 3","BUS 4"]]},{"key":"gain","label":"GAIN","def":0.5,"fmt":["lin",0,400,"%"]},{"key":"follow","label":"FOLLOW","def":0.4,"fmt":["exp",5,1000,"ms"]},{"key":"thresh","label":"THRESH","def":0.3,"fmt":["lin",-60,0,"dB"]}],"ins":[],"outs":[["L","a"],["R","a"],["MONO","a"],["ENV","c"],["GATE","g"]],"ui":"","base":8},{"id":"seq","name":"SEQUENCER","sub":"16 steps, scales, 4 directions","color":"#9a6cff","count":2,"w":420,"knobs":[{"key":"len","label":"LENGTH","def":1.0,"fmt":["int",1,16,""]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-3,3,"oct"]},{"key":"scale","label":"SCALE","def":0.2857142857142857,"fmt":["list",["CHROM","MAJOR","MINOR","DORIAN","PHRYG","PENTA","MIN PENT","HARM MIN"]]},{"key":"root","label":"ROOT","def":0.0,"fmt":["list",["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]]},{"key":"glen","label":"GATE LEN","def":0.5,"fmt":["lin",5,100,"%"]},{"key":"dir","label":"DIRECTION","def":0.0,"fmt":["list",["FWD","REV","PING","RAND"]]},{"key":"trans","label":"TRANSPOSE","def":0.5,"fmt":["int",-12,12,"st"]}],"ins":[["CLK","g"],["RESET","g"],["TRANSP","c"]],"outs":[["PITCH","c"],["GATE","g"],["TRIG","g"],["ACCENT","g"],["EOC","g"],["STEP","c"]],"ui":"steps","base":10},{"id":"voice","name":"VOICE","sub":"analog modeling voice","color":"#e8532f","count":4,"w":330,"knobs":[{"key":"model","label":"MODEL","def":0.16666666666666666,"fmt":["list",["ACID","LADDER","SCREAM","JOVE","PROPHECY","SEM","ODYSSEY"]]},{"key":"wave","label":"WAVE","def":0.0,"fmt":["wave"]},{"key":"btune","label":"OSC B","def":0.5,"fmt":["lin",-12,12,"st"]},{"key":"blev","label":"B LEVEL","def":0.3,"fmt":["pct"]},{"key":"sub","label":"SUB","def":0.2,"fmt":["pct"]},{"key":"noise","label":"NOISE","def":0.0,"fmt":["pct"]},{"key":"cut","label":"CUTOFF","def":0.45,"fmt":["exp",20,18000,"Hz"]},{"key":"res","label":"RESO","def":0.3,"fmt":["pct"]},{"key":"envamt","label":"ENV AMT","def":0.5,"fmt":["pct"]},{"key":"att","label":"ATTACK","def":0.05,"fmt":["exp",0.5,5000,"ms"]},{"key":"dec","label":"DECAY","def":0.45,"fmt":["exp",5,5000,"ms"]},{"key":"sus","label":"SUSTAIN","def":0.5,"fmt":["pct"]},{"key":"rel","label":"RELEASE","def":0.4,"fmt":["exp",5,8000,"ms"]},{"key":"drive","label":"DRIVE","def":0.15,"fmt":["pct"]},{"key":"glide","label":"GLIDE","def":0.0,"fmt":["exp",1,1000,"ms"]},{"key":"level","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"accent","label":"ACCENT","def":0.5,"fmt":["pct"]},{"key":"ktrk","label":"KEY TRACK","def":0.5,"fmt":["pct"]}],"ins":[["PITCH","c"],["GATE","g"],["VEL","c"],["CUTOFF","c"],["FM","a"],["PW","c"],["AMP","c"],["RESO","c"]],"outs":[["OUT","a"],["ENV","c"],["OSC","a"]],"ui":"","base":12},{"id":"bitbox","name":"BITBOX","sub":"8-bit sound chip voice","color":"#3fc46c","count":2,"w":240,"knobs":[{"key":"wave","label":"WAVE","def":0.5,"fmt":["list",["PULSE 12","PULSE 25","PULSE 50","TRI 4BIT","NOISE"]]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-2,2,"oct"]},{"key":"arp","label":"ARP","def":0.0,"fmt":["list",["OFF","OCTAVE","MAJOR","MINOR"]]},{"key":"arprate","label":"ARP RATE","def":0.5,"fmt":["exp",5,60,"Hz"]},{"key":"vib","label":"VIBRATO","def":0.0,"fmt":["pct"]},{"key":"bits","label":"CRUSH","def":0.0,"fmt":["pct"]},{"key":"decay","label":"DECAY","def":0.6,"fmt":["exp",20,4000,"ms"]},{"key":"sweep","label":"SWEEP","def":0.0,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.5,"fmt":["pct"]}],"ins":[["PITCH","c"],["GATE","g"]],"outs":[["OUT","a"]],"ui":"","base":16},{"id":"drums","name":"RHYTHM COMPOSER","sub":"808 / 909 style drums, no cowbell","color":"#ff7a2e","count":2,"w":420,"knobs":[{"key":"kit","label":"KIT","def":0.0,"fmt":["list",["808","909","DIRT","LOFI"]]},{"key":"bdtune","label":"BD TUNE","def":0.4,"fmt":["lin",35,80,"Hz"]},{"key":"bddec","label":"BD DECAY","def":0.5,"fmt":["exp",80,2000,"ms"]},{"key":"bdlev","label":"BD LEVEL","def":0.8,"fmt":["pct"]},{"key":"sdtune","label":"SD TUNE","def":0.5,"fmt":["lin",120,260,"Hz"]},{"key":"snappy","label":"SNAPPY","def":0.5,"fmt":["pct"]},{"key":"sdlev","label":"SD LEVEL","def":0.6,"fmt":["pct"]},{"key":"cpdec","label":"CLAP DEC","def":0.4,"fmt":["exp",60,800,"ms"]},{"key":"cplev","label":"CLAP LEV","def":0.5,"fmt":["pct"]},{"key":"chdec","label":"CH DECAY","def":0.3,"fmt":["exp",15,300,"ms"]},{"key":"ohdec","label":"OH DECAY","def":0.4,"fmt":["exp",80,1500,"ms"]},{"key":"hatlev","label":"HAT LEVEL","def":0.35,"fmt":["pct"]},{"key":"tomtune","label":"TOM TUNE","def":0.4,"fmt":["lin",60,220,"Hz"]},{"key":"tomdec","label":"TOM DECAY","def":0.5,"fmt":["exp",80,1200,"ms"]},{"key":"tomlev","label":"TOM LEVEL","def":0.55,"fmt":["pct"]},{"key":"rslev","label":"RIM LEVEL","def":0.3,"fmt":["pct"]},{"key":"accent","label":"ACCENT","def":0.5,"fmt":["pct"]},{"key":"drive","label":"DRIVE","def":0.1,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.8,"fmt":["pct"]}],"ins":[["BD","g"],["SD","g"],["CLAP","g"],["CH","g"],["OH","g"],["LO TOM","g"],["HI TOM","g"],["RIM","g"]],"outs":[["MIX","a"],["BD","a"],["SD","a"],["CLAP","a"],["HATS","a"],["TOMS","a"],["RIM","a"]],"ui":"","base":18},{"id":"contour","name":"CONTOUR","sub":"ADSR / AD / looping envelope","color":"#2fc2d8","count":4,"w":196,"knobs":[{"key":"att","label":"ATTACK","def":0.1,"fmt":["exp",0.5,8000,"ms"]},{"key":"dec","label":"DECAY","def":0.4,"fmt":["exp",5,8000,"ms"]},{"key":"sus","label":"SUSTAIN","def":0.6,"fmt":["pct"]},{"key":"rel","label":"RELEASE","def":0.4,"fmt":["exp",5,10000,"ms"]},{"key":"mode","label":"MODE","def":0.0,"fmt":["list",["ADSR","AD","LOOP"]]},{"key":"amt","label":"AMOUNT","def":1.0,"fmt":["pct"]}],"ins":[["GATE","g"],["TRIG","g"]],"outs":[["ENV","c"],["INV","c"],["EOC","g"]],"ui":"","base":20},{"id":"swarm","name":"SWARM LFO","sub":"free or bar-synced modulation","color":"#c24fd8","count":2,"w":196,"knobs":[{"key":"rate","label":"RATE","def":0.35,"fmt":["exp",0.02,20,"Hz"]},{"key":"sync","label":"SYNC","def":0.0,"fmt":["list",["FREE","4 BAR","2 BAR","1 BAR","1/2","1/4","1/8","1/16"]]},{"key":"spread","label":"SPREAD","def":0.33,"fmt":["pct"]},{"key":"depth","label":"DEPTH","def":1.0,"fmt":["pct"]},{"key":"uni","label":"POLARITY","def":0.0,"fmt":["list",["BIPOLAR","UNIPOLAR"]]}],"ins":[["RESET","g"],["RATE","c"]],"outs":[["SINE","c"],["TRI","c"],["SAW","c"],["SQUARE","c"],["S&H","c"],["DRIFT","c"],["SIN 120","c"],["SIN 240","c"]],"ui":"","base":24},{"id":"toolbox","name":"TOOLBOX","sub":"2 VCAs, sample & hold","color":"#8f9aa8","count":2,"w":196,"knobs":[{"key":"g1","label":"GAIN 1","def":0.67,"fmt":["lin",0,150,"%"]},{"key":"a1","label":"CV AMT 1","def":1.0,"fmt":["pct"]},{"key":"o1","label":"OFFSET 1","def":0.5,"fmt":["lin",-1,1,""]},{"key":"g2","label":"GAIN 2","def":0.67,"fmt":["lin",0,150,"%"]},{"key":"a2","label":"CV AMT 2","def":1.0,"fmt":["pct"]},{"key":"o2","label":"OFFSET 2","def":0.5,"fmt":["lin",-1,1,""]},{"key":"slew","label":"S&H SLEW","def":0.0,"fmt":["exp",0.1,2000,"ms"]}],"ins":[["IN 1","a"],["CV 1","c"],["IN 2","a"],["CV 2","c"],["S&H IN","c"],["S&H TRG","g"]],"outs":[["OUT 1","a"],["OUT 2","a"],["SUM","a"],["INV","a"],["S&H","c"]],"ui":"","base":26},{"id":"fold","name":"WAVEFOLD","sub":"Serge-style sine multiplier","color":"#3fb6c9","count":2,"w":150,"knobs":[{"key":"fold","label":"FOLD","def":0.3,"fmt":["lin",1,8,"x"]},{"key":"sym","label":"SYMMETRY","def":0.5,"fmt":["lin",-1,1,""]},{"key":"mix","label":"MIX","def":1.0,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.7,"fmt":["pct"]}],"ins":[["IN","a"],["FOLD CV","c"]],"outs":[["OUT","a"]],"ui":"","base":28},{"id":"mixdesk","name":"MIX DESK","sub":"6 channels, tape echo, plate","color":"#b9bec7","count":1,"w":520,"knobs":[{"key":"lev1","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan1","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa1","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb1","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev2","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan2","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa2","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb2","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev3","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan3","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa3","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb3","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev4","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan4","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa4","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb4","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev5","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan5","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa5","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb5","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev6","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan6","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa6","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb6","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"dtime","label":"ECHO TIME","def":0.6,"fmt":["list",["1/16","1/8","3/16","1/4","3/8","1/2"]]},{"key":"dfb","label":"FEEDBACK","def":0.4,"fmt":["pct"]},{"key":"dtone","label":"TONE","def":0.5,"fmt":["exp",600,12000,"Hz"]},{"key":"dwow","label":"WOW","def":0.2,"fmt":["pct"]},{"key":"psize","label":"SIZE","def":0.6,"fmt":["pct"]},{"key":"pdamp","label":"DAMP","def":0.5,"fmt":["pct"]},{"key":"dret","label":"ECHO RET","def":0.6,"fmt":["pct"]},{"key":"pret","label":"PLATE RET","def":0.6,"fmt":["pct"]},{"key":"master","label":"MASTER","def":0.8,"fmt":["pct"]}],"ins":[["CH 1","a"],["CH 2","a"],["CH 3","a"],["CH 4","a"],["CH 5","a"],["CH 6","a"]],"outs":[["L","a"],["R","a"]],"ui":"mixer","base":30},{"id":"monitor","name":"MONITOR","sub":"master out to Live","color":"#52d2ff","count":1,"w":150,"knobs":[{"key":"level","label":"LEVEL","def":0.8,"fmt":["pct"]},{"key":"limit","label":"LIMITER","def":1.0,"fmt":["list",["OFF","ON"]]}],"ins":[["L","a"],["R","a"],["L 2","a"],["R 2","a"]],"outs":[],"ui":"meter","base":31}],"NP":64,"NI":8,"NO":8,"CAB":2048,"ACT":2304,"MAC":2336,"NS":32,"scales":["CHROM","MAJOR","MINOR","DORIAN","PHRYG","PENTA","MIN PENT","HARM MIN"]};
+var CAT = {"modules":[{"id":"midicv","name":"MIDI-CV","sub":"note to CV converter","color":"#2f7fd8","count":4,"w":196,"knobs":[{"key":"port","label":"PORT","def":0.0,"fmt":["list",["THIS TRK","SEND 1","SEND 2","SEND 3","SEND 4","SEND 5","SEND 6","SEND 7","SEND 8"]]},{"key":"glide","label":"GLIDE","def":0.0,"fmt":["exp",1,2000,"ms"]},{"key":"bend","label":"BEND","def":0.16666666666666666,"fmt":["int",0,12,"st"]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-3,3,"oct"]},{"key":"prio","label":"PRIORITY","def":0.0,"fmt":["list",["LAST","LOW","HIGH"]]}],"ins":[],"outs":[["PITCH","c"],["GATE","g"],["TRIG","g"],["VEL","c"],["MOD","c"],["BEND","c"],["AFTER","c"],["CC74","c"]],"ui":"","base":0},{"id":"miditrig","name":"MIDI DRUMS","sub":"notes to 8 triggers","color":"#2f7fd8","count":2,"w":150,"knobs":[{"key":"port","label":"PORT","def":0.0,"fmt":["list",["THIS TRK","SEND 1","SEND 2","SEND 3","SEND 4","SEND 5","SEND 6","SEND 7","SEND 8"]]},{"key":"base","label":"BASE NOTE","def":0.3,"fmt":["note",0,120]},{"key":"len","label":"TRIG LEN","def":0.4,"fmt":["exp",1,50,"ms"]}],"ins":[],"outs":[["T1","g"],["T2","g"],["T3","g"],["T4","g"],["T5","g"],["T6","g"],["T7","g"],["T8","g"]],"ui":"","base":4},{"id":"pulse","name":"PULSE","sub":"clock locked to Live","color":"#d8d4c4","count":1,"w":150,"knobs":[{"key":"src","label":"SOURCE","def":0.0,"fmt":["list",["LIVE","FREE"]]},{"key":"bpm","label":"FREE BPM","def":0.4,"fmt":["lin",40,240,"bpm"]},{"key":"swing","label":"SWING","def":0.0,"fmt":["pct"]},{"key":"run","label":"FREE RUN","def":0.0,"fmt":["list",["STOP","RUN"]]}],"ins":[],"outs":[["32ND","g"],["16TH","g"],["8TH","g"],["BEAT","g"],["BAR","g"],["RESET","g"],["RUN","g"],["PHASE","c"]],"ui":"","base":6},{"id":"macros","name":"LIVE MACROS","sub":"8 automatable dials","color":"#ff9a2e","count":1,"w":150,"knobs":[{"key":"slew","label":"SLEW","def":0.2,"fmt":["exp",1,1000,"ms"]}],"ins":[],"outs":[["M1","c"],["M2","c"],["M3","c"],["M4","c"],["M5","c"],["M6","c"],["M7","c"],["M8","c"]],"ui":"","base":7},{"id":"audioin","name":"AUDIO IN","sub":"audio from Live tracks","color":"#5a6b80","count":2,"w":150,"knobs":[{"key":"bus","label":"BUS","def":0.0,"fmt":["list",["BUS 1","BUS 2","BUS 3","BUS 4"]]},{"key":"gain","label":"GAIN","def":0.5,"fmt":["lin",0,400,"%"]},{"key":"follow","label":"FOLLOW","def":0.4,"fmt":["exp",5,1000,"ms"]},{"key":"thresh","label":"THRESH","def":0.3,"fmt":["lin",-60,0,"dB"]}],"ins":[],"outs":[["L","a"],["R","a"],["MONO","a"],["ENV","c"],["GATE","g"]],"ui":"","base":8},{"id":"seq","name":"SEQUENCER","sub":"16 steps, scales, 4 directions","color":"#9a6cff","count":2,"w":420,"knobs":[{"key":"len","label":"LENGTH","def":1.0,"fmt":["int",1,16,""]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-3,3,"oct"]},{"key":"scale","label":"SCALE","def":0.2857142857142857,"fmt":["list",["CHROM","MAJOR","MINOR","DORIAN","PHRYG","PENTA","MIN PENT","HARM MIN"]]},{"key":"root","label":"ROOT","def":0.0,"fmt":["list",["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]]},{"key":"glen","label":"GATE LEN","def":0.5,"fmt":["lin",5,100,"%"]},{"key":"dir","label":"DIRECTION","def":0.0,"fmt":["list",["FWD","REV","PING","RAND"]]},{"key":"trans","label":"TRANSPOSE","def":0.5,"fmt":["int",-12,12,"st"]}],"ins":[["CLK","g"],["RESET","g"],["TRANSP","c"]],"outs":[["PITCH","c"],["GATE","g"],["TRIG","g"],["ACCENT","g"],["EOC","g"],["STEP","c"]],"ui":"steps","base":10},{"id":"voice","name":"VOICE","sub":"analog modeling voice","color":"#e8532f","count":4,"w":330,"knobs":[{"key":"model","label":"MODEL","def":0.16666666666666666,"fmt":["list",["ACID","LADDER","SCREAM","JOVE","PROPHECY","SEM","ODYSSEY"]]},{"key":"wave","label":"WAVE","def":0.0,"fmt":["wave"]},{"key":"btune","label":"OSC B","def":0.5,"fmt":["lin",-12,12,"st"]},{"key":"blev","label":"B LEVEL","def":0.3,"fmt":["pct"]},{"key":"sub","label":"SUB","def":0.2,"fmt":["pct"]},{"key":"noise","label":"NOISE","def":0.0,"fmt":["pct"]},{"key":"cut","label":"CUTOFF","def":0.45,"fmt":["exp",20,18000,"Hz"]},{"key":"res","label":"RESO","def":0.3,"fmt":["pct"]},{"key":"envamt","label":"ENV AMT","def":0.5,"fmt":["pct"]},{"key":"att","label":"ATTACK","def":0.05,"fmt":["exp",0.5,5000,"ms"]},{"key":"dec","label":"DECAY","def":0.45,"fmt":["exp",5,5000,"ms"]},{"key":"sus","label":"SUSTAIN","def":0.5,"fmt":["pct"]},{"key":"rel","label":"RELEASE","def":0.4,"fmt":["exp",5,8000,"ms"]},{"key":"drive","label":"DRIVE","def":0.15,"fmt":["pct"]},{"key":"glide","label":"GLIDE","def":0.0,"fmt":["exp",1,1000,"ms"]},{"key":"level","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"accent","label":"ACCENT","def":0.5,"fmt":["pct"]},{"key":"ktrk","label":"KEY TRACK","def":0.5,"fmt":["pct"]}],"ins":[["PITCH","c"],["GATE","g"],["VEL","c"],["CUTOFF","c"],["FM","a"],["PW","c"],["AMP","c"],["RESO","c"]],"outs":[["OUT","a"],["ENV","c"],["OSC","a"]],"ui":"","base":12},{"id":"bitbox","name":"BITBOX","sub":"8-bit sound chip voice","color":"#3fc46c","count":2,"w":240,"knobs":[{"key":"wave","label":"WAVE","def":0.5,"fmt":["list",["PULSE 12","PULSE 25","PULSE 50","TRI 4BIT","NOISE"]]},{"key":"oct","label":"OCTAVE","def":0.5,"fmt":["int",-2,2,"oct"]},{"key":"arp","label":"ARP","def":0.0,"fmt":["list",["OFF","OCTAVE","MAJOR","MINOR"]]},{"key":"arprate","label":"ARP RATE","def":0.5,"fmt":["exp",5,60,"Hz"]},{"key":"vib","label":"VIBRATO","def":0.0,"fmt":["pct"]},{"key":"bits","label":"CRUSH","def":0.0,"fmt":["pct"]},{"key":"decay","label":"DECAY","def":0.6,"fmt":["exp",20,4000,"ms"]},{"key":"sweep","label":"SWEEP","def":0.0,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.5,"fmt":["pct"]}],"ins":[["PITCH","c"],["GATE","g"]],"outs":[["OUT","a"]],"ui":"","base":16},{"id":"drums","name":"RHYTHM COMPOSER","sub":"808 / 909 style drums, no cowbell","color":"#ff7a2e","count":2,"w":420,"knobs":[{"key":"kit","label":"KIT","def":0.0,"fmt":["list",["808","909","DIRT","LOFI"]]},{"key":"bdtune","label":"BD TUNE","def":0.4,"fmt":["lin",35,80,"Hz"]},{"key":"bddec","label":"BD DECAY","def":0.5,"fmt":["exp",80,2000,"ms"]},{"key":"bdlev","label":"BD LEVEL","def":0.8,"fmt":["pct"]},{"key":"sdtune","label":"SD TUNE","def":0.5,"fmt":["lin",120,260,"Hz"]},{"key":"snappy","label":"SNAPPY","def":0.5,"fmt":["pct"]},{"key":"sdlev","label":"SD LEVEL","def":0.6,"fmt":["pct"]},{"key":"cpdec","label":"CLAP DEC","def":0.4,"fmt":["exp",60,800,"ms"]},{"key":"cplev","label":"CLAP LEV","def":0.5,"fmt":["pct"]},{"key":"chdec","label":"CH DECAY","def":0.3,"fmt":["exp",15,300,"ms"]},{"key":"ohdec","label":"OH DECAY","def":0.4,"fmt":["exp",80,1500,"ms"]},{"key":"hatlev","label":"HAT LEVEL","def":0.35,"fmt":["pct"]},{"key":"tomtune","label":"TOM TUNE","def":0.4,"fmt":["lin",60,220,"Hz"]},{"key":"tomdec","label":"TOM DECAY","def":0.5,"fmt":["exp",80,1200,"ms"]},{"key":"tomlev","label":"TOM LEVEL","def":0.55,"fmt":["pct"]},{"key":"rslev","label":"RIM LEVEL","def":0.3,"fmt":["pct"]},{"key":"accent","label":"ACCENT","def":0.5,"fmt":["pct"]},{"key":"drive","label":"DRIVE","def":0.1,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.8,"fmt":["pct"]}],"ins":[["BD","g"],["SD","g"],["CLAP","g"],["CH","g"],["OH","g"],["LO TOM","g"],["HI TOM","g"],["RIM","g"]],"outs":[["MIX","a"],["BD","a"],["SD","a"],["CLAP","a"],["HATS","a"],["TOMS","a"],["RIM","a"]],"ui":"","base":18},{"id":"contour","name":"CONTOUR","sub":"ADSR / AD / looping envelope","color":"#2fc2d8","count":4,"w":196,"knobs":[{"key":"att","label":"ATTACK","def":0.1,"fmt":["exp",0.5,8000,"ms"]},{"key":"dec","label":"DECAY","def":0.4,"fmt":["exp",5,8000,"ms"]},{"key":"sus","label":"SUSTAIN","def":0.6,"fmt":["pct"]},{"key":"rel","label":"RELEASE","def":0.4,"fmt":["exp",5,10000,"ms"]},{"key":"mode","label":"MODE","def":0.0,"fmt":["list",["ADSR","AD","LOOP"]]},{"key":"amt","label":"AMOUNT","def":1.0,"fmt":["pct"]}],"ins":[["GATE","g"],["TRIG","g"]],"outs":[["ENV","c"],["INV","c"],["EOC","g"]],"ui":"","base":20},{"id":"swarm","name":"SWARM LFO","sub":"free or bar-synced modulation","color":"#c24fd8","count":2,"w":196,"knobs":[{"key":"rate","label":"RATE","def":0.35,"fmt":["exp",0.02,20,"Hz"]},{"key":"sync","label":"SYNC","def":0.0,"fmt":["list",["FREE","4 BAR","2 BAR","1 BAR","1/2","1/4","1/8","1/16"]]},{"key":"spread","label":"SPREAD","def":0.33,"fmt":["pct"]},{"key":"depth","label":"DEPTH","def":1.0,"fmt":["pct"]},{"key":"uni","label":"POLARITY","def":0.0,"fmt":["list",["BIPOLAR","UNIPOLAR"]]}],"ins":[["RESET","g"],["RATE","c"]],"outs":[["SINE","c"],["TRI","c"],["SAW","c"],["SQUARE","c"],["S&H","c"],["DRIFT","c"],["SIN 120","c"],["SIN 240","c"]],"ui":"","base":24},{"id":"toolbox","name":"TOOLBOX","sub":"2 VCAs, sample & hold","color":"#8f9aa8","count":2,"w":196,"knobs":[{"key":"g1","label":"GAIN 1","def":0.67,"fmt":["lin",0,150,"%"]},{"key":"a1","label":"CV AMT 1","def":1.0,"fmt":["pct"]},{"key":"o1","label":"OFFSET 1","def":0.5,"fmt":["lin",-1,1,""]},{"key":"g2","label":"GAIN 2","def":0.67,"fmt":["lin",0,150,"%"]},{"key":"a2","label":"CV AMT 2","def":1.0,"fmt":["pct"]},{"key":"o2","label":"OFFSET 2","def":0.5,"fmt":["lin",-1,1,""]},{"key":"slew","label":"S&H SLEW","def":0.0,"fmt":["exp",0.1,2000,"ms"]}],"ins":[["IN 1","a"],["CV 1","c"],["IN 2","a"],["CV 2","c"],["S&H IN","c"],["S&H TRG","g"]],"outs":[["OUT 1","a"],["OUT 2","a"],["SUM","a"],["INV","a"],["S&H","c"]],"ui":"","base":26},{"id":"fold","name":"WAVEFOLD","sub":"Serge-style sine multiplier","color":"#3fb6c9","count":2,"w":150,"knobs":[{"key":"fold","label":"FOLD","def":0.3,"fmt":["lin",1,8,"x"]},{"key":"sym","label":"SYMMETRY","def":0.5,"fmt":["lin",-1,1,""]},{"key":"mix","label":"MIX","def":1.0,"fmt":["pct"]},{"key":"level","label":"LEVEL","def":0.7,"fmt":["pct"]}],"ins":[["IN","a"],["FOLD CV","c"]],"outs":[["OUT","a"]],"ui":"","base":28},{"id":"mixdesk","name":"MIX DESK","sub":"6 channels, tape echo, plate","color":"#b9bec7","count":1,"w":520,"knobs":[{"key":"lev1","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan1","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa1","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb1","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev2","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan2","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa2","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb2","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev3","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan3","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa3","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb3","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev4","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan4","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa4","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb4","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev5","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan5","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa5","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb5","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"lev6","label":"LEVEL","def":0.7,"fmt":["pct"]},{"key":"pan6","label":"PAN","def":0.5,"fmt":["lin",-1,1,""]},{"key":"sa6","label":"ECHO","def":0.0,"fmt":["pct"]},{"key":"sb6","label":"PLATE","def":0.15,"fmt":["pct"]},{"key":"dtime","label":"ECHO TIME","def":0.6,"fmt":["list",["1/16","1/8","3/16","1/4","3/8","1/2"]]},{"key":"dfb","label":"FEEDBACK","def":0.4,"fmt":["pct"]},{"key":"dtone","label":"TONE","def":0.5,"fmt":["exp",600,12000,"Hz"]},{"key":"dwow","label":"WOW","def":0.2,"fmt":["pct"]},{"key":"psize","label":"SIZE","def":0.6,"fmt":["pct"]},{"key":"pdamp","label":"DAMP","def":0.5,"fmt":["pct"]},{"key":"dret","label":"ECHO RET","def":0.6,"fmt":["pct"]},{"key":"pret","label":"PLATE RET","def":0.6,"fmt":["pct"]},{"key":"master","label":"MASTER","def":0.8,"fmt":["pct"]}],"ins":[["CH 1","a"],["CH 2","a"],["CH 3","a"],["CH 4","a"],["CH 5","a"],["CH 6","a"]],"outs":[["L","a"],["R","a"]],"ui":"mixer","base":30},{"id":"monitor","name":"MONITOR","sub":"master out to Live","color":"#52d2ff","count":1,"w":150,"knobs":[{"key":"level","label":"LEVEL","def":0.8,"fmt":["pct"]},{"key":"limit","label":"LIMITER","def":1.0,"fmt":["list",["OFF","ON"]]}],"ins":[["L","a"],["R","a"],["L 2","a"],["R 2","a"]],"outs":[],"ui":"meter","base":31}],"NP":64,"NI":8,"NO":8,"CAB":8192,"ACT":9216,"MAC":9344,"NS":128,"RUN":9352,"MOD":9360,"NMOD":64,"FIFO":9624,"FIFO_WR":9616,"MON_CUR":0,"MON_HOLD":1024,"MON_G":2048,"DISP":4096,"CTL_SIZE":10648,"MON_SIZE":20480,"scales":["CHROM","MAJOR","MINOR","DORIAN","PHRYG","PENTA","MIN PENT","HARM MIN"]};
 var NP = CAT.NP, NI = CAT.NI, NO = CAT.NO;
 var TYPES = CAT.modules;
 var TYPE_BY_ID = {};
 for (var ti = 0; ti < TYPES.length; ti++) { TYPES[ti].index = ti; TYPE_BY_ID[TYPES[ti].id] = TYPES[ti]; }
 
-var W = 1280, H = 824;
-var TOOL_H = 34, PH = 372, ROW_PITCH = 386, ROW0 = TOOL_H + 8, SCROLL_H = 14;
+var W = 1280, H = 940;
+var TOOL_H = 34, PH = 430, ROW_PITCH = 444, ROW0 = TOOL_H + 8, SCROLL_H = 14;
+var DSP_Y = 48, DSP_H = 78, KNOB_TOP = 134;   // display screen and first knob row
 var RACK_X0 = 10;
 
 var ctlBuf = null, monBuf = null;
 var mon = [];
 var mods = [];          // {type, i, slot, x, row, vals[64], img, dirty}
 var cab = {};           // dstSlot*8+inp -> srcSlot*8+out
+var routes = [];        // knob modulation: {src: bus index, slot, k, depth, steps}
+var monG = [];          // engine globals (meters, bars, tempo)
+var frame = 0;
+var bgImg = null, bgKey = '';
 var scrollX = 0;
 var cableAlpha = 0.85;
 var focus = null;       // {m, k}
@@ -107,7 +112,7 @@ function layoutModule(m) {
 		L.outPlate = nO ? [x0 - 19, y + 2, cols * 38, ro * 46 - 2] : null;
 	}
 	L.jackTop = jackTop;
-	var top = 72, avail = jackTop - 6 - top;
+	var top = KNOB_TOP, avail = jackTop - 6 - top;
 	var nk = T.knobs.length;
 	if (T.ui === 'steps') avail -= 118;
 	if (T.ui === 'meter') avail -= 120;
@@ -116,11 +121,11 @@ function layoutModule(m) {
 		var cw = 50, ch = 52, r = 12;
 		for (k = 0; k < 24; k++) {
 			var c = Math.floor(k / 4), rr = k % 4;
-			L.knobs.push([14 + cw / 2 + c * cw, top + 20 + rr * ch, r]);
+			L.knobs.push([14 + cw / 2 + c * cw, top + 18 + rr * ch, r]);
 		}
 		for (k = 24; k < nk; k++) {
 			var j = k - 24;
-			L.knobs.push([330 + 30 + (j % 3) * 62, top + 22 + Math.floor(j / 3) * 66, 16]);
+			L.knobs.push([330 + 30 + (j % 3) * 62, top + 20 + Math.floor(j / 3) * 64, 16]);
 		}
 		L.strips = true;
 		return L;
@@ -149,7 +154,7 @@ function layoutModule(m) {
 // ------------------------------------------------------------ module records
 function slotOf(T, i) { return T.base + i; }
 function newModule(T, i, x, row) {
-	var m = { type: T, i: i, slot: slotOf(T, i), x: x, row: row, vals: [], img: null, dirty: true };
+	var m = { type: T, i: i, slot: slotOf(T, i), x: x, row: row, vals: [], img: null, dirty: true, h: {}, d: null };
 	for (var k = 0; k < NP; k++) m.vals.push(0);
 	for (k = 0; k < T.knobs.length; k++) m.vals[k] = T.knobs[k].def;
 	if (T.ui === 'steps') {
@@ -187,6 +192,8 @@ function removeModule(m) {
 	for (k in cab) {
 		if (Math.floor(k / NI) === m.slot || Math.floor(cab[k] / NO) === m.slot) delete cab[k];
 	}
+	for (k = routes.length - 1; k >= 0; k--) if (routes[k].slot === m.slot || Math.floor(routes[k].src / NO) === m.slot) routes.splice(k, 1);
+	writeRoutes();
 	for (k = 0; k < mods.length; k++) if (mods[k] === m) { mods.splice(k, 1); break; }
 	if (ctlBuf) {
 		ctlBuf.poke(1, CAT.ACT + m.slot, 0);
@@ -235,6 +242,7 @@ function writeAll() {
 	ctlBuf.poke(1, CAT.ACT, z);
 	for (k = 0; k < mods.length; k++) writeModule(mods[k]);
 	writeCables();
+	writeRoutes();
 }
 
 // ------------------------------------------------------------ state
@@ -244,8 +252,70 @@ function changed() {
 	saveTask.schedule(400);
 	mgraphics.redraw();
 }
+// a switch flipped by a cable: save later, without forcing an extra redraw
+function changedQuiet() {
+	saveTask.cancel();
+	saveTask.schedule(1500);
+}
+
+// ------------------------------------------------------------ knob modulation
+function srcKind(src) {
+	var sm = moduleAtSlot(Math.floor(src / NO));
+	return sm ? sm.type.outs[src % NO][1] : 'c';
+}
+function routesOn(slot, k) {
+	var out = [];
+	for (var r = 0; r < routes.length; r++) if (routes[r].slot === slot && routes[r].k === k) out.push(routes[r]);
+	return out;
+}
+function modSum(slot, k) {
+	var s = 0;
+	for (var r = 0; r < routes.length; r++) {
+		var R = routes[r];
+		if (R.slot === slot && R.k === k && R.steps < 2) s += R.depth * monVal(Math.floor(R.src / NO), R.src % NO);
+	}
+	return s;
+}
+function addRoute(src, m, k) {
+	var kn = m.type.knobs[k];
+	for (var r = 0; r < routes.length; r++) if (routes[r].src === src && routes[r].slot === m.slot && routes[r].k === k) return routes[r];
+	if (routes.length >= CAT.NMOD) { say('All ' + CAT.NMOD + ' knob modulations are in use'); return null; }
+	var steps = 0;
+	if (!kn) { if (!isStepToggle(m, k)) return null; steps = 2; }
+	else if (srcKind(src) === 'g' && kn.fmt[0] === 'list') steps = kn.fmt[1].length;
+	var R = { src: src, slot: m.slot, k: k, depth: steps ? 1 : 0.5, steps: steps };
+	routes.push(R);
+	writeRoutes();
+	say(kn ? (steps ? kn.label + ': each gate ' + (steps === 2 ? 'flips it' : 'steps it') : kn.label + ': modulated, Alt-drag the knob for depth') : 'Step modulated');
+	return R;
+}
+function isStepToggle(m, k) { return m.type.ui === 'steps' && k >= 32 && k < 64; }
+function removeRoute(R) {
+	for (var r = 0; r < routes.length; r++) if (routes[r] === R) { routes.splice(r, 1); break; }
+	writeRoutes();
+}
+function writeRoutes() {
+	if (!ctlBuf) return;
+	var a = [];
+	for (var r = 0; r < CAT.NMOD; r++) {
+		var R = routes[r];
+		if (R) a.push(R.src + 1, R.slot * NP + R.k + 1, R.depth, R.steps);
+		else a.push(0, 0, 0, 0);
+	}
+	ctlBuf.poke(1, CAT.MOD, a);
+}
+// where a modulation cable plugs into a knob (or a sequencer step button)
+function modPlugPos(m, k) {
+	if (k < m.type.knobs.length) {
+		var kp = m.L.knobs[k];
+		if (isToggle(m.type.knobs[k])) return [kp[0] + Math.max(34, kp[2] * 2 + 10) / 2 - 3, kp[1] - Math.max(18, kp[2] + 8) / 2 + 1];
+		return [kp[0] + kp[2] * 0.78, kp[1] - kp[2] * 0.78];
+	}
+	var S = m.L.steps, cw = S[2] / 16, st = (k - 32) % 16;
+	return [S[0] + st * cw + cw / 2, S[1] + (k < 48 ? 82 : 97)];
+}
 function stateList() {
-	var a = [1, mods.length];
+	var a = [2, mods.length];
 	for (var j = 0; j < mods.length; j++) {
 		var m = mods[j];
 		a.push(m.type.index, m.i, Math.round(m.x), m.row);
@@ -256,13 +326,15 @@ function stateList() {
 	a.push(keys.length);
 	for (j = 0; j < keys.length; j++) a.push(keys[j], cab[keys[j]]);
 	a.push(Math.round(cableAlpha * 100));
+	a.push(routes.length);
+	for (j = 0; j < routes.length; j++) a.push(routes[j].src, routes[j].slot, routes[j].k, Math.round(routes[j].depth * 1000), routes[j].steps);
 	return a;
 }
 function emitState() {
 	outlet(0, ['state'].concat(stateList()));
 }
 function loadList(a) {
-	if (!a || a.length < 2 || a[0] !== 1) return false;
+	if (!a || a.length < 2 || (a[0] !== 1 && a[0] !== 2)) return false;
 	var p = 1, n = a[p++];
 	var nm = [];
 	for (var j = 0; j < n; j++) {
@@ -275,8 +347,14 @@ function loadList(a) {
 	var nc = a[p++], nc2 = {};
 	for (j = 0; j < nc; j++) { var d = a[p++]; nc2[d] = a[p++]; }
 	if (p < a.length) cableAlpha = a[p++] / 100;
+	var nr = [];
+	if (a[0] >= 2 && p < a.length) {
+		var cnt = a[p++];
+		for (j = 0; j < cnt; j++) { nr.push({ src: a[p], slot: a[p + 1], k: a[p + 2], depth: a[p + 3] / 1000, steps: a[p + 4] }); p += 5; }
+	}
 	mods = nm;
 	cab = nc2;
+	routes = nr;
 	writeAll();
 	mgraphics.redraw();
 	return true;
@@ -310,6 +388,7 @@ function loadfile(path) {
 function initPatch() {
 	mods = [];
 	cab = {};
+	routes = [];
 	var cv = addModule(TYPE_BY_ID.midicv, 0, RACK_X0);
 	var vo = addModule(TYPE_BY_ID.voice, 0);
 	var en = addModule(TYPE_BY_ID.contour, 0);
@@ -333,6 +412,7 @@ function initPatch() {
 	connect(mx.slot, 1, mo.slot, 1);
 	mx.vals[4] = 0.75;
 	mx.vals[2] = 0.2;
+	addRoute(lf.slot * NO + 1, vo, 13).depth = 0.12;   // slow triangle onto DRIVE: shows knob modulation
 	for (k = 0; k < mods.length; k++) writeModule(mods[k]);
 	writeCables();
 	changed();
@@ -350,18 +430,44 @@ function set_buffers(a, b) {
 		var t = new Task(function () { if (!restored && mods.length === 0) initPatch(); }, this);
 		t.schedule(700);
 	}
+	writeRoutes();
 	pollTask.cancel();
-	pollTask.interval = 50;
+	pollTask.interval = 33;
 	pollTask.repeat();
 }
+// 30 frames a second: read the engine feed for what is on screen, step the
+// display histories, pick up switches that cables flipped, redraw
 var pollTask = new Task(function () {
+	frame++;
 	if (monBuf) {
-		var v = monBuf.peek(1, 0, 264);
+		var v = monBuf.peek(1, 0, CAT.MON_G + 16);
 		mon = (typeof v === 'number') ? [v] : v;
+		monG = mon.slice(CAT.MON_G, CAT.MON_G + 16);
+		for (var j = 0; j < mods.length; j++) {
+			var m = mods[j];
+			if (!visible(m)) continue;
+			var dv = monBuf.peek(1, CAT.DISP + m.slot * 128, 128);
+			m.d = (typeof dv === 'number') ? [dv] : dv;
+			var D = DISPLAYS[m.type.id];
+			if (D) {
+				if (D.poll) D.poll(m);
+				if (m.type.id === 'midicv') { histPush(m, 'pitch', m.d[64] || 0, 64); histPush(m, 'gate', m.d[65] > 0.5 ? 1 : 0, 64); }
+			}
+		}
+	}
+	if (ctlBuf) {
+		for (var r = 0; r < routes.length; r++) {
+			var R = routes[r];
+			if (R.steps < 2) continue;
+			var mm = moduleAtSlot(R.slot);
+			var cv = ctlBuf.peek(1, R.slot * NP + R.k, 1);
+			if (mm && typeof cv === 'number' && cv !== mm.vals[R.k]) { mm.vals[R.k] = cv; mm.dirty = true; changedQuiet(); }
+		}
 	}
 	if (statusT > 0) statusT--;
 	mgraphics.redraw();
 }, this);
+function visible(m) { var mx = m.x - scrollX; return !(mx > W || mx + m.type.w < 0); }
 function say(s) { status = s; statusT = 60; mgraphics.redraw(); }
 function bang() { mgraphics.redraw(); }
 
@@ -488,7 +594,8 @@ function drawLCD(g, x, y, w, h) {
 var LCD_TXT = [0.45, 0.88, 1, 1];
 
 // ------------------------------------------------------------ module panel art (cached)
-function renderPanel(m) {
+// static layer: metal, header, screen, labels, jacks (built once per module)
+function renderBg(m) {
 	var T = m.type, w = T.w, h = PH, L = m.L;
 	var g = new MGraphics(w, h);
 	g.relative_coords = 0;
@@ -543,27 +650,69 @@ function renderPanel(m) {
 	g.move_to(w - 20.5, 16.5); g.line_to(w - 14.5, 22.5);
 	g.move_to(w - 14.5, 16.5); g.line_to(w - 20.5, 22.5);
 	g.stroke();
-	// LCD window
-	drawLCD(g, 8, 48, w - 16, 18);
+	// display screen: bezel, glass, dot grid
+	drawScreen(g, 8, DSP_Y, w - 16, DSP_H, col);
 	// channel strip guides for the mixer
 	if (L.strips) {
 		for (var c = 0; c < 6; c++) {
-			rrect(g, 14 + c * 50 + 3, 72, 44, 212, 4);
+			rrect(g, 14 + c * 50 + 3, KNOB_TOP, 44, 214, 4);
 			g.set_source_rgba(0, 0, 0, 0.06);
 			g.fill();
-			emboss(g, 'CH ' + (c + 1), 14 + c * 50 + 25, 300, 8, [0.15, 0.17, 0.2, 1], 'c', true);
+			emboss(g, 'CH ' + (c + 1), 14 + c * 50 + 25, KNOB_TOP + 228, 8, [0.15, 0.17, 0.2, 1], 'c', true);
 		}
-		rrect(g, 330, 72, 184, 212, 4);
+		rrect(g, 330, KNOB_TOP, 184, 214, 4);
 		g.set_source_rgba(0, 0, 0, 0.06);
 		g.fill();
-		emboss(g, 'ECHO  /  PLATE  /  MASTER', 422, 300, 8, [0.15, 0.17, 0.2, 1], 'c', true);
+		emboss(g, 'ECHO  /  PLATE  /  MASTER', 422, KNOB_TOP + 228, 8, [0.15, 0.17, 0.2, 1], 'c', true);
 	}
-	// knobs + labels
+	// jack plates
+	function plate(p, dark) {
+		if (!p) return;
+		rrect(g, p[0], p[1], p[2], p[3], 5);
+		if (dark) lin(g, 0, p[1], 0, p[1] + p[3], [[0, [0.24, 0.25, 0.28, 1]], [1, [0.14, 0.15, 0.17, 1]]]);
+		else lin(g, 0, p[1], 0, p[1] + p[3], [[0, [0.66, 0.68, 0.71, 1]], [1, [0.56, 0.58, 0.61, 1]]]);
+		g.fill();
+		rrect(g, p[0] + 0.5, p[1] + 0.5, p[2] - 1, p[3] - 1, 5);
+		g.set_source_rgba(0, 0, 0, 0.45);
+		g.set_line_width(1);
+		g.stroke();
+	}
+	plate(L.inPlate, false);
+	plate(L.outPlate, true);
+	for (var i = 0; i < L.ins.length; i++) {
+		emboss(g, T.ins[i][0], L.ins[i][0], L.ins[i][1] - 14, 6.5, [0.1, 0.11, 0.13, 1], 'c', true);
+		drawJack(g, L.ins[i][0], L.ins[i][1], T.ins[i][1]);
+	}
+	for (i = 0; i < L.outs.length; i++) {
+		text(g, T.outs[i][0], L.outs[i][0], L.outs[i][1] - 14, 6.5, [0.95, 0.96, 1, 1], 'c', true);
+		drawJack(g, L.outs[i][0], L.outs[i][1], T.outs[i][1]);
+	}
+	if (L.meter) {
+		drawLCD(g, L.meter[0], L.meter[1], L.meter[2], L.meter[3]);
+	}
+	// knob labels
 	for (var k = 0; k < L.knobs.length; k++) {
 		var kp = L.knobs[k], kn = T.knobs[k];
-		drawKnob(g, kp[0], kp[1], kp[2], m.vals[k], col, kn);
+		emboss(g, kn.label, kp[0], kp[1] + kp[2] + 13, kp[2] >= 14 ? 8 : 7, [0.12, 0.13, 0.16, 1], 'c', true);
+	}
+	return new Image(g);
+}
+function isToggle(kn) { return kn.fmt[0] === 'list' && kn.fmt[1].length === 2; }
+// value layer: the static layer plus knobs, switches and steps
+function renderPanel(m) {
+	var T = m.type, w = T.w, h = PH, L = m.L;
+	if (!m.bg) m.bg = renderBg(m);
+	var g = new MGraphics(w, h);
+	g.relative_coords = 0;
+	g.autofill = 0;
+	g.image_surface_draw(m.bg);
+	var col = hex(T.color);
+	// knobs and switches
+	for (var k = 0; k < L.knobs.length; k++) {
+		var kp = L.knobs[k], kn = T.knobs[k];
 		var ly = kp[1] + kp[2] + 13;
-		emboss(g, kn.label, kp[0], ly, kp[2] >= 14 ? 8 : 7, [0.12, 0.13, 0.16, 1], 'c', true);
+		if (isToggle(kn)) { drawToggle(g, kp[0], kp[1], kp[2], m.vals[k] > 0.5, col, fmtVal(kn, m.vals[k])); continue; }
+		drawKnob(g, kp[0], kp[1], kp[2], m.vals[k], col, kn);
 		if (kn.fmt[0] === 'list' && kp[2] >= 14) {
 			var s = fmtVal(kn, m.vals[k]);
 			g.select_font_face('Arial', 'normal', 'bold');
@@ -601,31 +750,6 @@ function renderPanel(m) {
 			if (st % 4 === 0) text(g, '' + (st + 1), sx + cw / 2, S[1] + 10, 7, [0.6, 0.8, 1, 0.8], 'c', true);
 		}
 	}
-	// jack plates
-	function plate(p, dark) {
-		if (!p) return;
-		rrect(g, p[0], p[1], p[2], p[3], 5);
-		if (dark) lin(g, 0, p[1], 0, p[1] + p[3], [[0, [0.24, 0.25, 0.28, 1]], [1, [0.14, 0.15, 0.17, 1]]]);
-		else lin(g, 0, p[1], 0, p[1] + p[3], [[0, [0.66, 0.68, 0.71, 1]], [1, [0.56, 0.58, 0.61, 1]]]);
-		g.fill();
-		rrect(g, p[0] + 0.5, p[1] + 0.5, p[2] - 1, p[3] - 1, 5);
-		g.set_source_rgba(0, 0, 0, 0.45);
-		g.set_line_width(1);
-		g.stroke();
-	}
-	plate(L.inPlate, false);
-	plate(L.outPlate, true);
-	for (var i = 0; i < L.ins.length; i++) {
-		emboss(g, T.ins[i][0], L.ins[i][0], L.ins[i][1] - 14, 6.5, [0.1, 0.11, 0.13, 1], 'c', true);
-		drawJack(g, L.ins[i][0], L.ins[i][1], T.ins[i][1]);
-	}
-	for (i = 0; i < L.outs.length; i++) {
-		text(g, T.outs[i][0], L.outs[i][0], L.outs[i][1] - 14, 6.5, [0.95, 0.96, 1, 1], 'c', true);
-		drawJack(g, L.outs[i][0], L.outs[i][1], T.outs[i][1]);
-	}
-	if (L.meter) {
-		drawLCD(g, L.meter[0], L.meter[1], L.meter[2], L.meter[3]);
-	}
 	m.img = new Image(g);
 	m.dirty = false;
 }
@@ -640,30 +764,38 @@ function jackPos(slot, isOut, idx) {
 	if (!p) return null;
 	return [m.x - scrollX + p[0], rowY(m.row) + p[1]];
 }
-function monVal(slot, o) { var v = mon[slot * NO + o]; return v === undefined ? 0 : v; }
+function monVal(slot, o) { var v = mon[CAT.MON_CUR + slot * NO + o]; return v === undefined ? 0 : v; }
+function holdVal(slot, o) { var v = mon[CAT.MON_HOLD + slot * NO + o]; return v === undefined ? 0 : v; }
 
 function paint() {
 	var g = mgraphics;
 	var sz = mgraphics.size;
 	if (sz && sz[0] > 0) { W = sz[0]; H = sz[1]; }
-	// rack background: dark carbon with rails
-	g.rectangle(0, 0, W, H);
-	lin(g, 0, 0, 0, H, [[0, [0.13, 0.14, 0.16, 1]], [1, [0.07, 0.07, 0.08, 1]]]);
-	g.fill();
-	for (var r = 0; r < 2; r++) {
-		var ry = rowY(r);
-		var rails = [ry - 5, ry + PH - 3];
-		for (var q = 0; q < 2; q++) {
-			g.rectangle(0, rails[q], W, 8);
-			lin(g, 0, rails[q], 0, rails[q] + 8, [[0, [0.8, 0.81, 0.84, 1]], [0.5, [0.5, 0.52, 0.55, 1]], [1, [0.3, 0.31, 0.33, 1]]]);
-			g.fill();
-			for (var hx = 14 - (scrollX % 30); hx < W; hx += 30) {
-				g.ellipse(hx - 2, rails[q] + 2, 4, 4);
-				g.set_source_rgba(0.08, 0.08, 0.1, 1);
-				g.fill();
+	// rack background: dark carbon with rails (cached; redrawn when the size or rail offset changes)
+	var key = W + 'x' + H + ':' + Math.floor(scrollX % 30);
+	if (bgKey !== key) {
+		var bg = new MGraphics(W, H);
+		bg.relative_coords = 0;
+		bg.autofill = 0;
+		bg.rectangle(0, 0, W, H);
+		lin(bg, 0, 0, 0, H, [[0, [0.13, 0.14, 0.16, 1]], [1, [0.07, 0.07, 0.08, 1]]]);
+		bg.fill();
+		for (var r = 0; r < 2; r++) {
+			var ry = rowY(r);
+			var rails = [ry - 5, ry + PH - 3];
+			for (var q = 0; q < 2; q++) {
+				bg.rectangle(0, rails[q], W, 8);
+				lin(bg, 0, rails[q], 0, rails[q] + 8, [[0, [0.8, 0.81, 0.84, 1]], [0.5, [0.5, 0.52, 0.55, 1]], [1, [0.3, 0.31, 0.33, 1]]]);
+				bg.fill();
+				for (var hx = 14 - (scrollX % 30); hx < W; hx += 30) bg.ellipse(hx - 2, rails[q] + 2, 4, 4);
+				bg.set_source_rgba(0.08, 0.08, 0.1, 1);
+				bg.fill();
 			}
 		}
+		bgImg = new Image(bg);
+		bgKey = key;
 	}
+	g.image_surface_draw(bgImg);
 	// modules
 	var j, m;
 	for (j = 0; j < mods.length; j++) {
@@ -682,7 +814,7 @@ function paint() {
 	// cable being dragged
 	if (drag && drag.kind === 'cable') {
 		var a = drag.from;
-		drawCable(g, a[0], a[1], drag.x, drag.y, KIND_COL[drag.jkind], 0.9);
+		drawCable(g, a[0], a[1], drag.x, drag.y, KIND_COL[drag.jkind], 0.9, 0, drag.jkind);
 	}
 	paintToolbar(g);
 	if (menuOpen) paintMenu(g);
@@ -701,30 +833,38 @@ function paint() {
 
 function paintDynamic(g, m) {
 	var T = m.type, L = m.L, w = T.w, col = hex(T.color);
-	// LCD text
-	var s;
-	if (focus && focus.m === m) {
-		var kn = T.knobs[focus.k];
-		s = kn.label + '  ' + fmtVal(kn, m.vals[focus.k]);
-	} else {
-		s = T.name + (T.count > 1 ? ' ' + (m.i + 1) : '');
-		for (var k = 0; k < T.knobs.length; k++) if (T.knobs[k].fmt[0] === 'list') { s += '  ' + fmtVal(T.knobs[k], m.vals[k]); break; }
-	}
-	g.select_font_face('Courier New', 'normal', 'bold');
-	g.set_font_size(11);
-	rgba(g, LCD_TXT);
-	s = s.toUpperCase();
-	while (s.length > 3 && g.text_measure(s)[0] > w - 28) s = s.substr(0, s.length - 1);
-	g.move_to(14, 61);
-	g.show_text(s);
-	// output activity LEDs
+	paintDisplay(g, m);
+	// output activity LEDs (peak over the last frame, so short gates show)
 	for (var o = 0; o < L.outs.length; o++) {
-		var v = Math.min(1, Math.abs(monVal(m.slot, o)));
+		var v = Math.min(1, holdVal(m.slot, o));
 		var p = L.outs[o];
-		g.ellipse(p[0] + 8, p[1] - 12, 5, 5);
 		var kc = KIND_COL[T.outs[o][1]];
+		g.ellipse(p[0] + 8, p[1] - 12, 5, 5);
 		g.set_source_rgba(kc[0] * (0.25 + 0.75 * v), kc[1] * (0.25 + 0.75 * v), kc[2] * (0.25 + 0.75 * v), 1);
 		g.fill();
+		if (v > 0.2) {
+			g.ellipse(p[0] + 5, p[1] - 15, 11, 11);
+			g.set_source_rgba(kc[0], kc[1], kc[2], 0.25 * v);
+			g.fill();
+		}
+	}
+	// modulated knobs: depth arc and the live value
+	for (var r = 0; r < routes.length; r++) {
+		var R = routes[r];
+		if (R.slot !== m.slot) continue;
+		var kp = L.knobs[R.k], kn = T.knobs[R.k];
+		if (!kp) continue;
+		var sk = srcKind(R.src), kc2 = KIND_COL[sk];
+		if (R.steps > 1) continue;
+		var a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, base = m.vals[R.k];
+		var lo = Math.max(0, Math.min(1, base - Math.abs(R.depth))), hi = Math.max(0, Math.min(1, base + Math.abs(R.depth)));
+		g.set_line_width(2);
+		g.set_source_rgba(kc2[0], kc2[1], kc2[2], 0.55);
+		g.arc(kp[0], kp[1], kp[2] + 7.5, a0 + (a1 - a0) * lo, a0 + (a1 - a0) * Math.max(hi, lo + 0.001));
+		g.stroke();
+		var ev = Math.max(0, Math.min(1, base + modSum(m.slot, R.k)));
+		var ang = a0 + (a1 - a0) * ev;
+		dot(g, kp[0] + Math.cos(ang) * (kp[2] + 7.5), kp[1] + Math.sin(ang) * (kp[2] + 7.5), 1.8, kc2, 1);
 	}
 	if (L.steps) {
 		var cur = Math.round(monVal(m.slot, 5) * 16);
@@ -737,7 +877,7 @@ function paintDynamic(g, m) {
 	}
 	if (L.meter) {
 		var M = L.meter;
-		var lv = [mon[256] || 0, mon[257] || 0];
+		var lv = [monG[0] || 0, monG[1] || 0];
 		for (var c = 0; c < 2; c++) {
 			var segs = 20;
 			for (var i = 0; i < segs; i++) {
@@ -749,18 +889,28 @@ function paintDynamic(g, m) {
 				g.fill();
 			}
 		}
-		var gr = mon[258] || 0;
+		var gr = monG[2] || 0;
 		if (gr > 0.01) text(g, 'LIMIT', M[0] + M[2] / 2, M[1] + 10, 7, [1, 0.6, 0.3, 1], 'c', true);
 	}
 }
 
-function drawCable(g, x1, y1, x2, y2, c, alpha) {
+// lvl (0..1): how much signal runs through the cable right now. The cable
+// glows with it and bright pulses travel from the output to the input.
+function drawCable(g, x1, y1, x2, y2, c, alpha, lvl, kind) {
 	var dx = x2 - x1, dy = y2 - y1;
 	var dist = Math.sqrt(dx * dx + dy * dy);
 	var sag = 20 + dist * 0.16;
 	var lim = H - SCROLL_H - 8 - Math.max(y1, y2);
 	if (sag > lim) sag = Math.max(0, lim);
 	g.set_line_cap('round');
+	lvl = lvl ? Math.min(1, lvl) : 0;
+	if (lvl > 0.02) {
+		g.move_to(x1, y1);
+		g.curve_to(x1 + dx * 0.15, y1 + sag, x2 - dx * 0.15, y2 + sag, x2, y2);
+		g.set_line_width(13);
+		g.set_source_rgba(c[0], c[1], c[2], 0.22 * lvl * Math.max(alpha, 0.4));
+		g.stroke();
+	}
 	g.move_to(x1, y1);
 	g.curve_to(x1 + dx * 0.15, y1 + sag, x2 - dx * 0.15, y2 + sag, x2, y2);
 	g.set_line_width(7);
@@ -777,6 +927,18 @@ function drawCable(g, x1, y1, x2, y2, c, alpha) {
 	g.set_source_rgba(1, 1, 1, 0.35 * alpha);
 	g.stroke();
 	g.set_line_cap('butt');
+	if (lvl > 0.02) {
+		var speed = kind === 'a' ? 0.045 : (kind === 'g' ? 0.03 : 0.015), np = Math.max(2, Math.min(6, Math.round(dist / 90)));
+		for (var pI = 0; pI < np; pI++) {
+			var t = ((frame * speed) + pI / np) % 1, u = 1 - t;
+			var bx = u * u * u * x1 + 3 * u * u * t * (x1 + dx * 0.15) + 3 * u * t * t * (x2 - dx * 0.15) + t * t * t * x2;
+			var by = u * u * u * y1 + 3 * u * u * t * (y1 + sag) + 3 * u * t * t * (y2 + sag) + t * t * t * y2;
+			var pr = 2 + 3 * lvl;
+			rad(g, bx, by, 0.5, bx, by, pr * 2.2, [[0, [1, 1, 1, 0.85 * lvl * Math.max(alpha, 0.5)]], [0.35, [c[0], c[1], c[2], 0.6 * lvl * Math.max(alpha, 0.5)]], [1, [c[0], c[1], c[2], 0]]]);
+			g.ellipse(bx - pr * 2.2, by - pr * 2.2, pr * 4.4, pr * 4.4);
+			g.fill();
+		}
+	}
 	// plugs
 	var ends = [[x1, y1], [x2, y2]];
 	for (var i = 0; i < 2; i++) {
@@ -794,8 +956,25 @@ function paintCables(g) {
 		if (drag && drag.kind === 'cable' && drag.lifted === dst) continue;
 		var sm = moduleAtSlot(Math.floor(src / NO));
 		var kind = sm.type.outs[src % NO][1];
-		drawCable(g, a[0], a[1], b[0], b[1], KIND_COL[kind], cableAlpha);
+		drawCable(g, a[0], a[1], b[0], b[1], KIND_COL[kind], cableAlpha, cableLevel(src, kind), kind);
 	}
+	// modulation cables into knobs and switches
+	for (var r = 0; r < routes.length; r++) {
+		var R = routes[r];
+		if (drag && drag.kind === 'cable' && drag.liftedRoute === R) continue;
+		var a2 = jackPos(Math.floor(R.src / NO), true, R.src % NO);
+		var tm = moduleAtSlot(R.slot);
+		if (!a2 || !tm) continue;
+		var pp = modPlugPos(tm, R.k);
+		var k2 = srcKind(R.src);
+		drawCable(g, a2[0], a2[1], tm.x - scrollX + pp[0], rowY(tm.row) + pp[1], KIND_COL[k2], cableAlpha, cableLevel(R.src, k2), k2);
+	}
+}
+// cable glow: audio by its peak (dB scaled), CV by its size, gates when high
+function cableLevel(src, kind) {
+	var v = holdVal(Math.floor(src / NO), src % NO);
+	if (kind === 'a') return v > 0.001 ? Math.max(0, Math.min(1, (20 * Math.log(v) / Math.LN10 + 48) / 48)) : 0;
+	return Math.min(1, v);
 }
 
 // toolbar buttons
@@ -846,12 +1025,10 @@ function paintToolbar(g) {
 	// transport LCD
 	var lx = W - 380;
 	drawLCD(g, lx, 6, 370, 22);
-	var run = mon[260] > 0.5;
-	var bars = mon[259] || 0;
+	var run = monG[4] > 0.5;
+	var bars = monG[3] || 0;
 	var s = (run ? '▶ LIVE  ' : '■ LIVE  ') + 'BAR ' + (Math.floor(bars) + 1) + '.' + (Math.floor((bars % 1) * 4) + 1);
-	var mb = mon[261] || 0;
-	if (mb > 0) { var lc = Math.round(mon[262] || 0); s += '  MIDI ' + mb + ' P' + Math.floor(lc / 256) + ':' + (lc % 256); }
-	else s += '  MIDI - r' + Math.round(mon[263] || 0) + ' w' + Math.round(mon[264] || 0);
+	s += '   ' + (monG[5] || 120).toFixed(1) + ' BPM   MIDI ' + (monG[6] > 0 ? Math.round(monG[6]) : '-');
 	if (statusT > 0) s = status;
 	g.select_font_face('Courier New', 'normal', 'bold');
 	g.set_font_size(11);
@@ -896,8 +1073,17 @@ function hitModule(x, y) {
 }
 function hitIn(h) {
 	var L = h.m.L, i;
+	for (i = 0; i < routes.length; i++) {
+		if (routes[i].slot !== h.m.slot) continue;
+		var pp = modPlugPos(h.m, routes[i].k);
+		if (Math.abs(h.lx - pp[0]) < 7 && Math.abs(h.ly - pp[1]) < 7) return { what: 'plug', R: routes[i], k: routes[i].k };
+	}
 	for (i = 0; i < L.knobs.length; i++) {
 		var k = L.knobs[i], dx = h.lx - k[0], dy = h.ly - k[1];
+		if (isToggle(h.m.type.knobs[i])) {
+			if (Math.abs(dx) <= Math.max(34, k[2] * 2 + 10) / 2 + 2 && Math.abs(dy) <= Math.max(18, k[2] + 8) / 2 + 2) return { what: 'knob', k: i, toggle: true };
+			continue;
+		}
 		if (dx * dx + dy * dy <= (k[2] + 5) * (k[2] + 5)) return { what: 'knob', k: i };
 	}
 	for (i = 0; i < L.ins.length; i++) if (Math.abs(h.lx - L.ins[i][0]) < 11 && Math.abs(h.ly - L.ins[i][1]) < 11) return { what: 'in', k: i };
@@ -945,9 +1131,19 @@ function onclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	var h = hitModule(x, y);
 	if (!h) { drag = { kind: 'pan', x0: x, s0: scrollX }; return; }
 	var t = hitIn(h), m2 = h.m;
-	if (t.what === 'knob') {
+	if (t.what === 'plug') {
+		// lift a modulation cable off its knob
+		var ps = t.R.src;
+		drag = { kind: 'cable', from: jackPos(Math.floor(ps / NO), true, ps % NO), src: ps, jkind: srcKind(ps), x: x, y: y, liftedRoute: t.R };
+	} else if (t.what === 'knob' && t.toggle && !opt) {
 		focus = { m: m2, k: t.k };
-		drag = { kind: 'knob', m: m2, k: t.k, y0: y, v0: m2.vals[t.k], acc: 0 };
+		m2.vals[t.k] = m2.vals[t.k] > 0.5 ? 0 : 1;
+		writeParam(m2, t.k); m2.dirty = true; changed();
+	} else if (t.what === 'knob') {
+		focus = { m: m2, k: t.k };
+		var rk = routesOn(m2.slot, t.k);
+		if (opt && rk.length) drag = { kind: 'depth', R: rk[rk.length - 1], y0: y, d0: rk[rk.length - 1].depth };
+		else drag = { kind: 'knob', m: m2, k: t.k, y0: y, v0: m2.vals[t.k], acc: 0 };
 	} else if (t.what === 'out') {
 		drag = { kind: 'cable', from: jackPos(m2.slot, true, t.k), src: m2.slot * NO + t.k, jkind: m2.type.outs[t.k][1], x: x, y: y };
 		if (opt) {   // alt-click an output: pull every cable from it
@@ -991,6 +1187,11 @@ function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 		var n = knobSteps(kn);
 		if (n > 1) nv = Math.round(nv * (n - 1)) / (n - 1);
 		if (nv !== d.m.vals[d.k]) { d.m.vals[d.k] = nv; writeParam(d.m, d.k); d.m.dirty = true; changed(); }
+	} else if (d.kind === 'depth') {
+		if (d.R.steps < 2) {
+			d.R.depth = Math.max(-1, Math.min(1, Math.round((d.d0 + (d.y0 - y) / (shift ? 600 : 150)) * 100) / 100));
+			writeRoutes(); changed();
+		}
 	} else if (d.kind === 'cable') {
 		d.x = x; d.y = y;
 		if (!but) finishCable(x, y);
@@ -1015,10 +1216,13 @@ function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 function finishCable(x, y) {
 	var d = drag;
 	if (d.lifted !== undefined) delete cab[d.lifted];
+	if (d.liftedRoute) removeRoute(d.liftedRoute);
 	var h = hitModule(x, y);
 	if (h) {
 		var t = hitIn(h);
-		if (t.what === 'in') {
+		if (t.what === 'knob' || t.what === 'plug') addRoute(d.src, h.m, t.k);
+		else if (t.what === 'gate' || t.what === 'acc') addRoute(d.src, h.m, (t.what === 'gate' ? 32 : 48) + t.k);
+		else if (t.what === 'in') {
 			var ik = h.m.type.ins[t.k][1];
 			if (ik === 'g' && d.jkind !== 'g' && d.jkind !== 'c') {
 				say('Audio into a gate input: patched anyway');
@@ -1039,6 +1243,8 @@ function ondblclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	} else if (t.what === 'in') {
 		delete cab[h.m.slot * NI + t.k];
 		writeCables(); changed();
+	} else if (t.what === 'plug') {
+		removeRoute(t.R); changed();
 	}
 }
 function onidle(x, y) {
@@ -1059,10 +1265,632 @@ function scrollTo(m) {
 function toolbar(id) {
 	if (id === 'add') { menuOpen = !menuOpen; }
 	else if (id === 'init') { initPatch(); say('Starter patch'); }
-	else if (id === 'clear') { mods = []; cab = {}; writeAll(); changed(); say('Rack cleared'); }
+	else if (id === 'clear') { mods = []; cab = {}; routes = []; writeAll(); changed(); say('Rack cleared'); }
 	else if (id === 'save') { outlet(0, 'savedialog'); }
 	else if (id === 'load') { outlet(0, 'opendialog'); }
 	else if (id === 'alpha') { cableAlpha = cableAlpha > 0.8 ? 0.45 : (cableAlpha > 0.4 ? 0.15 : 0.85); changed(); }
 	mgraphics.redraw();
 }
 function onresize(w, h) { mgraphics.redraw(); }
+
+// ------------------------------------------------------------ module displays
+// Every module has a screen under its header that shows what it is doing,
+// fed by gen~ through the ---pmmon buffer: m.d holds the slot's 128 display
+// values (0..63 a scope trace, 64..127 module state, see dsp/rack.genexpr),
+// and m.h keeps short histories that the poll task fills at 30 frames/s.
+// Appended to rack_ui.js by build.py. ES5 only.
+
+var NOTE_N = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+function noteName(n) { n = Math.round(n); return NOTE_N[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 2); }
+function traceCol(T) {
+	var c = hex(T.color);
+	return [c[0] + (1 - c[0]) * 0.35, c[1] + (1 - c[1]) * 0.35, c[2] + (1 - c[2]) * 0.35, 1];
+}
+function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+// the screen itself, drawn once into the static panel layer
+function drawScreen(g, x, y, w, h, col) {
+	rrect(g, x - 2, y - 2, w + 4, h + 4, 5);
+	lin(g, 0, y - 2, 0, y + h + 2, [[0, [0.3, 0.31, 0.34, 1]], [1, [0.92, 0.93, 0.95, 1]]]);
+	g.fill();
+	rrect(g, x, y, w, h, 4);
+	lin(g, x, y, x, y + h, [[0, [0.02, 0.03, 0.05, 1]], [1, [0.05, 0.08, 0.12, 1]]]);
+	g.fill();
+	// dot grid
+	g.set_source_rgba(col[0], col[1], col[2], 0.13);
+	for (var gx = x + 6; gx < x + w - 3; gx += 8) {
+		for (var gy = y + 20; gy < y + h - 2; gy += 8) {
+			g.rectangle(gx, gy, 1, 1);
+		}
+	}
+	g.fill();
+	// title rule
+	g.set_source_rgba(col[0], col[1], col[2], 0.25);
+	g.rectangle(x + 4, y + 15, w - 8, 1);
+	g.fill();
+	// glass
+	rrect(g, x + 1, y + 1, w - 2, h * 0.42, 4);
+	lin(g, 0, y, 0, y + h * 0.42, [[0, [1, 1, 1, 0.09]], [1, [1, 1, 1, 0.01]]]);
+	g.fill();
+}
+
+// an illuminated push switch, used for every two-way choice
+function drawToggle(g, x, y, r, on, col, label) {
+	var bw = Math.max(34, r * 2 + 10), bh = Math.max(18, r + 8);
+	var bx = x - bw / 2, by = y - bh / 2;
+	rrect(g, bx - 2, by - 2, bw + 4, bh + 5, 5);
+	g.set_source_rgba(0, 0, 0, 0.3);
+	g.fill();
+	rrect(g, bx, by, bw, bh, 4);
+	if (on) lin(g, 0, by, 0, by + bh, [[0, shade(col, 1.5)], [0.5, shade(col, 1.1)], [1, shade(col, 0.75)]]);
+	else lin(g, 0, by, 0, by + bh, [[0, [0.42, 0.44, 0.48, 1]], [0.5, [0.24, 0.25, 0.28, 1]], [1, [0.16, 0.17, 0.19, 1]]]);
+	g.fill();
+	if (on) {
+		rrect(g, bx - 3, by - 3, bw + 6, bh + 6, 6);
+		g.set_source_rgba(col[0], col[1], col[2], 0.25);
+		g.set_line_width(3);
+		g.stroke();
+	}
+	rrect(g, bx + 1, by + 1, bw - 2, bh * 0.45, 3);
+	g.set_source_rgba(1, 1, 1, on ? 0.35 : 0.12);
+	g.fill();
+	rrect(g, bx + 0.5, by + 0.5, bw - 1, bh - 1, 4);
+	g.set_source_rgba(0, 0, 0, 0.6);
+	g.set_line_width(1);
+	g.stroke();
+	var light = on && (col[0] * 0.3 + col[1] * 0.59 + col[2] * 0.11) > 0.6;
+	text(g, label, x, y + 3.5, 8, on ? (light ? [0.05, 0.06, 0.08, 1] : [1, 1, 1, 1]) : [0.75, 0.78, 0.82, 1], 'c', true);
+}
+
+// ---- drawing primitives
+function pathPts(g, p) {
+	if (p.length < 4) return;
+	g.move_to(p[0], p[1]);
+	for (var i = 2; i < p.length; i += 2) g.line_to(p[i], p[i + 1]);
+}
+function glow(g, p, c, lw, a) {
+	a = a === undefined ? 1 : a;
+	g.set_line_join('round');
+	g.set_line_cap('round');
+	pathPts(g, p); g.set_line_width(lw * 4.5); g.set_source_rgba(c[0], c[1], c[2], 0.08 * a); g.stroke();
+	pathPts(g, p); g.set_line_width(lw * 2.2); g.set_source_rgba(c[0], c[1], c[2], 0.22 * a); g.stroke();
+	pathPts(g, p); g.set_line_width(lw); g.set_source_rgba(c[0], c[1], c[2], a); g.stroke();
+	g.set_line_cap('butt');
+}
+function faint(g, p, c, lw, a) {
+	pathPts(g, p); g.set_line_width(lw); g.set_source_rgba(c[0], c[1], c[2], a); g.stroke();
+}
+function dot(g, x, y, r, c, a) {
+	a = a === undefined ? 1 : a;
+	rad(g, x, y, 0.5, x, y, r * 3.2, [[0, [c[0], c[1], c[2], 0.55 * a]], [1, [c[0], c[1], c[2], 0]]]);
+	g.ellipse(x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4);
+	g.fill();
+	g.ellipse(x - r, y - r, 2 * r, 2 * r);
+	g.set_source_rgba(1, 1, 1, 0.9 * a);
+	g.fill();
+}
+function box(g, x, y, w, h, c, a) {
+	g.rectangle(x, y, w, h);
+	g.set_source_rgba(c[0], c[1], c[2], a);
+	g.fill();
+}
+function small(g, s, x, y, c, align, size) { text(g, s, x, y, size || 7, c, align || 'l', true); }
+// the scope trace (display 0..63) across a rectangle
+function scopePts(d, x, y, w, h, gain) {
+	var p = [];
+	for (var i = 0; i < 64; i++) p.push(x + w * i / 63, y + h / 2 - Math.max(-1, Math.min(1, (d[i] || 0) * gain)) * h / 2);
+	return p;
+}
+function hist(m, key, n) {
+	var a = m.h[key];
+	if (!a) { a = []; for (var i = 0; i < n; i++) a.push(0); m.h[key] = a; }
+	return a;
+}
+function histPush(m, key, v, n) {
+	var a = hist(m, key, n);
+	a.shift();
+	a.push(v);
+}
+function knobv(m, key) {
+	var T = m.type;
+	for (var k = 0; k < T.knobs.length; k++) if (T.knobs[k].key === key) return m.vals[k];
+	return 0;
+}
+function knobexp(m, key) {
+	var T = m.type;
+	for (var k = 0; k < T.knobs.length; k++) if (T.knobs[k].key === key) {
+		var f = T.knobs[k].fmt;
+		return f[1] * Math.pow(f[2] / f[1], m.vals[k]);
+	}
+	return 1;
+}
+
+// ADSR / AD shape with a glowing head that travels in real time.
+// st: 0 idle, 1 attack, 2 decay (then sustain), 3 release; tms = ms in stage
+function drawEnv(g, x, y, w, h, A, D, S, R, mode, st, tms, lv0, lvl, c) {
+	var tA = Math.log(1 + A / 3), tD = Math.log(1 + D / 3), tR = Math.log(1 + R / 3);
+	var ad = mode > 0.5;
+	var tS = ad ? 0 : (tA + tD + tR) * 0.3 + 0.3;
+	var tot = tA + tD + tS + (ad ? 0 : tR);
+	var sx = w / Math.max(tot, 0.001);
+	var pts = [], i, f;
+	function Y(v) { return y + h - 2 - v * (h - 6); }
+	var x0 = x, x1 = x0 + tA * sx, x2 = x1 + tD * sx, x3 = x2 + tS * sx, x4 = x3 + (ad ? 0 : tR * sx);
+	pts.push(x0, Y(0), x1, Y(1));
+	for (i = 1; i <= 14; i++) { f = i / 14; pts.push(x1 + (x2 - x1) * f, Y(ad ? 1 - f : S + (1 - S) * Math.exp(-4.6 * f))); }
+	if (!ad) {
+		pts.push(x3, Y(S));
+		for (i = 1; i <= 14; i++) { f = i / 14; pts.push(x3 + (x4 - x3) * f, Y(S * Math.exp(-4.6 * f))); }
+	}
+	// stage markers
+	g.set_source_rgba(c[0], c[1], c[2], 0.18);
+	g.rectangle(x1, y + 2, 1, h - 4); g.rectangle(x2, y + 2, 1, h - 4);
+	if (!ad) g.rectangle(x3, y + 2, 1, h - 4);
+	g.fill();
+	// fill under the curve
+	pathPts(g, pts); g.line_to(pts[pts.length - 2], Y(0)); g.close_path();
+	lin(g, 0, y, 0, y + h, [[0, [c[0], c[1], c[2], 0.22]], [1, [c[0], c[1], c[2], 0.02]]]);
+	g.fill();
+	glow(g, pts, c, 1.2, 0.45);
+	if (st < 0.5) return;
+	// head position from the real stage timing; height from the real level
+	var hx = x0;
+	if (st < 1.5) hx = x0 + (x1 - x0) * clamp01(tms / Math.max(A, 0.5));
+	else if (st < 2.5) {
+		f = clamp01(tms / Math.max(D, 1));
+		hx = x1 + (x2 - x1) * f;
+		if (f >= 1 && !ad) hx = x2 + (x3 - x2) * (0.5 + 0.5 * Math.sin(frame * 0.12)) ;
+	} else hx = x3 + (x4 - x3) * clamp01(tms / Math.max(R, 1));
+	var hy = Y(clamp01(lvl));
+	// bright trail along the curve up to the head
+	var tr = [];
+	for (i = 0; i < pts.length; i += 2) { if (pts[i] <= hx) tr.push(pts[i], pts[i + 1]); }
+	tr.push(hx, hy);
+	glow(g, tr, c, 1.8, 1);
+	g.set_source_rgba(c[0], c[1], c[2], 0.35);
+	g.rectangle(hx, y + 2, 1, h - 4);
+	g.fill();
+	dot(g, hx, hy, 2.4, c, 1);
+}
+
+// ---------------------------------------------------------------- per module
+var DISPLAYS = {};
+
+DISPLAYS.midicv = function (g, m, x, y, w, h, c) {
+	var d = m.d, i, n;
+	var held = {}, nh = Math.min(16, Math.round(d[79] || 0));
+	for (i = 0; i < nh; i++) held[Math.round(d[80 + i])] = 1;
+	var last = Math.round(d[70] || 60);
+	var base = Math.max(0, Math.min(104, Math.floor(last / 12) * 12 - 6));
+	if (base % 12 !== 0) base = Math.floor(base / 12) * 12;
+	// keyboard: two octaves
+	var kw = Math.min(96, w * 0.42), wk = kw / 14, wi = 0;
+	var whites = [0, 2, 4, 5, 7, 9, 11], blacks = [1, 3, 6, 8, 10];
+	for (var o = 0; o < 2; o++) {
+		for (i = 0; i < 7; i++) {
+			n = base + o * 12 + whites[i];
+			var on = held[n];
+			rrect(g, x + wi * wk + 0.5, y, wk - 1, h, 1.5);
+			g.set_source_rgba(on ? c[0] : 0.78, on ? c[1] : 0.8, on ? c[2] : 0.84, on ? 1 : 0.85);
+			g.fill();
+			if (on) dot(g, x + wi * wk + wk / 2, y + h - 6, 1.6, c, 1);
+			wi++;
+		}
+	}
+	for (o = 0; o < 2; o++) {
+		for (i = 0; i < 5; i++) {
+			n = base + o * 12 + blacks[i];
+			var bx = x + (o * 7 + [1, 2, 4, 5, 6][i]) * wk - wk * 0.32;
+			g.rectangle(bx, y, wk * 0.64, h * 0.58);
+			g.set_source_rgba(held[n] ? c[0] : 0.06, held[n] ? c[1] : 0.07, held[n] ? c[2] : 0.09, 1);
+			g.fill();
+		}
+	}
+	// piano roll of the pitch over the last two seconds
+	var rx = x + kw + 6, rw = w - kw - 22;
+	var ph = hist(m, 'pitch', 64), gh = hist(m, 'gate', 64);
+	var lo = 99, hi = -99;
+	for (i = 0; i < ph.length; i++) if (gh[i]) { lo = Math.min(lo, ph[i]); hi = Math.max(hi, ph[i]); }
+	if (lo > hi) { lo = -1; hi = 1; }
+	var mid = (lo + hi) / 2, span = Math.max(hi - lo, 1) + 0.4;
+	function PY(p) { return y + h / 2 - (p - mid) / span * (h - 8); }
+	var seg = rw / ph.length;
+	for (i = 0; i < ph.length; i++) {
+		if (!gh[i]) continue;
+		var a = 0.25 + 0.75 * i / ph.length;
+		box(g, rx + i * seg, PY(ph[i]) - 1.5, seg + 0.6, 3, c, a);
+	}
+	if (d[65] > 0.5) dot(g, rx + rw, PY(d[64]), 2.2, c, 1);
+	// velocity and mod wheel bars
+	var bx2 = x + w - 12;
+	box(g, bx2, y, 4, h, [1, 1, 1], 0.08);
+	box(g, bx2, y + h * (1 - clamp01(d[66])), 4, h * clamp01(d[66]), c, 0.9);
+	box(g, bx2 + 6, y, 4, h, [1, 1, 1], 0.08);
+	box(g, bx2 + 6, y + h * (1 - clamp01(d[68])), 4, h * clamp01(d[68]), [1, 0.75, 0.3], 0.9);
+	var bend = d[67] || 0;
+	box(g, rx + rw / 2, y + h - 2, rw / 2 * bend, 2, [1, 0.75, 0.3], 0.9);
+};
+DISPLAYS.midicv.title = function (m) {
+	var d = m.d;
+	return (d[65] > 0.5 ? noteName(d[70]) + '  VEL ' + Math.round((d[66] || 0) * 127) : 'MIDI-CV ' + (m.i + 1)) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]);
+};
+
+DISPLAYS.miditrig = function (g, m, x, y, w, h, c) {
+	var d = m.d, fl = hist(m, 'flash', 8);
+	var pw = (w - 9) / 4, phh = (h - 3) / 2;
+	for (var k = 0; k < 8; k++) {
+		var px = x + (k % 4) * (pw + 3), py = y + Math.floor(k / 4) * (phh + 3);
+		var f = fl[k];
+		rrect(g, px, py, pw, phh, 3);
+		g.set_source_rgba(c[0] * (0.15 + 0.85 * f), c[1] * (0.15 + 0.85 * f), c[2] * (0.15 + 0.85 * f), 1);
+		g.fill();
+		if (f > 0.05) {
+			rrect(g, px - 2, py - 2, pw + 4, phh + 4, 4);
+			g.set_source_rgba(c[0], c[1], c[2], 0.3 * f);
+			g.set_line_width(2);
+			g.stroke();
+		}
+		small(g, noteName((d[80] || 36) + k), px + pw / 2, py + phh / 2 + 3, f > 0.5 ? [0, 0, 0, 0.8] : [1, 1, 1, 0.5], 'c', 6.5);
+	}
+};
+DISPLAYS.miditrig.poll = function (m) {
+	var d = m.d, fl = hist(m, 'flash', 8), lc = hist(m, 'lastc', 8);
+	for (var k = 0; k < 8; k++) {
+		fl[k] *= 0.8;
+		if (d[64 + k] !== lc[k]) { lc[k] = d[64 + k]; fl[k] = 0.5 + 0.5 * clamp01(d[72 + k]); }
+	}
+};
+
+DISPLAYS.pulse = function (g, m, x, y, w, h, c) {
+	var d = m.d, ph = d[64] || 0, run = d[66] > 0.5;
+	var r = h / 2 - 3, cx = x + r + 2, cy = y + h / 2;
+	var cur = Math.floor(ph * 16);
+	for (var i = 0; i < 16; i++) {
+		var a = -Math.PI / 2 + i / 16 * Math.PI * 2;
+		var px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+		var age = (cur - i + 16) % 16;
+		var lit = run ? Math.max(0, 1 - age / 4) : 0;
+		var big = i % 4 === 0 ? 2.4 : 1.5;
+		g.ellipse(px - big, py - big, big * 2, big * 2);
+		g.set_source_rgba(c[0], c[1], c[2], 0.2 + 0.8 * lit);
+		g.fill();
+		if (age === 0 && run) dot(g, px, py, 2, c, 1);
+	}
+	// sweeping hand
+	var ha = -Math.PI / 2 + ph * Math.PI * 2;
+	glow(g, [cx, cy, cx + Math.cos(ha) * (r - 5), cy + Math.sin(ha) * (r - 5)], c, 1.2, run ? 1 : 0.3);
+	var tx = cx + r + 8;
+	var bars = Math.floor(d[65] || 0) + 1, beat = Math.floor(ph * 4) + 1;
+	text(g, bars + '.' + beat, tx, y + 18, 17, c, 'l', true);
+	small(g, (d[67] || 120).toFixed(1) + ' BPM', tx, y + 30, [c[0], c[1], c[2], 0.8], 'l', 8);
+	small(g, d[69] > 0.5 ? 'FREE' : 'LIVE', tx, y + h - 1, [1, 1, 1, 0.5], 'l', 7);
+	box(g, tx + 32, y + h - 6, 40, 3, [1, 1, 1], 0.1);
+	box(g, tx + 32, y + h - 6, 40 * clamp01((d[68] || 0) * 4), 3, c, 0.9);
+};
+DISPLAYS.pulse.title = function (m) { return 'PULSE  ' + (m.d[66] > 0.5 ? '▶ RUN' : '■ STOP'); };
+
+DISPLAYS.macros = function (g, m, x, y, w, h, c) {
+	var bw = (w - 14) / 8;
+	for (var k = 0; k < 8; k++) {
+		var v = clamp01(m.d[64 + k] || 0), bx = x + k * (bw + 2);
+		box(g, bx, y, bw, h - 9, [1, 1, 1], 0.06);
+		var segs = 10;
+		for (var sI = 0; sI < segs; sI++) {
+			var on = v * segs > sI + 0.25;
+			box(g, bx + 1, y + h - 11 - (sI + 1) * ((h - 11) / segs) + 1, bw - 2, (h - 11) / segs - 1.5, c, on ? 0.95 : 0.1);
+		}
+		small(g, '' + (k + 1), bx + bw / 2, y + h, [1, 1, 1, 0.55], 'c', 6.5);
+	}
+};
+
+DISPLAYS.audioin = function (g, m, x, y, w, h, c) {
+	var d = m.d;
+	faint(g, scopePts(d, x, y, w, h * 0.55, 1.2), c, 1, 0.28);
+	var pk = hist(m, 'pk', 2);
+	var lv = [d[64] || 0, d[65] || 0];
+	for (var ch = 0; ch < 2; ch++) {
+		var db = lv[ch] > 0 ? 20 * Math.log(lv[ch]) / Math.LN10 : -90;
+		var f = clamp01((db + 54) / 54);
+		pk[ch] = Math.max(pk[ch] * 0.985, f);
+		var my = y + h * 0.58 + ch * 9, segs = 24, sw = w / segs;
+		for (var i = 0; i < segs; i++) {
+			var on = f * segs > i;
+			var sc = i >= 21 ? [1, 0.3, 0.25] : (i >= 17 ? [1, 0.8, 0.25] : c);
+			box(g, x + i * sw, my, sw - 1, 6, sc, on ? 1 : 0.1);
+		}
+		box(g, x + Math.min(segs - 1, Math.floor(pk[ch] * segs)) * sw, my - 1, 2, 8, [1, 1, 1], 0.9);
+		small(g, ch ? 'R' : 'L', x - 1, my + 6, [1, 1, 1, 0.5], 'r', 6);
+	}
+	// follower and threshold
+	var ey = y + h - 2;
+	box(g, x, ey, w, 2, [1, 1, 1], 0.08);
+	box(g, x, ey, w * clamp01(d[66]), 2, [1, 0.8, 0.3], 1);
+	box(g, x + w * clamp01(d[68]), ey - 3, 1.5, 5, [1, 1, 1], 0.9);
+	if (d[67] > 0.5) dot(g, x + w - 4, y + 4, 2, [0.4, 1, 0.5], 1);
+};
+DISPLAYS.audioin.title = function (m) { return 'AUDIO IN  ' + fmtVal(m.type.knobs[0], m.vals[0]); };
+
+DISPLAYS.seq = function (g, m, x, y, w, h, c) {
+	var d = m.d, len = Math.max(1, Math.round(d[68] || 16)), cur = Math.round(d[64] || 0);
+	var cw = w / 16, p = [];
+	for (var st = 0; st < 16; st++) {
+		var on = m.vals[32 + st] > 0.5, v = m.vals[16 + st];
+		var py = y + h - 4 - v * (h - 10);
+		if (st < len) p.push(x + st * cw + cw / 2, py);
+		box(g, x + st * cw + 2, y + h - 2, cw - 4, 2, c, st < len ? (on ? 0.8 : 0.2) : 0.05);
+	}
+	glow(g, p, c, 1.2, 0.6);
+	for (st = 0; st < len; st++) {
+		if (m.vals[32 + st] > 0.5) {
+			var vy = y + h - 4 - m.vals[16 + st] * (h - 10);
+			g.ellipse(x + st * cw + cw / 2 - 2, vy - 2, 4, 4);
+			g.set_source_rgba(c[0], c[1], c[2], 0.9);
+			g.fill();
+		}
+	}
+	var hx = x + cur * cw + cw / 2, hy = y + h - 4 - m.vals[16 + cur] * (h - 10);
+	g.rectangle(x + cur * cw, y, cw, h);
+	g.set_source_rgba(c[0], c[1], c[2], 0.12 + 0.2 * (d[65] || 0));
+	g.fill();
+	if (d[65] > 0.5) dot(g, hx, hy, 2.6, d[67] > 0.5 ? [1, 0.75, 0.3] : c, 1);
+};
+DISPLAYS.seq.title = function (m) {
+	var d = m.d;
+	return 'STEP ' + (Math.round(d[64] || 0) + 1) + '/' + Math.round(d[68] || 16) + '  ' + noteName(60 + (d[66] || 0) * 12) + '  ' + fmtVal(m.type.knobs[2], m.vals[2]);
+};
+
+function waveShape(wv, x, y, w, h) {
+	var sqmix = clamp01(wv * 2), pw = wv > 0.5 ? 0.5 - (wv - 0.5) * 0.85 : 0.5, p = [];
+	for (var i = 0; i <= 96; i++) {
+		var ph = (i / 96 * 2) % 1;
+		var saw = 2 * ph - 1, sq = ph < pw ? 1 : -1;
+		var v = saw * (1 - sqmix) + sq * sqmix;
+		p.push(x + w * i / 96, y + h / 2 - v * h * 0.42);
+	}
+	return p;
+}
+DISPLAYS.voice = function (g, m, x, y, w, h, c) {
+	var d = m.d;
+	var w1 = w * 0.36, w2 = w * 0.27, w3 = w - w1 - w2 - 12;
+	// wave: live scope behind, the chosen shape in front
+	faint(g, scopePts(d, x, y, w1, h, 1.6), c, 1.4, 0.3);
+	glow(g, waveShape(knobv(m, 'wave'), x, y + 4, w1, h - 8), c, 1.2, 0.9);
+	// filter: response at the live cutoff
+	var fx = x + w1 + 6, fc = d[66] || 1000, q = 0.55 + knobv(m, 'res') * 7, p = [];
+	for (var i = 0; i <= 48; i++) {
+		var f = 20 * Math.pow(1000, i / 48), r = f / fc;
+		var mag = 1 / Math.sqrt((1 - r * r) * (1 - r * r) + (r / q) * (r / q));
+		var db = 20 * Math.log(mag * mag) / Math.LN10;
+		p.push(fx + w2 * i / 48, y + 10 - Math.max(-40, Math.min(18, db)) / 58 * (h - 12) + 8);
+	}
+	glow(g, p, [1, 0.8, 0.35], 1.2, 0.9);
+	var fpx = fx + w2 * Math.log(Math.max(20, Math.min(20000, fc)) / 20) / Math.log(1000);
+	box(g, fpx, y, 1, h, [1, 0.8, 0.35], 0.35);
+	small(g, fc >= 1000 ? (fc / 1000).toFixed(1) + 'k' : Math.round(fc) + '', fx + w2, y + h, [1, 0.8, 0.35, 0.8], 'r', 6.5);
+	// envelope
+	drawEnv(g, fx + w2 + 6, y, w3, h, knobexp(m, 'att'), knobexp(m, 'dec'), knobv(m, 'sus'), knobexp(m, 'rel'),
+		0, d[65] || 0, d[71] || 0, d[72] || 0, d[64] || 0, c);
+};
+DISPLAYS.voice.title = function (m) {
+	var d = m.d;
+	return 'VOICE ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + (d[67] > 0.5 ? '  ' + noteName(60 + (d[69] || 0) * 12) : '');
+};
+
+DISPLAYS.bitbox = function (g, m, x, y, w, h, c) {
+	var d = m.d, px = 3, cols = Math.floor((w - 24) / px), i;
+	// chunky pixel scope
+	for (i = 0; i < cols; i++) {
+		var v = d[Math.floor(i * 64 / cols)] || 0;
+		var q = Math.round(v * 2 * 7) / 7;
+		var py = y + h / 2 - q * (h / 2 - 3);
+		g.rectangle(x + i * px, Math.round(py / px) * px, px - 0.5, px - 0.5);
+	}
+	g.set_source_rgba(c[0], c[1], c[2], 1);
+	g.fill();
+	// volume: 16 steps
+	var vx = x + w - 18, vol = Math.round((d[64] || 0) * 15);
+	for (i = 0; i < 15; i++) box(g, vx, y + h - (i + 1) * (h / 15), 7, h / 15 - 1, c, i < vol ? 1 : 0.12);
+	// arp position
+	for (i = 0; i < 3; i++) box(g, vx + 10, y + i * 7, 5, 5, [1, 0.8, 0.3], (d[65] === i && m.vals[2] > 0.1) ? 1 : 0.15);
+};
+DISPLAYS.bitbox.title = function (m) { return 'BITBOX ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]); };
+
+var DRUM_N = ['BD', 'SD', 'CP', 'CH', 'OH', 'LT', 'HT', 'RM'];
+DISPLAYS.drums = function (g, m, x, y, w, h, c) {
+	var d = m.d, lh = h / 8, n = 48, lanes = hist(m, 'lanes', 8 * n);
+	faint(g, scopePts(d, x + 18, y, w - 60, h, 1), c, 1, 0.18);
+	var lw = (w - 64) / n;
+	for (var k = 0; k < 8; k++) {
+		var ly = y + k * lh;
+		small(g, DRUM_N[k], x, ly + lh - 1, [1, 1, 1, 0.55], 'l', 6);
+		for (var i = 0; i < n; i++) {
+			var v = lanes[k * n + i];
+			if (v > 0) box(g, x + 18 + i * lw, ly + 1, Math.max(lw - 0.5, 1), lh - 2, c, 0.25 + 0.75 * v * (0.3 + 0.7 * i / n));
+		}
+		var e = clamp01(d[64 + k] || 0);
+		box(g, x + w - 42, ly + 1, 40, lh - 2, [1, 1, 1], 0.06);
+		box(g, x + w - 42, ly + 1, 40 * e, lh - 2, k === 0 ? [1, 0.55, 0.3] : c, 0.95);
+	}
+};
+DISPLAYS.drums.poll = function (m) {
+	var d = m.d, n = 48, lanes = hist(m, 'lanes', 8 * n), lc = hist(m, 'lastc', 8);
+	for (var k = 0; k < 8; k++) {
+		for (var i = 0; i < n - 1; i++) lanes[k * n + i] = lanes[k * n + i + 1];
+		var hit = d[72 + k] !== lc[k];
+		lc[k] = d[72 + k];
+		lanes[k * n + n - 1] = hit ? 1 : 0;
+	}
+};
+DISPLAYS.drums.title = function (m) { return 'RHYTHM COMPOSER ' + (m.i + 1) + '  KIT ' + fmtVal(m.type.knobs[0], m.vals[0]); };
+
+var STAGE_N = ['IDLE', 'ATTACK', 'DECAY', 'RELEASE'];
+DISPLAYS.contour = function (g, m, x, y, w, h, c) {
+	var d = m.d, mode = Math.round(d[68] || 0);
+	drawEnv(g, x, y, w - 14, h, knobexp(m, 'att'), knobexp(m, 'dec'), knobv(m, 'sus'), knobexp(m, 'rel'),
+		mode, d[65] || 0, d[67] || 0, d[69] || 0, d[64] || 0, c);
+	var lv = clamp01(d[64] || 0);
+	box(g, x + w - 8, y, 6, h, [1, 1, 1], 0.07);
+	box(g, x + w - 8, y + h * (1 - lv), 6, h * lv, c, 1);
+};
+DISPLAYS.contour.title = function (m) {
+	var d = m.d, st = Math.round(d[65] || 0), mode = Math.round(d[68] || 0);
+	var sn = STAGE_N[st] || '';
+	if (st === 2 && mode === 0 && (d[67] || 0) > knobexp(m, 'dec')) sn = 'SUSTAIN';
+	return 'CONTOUR ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[4], m.vals[4]) + '  ' + sn;
+};
+
+var SWARM_C = [[0.85, 0.45, 1, 1], [0.35, 0.85, 1, 1], [1, 0.75, 0.3, 1], [0.45, 1, 0.55, 1]];
+DISPLAYS.swarm = function (g, m, x, y, w, h, c) {
+	var d = m.d, r = h / 2 - 3, cx = x + r + 2, cy = y + h / 2, i, k;
+	// orbit: the three sines as bodies on a ring, the S&H as a square
+	g.ellipse(cx - r, cy - r, 2 * r, 2 * r);
+	g.set_source_rgba(c[0], c[1], c[2], 0.25);
+	g.set_line_width(1);
+	g.stroke();
+	var ph = d[72] || 0, sp = knobv(m, 'spread');
+	for (k = 0; k < 3; k++) {
+		var a = (ph + sp * k / 3) * Math.PI * 2 - Math.PI / 2;
+		dot(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r, k === 0 ? 2.4 : 1.6, k === 0 ? c : SWARM_C[1], 1);
+	}
+	var sh = d[68] || 0;
+	box(g, cx - 3 + sh * r * 0.6, cy - 3, 6, 6, SWARM_C[2], 0.9);
+	// strip chart: sine, saw, s&h, drift
+	var sx = x + 2 * r + 10, sw = w - 2 * r - 10, keys = ['s0', 's2', 's4', 's5'];
+	for (k = 0; k < 4; k++) {
+		var a2 = hist(m, keys[k], 72), p = [];
+		for (i = 0; i < a2.length; i++) p.push(sx + sw * i / (a2.length - 1), cy - a2[i] * (h / 2 - 3));
+		glow(g, p, k === 0 ? c : SWARM_C[k], 1, k === 0 ? 1 : 0.7);
+		dot(g, sx + sw, cy - a2[a2.length - 1] * (h / 2 - 3), 1.6, k === 0 ? c : SWARM_C[k], 1);
+	}
+};
+DISPLAYS.swarm.poll = function (m) {
+	var d = m.d;
+	histPush(m, 's0', d[64] || 0, 72);
+	histPush(m, 's2', d[66] || 0, 72);
+	histPush(m, 's4', d[68] || 0, 72);
+	histPush(m, 's5', d[69] || 0, 72);
+};
+DISPLAYS.swarm.title = function (m) {
+	var d = m.d;
+	return 'SWARM ' + (m.i + 1) + '  ' + (m.vals[1] < 0.05 ? (d[73] || 0).toFixed(2) + ' HZ' : fmtVal(m.type.knobs[1], m.vals[1]));
+};
+
+DISPLAYS.toolbox = function (g, m, x, y, w, h, c) {
+	var d = m.d, bw = w * 0.42;
+	var rows = [[d[64], d[65], 'VCA 1', d[70]], [d[66], d[67], 'VCA 2', d[71]]];
+	for (var r = 0; r < 2; r++) {
+		var ry = y + r * (h / 2) + 2;
+		small(g, rows[r][2], x, ry + 6, [1, 1, 1, 0.55], 'l', 6.5);
+		box(g, x, ry + 9, bw, 4, [1, 1, 1], 0.08);
+		box(g, x, ry + 9, bw * clamp01(Math.abs(rows[r][0] || 0)), 4, c, 0.5);
+		box(g, x, ry + 15, bw, 4, [1, 1, 1], 0.08);
+		box(g, x, ry + 15, bw * clamp01(Math.abs(rows[r][1] || 0)), 4, c, 1);
+		small(g, Math.round((rows[r][3] || 0) * 100) + '%', x + bw, ry + 6, [c[0], c[1], c[2], 0.9], 'r', 6.5);
+	}
+	// sample & hold staircase
+	var sx = x + bw + 10, sw = w - bw - 10, a = hist(m, 'sh', 48), p = [];
+	for (var i = 0; i < a.length; i++) {
+		var py = y + h / 2 - Math.max(-1, Math.min(1, a[i])) * (h / 2 - 3);
+		if (i) p.push(sx + sw * i / a.length, p[p.length - 1]);
+		p.push(sx + sw * i / a.length, py);
+	}
+	glow(g, p, [1, 0.8, 0.35], 1.2, 1);
+	small(g, 'S&H', sx, y + 7, [1, 1, 1, 0.5], 'l', 6.5);
+};
+DISPLAYS.toolbox.poll = function (m) { histPush(m, 'sh', m.d[68] || 0, 48); };
+
+DISPLAYS.fold = function (g, m, x, y, w, h, c) {
+	var d = m.d, gain = d[64] || 1, sym = d[65] || 0, mx = d[67] === undefined ? 1 : d[67], lvl = d[68] || 0.7;
+	var tw = Math.min(h, w * 0.45), p = [];
+	function tf(v) { return (v * (1 - mx) + Math.sin((v * gain + sym * 0.5) * 1.5707963) * mx) * lvl; }
+	for (var i = 0; i <= 64; i++) {
+		var v = i / 32 - 1;
+		p.push(x + (v + 1) / 2 * tw, y + h / 2 - tf(v) * (h / 2 - 2));
+	}
+	box(g, x, y + h / 2, tw, 1, [1, 1, 1], 0.12);
+	box(g, x + tw / 2, y, 1, h, [1, 1, 1], 0.12);
+	glow(g, p, c, 1.2, 0.9);
+	var xi = Math.max(-1, Math.min(1, d[66] || 0));
+	dot(g, x + (xi + 1) / 2 * tw, y + h / 2 - tf(xi) * (h / 2 - 2), 2.2, [1, 0.8, 0.35], 1);
+	var sx = x + tw + 8;
+	glow(g, scopePts(d, sx, y, w - tw - 8, h, 1), c, 1, 0.8);
+};
+
+DISPLAYS.mixdesk = function (g, m, x, y, w, h, c) {
+	var d = m.d, i, k;
+	function meter(mx, v, col) {
+		var db = v > 0 ? 20 * Math.log(v) / Math.LN10 : -90, f = clamp01((db + 54) / 54), segs = 14;
+		for (var sI = 0; sI < segs; sI++) {
+			var sc = sI >= 12 ? [1, 0.3, 0.25] : (sI >= 9 ? [1, 0.8, 0.25] : col);
+			box(g, mx, y + h - 8 - (sI + 1) * ((h - 9) / segs), 10, (h - 9) / segs - 1, sc, f * segs > sI ? 1 : 0.1);
+		}
+	}
+	for (k = 0; k < 6; k++) {
+		meter(x + 14 + k * 50, d[64 + k] || 0, c);
+		small(g, '' + (k + 1), x + 19 + k * 50, y + h, [1, 1, 1, 0.5], 'c', 6.5);
+	}
+	var ex = x + 318;
+	// echo taps: spaced by the echo time, fading with feedback
+	var dm = d[74] || 0.25, fb = d[75] || 0, el = clamp01((d[72] || 0) * 3);
+	small(g, 'ECHO', ex, y + 7, [1, 1, 1, 0.5], 'l', 6.5);
+	for (i = 0; i < 8; i++) {
+		var tx = ex + 4 + i * dm * 36;
+		if (tx > ex + 110) break;
+		var a = Math.pow(Math.max(fb, 0.05), i) * (0.25 + 0.75 * el);
+		box(g, tx, y + h - 10 - 30 * Math.pow(Math.max(fb, 0.2), i), 3, 30 * Math.pow(Math.max(fb, 0.2), i), c, 0.15 + 0.85 * a);
+	}
+	// plate: a cloud whose density follows the reverb level
+	var pl = clamp01((d[73] || 0) * 4), px = ex + 118;
+	small(g, 'PLATE', px, y + 7, [1, 1, 1, 0.5], 'l', 6.5);
+	seed = 99 + Math.floor(frame / 2);
+	for (i = 0; i < 40 * pl + 3; i++) {
+		var rx = px + rnd() * 40, ry = y + 12 + rnd() * (h - 20);
+		box(g, rx, ry, 1.5, 1.5, [0.7, 0.9, 1], 0.3 + 0.7 * rnd() * pl);
+	}
+	meter(x + w - 26, d[70] || 0, c);
+	meter(x + w - 13, d[71] || 0, c);
+	small(g, 'L R', x + w - 15, y + h, [1, 1, 1, 0.5], 'c', 6.5);
+};
+
+DISPLAYS.monitor = function (g, m, x, y, w, h, c) {
+	var d = m.d, cx = x + w / 2, cy = y + h / 2, r = h / 2 - 2, p = [];
+	g.set_source_rgba(c[0], c[1], c[2], 0.2);
+	g.rectangle(cx - r, cy, 2 * r, 1); g.rectangle(cx, cy - r, 1, 2 * r);
+	g.fill();
+	for (var i = 0; i < 32; i++) {
+		var l = d[i * 2] || 0, rr = d[i * 2 + 1] || 0;
+		p.push(cx + Math.max(-1, Math.min(1, (rr - l) * 0.9)) * r, cy - Math.max(-1, Math.min(1, (l + rr) * 0.6)) * r);
+	}
+	glow(g, p, c, 1, 0.9);
+	small(g, 'L', cx - r, y + 7, [1, 1, 1, 0.4], 'l', 6);
+	small(g, 'R', cx + r, y + 7, [1, 1, 1, 0.4], 'r', 6);
+};
+
+// title line and screen contents for one module
+function paintDisplay(g, m) {
+	var T = m.type, w = T.w, D = DISPLAYS[T.id] || {};
+	var c = traceCol(T);
+	var s;
+	if (focus && focus.m === m) {
+		var kn = T.knobs[focus.k];
+		s = kn.label + '  ' + fmtVal(kn, m.vals[focus.k]);
+		var rt = routesOn(m.slot, focus.k);
+		if (rt.length) s += '  MOD ' + (rt[rt.length - 1].steps > 1 ? 'STEP' : (rt[rt.length - 1].depth > 0 ? '+' : '') + Math.round(rt[rt.length - 1].depth * 100) + '%');
+	} else if (D.title && m.d) s = D.title(m);
+	else {
+		s = T.name + (T.count > 1 ? ' ' + (m.i + 1) : '');
+		for (var k = 0; k < T.knobs.length; k++) if (T.knobs[k].fmt[0] === 'list') { s += '  ' + fmtVal(T.knobs[k], m.vals[k]); break; }
+	}
+	g.select_font_face('Courier New', 'normal', 'bold');
+	g.set_font_size(10);
+	rgba(g, c);
+	s = s.toUpperCase();
+	while (s.length > 3 && g.text_measure(s)[0] > w - 28) s = s.substr(0, s.length - 1);
+	g.move_to(14, DSP_Y + 11);
+	g.show_text(s);
+	if (typeof D === 'function' && m.d) {
+		g.save();
+		D(g, m, 14, DSP_Y + 20, w - 28, DSP_H - 24, c);
+		g.restore();
+	}
+}

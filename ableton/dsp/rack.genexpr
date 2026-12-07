@@ -11,8 +11,9 @@
 // (Buffer / Data / History), then the per-sample statements.
 
 // ---------------------------------------------------------------- helpers
+// knob value plus any cable modulation (moff, summed by the route loop)
 prm(c, s, k) {
-	return peek(c, s * @NP@ + k, 0);
+	return clamp(peek(c, s * @NP@ + k, 0) + peek(moff, s * @NP@ + k, 0), 0, 1);
 }
 srcof(c, s, i) {
 	return peek(c, @CAB@ + s * 8 + i, 0);
@@ -25,9 +26,52 @@ inp(c, b, s, i) {
 	}
 	return v;
 }
+// write an output, and keep its peak for the rack window's LEDs
 outp(b, s, o, v) {
 	poke(b, v, s * 8 + o, 0);
+	poke(pkhold, max(peek(pkhold, s * 8 + o, 0), abs(v)), s * 8 + o, 0);
 	return v;
+}
+// display value k (64..127) of slot s, for the rack window
+dput(s, k, v) {
+	poke(mon, v, @DISP@ + s * 128 + k, 0);
+	return v;
+}
+// oscilloscope: 64 points of x every sp samples into display 0..63, started
+// by trig (or after half a second without one), then re-armed after a pause.
+// state st 120 capture index + 1 (0 idle), 121 countdown, 122 re-arm timer
+scope(d, s, x, trig, sp) {
+	ci = peek(d, s * 128 + 120, 0);
+	cnt = peek(d, s * 128 + 121, 0);
+	arm = peek(d, s * 128 + 122, 0) - 1;
+	if (ci < 0.5) {
+		if ((trig > 0.5 && arm <= 0) || arm < -24000) {
+			ci = 1;
+			cnt = 0;
+		}
+	}
+	if (ci > 0.5) {
+		if (cnt <= 0) {
+			poke(mon, x, @DISP@ + s * 128 + ci - 1, 0);
+			ci = ci + 1;
+			cnt = sp;
+			if (ci > 64) {
+				ci = 0;
+				arm = 1200;
+			}
+		}
+		cnt = cnt - 1;
+	}
+	poke(d, ci, s * 128 + 120, 0);
+	poke(d, cnt, s * 128 + 121, 0);
+	poke(d, arm, s * 128 + 122, 0);
+	return 0;
+}
+// rising zero crossing of x (last value at st 123)
+zcross(d, s, x) {
+	lx = peek(d, s * 128 + 123, 0);
+	poke(d, x, s * 128 + 123, 0);
+	return (x > 0) && (lx <= 0);
 }
 sg(d, s, k) {
 	return peek(d, s * 128 + k, 0);
@@ -188,9 +232,14 @@ m_midicv(c, b, d, m, s) {
 		best = -1;
 		bst = 0;
 		tsn = 0;
+		nh = 0;
 		for (n = 0; n < 128; n += 1) {
 			tsn = peek(m, base + n, 0);
 			if (tsn > 0) {
+				if (nh < 16) {
+					dput(s, 80 + nh, n);
+				}
+				nh = nh + 1;
 				if (prio < 0.5) {
 					if (tsn > bst) {
 						bst = tsn;
@@ -207,6 +256,7 @@ m_midicv(c, b, d, m, s) {
 				}
 			}
 		}
+		dput(s, 79, nh);
 		if (best >= 0) {
 			if (sg(d, s, 2) < 0.5 || bst > sg(d, s, 6)) {
 				ss(d, s, 5, mstosamps(4));
@@ -246,6 +296,17 @@ m_midicv(c, b, d, m, s) {
 	outp(b, s, 5, bend);
 	outp(b, s, 6, peek(m, base + 385, 0));
 	outp(b, s, 7, peek(m, base + 256 + 74, 0));
+	if (dtick) {
+		dput(s, 64, pc + octv + bend * bendr / 12);
+		dput(s, 65, sg(d, s, 2));
+		dput(s, 66, sg(d, s, 7));
+		dput(s, 67, bend);
+		dput(s, 68, peek(m, base + 257, 0));
+		dput(s, 69, peek(m, base + 385, 0));
+		dput(s, 70, sg(d, s, 1));
+		dput(s, 71, peek(m, base + 330, 0));
+		dput(s, 72, octv);
+	}
 	return 0;
 }
 
@@ -266,6 +327,9 @@ m_miditrig(c, b, d, m, s) {
 			if (tsn > 0) {
 				ss(d, s, 8 + k, tlen);
 				ss(d, s, 16 + k, max(peek(m, base + 128 + basen + k, 0), 0.12));
+				ss(d, s, 24 + k, sg(d, s, 24 + k) + 1);
+				dput(s, 64 + k, sg(d, s, 24 + k));
+				dput(s, 72 + k, sg(d, s, 16 + k));
 			}
 		}
 		cnt = sg(d, s, 8 + k);
@@ -275,6 +339,9 @@ m_miditrig(c, b, d, m, s) {
 			ss(d, s, 8 + k, cnt - 1);
 		}
 		outp(b, s, k, o);
+	}
+	if (dtick) {
+		dput(s, 80, basen);
 	}
 	return 0;
 }
@@ -333,6 +400,14 @@ m_pulse(c, b, d, g, s) {
 	poke(g, rn, 1, 0);
 	poke(g, rn * s16, 3, 0);
 	poke(g, rc > 0, 4, 0);
+	if (dtick) {
+		dput(s, 64, barph);
+		dput(s, 65, peek(g, 6, 0));
+		dput(s, 66, rn);
+		dput(s, 67, samplerate * 60 / max(peek(g, 2, 0), 1));
+		dput(s, 68, sw);
+		dput(s, 69, src);
+	}
 	return 0;
 }
 
@@ -343,6 +418,9 @@ m_macros(c, b, d, s) {
 		v = tgt + (sg(d, s, k) - tgt) * cf;
 		ss(d, s, k, v);
 		outp(b, s, k, v);
+		if (dtick) {
+			dput(s, 64 + k, v);
+		}
 	}
 	return 0;
 }
@@ -370,6 +448,19 @@ m_audioin(c, b, d, g, s) {
 	outp(b, s, 2, mo);
 	outp(b, s, 3, min(en * 2, 1));
 	outp(b, s, 4, en > thr);
+	pl = max(abs(l), sg(d, s, 1) * 0.9996);
+	pr = max(abs(r), sg(d, s, 2) * 0.9996);
+	ss(d, s, 1, pl);
+	ss(d, s, 2, pr);
+	chk = scope(d, s, mo, zcross(d, s, mo), 4);
+	if (dtick) {
+		dput(s, 64, pl);
+		dput(s, 65, pr);
+		dput(s, 66, min(en * 2, 1));
+		dput(s, 67, en > thr);
+		dput(s, 68, min(thr * 2, 1));
+		dput(s, 69, bus4);
+	}
 	return 0;
 }
 
@@ -463,6 +554,13 @@ m_seq(c, b, d, sc, g, s) {
 	outp(b, s, 3, (gc > 0) * sg(d, s, 7));
 	outp(b, s, 4, ec > 0);
 	outp(b, s, 5, max(sg(d, s, 2), 0) / 16);
+	if (dtick) {
+		dput(s, 64, sg(d, s, 2));
+		dput(s, 65, gc > 0);
+		dput(s, 66, sg(d, s, 6));
+		dput(s, 67, sg(d, s, 7));
+		dput(s, 68, slen);
+	}
 	return 0;
 }
 
@@ -583,8 +681,10 @@ m_voice(c, b, d, s) {
 			synced = 1;
 		}
 	}
+	wrapa = 0;
 	if (pha >= 1) {
 		pha = pha - 1;
+		wrapa = 1;
 	}
 	if (synced) {
 		pha = phb * dta / dtb;
@@ -658,11 +758,31 @@ m_voice(c, b, d, s) {
 	outp(b, s, 0, yd * amp * 0.7);
 	outp(b, s, 1, en);
 	outp(b, s, 2, osc * 0.5);
+	chk = scope(d, s, osc, wrapa, max(1, floor(2 / max(dta, 0.00001) / 64)));
+	vst = sg(d, s, 4);
+	if (vst != sg(d, s, 24)) {
+		ss(d, s, 24, vst);
+		ss(d, s, 25, 0);
+		ss(d, s, 26, en);
+	}
+	ss(d, s, 25, sg(d, s, 25) + 1);
+	if (dtick) {
+		dput(s, 64, en);
+		dput(s, 65, vst);
+		dput(s, 66, fc);
+		dput(s, 67, gat > 0.5);
+		dput(s, 68, vel);
+		dput(s, 69, pc);
+		dput(s, 70, model);
+		dput(s, 71, sg(d, s, 25) * 1000 / samplerate);
+		dput(s, 72, sg(d, s, 26));
+		dput(s, 73, abs(yd * amp));
+	}
 	return 0;
 }
 
 // BITBOX: chip voice. state 0 phase, 1 vol (0..15), 2 last gate, 3 arp phase,
-// 4 vib phase, 5 noise value, 6 sweep, 7 hold counter
+// 4 vib phase, 5 noise value, 6 sweep, 7 pkhold counter
 m_bitbox(c, b, d, s) {
 	wsel = stp(prm(c, s, 0), 5);
 	octv = stp(prm(c, s, 1), 5) - 2;
@@ -732,6 +852,14 @@ m_bitbox(c, b, d, s) {
 		o = floor(o * lv + 0.5) / lv;
 	}
 	outp(b, s, 0, o * lvl * 0.5);
+	chk = scope(d, s, o, wrapped, max(1, floor(2 * samplerate / f / 64)));
+	if (dtick) {
+		dput(s, 64, floor(vol) / 15);
+		dput(s, 65, aidx);
+		dput(s, 66, inp(c, b, s, 0) + octv + semi / 12);
+		dput(s, 67, gat > 0.5);
+		dput(s, 68, wsel);
+	}
 	return 0;
 }
 
@@ -739,7 +867,7 @@ m_bitbox(c, b, d, s) {
 // state: 0 bd ph, 1 bd env, 2 bd pitch env, 3 bd click, 4/5 sd ph, 6 sd tone env,
 // 7 sd noise env, 8-9 sd svf, 11 cp env, 12 cp timer, 13-14 cp svf, 15-20 hat
 // phases, 21 ch env, 22 oh env, 23-24 hat svf, 25-26 hat hp svf, 27 lt ph,
-// 28 lt env, 29 ht ph, 30 ht env, 31 rs ph, 32 rs env, 33 crush hold,
+// 28 lt env, 29 ht ph, 30 ht env, 31 rs ph, 32 rs env, 33 crush pkhold,
 // 34 crush counter, 40-47 trigger edges, 50-57 velocities, 60-61 lofi svf
 m_drums(c, b, d, s) {
 	kit = stp(prm(c, s, 0), 4);
@@ -756,6 +884,8 @@ m_drums(c, b, d, s) {
 		x = inp(c, b, s, k);
 		if (redge(d, s, 40 + k, x)) {
 			vv = clamp(x, 0, 1);
+			ss(d, s, 70 + k, sg(d, s, 70 + k) + 1);
+			dput(s, 72 + k, sg(d, s, 70 + k));
 			ss(d, s, 50 + k, (1 - accamt * 0.5) + accamt * 0.5 * vv);
 			if (k == 0) {
 				ss(d, s, 1, 1);
@@ -896,6 +1026,18 @@ m_drums(c, b, d, s) {
 	outp(b, s, 4, hats);
 	outp(b, s, 5, toms);
 	outp(b, s, 6, rim);
+	chk = scope(d, s, mx, zcross(d, s, mx), 6);
+	if (dtick) {
+		dput(s, 64, ben);
+		dput(s, 65, max(ste, sne));
+		dput(s, 66, tms < 33 ? burst : cpe);
+		dput(s, 67, che);
+		dput(s, 68, ohe);
+		dput(s, 69, ltn);
+		dput(s, 70, hte);
+		dput(s, 71, rse);
+		dput(s, 80, kit);
+	}
 	return 0;
 }
 
@@ -947,6 +1089,24 @@ m_contour(c, b, d, s) {
 	outp(b, s, 0, en * amt);
 	outp(b, s, 1, (1 - en) * amt);
 	outp(b, s, 2, ec > 0);
+	cst = sg(d, s, 1);
+	if (mode > 0.5) {
+		cst = sg(d, s, 6);
+	}
+	if (cst != sg(d, s, 24)) {
+		ss(d, s, 24, cst);
+		ss(d, s, 25, 0);
+		ss(d, s, 26, en);
+	}
+	ss(d, s, 25, sg(d, s, 25) + 1);
+	if (dtick) {
+		dput(s, 64, en);
+		dput(s, 65, cst);
+		dput(s, 66, gat > 0.5);
+		dput(s, 67, sg(d, s, 25) * 1000 / samplerate);
+		dput(s, 68, mode);
+		dput(s, 69, sg(d, s, 26));
+	}
 	return 0;
 }
 
@@ -1012,6 +1172,19 @@ m_swarm(c, b, d, g, s) {
 	outp(b, s, 5, dr * sc1 + of);
 	outp(b, s, 6, o6 * sc1 + of);
 	outp(b, s, 7, o7 * sc1 + of);
+	if (dtick) {
+		dput(s, 64, o0 * sc1 + of);
+		dput(s, 65, o1 * sc1 + of);
+		dput(s, 66, o2 * sc1 + of);
+		dput(s, 67, o3 * sc1 + of);
+		dput(s, 68, o4 * sc1 + of);
+		dput(s, 69, dr * sc1 + of);
+		dput(s, 70, o6 * sc1 + of);
+		dput(s, 71, o7 * sc1 + of);
+		dput(s, 72, ph);
+		dput(s, 73, lrate);
+		dput(s, 74, sy);
+	}
 	return 0;
 }
 
@@ -1045,6 +1218,16 @@ m_toolbox(c, b, d, s) {
 	outp(b, s, 2, y1 + y2);
 	outp(b, s, 3, -y1);
 	outp(b, s, 4, sl);
+	if (dtick) {
+		dput(s, 64, inp(c, b, s, 0));
+		dput(s, 65, y1);
+		dput(s, 66, inp(c, b, s, 2));
+		dput(s, 67, y2);
+		dput(s, 68, sl);
+		dput(s, 69, hv);
+		dput(s, 70, k1);
+		dput(s, 71, k2);
+	}
 	return 0;
 }
 
@@ -1055,7 +1238,16 @@ m_fold(c, b, d, s) {
 	lvl = prm(c, s, 3);
 	x = inp(c, b, s, 0);
 	y = sin((x * max(gain, 0.1) + sym * 0.5) * 1.5707963);
-	outp(b, s, 0, (x * (1 - mx) + y * mx) * lvl);
+	fo = (x * (1 - mx) + y * mx) * lvl;
+	outp(b, s, 0, fo);
+	chk = scope(d, s, fo, zcross(d, s, x), 3);
+	if (dtick) {
+		dput(s, 64, gain);
+		dput(s, 65, sym);
+		dput(s, 66, x);
+		dput(s, 67, mx);
+		dput(s, 68, lvl);
+	}
 	return 0;
 }
 
@@ -1083,6 +1275,7 @@ m_mixdesk(c, b, d, dl, rv, g, s) {
 		lv = lv * lv * 1.6;
 		pn = prm(c, s, k * 4 + 1);
 		x = x * lv;
+		ss(d, s, 60 + k, max(abs(x), sg(d, s, 60 + k) * 0.9996));
 		sl = sl + x * sqrt(1 - pn);
 		sr2 = sr2 + x * sqrt(pn);
 		sa = sa + x * prm(c, s, k * 4 + 2);
@@ -1190,6 +1383,21 @@ m_mixdesk(c, b, d, dl, rv, g, s) {
 	outr = (sr2 + er * dret + pr * pret) * mst;
 	outp(b, s, 0, outl);
 	outp(b, s, 1, outr);
+	ss(d, s, 66, max(abs(outl), sg(d, s, 66) * 0.9996));
+	ss(d, s, 67, max(abs(outr), sg(d, s, 67) * 0.9996));
+	ss(d, s, 68, max(abs(el + er) * 0.5, sg(d, s, 68) * 0.9996));
+	ss(d, s, 69, max(abs(pl + pr) * 0.5, sg(d, s, 69) * 0.9996));
+	if (dtick) {
+		for (k = 0; k < 6; k += 1) {
+			dput(s, 64 + k, sg(d, s, 60 + k));
+		}
+		dput(s, 70, sg(d, s, 66));
+		dput(s, 71, sg(d, s, 67));
+		dput(s, 72, sg(d, s, 68));
+		dput(s, 73, sg(d, s, 69));
+		dput(s, 74, dm);
+		dput(s, 75, fbk);
+	}
 	return 0;
 }
 
@@ -1238,6 +1446,17 @@ m_monitor(c, b, d, g, mo, s) {
 	poke(g, ml, 102, 0);
 	poke(g, mr, 103, 0);
 	poke(g, 1 - gn, 104, 0);
+	// stereo pairs for the goniometer: 32 (L, R) pairs, one every 2 samples
+	gi = sg(d, s, 124);
+	if ((smpc % 2) == 0) {
+		dput(s, gi * 2, l);
+		dput(s, gi * 2 + 1, r);
+		gi = gi + 1;
+		if (gi >= 32) {
+			gi = 0;
+		}
+		ss(d, s, 124, gi);
+	}
 	return 0;
 }
 
@@ -1250,8 +1469,13 @@ inittables(sc, g) {
 // ---------------------------------------------------------------- per sample
 Buffer ctl;
 Buffer mon;
-Data bus(256);
-Data st(4096);
+Data bus(@NSNO@);
+Data pkhold(@NSNO@);
+Data moff(@NSNP@);
+Data mlast(@NMOD@);
+Data wasact(@NS@);
+Data medge(@NMOD@);
+Data st(@NS128@);
 Data mid(4608);
 Data glob(256);
 Data scales(128);
@@ -1321,7 +1545,7 @@ port = 0;
 for (q = 0; q < 8; q += 1) {
 	if (rd != wr) {
 		cell = peek(ctl, @FIFO@ + rd, 0);
-		// cells hold (port*256 + byte + 1) / 4096, kept below 1 because
+		// cells pkhold (port*256 + byte + 1) / 4096, kept below 1 because
 		// peek~ may clip what it writes to -1..1
 		if (cell > 0.0001) {
 			poke(ctl, 0, @FIFO@ + rd, 0);
@@ -1340,27 +1564,69 @@ for (q = 0; q < 8; q += 1) {
 poke(glob, rd, 10, 0);
 poke(glob, wr, 15, 0);
 
+// sample counter, display tick (every 32 samples)
+smpc = peek(glob, 16, 0) + 1;
+if (smpc >= 16777216) {
+	smpc = 0;
+}
+poke(glob, smpc, 16, 0);
+dtick = (smpc % 32) == 0;
+
+// cable modulation of knobs, every 8 samples. A route adds depth * source to
+// the knob (moff), or with steps > 1 advances a switch one step per rising gate.
+if ((smpc % 8) == 0) {
+	for (r = 0; r < @NMOD@; r += 1) {
+		od = peek(mlast, r, 0);
+		if (od > 0.5) {
+			poke(moff, 0, od - 1, 0);
+		}
+	}
+	for (r = 0; r < @NMOD@; r += 1) {
+		srx = peek(ctl, @MOD@ + r * 4, 0);
+		dsx = peek(ctl, @MOD@ + r * 4 + 1, 0);
+		nlast = 0;
+		if (srx > 0.5 && dsx > 0.5) {
+			msv = peek(bus, srx - 1, 0);
+			nst = peek(ctl, @MOD@ + r * 4 + 3, 0);
+			if (nst < 1.5) {
+				poke(moff, peek(moff, dsx - 1, 0) + msv * peek(ctl, @MOD@ + r * 4 + 2, 0), dsx - 1, 0);
+				nlast = dsx;
+			} else {
+				if (msv > 0.5 && peek(medge, r, 0) <= 0.5) {
+					mi = floor(peek(ctl, dsx - 1, 0) * (nst - 1) + 0.5) + 1;
+					if (mi >= nst) {
+						mi = 0;
+					}
+					poke(ctl, mi / (nst - 1), dsx - 1, 0);
+				}
+			}
+			poke(medge, msv, r, 0);
+		}
+		poke(mlast, nlast, r, 0);
+	}
+}
+
 @CALLS@
 
 out1 = peek(glob, 100, 0);
 out2 = peek(glob, 101, 0);
 
-// snapshot the bus for the rack UI every 64 samples
-mc = peek(glob, 12, 0) + 1;
-if (mc >= 64) {
-	mc = 0;
-	for (q = 0; q < 256; q += 1) {
-		poke(mon, peek(bus, q, 0), q, 0);
-	}
-	poke(mon, peek(glob, 102, 0), 256, 0);
-	poke(mon, peek(glob, 103, 0), 257, 0);
-	poke(mon, peek(glob, 104, 0), 258, 0);
-	poke(mon, peek(glob, 6, 0) + peek(glob, 0, 0), 259, 0);
-	poke(mon, peek(glob, 1, 0), 260, 0);
-	poke(mon, peek(glob, 13, 0), 261, 0);
-	poke(mon, peek(glob, 14, 0), 262, 0);
-	poke(mon, peek(glob, 10, 0), 263, 0);
-	poke(mon, peek(glob, 15, 0), 264, 0);
+// rack window feed: one current output value per sample, one peak per two
+// samples (then cleared), globals every 64 samples
+mi1 = smpc % @NSNO@;
+poke(mon, peek(bus, mi1, 0), @MONCUR@ + mi1, 0);
+if ((smpc % 2) == 0) {
+	mi2 = floor(smpc / 2) % @NSNO@;
+	poke(mon, peek(pkhold, mi2, 0), @MONHOLD@ + mi2, 0);
+	poke(pkhold, 0, mi2, 0);
 }
-poke(glob, mc, 12, 0);
+if ((smpc % 64) == 0) {
+	poke(mon, peek(glob, 102, 0), @MONG@, 0);
+	poke(mon, peek(glob, 103, 0), @MONG@ + 1, 0);
+	poke(mon, peek(glob, 104, 0), @MONG@ + 2, 0);
+	poke(mon, peek(glob, 6, 0) + peek(glob, 0, 0), @MONG@ + 3, 0);
+	poke(mon, peek(glob, 1, 0), @MONG@ + 4, 0);
+	poke(mon, samplerate * 60 / max(peek(glob, 2, 0), 1), @MONG@ + 5, 0);
+	poke(mon, peek(glob, 13, 0), @MONG@ + 6, 0);
+}
 sink = sink * 0.5 + chk * 0;

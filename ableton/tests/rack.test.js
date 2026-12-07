@@ -13,7 +13,7 @@ const code = execFileSync('python3', ['-c', 'import build; print(build.gen_code(
 const cat = JSON.parse(execFileSync('python3', ['-c', 'import build, json; print(json.dumps(build.ui_catalog()))'], { cwd: ROOT }).toString());
 
 function makeRack(sr) {
-  const k = compile(code, { sr: sr || 48000, buffers: { ctl: 4096, mon: 512 } });
+  const k = compile(code, { sr: sr || 48000, buffers: { ctl: cat.CTL_SIZE, mon: cat.MON_SIZE } });
   const ctl = k.buffers.ctl.ch[0];
   const mods = {};
   cat.modules.forEach(m => { mods[m.id] = m; });
@@ -33,11 +33,11 @@ function makeRack(sr) {
       ctl[s * cat.NP + j] = v;
     },
     cable(src, out, dst, inp) { ctl[cat.CAB + dst * cat.NI + inp] = src * cat.NO + out + 1; },
-    midi(port, bytes) { bytes.forEach(b => { ctl[2400 + R.fifo] = (port * 256 + b + 1) / 4096; R.fifo = (R.fifo + 1) % 1024; ctl[2398] = (R.fifo === 0 ? 1024 : R.fifo) / 4096; }); },
+    midi(port, bytes) { bytes.forEach(b => { ctl[cat.FIFO + R.fifo] = (port * 256 + b + 1) / 4096; R.fifo = (R.fifo + 1) % 1024; ctl[cat.FIFO_WR] = (R.fifo === 0 ? 1024 : R.fifo) / 4096; }); },
     run(seconds) {
       const n = Math.round(seconds * R.sr);
       const L = new Float64Array(n), Rr = new Float64Array(n);
-      ctl[2344] = R.running ? 1 : 0;
+      ctl[cat.RUN] = R.running ? 1 : 0;
       for (let i = 0; i < n; i++) {
         if (R.running) { R.phase += R.bpm / 240 / R.sr; if (R.phase >= 1) R.phase -= 1; }
         const o = k.main(R.phase, 0);
@@ -161,7 +161,7 @@ test('Live transport clocks the sequencer, which plays the chip voice', () => {
   R.running = true;
   let gates = 0, last = 0;
   const n = Math.round(R.sr * 2);
-  R.ctl[2344] = 1;
+  R.ctl[cat.RUN] = 1;
   for (let i = 0; i < n; i++) {
     R.phase += R.bpm / 240 / R.sr; if (R.phase >= 1) R.phase -= 1;
     R.k.main(R.phase, 0);
@@ -212,4 +212,49 @@ test('AUDIO IN takes Live audio from bus 2 with an envelope and gate', () => {
   R.knob(ai, 'bus', 0);
   const o = R.run(0.1);
   assert.ok(peak(o.L) < 0.02, 'bus 1 is silent');
+});
+
+function route(R, r, srcSlot, out, dstSlot, k, depth, steps) {
+  const b = R.k.buffers.ctl.ch[0], o = cat.MOD + r * 4;
+  b[o] = srcSlot * cat.NO + out + 1;
+  b[o + 1] = dstSlot * cat.NP + k + 1;
+  b[o + 2] = depth;
+  b[o + 3] = steps || 0;
+}
+
+test('a CV cable on a knob modulates it, and removing it clears the offset', () => {
+  const R = makeRack();
+  const lf = R.add('swarm'), vo = R.add('voice');
+  R.knob(lf, 'rate', 0.9);
+  route(R, 0, lf, 3, vo, 6, 0.4);            // square LFO onto CUTOFF
+  const moff = R.k.data.moff.ch[0], idx = vo * cat.NP + 6;
+  let lo = 0, hi = 0;
+  for (let i = 0; i < 20; i++) { R.run(0.01); lo = Math.min(lo, moff[idx]); hi = Math.max(hi, moff[idx]); }
+  assert.ok(hi > 0.35 && lo < -0.35, 'offset swings +-depth: ' + lo + ' ' + hi);
+  R.k.buffers.ctl.ch[0][cat.MOD] = 0;       // unplug
+  R.run(0.01);
+  assert.strictEqual(moff[idx], 0, 'offset cleared');
+});
+
+test('a gate cable on a switch steps it on every gate', () => {
+  const R = makeRack();
+  const pu = R.add('pulse'), en = R.add('contour');
+  R.running = true;
+  route(R, 0, pu, 3, en, 4, 1, 3);           // BEAT gates onto MODE (3 choices)
+  const ctl = R.k.buffers.ctl.ch[0], idx = en * cat.NP + 4;
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) { R.run(0.05); seen.add(Math.round(ctl[idx] * 2)); }
+  assert.deepStrictEqual([...seen].sort(), [0, 1, 2], 'MODE visits every choice');
+});
+
+test('display feeds: voice scope, envelope stage and drum hit counters', () => {
+  const { R, vo } = basicPatch();
+  R.midi(0, [0x90, 57, 100]);
+  R.run(0.3);
+  const mon = R.k.buffers.mon.ch[0], base = cat.DISP + vo * 128;
+  let span = 0;
+  for (let i = 0; i < 64; i++) span = Math.max(span, Math.abs(mon[base + i]));
+  assert.ok(span > 0.1, 'scope trace captured');
+  assert.ok(mon[base + 64] > 0.1 && mon[base + 67] === 1, 'envelope level and gate shown');
+  assert.ok(mon[cat.MON_G + 5] > 30, 'tempo shown');
 });

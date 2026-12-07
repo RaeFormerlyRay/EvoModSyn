@@ -17,14 +17,19 @@ var TYPES = CAT.modules;
 var TYPE_BY_ID = {};
 for (var ti = 0; ti < TYPES.length; ti++) { TYPES[ti].index = ti; TYPE_BY_ID[TYPES[ti].id] = TYPES[ti]; }
 
-var W = 1280, H = 824;
-var TOOL_H = 34, PH = 372, ROW_PITCH = 386, ROW0 = TOOL_H + 8, SCROLL_H = 14;
+var W = 1280, H = 940;
+var TOOL_H = 34, PH = 430, ROW_PITCH = 444, ROW0 = TOOL_H + 8, SCROLL_H = 14;
+var DSP_Y = 48, DSP_H = 78, KNOB_TOP = 134;   // display screen and first knob row
 var RACK_X0 = 10;
 
 var ctlBuf = null, monBuf = null;
 var mon = [];
 var mods = [];          // {type, i, slot, x, row, vals[64], img, dirty}
 var cab = {};           // dstSlot*8+inp -> srcSlot*8+out
+var routes = [];        // knob modulation: {src: bus index, slot, k, depth, steps}
+var monG = [];          // engine globals (meters, bars, tempo)
+var frame = 0;
+var bgImg = null, bgKey = '';
 var scrollX = 0;
 var cableAlpha = 0.85;
 var focus = null;       // {m, k}
@@ -107,7 +112,7 @@ function layoutModule(m) {
 		L.outPlate = nO ? [x0 - 19, y + 2, cols * 38, ro * 46 - 2] : null;
 	}
 	L.jackTop = jackTop;
-	var top = 72, avail = jackTop - 6 - top;
+	var top = KNOB_TOP, avail = jackTop - 6 - top;
 	var nk = T.knobs.length;
 	if (T.ui === 'steps') avail -= 118;
 	if (T.ui === 'meter') avail -= 120;
@@ -116,11 +121,11 @@ function layoutModule(m) {
 		var cw = 50, ch = 52, r = 12;
 		for (k = 0; k < 24; k++) {
 			var c = Math.floor(k / 4), rr = k % 4;
-			L.knobs.push([14 + cw / 2 + c * cw, top + 20 + rr * ch, r]);
+			L.knobs.push([14 + cw / 2 + c * cw, top + 18 + rr * ch, r]);
 		}
 		for (k = 24; k < nk; k++) {
 			var j = k - 24;
-			L.knobs.push([330 + 30 + (j % 3) * 62, top + 22 + Math.floor(j / 3) * 66, 16]);
+			L.knobs.push([330 + 30 + (j % 3) * 62, top + 20 + Math.floor(j / 3) * 64, 16]);
 		}
 		L.strips = true;
 		return L;
@@ -149,7 +154,7 @@ function layoutModule(m) {
 // ------------------------------------------------------------ module records
 function slotOf(T, i) { return T.base + i; }
 function newModule(T, i, x, row) {
-	var m = { type: T, i: i, slot: slotOf(T, i), x: x, row: row, vals: [], img: null, dirty: true };
+	var m = { type: T, i: i, slot: slotOf(T, i), x: x, row: row, vals: [], img: null, dirty: true, h: {}, d: null };
 	for (var k = 0; k < NP; k++) m.vals.push(0);
 	for (k = 0; k < T.knobs.length; k++) m.vals[k] = T.knobs[k].def;
 	if (T.ui === 'steps') {
@@ -187,6 +192,8 @@ function removeModule(m) {
 	for (k in cab) {
 		if (Math.floor(k / NI) === m.slot || Math.floor(cab[k] / NO) === m.slot) delete cab[k];
 	}
+	for (k = routes.length - 1; k >= 0; k--) if (routes[k].slot === m.slot || Math.floor(routes[k].src / NO) === m.slot) routes.splice(k, 1);
+	writeRoutes();
 	for (k = 0; k < mods.length; k++) if (mods[k] === m) { mods.splice(k, 1); break; }
 	if (ctlBuf) {
 		ctlBuf.poke(1, CAT.ACT + m.slot, 0);
@@ -235,6 +242,7 @@ function writeAll() {
 	ctlBuf.poke(1, CAT.ACT, z);
 	for (k = 0; k < mods.length; k++) writeModule(mods[k]);
 	writeCables();
+	writeRoutes();
 }
 
 // ------------------------------------------------------------ state
@@ -244,8 +252,70 @@ function changed() {
 	saveTask.schedule(400);
 	mgraphics.redraw();
 }
+// a switch flipped by a cable: save later, without forcing an extra redraw
+function changedQuiet() {
+	saveTask.cancel();
+	saveTask.schedule(1500);
+}
+
+// ------------------------------------------------------------ knob modulation
+function srcKind(src) {
+	var sm = moduleAtSlot(Math.floor(src / NO));
+	return sm ? sm.type.outs[src % NO][1] : 'c';
+}
+function routesOn(slot, k) {
+	var out = [];
+	for (var r = 0; r < routes.length; r++) if (routes[r].slot === slot && routes[r].k === k) out.push(routes[r]);
+	return out;
+}
+function modSum(slot, k) {
+	var s = 0;
+	for (var r = 0; r < routes.length; r++) {
+		var R = routes[r];
+		if (R.slot === slot && R.k === k && R.steps < 2) s += R.depth * monVal(Math.floor(R.src / NO), R.src % NO);
+	}
+	return s;
+}
+function addRoute(src, m, k) {
+	var kn = m.type.knobs[k];
+	for (var r = 0; r < routes.length; r++) if (routes[r].src === src && routes[r].slot === m.slot && routes[r].k === k) return routes[r];
+	if (routes.length >= CAT.NMOD) { say('All ' + CAT.NMOD + ' knob modulations are in use'); return null; }
+	var steps = 0;
+	if (!kn) { if (!isStepToggle(m, k)) return null; steps = 2; }
+	else if (srcKind(src) === 'g' && kn.fmt[0] === 'list') steps = kn.fmt[1].length;
+	var R = { src: src, slot: m.slot, k: k, depth: steps ? 1 : 0.5, steps: steps };
+	routes.push(R);
+	writeRoutes();
+	say(kn ? (steps ? kn.label + ': each gate ' + (steps === 2 ? 'flips it' : 'steps it') : kn.label + ': modulated, Alt-drag the knob for depth') : 'Step modulated');
+	return R;
+}
+function isStepToggle(m, k) { return m.type.ui === 'steps' && k >= 32 && k < 64; }
+function removeRoute(R) {
+	for (var r = 0; r < routes.length; r++) if (routes[r] === R) { routes.splice(r, 1); break; }
+	writeRoutes();
+}
+function writeRoutes() {
+	if (!ctlBuf) return;
+	var a = [];
+	for (var r = 0; r < CAT.NMOD; r++) {
+		var R = routes[r];
+		if (R) a.push(R.src + 1, R.slot * NP + R.k + 1, R.depth, R.steps);
+		else a.push(0, 0, 0, 0);
+	}
+	ctlBuf.poke(1, CAT.MOD, a);
+}
+// where a modulation cable plugs into a knob (or a sequencer step button)
+function modPlugPos(m, k) {
+	if (k < m.type.knobs.length) {
+		var kp = m.L.knobs[k];
+		if (isToggle(m.type.knobs[k])) return [kp[0] + Math.max(34, kp[2] * 2 + 10) / 2 - 3, kp[1] - Math.max(18, kp[2] + 8) / 2 + 1];
+		return [kp[0] + kp[2] * 0.78, kp[1] - kp[2] * 0.78];
+	}
+	var S = m.L.steps, cw = S[2] / 16, st = (k - 32) % 16;
+	return [S[0] + st * cw + cw / 2, S[1] + (k < 48 ? 82 : 97)];
+}
 function stateList() {
-	var a = [1, mods.length];
+	var a = [2, mods.length];
 	for (var j = 0; j < mods.length; j++) {
 		var m = mods[j];
 		a.push(m.type.index, m.i, Math.round(m.x), m.row);
@@ -256,13 +326,15 @@ function stateList() {
 	a.push(keys.length);
 	for (j = 0; j < keys.length; j++) a.push(keys[j], cab[keys[j]]);
 	a.push(Math.round(cableAlpha * 100));
+	a.push(routes.length);
+	for (j = 0; j < routes.length; j++) a.push(routes[j].src, routes[j].slot, routes[j].k, Math.round(routes[j].depth * 1000), routes[j].steps);
 	return a;
 }
 function emitState() {
 	outlet(0, ['state'].concat(stateList()));
 }
 function loadList(a) {
-	if (!a || a.length < 2 || a[0] !== 1) return false;
+	if (!a || a.length < 2 || (a[0] !== 1 && a[0] !== 2)) return false;
 	var p = 1, n = a[p++];
 	var nm = [];
 	for (var j = 0; j < n; j++) {
@@ -275,8 +347,14 @@ function loadList(a) {
 	var nc = a[p++], nc2 = {};
 	for (j = 0; j < nc; j++) { var d = a[p++]; nc2[d] = a[p++]; }
 	if (p < a.length) cableAlpha = a[p++] / 100;
+	var nr = [];
+	if (a[0] >= 2 && p < a.length) {
+		var cnt = a[p++];
+		for (j = 0; j < cnt; j++) { nr.push({ src: a[p], slot: a[p + 1], k: a[p + 2], depth: a[p + 3] / 1000, steps: a[p + 4] }); p += 5; }
+	}
 	mods = nm;
 	cab = nc2;
+	routes = nr;
 	writeAll();
 	mgraphics.redraw();
 	return true;
@@ -310,6 +388,7 @@ function loadfile(path) {
 function initPatch() {
 	mods = [];
 	cab = {};
+	routes = [];
 	var cv = addModule(TYPE_BY_ID.midicv, 0, RACK_X0);
 	var vo = addModule(TYPE_BY_ID.voice, 0);
 	var en = addModule(TYPE_BY_ID.contour, 0);
@@ -333,6 +412,7 @@ function initPatch() {
 	connect(mx.slot, 1, mo.slot, 1);
 	mx.vals[4] = 0.75;
 	mx.vals[2] = 0.2;
+	addRoute(lf.slot * NO + 1, vo, 13).depth = 0.12;   // slow triangle onto DRIVE: shows knob modulation
 	for (k = 0; k < mods.length; k++) writeModule(mods[k]);
 	writeCables();
 	changed();
@@ -350,18 +430,44 @@ function set_buffers(a, b) {
 		var t = new Task(function () { if (!restored && mods.length === 0) initPatch(); }, this);
 		t.schedule(700);
 	}
+	writeRoutes();
 	pollTask.cancel();
-	pollTask.interval = 50;
+	pollTask.interval = 33;
 	pollTask.repeat();
 }
+// 30 frames a second: read the engine feed for what is on screen, step the
+// display histories, pick up switches that cables flipped, redraw
 var pollTask = new Task(function () {
+	frame++;
 	if (monBuf) {
-		var v = monBuf.peek(1, 0, 264);
+		var v = monBuf.peek(1, 0, CAT.MON_G + 16);
 		mon = (typeof v === 'number') ? [v] : v;
+		monG = mon.slice(CAT.MON_G, CAT.MON_G + 16);
+		for (var j = 0; j < mods.length; j++) {
+			var m = mods[j];
+			if (!visible(m)) continue;
+			var dv = monBuf.peek(1, CAT.DISP + m.slot * 128, 128);
+			m.d = (typeof dv === 'number') ? [dv] : dv;
+			var D = DISPLAYS[m.type.id];
+			if (D) {
+				if (D.poll) D.poll(m);
+				if (m.type.id === 'midicv') { histPush(m, 'pitch', m.d[64] || 0, 64); histPush(m, 'gate', m.d[65] > 0.5 ? 1 : 0, 64); }
+			}
+		}
+	}
+	if (ctlBuf) {
+		for (var r = 0; r < routes.length; r++) {
+			var R = routes[r];
+			if (R.steps < 2) continue;
+			var mm = moduleAtSlot(R.slot);
+			var cv = ctlBuf.peek(1, R.slot * NP + R.k, 1);
+			if (mm && typeof cv === 'number' && cv !== mm.vals[R.k]) { mm.vals[R.k] = cv; mm.dirty = true; changedQuiet(); }
+		}
 	}
 	if (statusT > 0) statusT--;
 	mgraphics.redraw();
 }, this);
+function visible(m) { var mx = m.x - scrollX; return !(mx > W || mx + m.type.w < 0); }
 function say(s) { status = s; statusT = 60; mgraphics.redraw(); }
 function bang() { mgraphics.redraw(); }
 
@@ -488,7 +594,8 @@ function drawLCD(g, x, y, w, h) {
 var LCD_TXT = [0.45, 0.88, 1, 1];
 
 // ------------------------------------------------------------ module panel art (cached)
-function renderPanel(m) {
+// static layer: metal, header, screen, labels, jacks (built once per module)
+function renderBg(m) {
 	var T = m.type, w = T.w, h = PH, L = m.L;
 	var g = new MGraphics(w, h);
 	g.relative_coords = 0;
@@ -543,27 +650,69 @@ function renderPanel(m) {
 	g.move_to(w - 20.5, 16.5); g.line_to(w - 14.5, 22.5);
 	g.move_to(w - 14.5, 16.5); g.line_to(w - 20.5, 22.5);
 	g.stroke();
-	// LCD window
-	drawLCD(g, 8, 48, w - 16, 18);
+	// display screen: bezel, glass, dot grid
+	drawScreen(g, 8, DSP_Y, w - 16, DSP_H, col);
 	// channel strip guides for the mixer
 	if (L.strips) {
 		for (var c = 0; c < 6; c++) {
-			rrect(g, 14 + c * 50 + 3, 72, 44, 212, 4);
+			rrect(g, 14 + c * 50 + 3, KNOB_TOP, 44, 214, 4);
 			g.set_source_rgba(0, 0, 0, 0.06);
 			g.fill();
-			emboss(g, 'CH ' + (c + 1), 14 + c * 50 + 25, 300, 8, [0.15, 0.17, 0.2, 1], 'c', true);
+			emboss(g, 'CH ' + (c + 1), 14 + c * 50 + 25, KNOB_TOP + 228, 8, [0.15, 0.17, 0.2, 1], 'c', true);
 		}
-		rrect(g, 330, 72, 184, 212, 4);
+		rrect(g, 330, KNOB_TOP, 184, 214, 4);
 		g.set_source_rgba(0, 0, 0, 0.06);
 		g.fill();
-		emboss(g, 'ECHO  /  PLATE  /  MASTER', 422, 300, 8, [0.15, 0.17, 0.2, 1], 'c', true);
+		emboss(g, 'ECHO  /  PLATE  /  MASTER', 422, KNOB_TOP + 228, 8, [0.15, 0.17, 0.2, 1], 'c', true);
 	}
-	// knobs + labels
+	// jack plates
+	function plate(p, dark) {
+		if (!p) return;
+		rrect(g, p[0], p[1], p[2], p[3], 5);
+		if (dark) lin(g, 0, p[1], 0, p[1] + p[3], [[0, [0.24, 0.25, 0.28, 1]], [1, [0.14, 0.15, 0.17, 1]]]);
+		else lin(g, 0, p[1], 0, p[1] + p[3], [[0, [0.66, 0.68, 0.71, 1]], [1, [0.56, 0.58, 0.61, 1]]]);
+		g.fill();
+		rrect(g, p[0] + 0.5, p[1] + 0.5, p[2] - 1, p[3] - 1, 5);
+		g.set_source_rgba(0, 0, 0, 0.45);
+		g.set_line_width(1);
+		g.stroke();
+	}
+	plate(L.inPlate, false);
+	plate(L.outPlate, true);
+	for (var i = 0; i < L.ins.length; i++) {
+		emboss(g, T.ins[i][0], L.ins[i][0], L.ins[i][1] - 14, 6.5, [0.1, 0.11, 0.13, 1], 'c', true);
+		drawJack(g, L.ins[i][0], L.ins[i][1], T.ins[i][1]);
+	}
+	for (i = 0; i < L.outs.length; i++) {
+		text(g, T.outs[i][0], L.outs[i][0], L.outs[i][1] - 14, 6.5, [0.95, 0.96, 1, 1], 'c', true);
+		drawJack(g, L.outs[i][0], L.outs[i][1], T.outs[i][1]);
+	}
+	if (L.meter) {
+		drawLCD(g, L.meter[0], L.meter[1], L.meter[2], L.meter[3]);
+	}
+	// knob labels
 	for (var k = 0; k < L.knobs.length; k++) {
 		var kp = L.knobs[k], kn = T.knobs[k];
-		drawKnob(g, kp[0], kp[1], kp[2], m.vals[k], col, kn);
+		emboss(g, kn.label, kp[0], kp[1] + kp[2] + 13, kp[2] >= 14 ? 8 : 7, [0.12, 0.13, 0.16, 1], 'c', true);
+	}
+	return new Image(g);
+}
+function isToggle(kn) { return kn.fmt[0] === 'list' && kn.fmt[1].length === 2; }
+// value layer: the static layer plus knobs, switches and steps
+function renderPanel(m) {
+	var T = m.type, w = T.w, h = PH, L = m.L;
+	if (!m.bg) m.bg = renderBg(m);
+	var g = new MGraphics(w, h);
+	g.relative_coords = 0;
+	g.autofill = 0;
+	g.image_surface_draw(m.bg);
+	var col = hex(T.color);
+	// knobs and switches
+	for (var k = 0; k < L.knobs.length; k++) {
+		var kp = L.knobs[k], kn = T.knobs[k];
 		var ly = kp[1] + kp[2] + 13;
-		emboss(g, kn.label, kp[0], ly, kp[2] >= 14 ? 8 : 7, [0.12, 0.13, 0.16, 1], 'c', true);
+		if (isToggle(kn)) { drawToggle(g, kp[0], kp[1], kp[2], m.vals[k] > 0.5, col, fmtVal(kn, m.vals[k])); continue; }
+		drawKnob(g, kp[0], kp[1], kp[2], m.vals[k], col, kn);
 		if (kn.fmt[0] === 'list' && kp[2] >= 14) {
 			var s = fmtVal(kn, m.vals[k]);
 			g.select_font_face('Arial', 'normal', 'bold');
@@ -601,31 +750,6 @@ function renderPanel(m) {
 			if (st % 4 === 0) text(g, '' + (st + 1), sx + cw / 2, S[1] + 10, 7, [0.6, 0.8, 1, 0.8], 'c', true);
 		}
 	}
-	// jack plates
-	function plate(p, dark) {
-		if (!p) return;
-		rrect(g, p[0], p[1], p[2], p[3], 5);
-		if (dark) lin(g, 0, p[1], 0, p[1] + p[3], [[0, [0.24, 0.25, 0.28, 1]], [1, [0.14, 0.15, 0.17, 1]]]);
-		else lin(g, 0, p[1], 0, p[1] + p[3], [[0, [0.66, 0.68, 0.71, 1]], [1, [0.56, 0.58, 0.61, 1]]]);
-		g.fill();
-		rrect(g, p[0] + 0.5, p[1] + 0.5, p[2] - 1, p[3] - 1, 5);
-		g.set_source_rgba(0, 0, 0, 0.45);
-		g.set_line_width(1);
-		g.stroke();
-	}
-	plate(L.inPlate, false);
-	plate(L.outPlate, true);
-	for (var i = 0; i < L.ins.length; i++) {
-		emboss(g, T.ins[i][0], L.ins[i][0], L.ins[i][1] - 14, 6.5, [0.1, 0.11, 0.13, 1], 'c', true);
-		drawJack(g, L.ins[i][0], L.ins[i][1], T.ins[i][1]);
-	}
-	for (i = 0; i < L.outs.length; i++) {
-		text(g, T.outs[i][0], L.outs[i][0], L.outs[i][1] - 14, 6.5, [0.95, 0.96, 1, 1], 'c', true);
-		drawJack(g, L.outs[i][0], L.outs[i][1], T.outs[i][1]);
-	}
-	if (L.meter) {
-		drawLCD(g, L.meter[0], L.meter[1], L.meter[2], L.meter[3]);
-	}
 	m.img = new Image(g);
 	m.dirty = false;
 }
@@ -640,30 +764,38 @@ function jackPos(slot, isOut, idx) {
 	if (!p) return null;
 	return [m.x - scrollX + p[0], rowY(m.row) + p[1]];
 }
-function monVal(slot, o) { var v = mon[slot * NO + o]; return v === undefined ? 0 : v; }
+function monVal(slot, o) { var v = mon[CAT.MON_CUR + slot * NO + o]; return v === undefined ? 0 : v; }
+function holdVal(slot, o) { var v = mon[CAT.MON_HOLD + slot * NO + o]; return v === undefined ? 0 : v; }
 
 function paint() {
 	var g = mgraphics;
 	var sz = mgraphics.size;
 	if (sz && sz[0] > 0) { W = sz[0]; H = sz[1]; }
-	// rack background: dark carbon with rails
-	g.rectangle(0, 0, W, H);
-	lin(g, 0, 0, 0, H, [[0, [0.13, 0.14, 0.16, 1]], [1, [0.07, 0.07, 0.08, 1]]]);
-	g.fill();
-	for (var r = 0; r < 2; r++) {
-		var ry = rowY(r);
-		var rails = [ry - 5, ry + PH - 3];
-		for (var q = 0; q < 2; q++) {
-			g.rectangle(0, rails[q], W, 8);
-			lin(g, 0, rails[q], 0, rails[q] + 8, [[0, [0.8, 0.81, 0.84, 1]], [0.5, [0.5, 0.52, 0.55, 1]], [1, [0.3, 0.31, 0.33, 1]]]);
-			g.fill();
-			for (var hx = 14 - (scrollX % 30); hx < W; hx += 30) {
-				g.ellipse(hx - 2, rails[q] + 2, 4, 4);
-				g.set_source_rgba(0.08, 0.08, 0.1, 1);
-				g.fill();
+	// rack background: dark carbon with rails (cached; redrawn when the size or rail offset changes)
+	var key = W + 'x' + H + ':' + Math.floor(scrollX % 30);
+	if (bgKey !== key) {
+		var bg = new MGraphics(W, H);
+		bg.relative_coords = 0;
+		bg.autofill = 0;
+		bg.rectangle(0, 0, W, H);
+		lin(bg, 0, 0, 0, H, [[0, [0.13, 0.14, 0.16, 1]], [1, [0.07, 0.07, 0.08, 1]]]);
+		bg.fill();
+		for (var r = 0; r < 2; r++) {
+			var ry = rowY(r);
+			var rails = [ry - 5, ry + PH - 3];
+			for (var q = 0; q < 2; q++) {
+				bg.rectangle(0, rails[q], W, 8);
+				lin(bg, 0, rails[q], 0, rails[q] + 8, [[0, [0.8, 0.81, 0.84, 1]], [0.5, [0.5, 0.52, 0.55, 1]], [1, [0.3, 0.31, 0.33, 1]]]);
+				bg.fill();
+				for (var hx = 14 - (scrollX % 30); hx < W; hx += 30) bg.ellipse(hx - 2, rails[q] + 2, 4, 4);
+				bg.set_source_rgba(0.08, 0.08, 0.1, 1);
+				bg.fill();
 			}
 		}
+		bgImg = new Image(bg);
+		bgKey = key;
 	}
+	g.image_surface_draw(bgImg);
 	// modules
 	var j, m;
 	for (j = 0; j < mods.length; j++) {
@@ -682,7 +814,7 @@ function paint() {
 	// cable being dragged
 	if (drag && drag.kind === 'cable') {
 		var a = drag.from;
-		drawCable(g, a[0], a[1], drag.x, drag.y, KIND_COL[drag.jkind], 0.9);
+		drawCable(g, a[0], a[1], drag.x, drag.y, KIND_COL[drag.jkind], 0.9, 0, drag.jkind);
 	}
 	paintToolbar(g);
 	if (menuOpen) paintMenu(g);
@@ -701,30 +833,38 @@ function paint() {
 
 function paintDynamic(g, m) {
 	var T = m.type, L = m.L, w = T.w, col = hex(T.color);
-	// LCD text
-	var s;
-	if (focus && focus.m === m) {
-		var kn = T.knobs[focus.k];
-		s = kn.label + '  ' + fmtVal(kn, m.vals[focus.k]);
-	} else {
-		s = T.name + (T.count > 1 ? ' ' + (m.i + 1) : '');
-		for (var k = 0; k < T.knobs.length; k++) if (T.knobs[k].fmt[0] === 'list') { s += '  ' + fmtVal(T.knobs[k], m.vals[k]); break; }
-	}
-	g.select_font_face('Courier New', 'normal', 'bold');
-	g.set_font_size(11);
-	rgba(g, LCD_TXT);
-	s = s.toUpperCase();
-	while (s.length > 3 && g.text_measure(s)[0] > w - 28) s = s.substr(0, s.length - 1);
-	g.move_to(14, 61);
-	g.show_text(s);
-	// output activity LEDs
+	paintDisplay(g, m);
+	// output activity LEDs (peak over the last frame, so short gates show)
 	for (var o = 0; o < L.outs.length; o++) {
-		var v = Math.min(1, Math.abs(monVal(m.slot, o)));
+		var v = Math.min(1, holdVal(m.slot, o));
 		var p = L.outs[o];
-		g.ellipse(p[0] + 8, p[1] - 12, 5, 5);
 		var kc = KIND_COL[T.outs[o][1]];
+		g.ellipse(p[0] + 8, p[1] - 12, 5, 5);
 		g.set_source_rgba(kc[0] * (0.25 + 0.75 * v), kc[1] * (0.25 + 0.75 * v), kc[2] * (0.25 + 0.75 * v), 1);
 		g.fill();
+		if (v > 0.2) {
+			g.ellipse(p[0] + 5, p[1] - 15, 11, 11);
+			g.set_source_rgba(kc[0], kc[1], kc[2], 0.25 * v);
+			g.fill();
+		}
+	}
+	// modulated knobs: depth arc and the live value
+	for (var r = 0; r < routes.length; r++) {
+		var R = routes[r];
+		if (R.slot !== m.slot) continue;
+		var kp = L.knobs[R.k], kn = T.knobs[R.k];
+		if (!kp) continue;
+		var sk = srcKind(R.src), kc2 = KIND_COL[sk];
+		if (R.steps > 1) continue;
+		var a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, base = m.vals[R.k];
+		var lo = Math.max(0, Math.min(1, base - Math.abs(R.depth))), hi = Math.max(0, Math.min(1, base + Math.abs(R.depth)));
+		g.set_line_width(2);
+		g.set_source_rgba(kc2[0], kc2[1], kc2[2], 0.55);
+		g.arc(kp[0], kp[1], kp[2] + 7.5, a0 + (a1 - a0) * lo, a0 + (a1 - a0) * Math.max(hi, lo + 0.001));
+		g.stroke();
+		var ev = Math.max(0, Math.min(1, base + modSum(m.slot, R.k)));
+		var ang = a0 + (a1 - a0) * ev;
+		dot(g, kp[0] + Math.cos(ang) * (kp[2] + 7.5), kp[1] + Math.sin(ang) * (kp[2] + 7.5), 1.8, kc2, 1);
 	}
 	if (L.steps) {
 		var cur = Math.round(monVal(m.slot, 5) * 16);
@@ -737,7 +877,7 @@ function paintDynamic(g, m) {
 	}
 	if (L.meter) {
 		var M = L.meter;
-		var lv = [mon[256] || 0, mon[257] || 0];
+		var lv = [monG[0] || 0, monG[1] || 0];
 		for (var c = 0; c < 2; c++) {
 			var segs = 20;
 			for (var i = 0; i < segs; i++) {
@@ -749,18 +889,28 @@ function paintDynamic(g, m) {
 				g.fill();
 			}
 		}
-		var gr = mon[258] || 0;
+		var gr = monG[2] || 0;
 		if (gr > 0.01) text(g, 'LIMIT', M[0] + M[2] / 2, M[1] + 10, 7, [1, 0.6, 0.3, 1], 'c', true);
 	}
 }
 
-function drawCable(g, x1, y1, x2, y2, c, alpha) {
+// lvl (0..1): how much signal runs through the cable right now. The cable
+// glows with it and bright pulses travel from the output to the input.
+function drawCable(g, x1, y1, x2, y2, c, alpha, lvl, kind) {
 	var dx = x2 - x1, dy = y2 - y1;
 	var dist = Math.sqrt(dx * dx + dy * dy);
 	var sag = 20 + dist * 0.16;
 	var lim = H - SCROLL_H - 8 - Math.max(y1, y2);
 	if (sag > lim) sag = Math.max(0, lim);
 	g.set_line_cap('round');
+	lvl = lvl ? Math.min(1, lvl) : 0;
+	if (lvl > 0.02) {
+		g.move_to(x1, y1);
+		g.curve_to(x1 + dx * 0.15, y1 + sag, x2 - dx * 0.15, y2 + sag, x2, y2);
+		g.set_line_width(13);
+		g.set_source_rgba(c[0], c[1], c[2], 0.22 * lvl * Math.max(alpha, 0.4));
+		g.stroke();
+	}
 	g.move_to(x1, y1);
 	g.curve_to(x1 + dx * 0.15, y1 + sag, x2 - dx * 0.15, y2 + sag, x2, y2);
 	g.set_line_width(7);
@@ -777,6 +927,18 @@ function drawCable(g, x1, y1, x2, y2, c, alpha) {
 	g.set_source_rgba(1, 1, 1, 0.35 * alpha);
 	g.stroke();
 	g.set_line_cap('butt');
+	if (lvl > 0.02) {
+		var speed = kind === 'a' ? 0.045 : (kind === 'g' ? 0.03 : 0.015), np = Math.max(2, Math.min(6, Math.round(dist / 90)));
+		for (var pI = 0; pI < np; pI++) {
+			var t = ((frame * speed) + pI / np) % 1, u = 1 - t;
+			var bx = u * u * u * x1 + 3 * u * u * t * (x1 + dx * 0.15) + 3 * u * t * t * (x2 - dx * 0.15) + t * t * t * x2;
+			var by = u * u * u * y1 + 3 * u * u * t * (y1 + sag) + 3 * u * t * t * (y2 + sag) + t * t * t * y2;
+			var pr = 2 + 3 * lvl;
+			rad(g, bx, by, 0.5, bx, by, pr * 2.2, [[0, [1, 1, 1, 0.85 * lvl * Math.max(alpha, 0.5)]], [0.35, [c[0], c[1], c[2], 0.6 * lvl * Math.max(alpha, 0.5)]], [1, [c[0], c[1], c[2], 0]]]);
+			g.ellipse(bx - pr * 2.2, by - pr * 2.2, pr * 4.4, pr * 4.4);
+			g.fill();
+		}
+	}
 	// plugs
 	var ends = [[x1, y1], [x2, y2]];
 	for (var i = 0; i < 2; i++) {
@@ -794,8 +956,25 @@ function paintCables(g) {
 		if (drag && drag.kind === 'cable' && drag.lifted === dst) continue;
 		var sm = moduleAtSlot(Math.floor(src / NO));
 		var kind = sm.type.outs[src % NO][1];
-		drawCable(g, a[0], a[1], b[0], b[1], KIND_COL[kind], cableAlpha);
+		drawCable(g, a[0], a[1], b[0], b[1], KIND_COL[kind], cableAlpha, cableLevel(src, kind), kind);
 	}
+	// modulation cables into knobs and switches
+	for (var r = 0; r < routes.length; r++) {
+		var R = routes[r];
+		if (drag && drag.kind === 'cable' && drag.liftedRoute === R) continue;
+		var a2 = jackPos(Math.floor(R.src / NO), true, R.src % NO);
+		var tm = moduleAtSlot(R.slot);
+		if (!a2 || !tm) continue;
+		var pp = modPlugPos(tm, R.k);
+		var k2 = srcKind(R.src);
+		drawCable(g, a2[0], a2[1], tm.x - scrollX + pp[0], rowY(tm.row) + pp[1], KIND_COL[k2], cableAlpha, cableLevel(R.src, k2), k2);
+	}
+}
+// cable glow: audio by its peak (dB scaled), CV by its size, gates when high
+function cableLevel(src, kind) {
+	var v = holdVal(Math.floor(src / NO), src % NO);
+	if (kind === 'a') return v > 0.001 ? Math.max(0, Math.min(1, (20 * Math.log(v) / Math.LN10 + 48) / 48)) : 0;
+	return Math.min(1, v);
 }
 
 // toolbar buttons
@@ -846,12 +1025,10 @@ function paintToolbar(g) {
 	// transport LCD
 	var lx = W - 380;
 	drawLCD(g, lx, 6, 370, 22);
-	var run = mon[260] > 0.5;
-	var bars = mon[259] || 0;
+	var run = monG[4] > 0.5;
+	var bars = monG[3] || 0;
 	var s = (run ? '▶ LIVE  ' : '■ LIVE  ') + 'BAR ' + (Math.floor(bars) + 1) + '.' + (Math.floor((bars % 1) * 4) + 1);
-	var mb = mon[261] || 0;
-	if (mb > 0) { var lc = Math.round(mon[262] || 0); s += '  MIDI ' + mb + ' P' + Math.floor(lc / 256) + ':' + (lc % 256); }
-	else s += '  MIDI - r' + Math.round(mon[263] || 0) + ' w' + Math.round(mon[264] || 0);
+	s += '   ' + (monG[5] || 120).toFixed(1) + ' BPM   MIDI ' + (monG[6] > 0 ? Math.round(monG[6]) : '-');
 	if (statusT > 0) s = status;
 	g.select_font_face('Courier New', 'normal', 'bold');
 	g.set_font_size(11);
@@ -896,8 +1073,17 @@ function hitModule(x, y) {
 }
 function hitIn(h) {
 	var L = h.m.L, i;
+	for (i = 0; i < routes.length; i++) {
+		if (routes[i].slot !== h.m.slot) continue;
+		var pp = modPlugPos(h.m, routes[i].k);
+		if (Math.abs(h.lx - pp[0]) < 7 && Math.abs(h.ly - pp[1]) < 7) return { what: 'plug', R: routes[i], k: routes[i].k };
+	}
 	for (i = 0; i < L.knobs.length; i++) {
 		var k = L.knobs[i], dx = h.lx - k[0], dy = h.ly - k[1];
+		if (isToggle(h.m.type.knobs[i])) {
+			if (Math.abs(dx) <= Math.max(34, k[2] * 2 + 10) / 2 + 2 && Math.abs(dy) <= Math.max(18, k[2] + 8) / 2 + 2) return { what: 'knob', k: i, toggle: true };
+			continue;
+		}
 		if (dx * dx + dy * dy <= (k[2] + 5) * (k[2] + 5)) return { what: 'knob', k: i };
 	}
 	for (i = 0; i < L.ins.length; i++) if (Math.abs(h.lx - L.ins[i][0]) < 11 && Math.abs(h.ly - L.ins[i][1]) < 11) return { what: 'in', k: i };
@@ -945,9 +1131,19 @@ function onclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	var h = hitModule(x, y);
 	if (!h) { drag = { kind: 'pan', x0: x, s0: scrollX }; return; }
 	var t = hitIn(h), m2 = h.m;
-	if (t.what === 'knob') {
+	if (t.what === 'plug') {
+		// lift a modulation cable off its knob
+		var ps = t.R.src;
+		drag = { kind: 'cable', from: jackPos(Math.floor(ps / NO), true, ps % NO), src: ps, jkind: srcKind(ps), x: x, y: y, liftedRoute: t.R };
+	} else if (t.what === 'knob' && t.toggle && !opt) {
 		focus = { m: m2, k: t.k };
-		drag = { kind: 'knob', m: m2, k: t.k, y0: y, v0: m2.vals[t.k], acc: 0 };
+		m2.vals[t.k] = m2.vals[t.k] > 0.5 ? 0 : 1;
+		writeParam(m2, t.k); m2.dirty = true; changed();
+	} else if (t.what === 'knob') {
+		focus = { m: m2, k: t.k };
+		var rk = routesOn(m2.slot, t.k);
+		if (opt && rk.length) drag = { kind: 'depth', R: rk[rk.length - 1], y0: y, d0: rk[rk.length - 1].depth };
+		else drag = { kind: 'knob', m: m2, k: t.k, y0: y, v0: m2.vals[t.k], acc: 0 };
 	} else if (t.what === 'out') {
 		drag = { kind: 'cable', from: jackPos(m2.slot, true, t.k), src: m2.slot * NO + t.k, jkind: m2.type.outs[t.k][1], x: x, y: y };
 		if (opt) {   // alt-click an output: pull every cable from it
@@ -991,6 +1187,11 @@ function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 		var n = knobSteps(kn);
 		if (n > 1) nv = Math.round(nv * (n - 1)) / (n - 1);
 		if (nv !== d.m.vals[d.k]) { d.m.vals[d.k] = nv; writeParam(d.m, d.k); d.m.dirty = true; changed(); }
+	} else if (d.kind === 'depth') {
+		if (d.R.steps < 2) {
+			d.R.depth = Math.max(-1, Math.min(1, Math.round((d.d0 + (d.y0 - y) / (shift ? 600 : 150)) * 100) / 100));
+			writeRoutes(); changed();
+		}
 	} else if (d.kind === 'cable') {
 		d.x = x; d.y = y;
 		if (!but) finishCable(x, y);
@@ -1015,10 +1216,13 @@ function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 function finishCable(x, y) {
 	var d = drag;
 	if (d.lifted !== undefined) delete cab[d.lifted];
+	if (d.liftedRoute) removeRoute(d.liftedRoute);
 	var h = hitModule(x, y);
 	if (h) {
 		var t = hitIn(h);
-		if (t.what === 'in') {
+		if (t.what === 'knob' || t.what === 'plug') addRoute(d.src, h.m, t.k);
+		else if (t.what === 'gate' || t.what === 'acc') addRoute(d.src, h.m, (t.what === 'gate' ? 32 : 48) + t.k);
+		else if (t.what === 'in') {
 			var ik = h.m.type.ins[t.k][1];
 			if (ik === 'g' && d.jkind !== 'g' && d.jkind !== 'c') {
 				say('Audio into a gate input: patched anyway');
@@ -1039,6 +1243,8 @@ function ondblclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	} else if (t.what === 'in') {
 		delete cab[h.m.slot * NI + t.k];
 		writeCables(); changed();
+	} else if (t.what === 'plug') {
+		removeRoute(t.R); changed();
 	}
 }
 function onidle(x, y) {
@@ -1059,7 +1265,7 @@ function scrollTo(m) {
 function toolbar(id) {
 	if (id === 'add') { menuOpen = !menuOpen; }
 	else if (id === 'init') { initPatch(); say('Starter patch'); }
-	else if (id === 'clear') { mods = []; cab = {}; writeAll(); changed(); say('Rack cleared'); }
+	else if (id === 'clear') { mods = []; cab = {}; routes = []; writeAll(); changed(); say('Rack cleared'); }
 	else if (id === 'save') { outlet(0, 'savedialog'); }
 	else if (id === 'load') { outlet(0, 'opendialog'); }
 	else if (id === 'alpha') { cableAlpha = cableAlpha > 0.8 ? 0.45 : (cableAlpha > 0.4 ? 0.15 : 0.85); changed(); }

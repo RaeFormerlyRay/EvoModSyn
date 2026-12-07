@@ -14,19 +14,27 @@ Jack kinds: 'a' audio, 'c' CV, 'g' gate/clock/trigger.
 NP = 64        # params per slot
 NI = 8         # inputs per slot
 NO = 8         # outputs per slot
-ST = 128       # gen state floats per slot
+ST = 128       # gen state floats per slot (120..127 are kept for the display helpers)
+NS = 128       # module slots
+NMOD = 64      # knob modulation routes
 
 # control buffer layout (buffer~ ---pmctl, 1 channel)
 PRM = 0                  # NS*NP knob values
-CAB = 2048               # NS*NI cable sources (bus index + 1, 0 = none)
-ACT = 2304               # NS active flags
-MAC = 2336               # 8 Live macro values
-RUN = 2344               # Live transport running
-FIFO_WR = 2398           # MIDI ring write position + 1 (as value/4096), written after each byte
-FIFO = 2400              # 1024-cell MIDI byte ring (value = port*256 + byte + 1)
-CTL_SIZE = 4096
-MON_SIZE = 512           # buffer~ ---pmmon: bus snapshot (256) + meters
-NS = 32
+CAB = PRM + NS * NP      # NS*NI cable sources (bus index + 1, 0 = none)
+ACT = CAB + NS * NI      # NS active flags
+MAC = ACT + NS           # 8 Live macro values
+RUN = MAC + 8            # Live transport running
+MOD = RUN + 8            # NMOD routes of 4: source bus + 1, target param + 1, depth, steps (0 = smooth)
+FIFO_WR = MOD + NMOD * 4  # MIDI ring write position + 1 (as value/4096), written after each byte
+FIFO = FIFO_WR + 8       # 1024-cell MIDI byte ring (value = port*256 + byte + 1)
+CTL_SIZE = FIFO + 1024
+
+# monitor buffer layout (buffer~ ---pmmon), written by gen~, read by the rack window
+MON_CUR = 0              # NS*NO current output values (refreshed every 1024 samples)
+MON_HOLD = NS * NO       # NS*NO peak |value| over the last ~2048 samples (catches short gates)
+MON_G = 2 * NS * NO      # globals: 0/1 master meters, 2 limiter, 3 bars, 4 running, 5 bpm, 6 midi bytes
+DISP = 4096              # per slot 128 display values: 0..63 scope trace, 64..127 module state
+MON_SIZE = DISP + NS * 128
 
 SCALES = [
     ('CHROM', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),

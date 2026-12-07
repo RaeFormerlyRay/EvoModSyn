@@ -56,7 +56,7 @@
   window.Image = function (mg) { this.canvas = mg.__canvas; };
   window.__buffers = {};
   window.Buffer = function (name) {
-    var b = window.__buffers[name] || (window.__buffers[name] = new Float64Array(8192));
+    var b = window.__buffers[name] || (window.__buffers[name] = new Float64Array(32768));
     this.poke = function (ch, frame, v) { if (typeof v === 'number') b[frame] = v; else for (var i = 0; i < v.length; i++) b[frame + i] = v[i]; };
     this.peek = function (ch, frame, n) { if (!n || n === 1) return b[frame]; return Array.prototype.slice.call(b, frame, frame + n); };
   };

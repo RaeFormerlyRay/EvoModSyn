@@ -29,7 +29,7 @@ APPVERSION = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "mod
 COMB_L = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617]
 ALLPASS_L = [556, 441, 341, 225]
 REVERB_MAX_SCALE = 2.2   # combs keep their 44.1 kHz tuning up to 97 kHz
-RACK_W, RACK_H = 1280, 824
+RACK_W, RACK_H = 1280, 940
 
 
 # ------------------------------------------------------------------ gen~ code
@@ -73,11 +73,16 @@ def gen_code():
         calls.append('for (q = %d; q < %d; q += 1) {' % (base, base + count))
         calls.append('\tif (peek(ctl, %d + q, 0) > 0.5) {' % C.ACT)
         calls.append('\t\tchk = chk + m_%s(%s);' % (m['id'], args[m['id']]))
-        calls.append('\t} else {')
+        calls.append('\t\tpoke(wasact, 1, q, 0);')
+        calls.append('\t} else if (peek(wasact, q, 0) > 0.5) {')
+        calls.append('\t\t// removed: silence its outputs once, then skip it')
         calls.append('\t\tchk = chk + clearouts(bus, q);')
+        calls.append('\t\tpoke(wasact, 0, q, 0);')
         calls.append('\t}')
         calls.append('}')
     rep = {'NP': C.NP, 'CAB': C.CAB, 'MAC': C.MAC, 'RUN': C.RUN, 'FIFO': C.FIFO, 'FIFOWR': C.FIFO_WR,
+           'MOD': C.MOD, 'NMOD': C.NMOD, 'NS': C.NS, 'NSNO': C.NS * C.NO, 'NSNP': C.NS * C.NP, 'NS128': C.NS * C.ST,
+           'DISP': C.DISP, 'MONCUR': C.MON_CUR, 'MONHOLD': C.MON_HOLD, 'MONG': C.MON_G,
            'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls)}
     for k, v in rep.items():
         src = src.replace('@%s@' % k, str(v))
@@ -96,11 +101,14 @@ def ui_catalog():
         mods.append({k: m[k] for k in ('id', 'name', 'sub', 'color', 'count', 'w', 'knobs', 'ins', 'outs')}
                     | {'ui': m.get('ui', ''), 'base': base})
     return {'modules': mods, 'NP': C.NP, 'NI': C.NI, 'NO': C.NO, 'CAB': C.CAB, 'ACT': C.ACT,
-            'MAC': C.MAC, 'NS': C.NS, 'scales': [s[0] for s in C.SCALES]}
+            'MAC': C.MAC, 'NS': C.NS, 'RUN': C.RUN, 'MOD': C.MOD, 'NMOD': C.NMOD, 'FIFO': C.FIFO,
+            'FIFO_WR': C.FIFO_WR, 'MON_CUR': C.MON_CUR, 'MON_HOLD': C.MON_HOLD, 'MON_G': C.MON_G,
+            'DISP': C.DISP, 'CTL_SIZE': C.CTL_SIZE, 'MON_SIZE': C.MON_SIZE,
+            'scales': [s[0] for s in C.SCALES]}
 
 
 def ui_code():
-    src = open(os.path.join(HERE, 'ui', 'rack_ui.js')).read()
+    src = open(os.path.join(HERE, 'ui', 'rack_ui.js')).read() + '\n' + open(os.path.join(HERE, 'ui', 'displays.js')).read()
     cat = json.dumps(ui_catalog(), separators=(',', ':'))
     assert '/*@CATALOG@*/null' in src
     return src.replace('/*@CATALOG@*/null', cat)
