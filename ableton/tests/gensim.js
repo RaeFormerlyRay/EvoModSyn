@@ -44,6 +44,7 @@ function splitTop(code) {
   // returns {decls:[], funcs:[{name,args,body}], main:string}
   const decls = [], funcs = [];
   let main = '';
+  let seenDecl = false;
   let i = 0;
   const n = code.length;
   while (i < n) {
@@ -53,11 +54,13 @@ function splitTop(code) {
     const rest = code.slice(i);
     let m;
     if ((m = /^(Buffer|Data|History|Param)\s+[^;]*;/.exec(rest))) {
-      decls.push(m[0]); i += m[0].length; continue;
+      decls.push(m[0]); i += m[0].length; seenDecl = true; continue;
     }
     if ((m = /^([A-Za-z_]\w*)\s*\(([^)]*)\)\s*\{/.exec(rest)) && !/^(if|for|while)$/.test(m[1])) {
       let depth = 1, j = i + m[0].length;
       while (j < n && depth > 0) { if (code[j] === '{') depth++; else if (code[j] === '}') depth--; j++; }
+      // Max's gen compiler: "function definitions must precede all statements"
+      if (seenDecl || main.trim()) throw new Error('gen~: function ' + m[1] + ' defined after a declaration or statement');
       funcs.push({ name: m[1], args: m[2].split(',').map(s => s.trim()).filter(Boolean), body: code.slice(i + m[0].length, j - 1) });
       i = j; continue;
     }

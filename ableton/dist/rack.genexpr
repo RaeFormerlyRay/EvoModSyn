@@ -7,16 +7,8 @@
 // bus[source], so a cable is just a number in ctl. Module state lives in
 // Data st (slot*128 + k), so one function serves every instance of a module.
 
-Buffer ctl;
-Buffer mon;
-Data bus(256);
-Data st(4096);
-Data mid(4608);
-Data glob(256);
-Data scales(128);
-Data dly(262144, 2);
-Data rv(131072);
-History sink(0);
+// gen~ wants every function definition first, then the declarations
+// (Buffer / Data / History), then the per-sample statements.
 
 // ---------------------------------------------------------------- helpers
 prm(c, s, k) {
@@ -1431,6 +1423,17 @@ inittables(sc, g) {
 }
 
 // ---------------------------------------------------------------- per sample
+Buffer ctl;
+Buffer mon;
+Data bus(256);
+Data st(4096);
+Data mid(4608);
+Data glob(256);
+Data scales(128);
+Data dly(262144, 2);
+Data rv(131072);
+History sink(0);
+
 chk = 0;
 if (peek(glob, 5, 0) < 0.5) {
 	chk = chk + inittables(scales, glob);
