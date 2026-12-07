@@ -95,6 +95,15 @@ toolbar write and read `.json` patch files.
 | FLIP | 2 | Two flip-flops: toggle, D, T, JK, SR latch |
 | COUNT | 2 | Counter/divider modulo 2–16: DIV, CARRY, bits 1/2/4/8, STEP staircase |
 | TIMING | 2 | Delay, stretch, one-shot, ratchet, mask (11 patterns, clocked) |
+| TITAN | 2 | Dual wavetable bass (6 morphing tables, 3-voice unison, sub), LP24/BP/HP/notch, tempo-locked wobble to cutoff and table position; the screen stacks the table frames |
+| BODIES | 2 | Modal physical resonator: string, marimba, membrane, glass, tube; strike position, structure, damping; EXC input to excite it with audio |
+| GEIGER | 2 | Radioactive random triggers from 8 sources, bursts, click audio, count-rate CV; needle meter in CPM |
+| VCF-Q | 4 | Variable-Q state-variable filter: LP, BP, HP, notch, CV on frequency and Q |
+| LPG DUO | 2 | Two vactrol low-pass gates (LP, combo, VCA); with nothing in IN a trigger pings a built-in bongo tone |
+| MANTLE | 2 | Four-voice drone chord in a scale and voicing, beating, drift, breathing, air; NEXT steps I–vi–IV–V; stereo L/R |
+| FACET | 2 | 4-operator FM voice, 8 algorithms drawn live on the screen, op 4 feedback, separate modulator decay |
+| HELIX | 2 | Complex oscillator: FM from a ratio-locked modulator, wavefolder, symmetry, a per-note timbre sequence (NEW reseeds it) |
+| REEL | 2 | Tape-replay keyboard: strings, cello, flute, choir, brass, organ, chords, a tape that runs out, wow, flutter, age |
 
 ## Roadmap
 

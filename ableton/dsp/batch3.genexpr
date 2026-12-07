@@ -1,0 +1,769 @@
+// ================================================================ batch 3
+// sound sources. Shared tables in glob: 500.. BODIES mode ratios (model*8),
+// 540.. FM ratios, 550.. HELIX ratios, 560.. MANTLE voicings (v*4),
+// 590.. GEIGER counts per second, 600.. REEL chords (k*4), 630.. chord sizes.
+
+// TITAN wavetables, each morphing from shape a (pos 0) to shape b (pos 1)
+titanwave(t, ph, pos, dt) {
+	r = 0;
+	if (t < 0.5) {
+		sw = 2 * ph - 1 - blep(ph, dt);
+		sq = (ph < 0.5) * 2 - 1 + blep(ph, dt) - blep(fract(ph + 0.5), dt);
+		r = sw + (sq - sw) * pos;
+	} else if (t < 1.5) {
+		r = sin(6.2831853 * ph + (1.2 + 5.8 * pos) * sin(6.2831853 * ph));
+	} else if (t < 2.5) {
+		r = sin(6.2831853 * ph * (3 + 10 * pos)) * (0.5 - 0.5 * cos(6.2831853 * ph)) * 1.4;
+	} else if (t < 3.5) {
+		r = sin(1.5707963 * (1.2 + 4.8 * pos) * sin(6.2831853 * ph));
+	} else if (t < 4.5) {
+		r = sin(6.2831853 * ph * (1 + 2.7 * pos)) * (1 - ph * 0.6);
+	} else {
+		sw = 2 * ph - 1 - blep(ph, dt);
+		pw = 0.5 - 0.38 * pos;
+		pu = (ph < pw) * 2 - 1 + blep(ph, dt) - blep(fract(ph + 1 - pw), dt);
+		r = sw + (pu - sw) * pos;
+	}
+	return r;
+}
+
+// TITAN: state 0-2 unison phases A, 3 phase B, 4 sub, 5 wobble phase, 6 pitch,
+// 7 last gate, 8 filter env, 9 amp env, 10-13 svfs, 14 wobble smoothing, 15 vel
+m_titan(c, b, d, g, s) {
+	t1 = stp(prm(c, s, 0), 6);
+	t2 = stp(prm(c, s, 2), 6);
+	mix2 = prm(c, s, 4);
+	uni = prm(c, s, 5) * 40;
+	subl = prm(c, s, 6);
+	flt = stp(prm(c, s, 7), 4);
+	cutk = prm(c, s, 8);
+	res = prm(c, s, 9);
+	envamt = prm(c, s, 10);
+	dec = expm(prm(c, s, 11), 30, 2000);
+	wr = stp(prm(c, s, 12), 10);
+	wcut = prm(c, s, 13);
+	wpos = prm(c, s, 14);
+	wsh = stp(prm(c, s, 15), 4);
+	drv = prm(c, s, 16);
+	gl = expm(prm(c, s, 17), 1, 400);
+	lvl = prm(c, s, 18);
+
+	gat = inp(c, b, s, 1);
+	if (gat > 0.5 && sg(d, s, 7) <= 0.5) {
+		vv = 0.85;
+		if (srcof(c, s, 2) > 0.5) {
+			vv = clamp(inp(c, b, s, 2), 0, 1);
+		}
+		ss(d, s, 15, vv);
+		ss(d, s, 5, 0);
+		ss(d, s, 8, 1);
+	}
+	ss(d, s, 7, gat);
+	// wobble, locked to Live's tempo and restarted by every note
+	wph = fract(sg(d, s, 5) + peek(g, 150 + wr, 0) / max(peek(g, 2, 0), 1));
+	ss(d, s, 5, wph);
+	wv = sin(6.2831853 * wph);
+	if (wsh == 1) {
+		wv = 1 - 4 * abs(wph - 0.5);
+	} else if (wsh == 2) {
+		wv = 1 - 2 * wph;
+	} else if (wsh == 3) {
+		wv = (wph < 0.5) * 2 - 1;
+	}
+	wv = olp(d, s * 128 + 14, wv + inp(c, b, s, 3), 45);
+
+	ptgt = inp(c, b, s, 0);
+	pc = ptgt + (sg(d, s, 6) - ptgt) * exp(-1000 / (gl * samplerate));
+	ss(d, s, 6, pc);
+	dt = clamp(cvhz(pc), 5, samplerate * 0.4) / samplerate;
+	pa = clamp(prm(c, s, 1) + wv * wpos * 0.4, 0, 1);
+	pb = clamp(prm(c, s, 3) + wv * wpos * 0.4, 0, 1);
+	oa = 0;
+	wrapa = 0;
+	for (u = 0; u < 3; u += 1) {
+		du = dt * pow(2, (u - 1) * uni / 1200);
+		ph = sg(d, s, u) + du;
+		if (ph >= 1) {
+			ph = ph - 1;
+			if (u == 1) {
+				wrapa = 1;
+			}
+		}
+		ss(d, s, u, ph);
+		oa = oa + titanwave(t1, ph, pa, du);
+	}
+	oa = oa / 3;
+	phb = fract(sg(d, s, 3) + dt);
+	ss(d, s, 3, phb);
+	ob = titanwave(t2, phb, pb, dt);
+	phs = fract(sg(d, s, 4) + dt * 0.5);
+	ss(d, s, 4, phs);
+	osc = oa * 0.7 + ob * mix2 * 0.7 + sin(6.2831853 * phs) * subl * 0.8;
+
+	fe = sg(d, s, 8) * exp(-3000 / (dec * samplerate));
+	ss(d, s, 8, fe);
+	vel = sg(d, s, 15);
+	ae = sg(d, s, 9);
+	if (gat > 0.5) {
+		ae = 0.9 * vel + (ae - 0.9 * vel) * exp(-333 / samplerate);
+	} else {
+		ae = ae * exp(-40 / samplerate);
+	}
+	ss(d, s, 9, ae);
+	cents = envamt * 4800 * fe + wcut * 3600 * wv;
+	fc = clamp(expm(cutk, 40, 14000) * pow(2, cents / 1200 + inp(c, b, s, 4) * 2), 20, samplerate * 0.45);
+	kq = 1 / (0.7 + res * res * 14);
+	y = 0;
+	if (flt == 0) {
+		y = svf(d, s * 128 + 10, osc, fc, kq, 0);
+		y = svf(d, s * 128 + 12, y, fc, 1.41, 0);
+	} else if (flt == 1) {
+		y = svf(d, s * 128 + 10, osc, fc, kq, 1) * kq * 1.5;
+	} else if (flt == 2) {
+		y = svf(d, s * 128 + 10, osc, fc, kq, 2);
+	} else {
+		y = osc - kq * svf(d, s * 128 + 10, osc, fc, kq, 1);
+	}
+	pre = 0.9 * (1 + drv * 4);
+	y = tanh(y * pre) / (1 + drv * 0.8);
+	o = y * ae * lvl * 1.1;
+	outp(b, s, 0, o);
+	outp(b, s, 1, wv);
+	outp(b, s, 2, fe);
+	sk = scope(d, s, oa, wrapa, max(1, floor(1 / max(dt, 0.00001) / 64)));
+	if (dtick) {
+		dput(s, 64, wv);
+		dput(s, 65, fc);
+		dput(s, 66, fe);
+		dput(s, 67, gat > 0.5);
+		dput(s, 68, pa);
+		dput(s, 69, pb);
+		dput(s, 70, pc);
+		dput(s, 71, ae);
+		dput(s, 72, wph);
+	}
+	return sk;
+}
+
+// BODIES: six two-pole modes. state 0 exciter countdown, 1 its length, 2 last
+// trig, 3 vel, 4 exciter lowpass, 7 strikes, 10+n/20+n/30+n mode coefficients,
+// 40+n/50+n mode memory, 60+n mode energy for the screen
+m_bodies(c, b, d, g, s) {
+	mdl = stp(prm(c, s, 0), 5);
+	bright = prm(c, s, 1);
+	decv = clamp(prm(c, s, 2) + inp(c, b, s, 3), 0, 1);
+	pos = prm(c, s, 3);
+	stru = prm(c, s, 4);
+	damp = prm(c, s, 5);
+	octv = stp(prm(c, s, 6), 5) - 2;
+	lvl = prm(c, s, 7);
+	trg = inp(c, b, s, 1);
+	rise = trg > 0.5 && sg(d, s, 2) <= 0.5;
+	ss(d, s, 2, trg);
+	if (rise) {
+		vv = 0.8;
+		if (srcof(c, s, 2) > 0.5) {
+			vv = clamp(inp(c, b, s, 2), 0, 1);
+		}
+		ss(d, s, 3, vv);
+		el = mstosamps(1 + (1 - bright) * 7);
+		ss(d, s, 0, el);
+		ss(d, s, 1, el);
+		ss(d, s, 7, sg(d, s, 7) + 1);
+	}
+	if (rise || dtick) {
+		f0 = cvhz(inp(c, b, s, 0) + octv);
+		tt = expm(decv, 0.08, 6);
+		for (n = 0; n < 6; n += 1) {
+			fn = f0 * pow(peek(g, 500 + mdl * 8 + n, 0), 1 + stru * 0.12);
+			amp = 0;
+			if (fn < samplerate * 0.45) {
+				amp = abs(sin(3.14159265 * (n + 1) * (pos * 0.9 + 0.05))) * pow(n + 1, bright * 1.4 - 1.6);
+			}
+			tn = tt / (1 + damp * 3 * n + (1 - bright) * n * 0.3);
+			rr = exp(-6.9 / (tn * samplerate));
+			w = 6.2831853 * min(fn, samplerate * 0.45) / samplerate;
+			ss(d, s, 10 + n, 2 * rr * cos(w));
+			ss(d, s, 20 + n, rr * rr);
+			ss(d, s, 30 + n, amp * sin(w));
+		}
+	}
+	ex = 0;
+	cnt = sg(d, s, 0);
+	if (cnt > 0) {
+		ex = noise() * cnt / max(sg(d, s, 1), 1) * 0.6;
+		if (cnt == sg(d, s, 1)) {
+			ex = ex + 1;
+		}
+		ss(d, s, 0, cnt - 1);
+	}
+	ex = olp(d, s * 128 + 4, ex, expm(bright, 400, 14000)) * sg(d, s, 3) + inp(c, b, s, 4);
+	y = 0;
+	for (n = 0; n < 6; n += 1) {
+		y1 = sg(d, s, 40 + n);
+		yn = sg(d, s, 10 + n) * y1 - sg(d, s, 20 + n) * sg(d, s, 50 + n) + ex * sg(d, s, 30 + n);
+		ss(d, s, 50 + n, y1);
+		ss(d, s, 40 + n, yn);
+		y = y + yn;
+		if (dtick) {
+			en = max(abs(yn), sg(d, s, 60 + n) * 0.96);
+			ss(d, s, 60 + n, en);
+			dput(s, 80 + n, en);
+		}
+	}
+	o = tanh(y * 0.8) * lvl;
+	outp(b, s, 0, o);
+	outp(b, s, 1, ex);
+	sk = scope(d, s, y * 0.6, rise, 6);
+	if (dtick) {
+		dput(s, 64, mdl);
+		dput(s, 65, sg(d, s, 7));
+		dput(s, 66, abs(o));
+	}
+	return sk;
+}
+
+// GEIGER: Poisson clicks. state 0 wait to the next click (in 1/rate), 1 click age,
+// 2 trigger countdown, 3 leaky count, 4 clicks, 5-6 svf, 7 cv smoothing, 8 click gain
+m_geiger(c, b, d, g, s) {
+	srcn = stp(prm(c, s, 0), 8);
+	rate = peek(g, 590 + srcn, 0) * expm(prm(c, s, 1), 0.1, 4) * pow(2, inp(c, b, s, 0) * 3);
+	burst = prm(c, s, 2);
+	tone = expm(prm(c, s, 3), 600, 9000);
+	vol = prm(c, s, 4);
+	// the wait is kept in units of 1/rate, so a new rate takes effect at once
+	nx = sg(d, s, 0) - max(rate, 0.01) / samplerate;
+	age = sg(d, s, 1);
+	if (nx <= 0) {
+		iv = -log(max(1 - rnd01(), 0.000001));
+		if (rnd01() < burst * 0.6) {
+			iv = iv * (0.06 + rnd01() * 0.1);
+		}
+		nx = max(iv, 0.0001);
+		age = 0;
+		ss(d, s, 2, mstosamps(2));
+		ss(d, s, 3, sg(d, s, 3) + 1);
+		ss(d, s, 4, sg(d, s, 4) + 1);
+		ss(d, s, 8, 0.6 + rnd01() * 0.4);
+	}
+	ss(d, s, 0, nx);
+	x = 0;
+	cl = mstosamps(12);
+	if (age >= 0 && age < cl) {
+		x = ((age < 6) + noise() * exp(-age / (cl * 0.12)) * 0.7) * sg(d, s, 8);
+		age = age + 1;
+	} else {
+		age = -1;
+	}
+	ss(d, s, 1, age);
+	y = svf(d, s * 128 + 5, x, tone, 0.83, 1) * vol * 1.4;
+	tg = cdown(d, s, 2);
+	lc = sg(d, s, 3) * (1 - 0.1 / samplerate);
+	ss(d, s, 3, lc);
+	cpm = lc * 6;
+	cv = olp(d, s * 128 + 7, clamp(log10(1 + cpm) / 4, 0, 1), 2);
+	outp(b, s, 0, y);
+	outp(b, s, 1, tg);
+	outp(b, s, 2, cv);
+	sk = scope(d, s, y, age == 1, 4);
+	if (dtick) {
+		dput(s, 64, cpm);
+		dput(s, 65, sg(d, s, 4));
+		dput(s, 66, cv);
+		dput(s, 67, rate);
+	}
+	return sk;
+}
+
+// VCF-Q: state 0-1 svf
+m_vcfq(c, b, d, s) {
+	fc = clamp(expm(prm(c, s, 0), 30, 14000) * pow(2, inp(c, b, s, 1) * 2), 20, samplerate * 0.45);
+	q = expm(clamp(prm(c, s, 1) + inp(c, b, s, 2), 0, 1), 0.3, 40);
+	md = stp(prm(c, s, 2), 4);
+	lvl = prm(c, s, 3);
+	x = inp(c, b, s, 0);
+	kq = 1 / q;
+	y = 0;
+	if (md == 3) {
+		y = x - kq * svf(d, s * 128, x, fc, kq, 1);
+	} else if (md == 1) {
+		y = svf(d, s * 128, x, fc, kq, 1) * kq;
+	} else {
+		y = svf(d, s * 128, x, fc, kq, md);
+	}
+	y = y * lvl * 1.5;
+	outp(b, s, 0, y);
+	sk = scope(d, s, y, zcross(d, s, x), 4);
+	if (dtick) {
+		dput(s, 64, fc);
+		dput(s, 65, q);
+		dput(s, 66, md);
+		dput(s, 67, max(abs(y), sg(d, s, 10) * 0.9));
+		ss(d, s, 10, max(abs(y), sg(d, s, 10) * 0.9));
+	}
+	return sk;
+}
+
+// LPG DUO: per channel k at st k*10: 0 vactrol, 1 last trig, 2-3 svf,
+// 4 ping phase, 5 hits, 6 vactrol lag
+m_lpg(c, b, d, s) {
+	res = prm(c, s, 6);
+	lvl = prm(c, s, 7);
+	mx = 0;
+	for (k = 0; k < 2; k += 1) {
+		dec = expm(prm(c, s, k * 3), 60, 3000);
+		md = stp(prm(c, s, k * 3 + 1), 3);
+		pf = expm(prm(c, s, k * 3 + 2), 40, 2000);
+		o0 = k * 10;
+		tg = inp(c, b, s, k * 3 + 1);
+		v = sg(d, s, o0);
+		if (tg > 0.5 && sg(d, s, o0 + 1) <= 0.5) {
+			v = 1;
+			ss(d, s, o0 + 4, 0);
+			ss(d, s, o0 + 5, sg(d, s, o0 + 5) + 1);
+		}
+		ss(d, s, o0 + 1, tg);
+		// a vactrol lets go fast at first, then slowly
+		v = v * exp(-(1.5 + 4 * v) / (dec * 0.001 * samplerate));
+		ss(d, s, o0, v);
+		op = clamp(olp(d, s * 128 + o0 + 6, v, 250) + inp(c, b, s, k * 3 + 2), 0, 1);
+		x = inp(c, b, s, k * 3);
+		if (srcof(c, s, k * 3) < 0.5) {
+			// nothing patched: ping an internal tone that drops in pitch like a bongo
+			ph = fract(sg(d, s, o0 + 4) + pf * (1 + v * 0.5) / samplerate);
+			ss(d, s, o0 + 4, ph);
+			x = sin(6.2831853 * ph) * min(1, v * 8) * 0.9;
+		}
+		fc = 30 * pow(600, op);
+		gn = op;
+		if (md == 0) {
+			gn = 1;
+		} else if (md == 2) {
+			fc = 18000;
+			gn = op * op;
+		}
+		y = svf(d, s * 128 + o0 + 2, x, min(fc, samplerate * 0.45), 2 - res * 1.8, 0) * gn;
+		outp(b, s, k, y * lvl * 1.2);
+		outp(b, s, 3 + k, op);
+		mx = mx + y;
+		if (dtick) {
+			dput(s, 64 + k, op);
+			dput(s, 66 + k, sg(d, s, o0 + 5));
+		}
+	}
+	outp(b, s, 2, mx * lvl * 0.7);
+	sk = scope(d, s, mx, 0, 16);
+	return sk;
+}
+
+// MANTLE: state 0-7 oscillator phases (voice*2 + j), 8 sub, 10-13 voice
+// pitches, 14-17 drift, 18 breath phase, 19 chord, 20 last NEXT, 21-26 svfs
+m_mantle(c, b, d, sc, g, s) {
+	root = stp(prm(c, s, 0), 12);
+	scl = stp(prm(c, s, 1), @NSCALES@);
+	vc = stp(prm(c, s, 2), 6);
+	oc = stp(prm(c, s, 3), 3) + 2;
+	col = prm(c, s, 4);
+	beat = prm(c, s, 5) * 14;
+	drift = prm(c, s, 6);
+	br = prm(c, s, 7);
+	per = expm(prm(c, s, 8), 2.5, 100);
+	tone = expm(prm(c, s, 9), 150, 4000) * pow(2, inp(c, b, s, 2) * 2);
+	air = prm(c, s, 10);
+	subl = prm(c, s, 11);
+	gl = expm(prm(c, s, 12), 100, 8000);
+	wid = prm(c, s, 13);
+	lvl = prm(c, s, 14);
+	nxg = inp(c, b, s, 1);
+	if (nxg > 0.5 && sg(d, s, 20) <= 0.5) {
+		ss(d, s, 19, (sg(d, s, 19) + 1) % 4);
+	}
+	ss(d, s, 20, nxg);
+	ci = sg(d, s, 19);
+	prog = 0;
+	if (ci == 1) {
+		prog = 5;
+	} else if (ci == 2) {
+		prog = 3;
+	} else if (ci == 3) {
+		prog = 4;
+	}
+	base = (oc - 4) * 12 + root;
+	if (srcof(c, s, 0) > 0.5) {
+		base = floor(inp(c, b, s, 0) * 12 + 0.5) + (oc - 3) * 12;
+	}
+	bph = fract(sg(d, s, 18) + 1 / (per * samplerate));
+	ss(d, s, 18, bph);
+	brv = sin(6.2831853 * bph);
+	gcf = exp(-1000 / (gl * samplerate));
+	lo = 0;
+	ro = 0;
+	for (i = 0; i < 4; i += 1) {
+		tgt = base + degsemi(sc, scl, peek(g, 560 + vc * 4 + i, 0) + prog);
+		pv = tgt + (sg(d, s, 10 + i) - tgt) * gcf;
+		ss(d, s, 10 + i, pv);
+		if (dtick) {
+			ss(d, s, 14 + i, clamp(sg(d, s, 14 + i) * 0.999 + noise() * 0.03, -1, 1));
+		}
+		pd = pv + sg(d, s, 14 + i) * drift * 0.15;
+		f = cvhz(pd / 12);
+		vs = 0;
+		for (j = 0; j < 2; j += 1) {
+			dtj = f * pow(2, (j * 2 - 1) * beat * (1 + i * 0.3) / 2400) / samplerate;
+			ph = sg(d, s, i * 2 + j) + dtj;
+			if (ph >= 1) {
+				ph = ph - 1;
+			}
+			ss(d, s, i * 2 + j, ph);
+			sw = 2 * ph - 1 - blep(ph, dtj);
+			tr = 1 - 4 * abs(ph - 0.5);
+			vs = vs + tr + (sw - tr) * col;
+		}
+		bl = 1 - br * 0.5 * (1 + sin(6.2831853 * bph + i * 1.5707963));
+		vs = vs * 0.5 * bl;
+		pan = 0.5 + (i / 3 - 0.5) * wid;
+		lo = lo + vs * (1 - pan);
+		ro = ro + vs * pan;
+		if (dtick) {
+			dput(s, 64 + i, pd);
+			dput(s, 68 + i, bl);
+		}
+	}
+	phs = fract(sg(d, s, 8) + cvhz((sg(d, s, 10) - 12) / 12) / samplerate);
+	ss(d, s, 8, phs);
+	sb = sin(6.2831853 * phs) * subl * 0.8;
+	an = svf(d, s * 128 + 25, noise() * air * air * 0.6, min(tone * 3, samplerate * 0.45), 1, 1);
+	tc = clamp(tone * (1 + brv * br * 0.4), 40, samplerate * 0.45);
+	lo = svf(d, s * 128 + 21, lo + an, tc, 1.2, 0) + sb;
+	ro = svf(d, s * 128 + 23, ro + an, tc, 1.2, 0) + sb;
+	outp(b, s, 0, lo * lvl * 0.5);
+	outp(b, s, 1, ro * lvl * 0.5);
+	outp(b, s, 2, brv * 0.5 + 0.5);
+	sk = scope(d, s, (lo + ro) * 0.5, 0, 24);
+	if (dtick) {
+		dput(s, 72, brv);
+		dput(s, 73, tc);
+		dput(s, 74, ci);
+	}
+	return sk;
+}
+
+// FACET: 4-op FM. state 0-3 op phases, 4-5 op 4 feedback, 6-8 carrier ADSR,
+// 9-11 modulator ADSR, 12 vel, 13 tone, 24-26 stage timer for the screen
+m_facet(c, b, d, g, s) {
+	alg = stp(prm(c, s, 0), 8);
+	r2 = peek(g, 540 + stp(prm(c, s, 1), 10), 0);
+	r3 = peek(g, 540 + stp(prm(c, s, 2), 10), 0);
+	r4 = peek(g, 540 + stp(prm(c, s, 3), 10), 0);
+	fb = prm(c, s, 4);
+	bright = clamp(prm(c, s, 5) + inp(c, b, s, 3), 0, 1);
+	velfm = prm(c, s, 6);
+	atk = expm(prm(c, s, 7), 1, 1500);
+	dec = expm(prm(c, s, 8), 10, 4000);
+	sus = prm(c, s, 9);
+	rel = expm(prm(c, s, 10), 20, 3000);
+	mdec = expm(prm(c, s, 11), 10, 4000);
+	tone = expm(prm(c, s, 12), 300, 7000);
+	octv = stp(prm(c, s, 13), 4) - 2;
+	lvl = prm(c, s, 14);
+	gat = inp(c, b, s, 1);
+	if (gat > 0.5 && sg(d, s, 8) <= 0.5) {
+		vv = 0.8;
+		if (srcof(c, s, 2) > 0.5) {
+			vv = clamp(inp(c, b, s, 2), 0, 1);
+		}
+		ss(d, s, 12, vv);
+	}
+	ce = envadsr(d, s, 6, gat, atk, dec, sus, rel);
+	me = envadsr(d, s, 9, gat, atk * 0.5, mdec, sus * 0.4, rel);
+	vel = sg(d, s, 12);
+	f = cvhz(inp(c, b, s, 0) + octv);
+	idx = bright * bright * 8 * (1 + velfm * (vel * 2 - 1)) * me;
+	p1 = sg(d, s, 0) + f / samplerate;
+	wrap = p1 >= 1;
+	p1 = p1 - wrap;
+	ss(d, s, 0, p1);
+	p2 = fract(sg(d, s, 1) + f * r2 / samplerate);
+	ss(d, s, 1, p2);
+	p3 = fract(sg(d, s, 2) + f * r3 / samplerate);
+	ss(d, s, 2, p3);
+	p4 = fract(sg(d, s, 3) + f * r4 / samplerate);
+	ss(d, s, 3, p4);
+	o4 = sin(6.2831853 * p4 + (sg(d, s, 4) + sg(d, s, 5)) * 1.5 * fb);
+	ss(d, s, 5, sg(d, s, 4));
+	ss(d, s, 4, o4);
+	o3 = 0;
+	o2 = 0;
+	o1 = 0;
+	fo = 0;
+	if (alg == 0) {
+		o3 = sin(6.2831853 * p3 + idx * o4);
+		o2 = sin(6.2831853 * p2 + idx * o3);
+		o1 = sin(6.2831853 * p1 + idx * o2);
+		fo = o1;
+	} else if (alg == 1) {
+		o3 = sin(6.2831853 * p3);
+		o2 = sin(6.2831853 * p2 + idx * (o3 + o4) * 0.7);
+		o1 = sin(6.2831853 * p1 + idx * o2);
+		fo = o1;
+	} else if (alg == 2) {
+		o3 = sin(6.2831853 * p3 + idx * o4);
+		o2 = sin(6.2831853 * p2);
+		o1 = sin(6.2831853 * p1 + idx * o2);
+		fo = (o1 + o3) * 0.6;
+	} else if (alg == 3) {
+		o3 = sin(6.2831853 * p3 + idx * o4);
+		o2 = sin(6.2831853 * p2 + idx * o4);
+		o1 = sin(6.2831853 * p1 + idx * o4);
+		fo = (o1 + o2 + o3) * 0.45;
+	} else if (alg == 4) {
+		o3 = sin(6.2831853 * p3);
+		o2 = sin(6.2831853 * p2);
+		o1 = sin(6.2831853 * p1 + idx * (o2 + o3 + o4) * 0.5);
+		fo = o1;
+	} else if (alg == 5) {
+		o3 = sin(6.2831853 * p3 + idx * o4);
+		o2 = sin(6.2831853 * p2 + idx * o3);
+		o1 = sin(6.2831853 * p1);
+		fo = (o1 + o2) * 0.6;
+	} else if (alg == 6) {
+		o3 = sin(6.2831853 * p3 + idx * o4);
+		o2 = sin(6.2831853 * p2);
+		o1 = sin(6.2831853 * p1);
+		fo = (o1 + o2 + o3) * 0.45;
+	} else {
+		o3 = sin(6.2831853 * p3);
+		o2 = sin(6.2831853 * p2);
+		o1 = sin(6.2831853 * p1);
+		fo = (o1 + o2 + o3 + o4 * (0.3 + fb * 0.7)) * 0.35;
+	}
+	y = olp(d, s * 128 + 13, fo, tone) * ce * lvl * (0.5 + 0.5 * vel) * 0.9;
+	outp(b, s, 0, y);
+	outp(b, s, 1, ce);
+	sk = scope(d, s, fo, wrap, max(1, floor(samplerate / max(f, 1) / 64)));
+	vst = sg(d, s, 7);
+	if (vst != sg(d, s, 24)) {
+		ss(d, s, 24, vst);
+		ss(d, s, 25, 0);
+		ss(d, s, 26, ce);
+	}
+	ss(d, s, 25, sg(d, s, 25) + 1);
+	if (dtick) {
+		dput(s, 64, ce);
+		dput(s, 65, vst);
+		dput(s, 66, me * bright);
+		dput(s, 67, gat > 0.5);
+		dput(s, 68, inp(c, b, s, 0) + octv);
+		dput(s, 70, alg);
+		dput(s, 71, sg(d, s, 25) * 1000 / samplerate);
+		dput(s, 72, sg(d, s, 26));
+	}
+	return sk;
+}
+
+// HELIX: state 0 carrier phase, 1 modulator phase, 2 env, 3 last gate,
+// 4 sequence step, 5 pitch, 6 tone, 7 last NEW, 8 sequence seed
+m_helix(c, b, d, g, s) {
+	rat = peek(g, 550 + stp(prm(c, s, 0), 8), 0) * pow(2, (prm(c, s, 1) * 2 - 1) / 12);
+	mw = stp(prm(c, s, 2), 3);
+	fmk = prm(c, s, 3);
+	tim = prm(c, s, 4);
+	sym = prm(c, s, 5) * 2 - 1;
+	sqa = prm(c, s, 6);
+	sl = (stp(prm(c, s, 7), 4) + 1) * 4;
+	tone = expm(prm(c, s, 8), 300, 7000);
+	envm = stp(prm(c, s, 9), 3);
+	dec = expm(prm(c, s, 10), 50, 2500);
+	gl = expm(prm(c, s, 11), 1, 400);
+	octv = stp(prm(c, s, 12), 4) - 2;
+	lvl = prm(c, s, 13);
+	gat = inp(c, b, s, 1);
+	nw = inp(c, b, s, 4);
+	if (nw > 0.5 && sg(d, s, 7) <= 0.5) {
+		ss(d, s, 8, sg(d, s, 8) + 1);
+	}
+	ss(d, s, 7, nw);
+	en = sg(d, s, 2);
+	if (gat > 0.5 && sg(d, s, 3) <= 0.5) {
+		ss(d, s, 4, (sg(d, s, 4) + 1) % sl);
+		if (envm == 0) {
+			en = 1;
+		}
+	}
+	ss(d, s, 3, gat);
+	if (envm == 0) {
+		en = en * exp(-4.6 / (dec * 0.001 * samplerate));
+	} else if (envm == 1) {
+		if (gat > 0.5) {
+			en = 1 + (en - 1) * exp(-250 / samplerate);
+		} else {
+			en = en * exp(-4.6 / (dec * 0.001 * samplerate));
+		}
+	} else {
+		en = 0.6 + (en - 0.6) * exp(-5 / samplerate);
+	}
+	ss(d, s, 2, en);
+	sq = sg(d, s, 4) % sl;
+	seed = sg(d, s, 8);
+	te = clamp(tim + sqa * 0.5 * (hsh(sq + seed * 17, s) * 2 - 1) + inp(c, b, s, 3), 0, 1);
+	fe = clamp(fmk + sqa * 0.4 * (hsh(sq + seed * 17 + 40, s + 3) * 2 - 1), 0, 1);
+	ptgt = inp(c, b, s, 0) + octv;
+	pc = ptgt + (sg(d, s, 5) - ptgt) * exp(-1000 / (gl * samplerate));
+	ss(d, s, 5, pc);
+	f = cvhz(pc);
+	mph = fract(sg(d, s, 1) + f * rat / samplerate);
+	ss(d, s, 1, mph);
+	mo = sin(6.2831853 * mph);
+	if (mw == 1) {
+		mo = 1 - 4 * abs(mph - 0.5);
+	} else if (mw == 2) {
+		mo = 1 - 2 * mph;
+	}
+	cph = sg(d, s, 0) + f / samplerate;
+	wrap = cph >= 1;
+	cph = cph - wrap;
+	ss(d, s, 0, cph);
+	ca = sin(6.2831853 * cph + fe * fe * 6 * mo + inp(c, b, s, 2) * 3);
+	fo = sin(1.5707963 * (ca * (1 + te * 5) + sym * 0.8));
+	y = olp(d, s * 128 + 6, fo, tone * (0.25 + 0.75 * en)) * en * lvl * 0.8;
+	outp(b, s, 0, y);
+	outp(b, s, 1, mo * 0.5);
+	outp(b, s, 2, en);
+	sk = scope(d, s, fo, wrap, max(1, floor(samplerate / max(f, 1) / 64)));
+	if (dtick) {
+		dput(s, 64, sq);
+		dput(s, 65, te);
+		dput(s, 66, fe);
+		dput(s, 67, en);
+		dput(s, 68, sl);
+		dput(s, 69, seed);
+		dput(s, 70, gat > 0.5);
+	}
+	return sk;
+}
+
+// REEL tape voices: 0 STRINGS 1 CELLO 2 FLUTE 3 CHOIR 4 BRASS 5 ORGAN
+reelwave(tp, ph, dt) {
+	r = 0;
+	if (tp == 2) {
+		r = sin(6.2831853 * ph) + 0.22 * sin(12.566371 * ph) + 0.07 * sin(18.849556 * ph);
+	} else if (tp == 5) {
+		r = (sin(6.2831853 * ph) + sin(12.566371 * ph) + 0.8 * sin(25.132741 * ph) + 0.35 * sin(37.699112 * ph)) * 0.4;
+	} else {
+		r = 2 * ph - 1 - blep(ph, dt);
+		if (tp == 1) {
+			sq = (ph < 0.5) * 2 - 1 + blep(ph, dt) - blep(fract(ph + 0.5), dt);
+			r = r * 0.6 + sq * 0.4;
+		}
+	}
+	return r;
+}
+
+// REEL: state 0-5 phases (note*2 + j), 6 env, 7 tape position, 8 last gate,
+// 9 wow, 10 flutter, 11-14 formant svfs, 15 tone, 16-17 breath svf
+m_reel(c, b, d, g, s) {
+	tp = stp(prm(c, s, 0), 6);
+	ch = stp(prm(c, s, 1), 6);
+	attk = expm(prm(c, s, 2), 0.3, 3);
+	rel = expm(prm(c, s, 3), 50, 3000);
+	ln = 2 + prm(c, s, 4) * 10;
+	wow = prm(c, s, 5);
+	flut = prm(c, s, 6);
+	age = prm(c, s, 7);
+	tone = expm(prm(c, s, 8), 400, 12800) * pow(2, inp(c, b, s, 3) * 2);
+	octv = stp(prm(c, s, 9), 4) - 2;
+	lvl = prm(c, s, 10);
+	// per tape: detune (cents), attack (s), formant, breath
+	det = 9;
+	ata = 0.18;
+	form = 0;
+	brth = 0;
+	if (tp == 1) {
+		det = 5;
+		ata = 0.12;
+	} else if (tp == 2) {
+		det = 3;
+		ata = 0.09;
+		brth = 0.35;
+	} else if (tp == 3) {
+		det = 11;
+		ata = 0.3;
+		form = 1;
+		brth = 0.08;
+	} else if (tp == 4) {
+		det = 4;
+		ata = 0.07;
+		form = 0.4;
+	} else if (tp == 5) {
+		det = 2;
+		ata = 0.02;
+	}
+	gat = inp(c, b, s, 1);
+	if (gat > 0.5 && sg(d, s, 8) <= 0.5) {
+		ss(d, s, 7, 0);
+	}
+	ss(d, s, 8, gat);
+	tpos = sg(d, s, 7) + 1;
+	ss(d, s, 7, tpos);
+	en = sg(d, s, 6);
+	if (gat > 0.5) {
+		if (tpos < ln * samplerate) {
+			en = min(1, en + 1 / (ata * attk * samplerate));
+		} else {
+			en = en * exp(-10 / samplerate);
+		}
+	} else {
+		en = en * exp(-4.6 / (rel * 0.001 * samplerate));
+	}
+	ss(d, s, 6, en);
+	wph = fract(sg(d, s, 9) + 0.55 / samplerate);
+	ss(d, s, 9, wph);
+	fph = fract(sg(d, s, 10) + 6.5 / samplerate);
+	ss(d, s, 10, fph);
+	cents = sin(6.2831853 * wph) * wow * wow * 28 + sin(6.2831853 * fph) * flut * flut * 9 + inp(c, b, s, 2) * 50;
+	pc = inp(c, b, s, 0) + octv + cents / 1200;
+	f = cvhz(pc);
+	nn = peek(g, 630 + ch, 0);
+	x = 0;
+	wrap = 0;
+	for (i = 0; i < 3; i += 1) {
+		if (i < nn) {
+			fi = f * pow(2, peek(g, 600 + ch * 4 + i, 0) / 12);
+			for (j = 0; j < 2; j += 1) {
+				dtj = min(fi * pow(2, (j * 2 - 1) * det / 1200), samplerate * 0.45) / samplerate;
+				ph = sg(d, s, i * 2 + j) + dtj;
+				if (ph >= 1) {
+					ph = ph - 1;
+					if (i == 0 && j == 0) {
+						wrap = 1;
+					}
+				}
+				ss(d, s, i * 2 + j, ph);
+				x = x + reelwave(tp, ph, dtj);
+			}
+		}
+	}
+	x = x / (1 + nn);
+	if (form > 0) {
+		x = x + form * 1.2 * (svf(d, s * 128 + 11, x, 720, 0.33, 1) * 0.33 + svf(d, s * 128 + 13, x, 1180, 0.33, 1) * 0.33);
+	}
+	if (brth > 0) {
+		x = x + svf(d, s * 128 + 16, noise(), min(f * 2, samplerate * 0.45), 1, 1) * brth * 0.5;
+	}
+	x = x + noise() * age * age * 0.02;
+	x = tanh(x * (1 + age * 0.7)) / (1 + age * 0.35);
+	y = olp(d, s * 128 + 15, x, min(tone, samplerate * 0.45)) * en * lvl * 0.7;
+	outp(b, s, 0, y);
+	outp(b, s, 1, en);
+	sk = scope(d, s, x, wrap, max(1, floor(2 * samplerate / max(f, 1) / 64)));
+	if (dtick) {
+		dput(s, 64, en);
+		dput(s, 65, tpos / samplerate);
+		dput(s, 66, ln);
+		dput(s, 67, gat > 0.5);
+		dput(s, 68, cents);
+		dput(s, 69, tp);
+		dput(s, 70, pc);
+	}
+	return sk;
+}

@@ -116,6 +116,16 @@ fs.mkdirSync(out, { recursive: true });
         if (m.type.id === 'slope') { mon[b + 64] = (tick * 0.05) % 2; mon[b + 66] = 1; mon[b + 67] = 0.3; mon[b + 68] = 0.6; }
         if (m.type.id === 'build') { mon[b + 64] = (tick * 0.01) % 1; mon[b + 66] = 1; mon[b + 67] = 4; mon[b + 68] = 2.5; }
         if (m.type.id === 'perf') { mon[b + 66] = tick % 16; mon[b + 67] = (tick >> 1) % 16; }
+        const id = m.type.id;
+        if (id === 'titan') { mon[b + 65] = 400 + 300 * Math.sin(tick * 0.3); mon[b + 70] = -1; mon[b + 64] = Math.sin(tick * 0.5); }
+        if (id === 'vcfq') { mon[b + 64] = 900; mon[b + 65] = 5; mon[b + 66] = m.i % 4; }
+        if (id === 'geiger') { mon[b + 64] = 300; mon[b + 65] = Math.floor(tick * 1.7); }
+        if (id === 'bodies') { mon[b + 64] = 1; mon[b + 65] = Math.floor(tick / 8); for (let i = 0; i < 6; i++) mon[b + 80 + i] = 0.3 / (i + 1); }
+        if (id === 'facet') { mon[b + 70] = m.i ? 3 : 1; mon[b + 65] = 2; mon[b + 71] = 100; mon[b + 64] = 0.7; mon[b + 66] = 0.6; mon[b + 68] = 0; mon[b + 67] = 1; }
+        if (id === 'helix') { mon[b + 68] = 8; mon[b + 64] = tick % 8; mon[b + 67] = 0.8; }
+        if (id === 'reel') { mon[b + 65] = 3.2; mon[b + 66] = 8; mon[b + 67] = 1; mon[b + 68] = 8 * Math.sin(tick * 0.2); mon[b + 70] = 0; }
+        if (id === 'mantle') { [0, 4, 7, 11].forEach((v, i) => { mon[b + 64 + i] = v - 12; }); mon[b + 74] = 1; }
+        if (id === 'lpg') { mon[b + 66] = Math.floor(tick / 6); mon[b + 67] = Math.floor(tick / 9); }
       });
     };
     for (let f = 0; f < 60; f++) { window.__fake(); ui.poll(); }

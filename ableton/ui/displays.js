@@ -976,3 +976,355 @@ DISPLAYS.timing = function (g, m, x, y, w, h, c) {
 };
 DISPLAYS.timing.poll = function (m) { histPush(m, 'in', m.d[64] || 0, 70); histPush(m, 'out', m.d[65] || 0, 70); };
 DISPLAYS.timing.title = function (m) { return 'TIMING ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + fmtVal(m.type.knobs[2], m.vals[2]); };
+
+// ================================================================ batch 3
+function knobi(m, key, n) { return Math.floor(knobv(m, key) * (n - 1) + 0.5); }
+function fmtHz(f) { return f >= 1000 ? (f / 1000).toFixed(1) + 'k' : Math.round(f) + ''; }
+// a filter magnitude response (0 LP, 1 BP, 2 HP, 3 NOTCH) across 20 Hz..20 kHz
+function respPts(mode, fc, q, x, y, w, h, top) {
+	var p = [];
+	for (var i = 0; i <= 56; i++) {
+		var f = 20 * Math.pow(1000, i / 56), r = f / fc, den = Math.sqrt((1 - r * r) * (1 - r * r) + (r / q) * (r / q));
+		var mag = [1 / den, (r / q) / den, r * r / den, Math.abs(1 - r * r) / den][mode] || 0;
+		var db = 20 * Math.log(Math.max(mag, 1e-4)) / Math.LN10;
+		p.push(x + w * i / 56, y + h * (top / (top + 42)) - Math.max(-42, Math.min(top, db)) / (top + 42) * h);
+	}
+	return p;
+}
+function fcX(fc, x, w) { return x + w * Math.log(Math.max(20, Math.min(20000, fc)) / 20) / Math.log(1000); }
+
+// ---- TITAN: a wavetable stack, the live wobble and the cutoff it drives
+function titanJS(t, ph, pos) {
+	var T = 2 * Math.PI;
+	if (t === 0) { var sw = 2 * ph - 1, sq = ph < 0.5 ? 1 : -1; return sw + (sq - sw) * pos; }
+	if (t === 1) return Math.sin(T * ph + (1.2 + 5.8 * pos) * Math.sin(T * ph));
+	if (t === 2) return Math.sin(T * ph * (3 + 10 * pos)) * (0.5 - 0.5 * Math.cos(T * ph)) * 1.4;
+	if (t === 3) return Math.sin(Math.PI / 2 * (1.2 + 4.8 * pos) * Math.sin(T * ph));
+	if (t === 4) return Math.sin(T * ph * (1 + 2.7 * pos)) * (1 - ph * 0.6);
+	var pw = 0.5 - 0.38 * pos, s2 = 2 * ph - 1, pu = ph < pw ? 1 : -1;
+	return s2 + (pu - s2) * pos;
+}
+DISPLAYS.titan = function (g, m, x, y, w, h, c) {
+	var d = m.d, t1 = knobi(m, 't1', 6), pa = d[68] || knobv(m, 'p1'), i, k;
+	var ww = w * 0.46, fr = 8, dx = 2.6, dy = 3.2, fw = ww - fr * dx - 4, fh = h - fr * dy - 2;
+	// frames from the back (pos 1) to the front (pos 0); the live position glows
+	for (k = fr - 1; k >= 0; k--) {
+		var pos = k / (fr - 1), ox = x + k * dx, oy = y + (fr - 1 - k) * dy, p = [];
+		for (i = 0; i <= 48; i++) p.push(ox + fw * i / 48, oy + fh / 2 - titanJS(t1, i / 48, pos) * fh * 0.42);
+		faint(g, p, c, 1, 0.12 + 0.2 * (1 - Math.abs(pos - pa)));
+	}
+	var ox2 = x + pa * (fr - 1) * dx, oy2 = y + (1 - pa) * (fr - 1) * dy, pl = [];
+	faint(g, scopePts(d, ox2, oy2, fw, fh, 1.1), c, 1.6, 0.25);
+	for (i = 0; i <= 64; i++) pl.push(ox2 + fw * i / 64, oy2 + fh / 2 - titanJS(t1, i / 64, pa) * fh * 0.42);
+	glow(g, pl, c, 1.3, 1);
+	// wobble lane and the cutoff riding on it
+	var rx = x + ww + 8, rw = w - ww - 8;
+	var wb = hist(m, 'wob', 80), fcH = hist(m, 'fc', 80);
+	box(g, rx, y + h * 0.5, rw, 1, [1, 1, 1], 0.07);
+	traceLine(g, wb, rx, y + 2, rw, h * 0.55, c, 1.2, 1);
+	var pf = [];
+	for (i = 0; i < fcH.length; i++) pf.push(rx + rw * i / (fcH.length - 1), y + h - 2 - clamp01(Math.log(Math.max(fcH[i], 20) / 20) / Math.log(700)) * (h * 0.5));
+	glow(g, pf, [1, 0.8, 0.35], 1.1, 0.9);
+	dot(g, rx + rw, pf[pf.length - 1], 2.2, [1, 0.8, 0.35], 1);
+	small(g, fmtHz(d[65] || 0), rx + rw, y + h - 1, [1, 0.8, 0.35, 0.8], 'r', 6.5);
+	if (d[67] > 0.5) dot(g, rx + 4, y + 4, 2, [0.4, 1, 0.5], 1);
+	box(g, x + w - 3, y + h, 3, -h * clamp01(d[71] || 0), c, 0.8);
+};
+DISPLAYS.titan.poll = function (m) { histPush(m, 'wob', m.d[64] || 0, 80); histPush(m, 'fc', m.d[65] || 20, 80); };
+DISPLAYS.titan.title = function (m) {
+	return 'TITAN ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  WOB ' + fmtVal(m.type.knobs[12], m.vals[12]) + (m.d[67] > 0.5 ? '  ' + noteName(60 + (m.d[70] || 0) * 12) : '');
+};
+
+// ---- BODIES: the struck body vibrating in its modes, and the mode spectrum
+var BODY_R = [[1, 2.003, 3.009, 4.02, 5.04, 6.07], [1, 3.93, 9.23, 16.7, 25.8, 36.4], [1, 1.59, 2.14, 2.30, 2.65, 2.92],
+	[1, 2.32, 4.25, 6.63, 9.38, 12.5], [1, 3, 5, 7, 9, 11]];
+DISPLAYS.bodies = function (g, m, x, y, w, h, c) {
+	var d = m.d, mdl = knobi(m, 'model', 5), i, n, fl = m.h.flash || 0;
+	var bw = w * 0.66, cy = y + h / 2;
+	var e = [];
+	for (n = 0; n < 6; n++) e.push(Math.min(1.5, (d[80 + n] || 0) * 3));
+	if (mdl === 2) {
+		// membrane: rings breathing with each mode
+		for (n = 0; n < 6; n++) {
+			var rr = (h / 2 - 2) * (n + 1) / 6 * (1 + e[n] * 0.12 * Math.cos(frame * 0.9 * BODY_R[2][n]));
+			g.ellipse(x + bw / 2 - rr * 1.6, cy - rr, rr * 3.2, rr * 2);
+			g.set_source_rgba(c[0], c[1], c[2], 0.15 + 0.6 * Math.min(1, e[n]));
+			g.set_line_width(1.2);
+			g.stroke();
+		}
+	} else {
+		var p = [];
+		for (i = 0; i <= 64; i++) {
+			var u = i / 64, v = 0;
+			for (n = 0; n < 6; n++) v += e[n] * Math.sin((n + 1) * Math.PI * u) * Math.cos(frame * (0.45 + 0.4 * n) + n);
+			p.push(x + u * bw, cy - Math.max(-1, Math.min(1, v * 0.6)) * (h / 2 - 3));
+		}
+		box(g, x, cy, bw, 1, [1, 1, 1], 0.08);
+		glow(g, p, c, 1.4, 1);
+	}
+	var sx = x + bw * (knobv(m, 'pos') * 0.9 + 0.05);
+	box(g, sx, y, 1, h, [1, 0.8, 0.35], 0.35 + 0.6 * fl);
+	dot(g, sx, y + 3, 2 + fl * 2, [1, 0.8, 0.35], 0.6 + 0.4 * fl);
+	// mode spectrum
+	var rx = x + bw + 8, rw = w - bw - 8, top = BODY_R[mdl][5];
+	for (n = 0; n < 6; n++) {
+		var mx = rx + rw * Math.log(BODY_R[mdl][n]) / Math.log(top * 1.15);
+		box(g, mx, y + h, 2.5, -(h - 4) * Math.min(1, e[n]), c, 0.9);
+		box(g, mx, y + 2, 2.5, h - 2, [1, 1, 1], 0.05);
+	}
+};
+DISPLAYS.bodies.poll = function (m) {
+	m.h.flash = (m.h.flash || 0) * 0.82;
+	if (m.d[65] !== m.h.hits) { if (m.h.hits !== undefined) m.h.flash = 1; m.h.hits = m.d[65]; }
+};
+DISPLAYS.bodies.title = function (m) { return 'BODIES ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  DECAY ' + Math.round(m.vals[2] * 100) + '%'; };
+
+// ---- GEIGER: a needle meter in counts per minute and the click raster
+DISPLAYS.geiger = function (g, m, x, y, w, h, c) {
+	var d = m.d, cx = x + w * 0.32, cy = y + h + 6, R = Math.min(w * 0.3, h + 2), i;
+	var a0 = Math.PI * 1.2, a1 = Math.PI * 1.8;
+	g.arc(cx, cy, R, a0, a1);
+	g.set_source_rgba(c[0], c[1], c[2], 0.35);
+	g.set_line_width(1.2);
+	g.stroke();
+	for (i = 0; i <= 4; i++) {
+		var a = a0 + (a1 - a0) * i / 4;
+		g.move_to(cx + Math.cos(a) * (R - 5), cy + Math.sin(a) * (R - 5));
+		g.line_to(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+		if (i > 0) small(g, ['', '10', '100', '1k', '10k'][i], cx + Math.cos(a) * (R + 7), cy + Math.sin(a) * (R + 7) + 2, [1, 1, 1, 0.45], 'c', 5.5);
+	}
+	g.set_source_rgba(c[0], c[1], c[2], 0.6);
+	g.stroke();
+	// red zone
+	g.arc(cx, cy, R - 2, a0 + (a1 - a0) * 0.78, a1);
+	g.set_source_rgba(1, 0.3, 0.25, 0.7);
+	g.set_line_width(2.5);
+	g.stroke();
+	var nv = m.h.needle || 0, an = a0 + (a1 - a0) * nv;
+	glow(g, [cx, cy, cx + Math.cos(an) * (R - 3), cy + Math.sin(an) * (R - 3)], [1, 0.95, 0.85], 1, 1);
+	dot(g, cx, cy - 1, 3, c, 1);
+	// tube flash and the click raster
+	var rx = x + w * 0.66, rw = w - w * 0.66, fl = m.h.flash || 0;
+	rrect(g, rx, y, rw, 9, 4);
+	g.set_source_rgba(c[0], c[1], c[2], 0.15 + 0.85 * fl);
+	g.fill();
+	var ras = hist(m, 'ras', 40), lh = (h - 14) / 4;
+	for (i = 0; i < ras.length; i++) {
+		var k = ras[i];
+		for (var j = 0; j < Math.min(k, 4); j++) box(g, rx + rw * i / ras.length, y + 13 + j * lh, Math.max(1, rw / ras.length - 0.5), lh - 1.5, c, 0.3 + 0.7 * i / ras.length);
+	}
+	small(g, Math.round(d[64] || 0) + ' CPM', x + w * 0.32, y + h - 1, [1, 1, 1, 0.7], 'c', 7);
+};
+DISPLAYS.geiger.poll = function (m) {
+	var d = m.d, cnt = d[65] || 0, last = m.h.cnt === undefined ? cnt : m.h.cnt, nn = Math.max(0, cnt - last);
+	m.h.cnt = cnt;
+	histPush(m, 'ras', nn, 40);
+	m.h.flash = nn > 0 ? 1 : (m.h.flash || 0) * 0.7;
+	var tgt = clamp01(Math.log(1 + (d[64] || 0)) / Math.LN10 / 4);
+	m.h.needle = (m.h.needle || 0) + (tgt - (m.h.needle || 0)) * 0.15 + (nn > 0 ? 0.01 : 0);
+};
+DISPLAYS.geiger.title = function (m) { return 'GEIGER ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]); };
+
+// ---- VCF-Q: the response at the live cutoff over what passes through
+DISPLAYS.vcfq = function (g, m, x, y, w, h, c) {
+	var d = m.d, fc = d[64] || 800, q = d[65] || 1, md = Math.round(d[66] || 0);
+	faint(g, scopePts(d, x, y + h * 0.15, w, h * 0.7, 1.2), c, 1.2, 0.22);
+	var p = respPts(md, fc, q, x, y, w, h, 24);
+	pathPts(g, p); g.line_to(x + w, y + h); g.line_to(x, y + h); g.close_path();
+	lin(g, 0, y, 0, y + h, [[0, [c[0], c[1], c[2], 0.25]], [1, [c[0], c[1], c[2], 0.02]]]);
+	g.fill();
+	glow(g, p, c, 1.3, 1);
+	var px = fcX(fc, x, w);
+	box(g, px, y, 1, h, [1, 0.8, 0.35], 0.4);
+	dot(g, px, y + 4, 2.2, [1, 0.8, 0.35], 1);
+	box(g, x + w - 3, y + h, 3, -h * clamp01((d[67] || 0) * 1.5), [1, 1, 1], 0.6);
+};
+DISPLAYS.vcfq.title = function (m) { var d = m.d; return 'VCF-Q ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[2], m.vals[2]) + '  ' + fmtHz(d[64] || 0) + 'Hz  Q ' + (d[65] || 0).toFixed(1); };
+
+// ---- LPG DUO: two vactrol bulbs and their openness over time
+DISPLAYS.lpg = function (g, m, x, y, w, h, c) {
+	var d = m.d;
+	for (var k = 0; k < 2; k++) {
+		var ly = y + k * (h / 2), lh = h / 2 - 3, op = clamp01(d[64 + k] || 0), fl = (m.h['fl' + k] || 0);
+		var bx = x + 10, by = ly + lh / 2;
+		g.ellipse(bx - 10, by - 10, 20, 20);
+		g.set_source_rgba(c[0], c[1], c[2], 0.06 + 0.2 * op);
+		g.fill();
+		g.ellipse(bx - 5, by - 5, 10, 10);
+		g.set_source_rgba(1, 0.75 + 0.2 * op, 0.4 + 0.5 * op, 0.15 + 0.85 * op);
+		g.fill();
+		if (fl > 0.05) {
+			g.ellipse(bx - 8 - fl * 4, by - 8 - fl * 4, 16 + fl * 8, 16 + fl * 8);
+			g.set_source_rgba(c[0], c[1], c[2], 0.5 * fl);
+			g.set_line_width(1.2);
+			g.stroke();
+		}
+		var a = hist(m, 'op' + k, 70), p = [], tx = x + 26, tw = w - 26;
+		for (var i = 0; i < a.length; i++) p.push(tx + tw * i / (a.length - 1), ly + lh - a[i] * (lh - 2));
+		pathPts(g, p); g.line_to(tx + tw, ly + lh); g.line_to(tx, ly + lh); g.close_path();
+		g.set_source_rgba(c[0], c[1], c[2], 0.15);
+		g.fill();
+		glow(g, p, c, 1.1, 1);
+		small(g, fmtVal(m.type.knobs[k * 3 + 1], m.vals[k * 3 + 1]), x + w, ly + 7, [1, 1, 1, 0.5], 'r', 6);
+	}
+};
+DISPLAYS.lpg.poll = function (m) {
+	for (var k = 0; k < 2; k++) {
+		histPush(m, 'op' + k, clamp01(m.d[64 + k] || 0), 70);
+		var hc = m.d[66 + k];
+		m.h['fl' + k] = (m.h['fl' + k] || 0) * 0.8;
+		if (hc !== m.h['hc' + k]) { if (m.h['hc' + k] !== undefined) m.h['fl' + k] = 1; m.h['hc' + k] = hc; }
+	}
+};
+
+// ---- MANTLE: four breathing voices, each a slow wave that beats against itself
+DISPLAYS.mantle = function (g, m, x, y, w, h, c) {
+	var d = m.d, br = d[72] || 0, lh = h / 4, beat = knobv(m, 'beat') * 14;
+	rrect(g, x, y, w, h, 3);
+	g.set_source_rgba(c[0], c[1], c[2], 0.03 + 0.05 * (br * 0.5 + 0.5) * knobv(m, 'breath'));
+	g.fill();
+	var cols = [c, [0.75, 0.6, 1, 1], [0.5, 0.9, 1, 1], [1, 0.8, 0.5, 1]];
+	for (var i = 0; i < 4; i++) {
+		var pv = d[64 + i] || 0, lv = clamp01(d[68 + i] || 0), cy = y + h - (i + 0.5) * lh, p = [];
+		var cyc = 2 + ((pv % 24) + 24) % 24 / 4;
+		var ph = frame * 0.03 * (1 + i * 0.25);
+		for (var k = 0; k <= 80; k++) {
+			var u = k / 80;
+			var env = Math.cos(Math.PI * (u * beat / 14 + frame * 0.004 * beat));
+			p.push(x + 22 + (w - 22) * u, cy - Math.sin(2 * Math.PI * (u * cyc + ph)) * (lh / 2 - 1) * lv * (0.55 + 0.45 * env));
+		}
+		glow(g, p, cols[i], 1, 0.35 + 0.65 * lv);
+		small(g, noteName(60 + pv), x, cy + 3, [cols[i][0], cols[i][1], cols[i][2], 0.5 + 0.5 * lv], 'l', 6.5);
+	}
+};
+DISPLAYS.mantle.title = function (m) {
+	var d = m.d, ch = ['I', 'vi', 'IV', 'V'][Math.round(d[74] || 0)] || 'I';
+	return 'MANTLE ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + ' ' + fmtVal(m.type.knobs[1], m.vals[1]) + '  ' + ch;
+};
+
+// ---- FACET: the algorithm drawn as an operator graph, and the envelope
+// op positions in a 3x3 grid (col, row) and modulation edges [from, to]
+var FACET_G = [
+	{ p: [[1, 2], [1, 1.33], [1, 0.67], [1, 0]], e: [[4, 3], [3, 2], [2, 1]] },
+	{ p: [[1, 2], [1, 1], [0.4, 0], [1.6, 0]], e: [[3, 2], [4, 2], [2, 1]] },
+	{ p: [[0.4, 2], [0.4, 0.8], [1.6, 2], [1.6, 0.8]], e: [[2, 1], [4, 3]] },
+	{ p: [[0.2, 2], [1, 2], [1.8, 2], [1, 0.6]], e: [[4, 1], [4, 2], [4, 3]] },
+	{ p: [[1, 2], [0.2, 0.7], [1, 0.7], [1.8, 0.7]], e: [[2, 1], [3, 1], [4, 1]] },
+	{ p: [[0.4, 2], [1.6, 2], [1.6, 1], [1.6, 0]], e: [[4, 3], [3, 2]] },
+	{ p: [[0.2, 2], [1, 2], [1.8, 2], [1.8, 0.8]], e: [[4, 3]] },
+	{ p: [[0.1, 2], [0.7, 2], [1.3, 2], [1.9, 2]], e: [] }
+];
+var FACET_CAR = [[1], [1], [1, 3], [1, 2, 3], [1], [1, 2], [1, 2, 3], [1, 2, 3, 4]];
+DISPLAYS.facet = function (g, m, x, y, w, h, c) {
+	var d = m.d, alg = Math.round(d[70] !== undefined ? d[70] : knobi(m, 'alg', 8)), G = FACET_G[alg] || FACET_G[0];
+	var gw = w * 0.38, ce = clamp01(d[64] || 0), me = clamp01(d[66] || 0), i;
+	faint(g, scopePts(d, x, y, w * 0.6, h, 1.1), c, 1.2, 0.18);
+	function P(k) { var q = G.p[k - 1]; return [x + 8 + q[0] / 2 * (gw - 16), y + 6 + (2 - q[1]) / 2 * (h - 14)]; }
+	for (i = 0; i < G.e.length; i++) {
+		var a = P(G.e[i][0]), b = P(G.e[i][1]);
+		glow(g, [a[0], a[1], b[0], b[1]], [1, 0.8, 0.35], 1, 0.25 + 0.75 * me);
+	}
+	var car = FACET_CAR[alg];
+	for (var k = 1; k <= 4; k++) {
+		var q = P(k), isC = car.indexOf(k) >= 0, lv = isC ? ce : me, col = isC ? c : [1, 0.8, 0.35];
+		rrect(g, q[0] - 7, q[1] - 6, 14, 12, 2);
+		g.set_source_rgba(col[0] * (0.2 + 0.8 * lv), col[1] * (0.2 + 0.8 * lv), col[2] * (0.2 + 0.8 * lv), 1);
+		g.fill();
+		small(g, '' + k, q[0], q[1] + 3, lv > 0.5 ? [0, 0, 0, 0.85] : [1, 1, 1, 0.7], 'c', 7);
+		if (k === 4 && knobv(m, 'fb') > 0.05) {
+			g.arc(q[0] + 9, q[1] - 6, 4, Math.PI, Math.PI * 2.6);
+			g.set_source_rgba(1, 0.8, 0.35, 0.3 + 0.6 * me);
+			g.set_line_width(1);
+			g.stroke();
+		}
+	}
+	for (i = 0; i < car.length; i++) { var o = P(car[i]); box(g, o[0] - 0.5, o[1] + 6, 1, y + h - o[1] - 6, c, 0.25 + 0.6 * ce); }
+	drawEnv(g, x + gw + 8, y, w - gw - 8, h, knobexp(m, 'atk'), knobexp(m, 'dec'), knobv(m, 'sus'), knobexp(m, 'rel'),
+		0, d[65] || 0, d[71] || 0, d[72] || 0, ce, c);
+};
+DISPLAYS.facet.title = function (m) {
+	var d = m.d;
+	return 'FACET ' + (m.i + 1) + '  ALG ' + fmtVal(m.type.knobs[0], m.vals[0]) + (d[67] > 0.5 ? '  ' + noteName(60 + (d[68] || 0) * 12) : '');
+};
+
+// ---- HELIX: the folded waveform and its timbre sequence
+var HELIX_RAT = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
+DISPLAYS.helix = function (g, m, x, y, w, h, c) {
+	var d = m.d, te = d[65] !== undefined ? d[65] : knobv(m, 'timbre'), fe = d[66] !== undefined ? d[66] : knobv(m, 'fm');
+	var rat = HELIX_RAT[knobi(m, 'ratio', 8)], mw = knobi(m, 'mwave', 3), sym = knobv(m, 'sym') * 2 - 1;
+	var ww = w * 0.55, p = [], i;
+	faint(g, scopePts(d, x, y + 2, ww, h - 4, 1), c, 1.4, 0.25);
+	for (i = 0; i <= 96; i++) {
+		var ph = i / 96, mp = (ph * rat) % 1;
+		var mo = mw === 0 ? Math.sin(2 * Math.PI * mp) : (mw === 1 ? 1 - 4 * Math.abs(mp - 0.5) : 1 - 2 * mp);
+		var ca = Math.sin(2 * Math.PI * ph + fe * fe * 6 * mo);
+		var fo = Math.sin(Math.PI / 2 * (ca * (1 + te * 5) + sym * 0.8));
+		p.push(x + ww * ph, y + h / 2 - fo * (h / 2 - 3));
+	}
+	glow(g, p, c, 1.2, 0.9 * (0.4 + 0.6 * clamp01((d[67] || 0) * 1.5)) + 0.1);
+	// sequence: timbre (bar) and FM (dot) per step
+	var sl = d[68] || 8, cur = Math.round(d[64] || 0), seed = d[69] || 0, sqa = knobv(m, 'seqamt');
+	var sx = x + ww + 8, sw = (w - ww - 8) / sl;
+	for (i = 0; i < sl; i++) {
+		var tv = clamp01(knobv(m, 'timbre') + sqa * 0.5 * (hshJS(i + seed * 17, m.slot) * 2 - 1));
+		var fv = clamp01(knobv(m, 'fm') + sqa * 0.4 * (hshJS(i + seed * 17 + 40, m.slot + 3) * 2 - 1));
+		var on = i === cur;
+		box(g, sx + i * sw + 0.5, y + h, Math.max(1, sw - 1.5), -(h - 8) * tv, on ? [1, 1, 1] : c, on ? 0.95 : 0.45);
+		dot(g, sx + i * sw + sw / 2 - 0.5, y + h - (h - 8) * fv, on ? 2 : 1.2, [1, 0.8, 0.35], on ? 1 : 0.6);
+	}
+};
+DISPLAYS.helix.title = function (m) { return 'HELIX ' + (m.i + 1) + '  RATIO ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + fmtVal(m.type.knobs[9], m.vals[9]); };
+
+// ---- REEL: two turning tape reels, the tape running out, the wow
+function drawReel(g, cx, cy, r, hub, ang, c, lit) {
+	g.ellipse(cx - r, cy - r, r * 2, r * 2);
+	g.set_source_rgba(0.25, 0.17, 0.1, 0.9);
+	g.fill();
+	g.ellipse(cx - hub - 3, cy - hub - 3, hub * 2 + 6, hub * 2 + 6);
+	g.set_source_rgba(c[0], c[1], c[2], 0.2 + 0.4 * lit);
+	g.set_line_width(1.2);
+	g.stroke();
+	for (var k = 0; k < 3; k++) {
+		var a = ang + k * Math.PI * 2 / 3;
+		g.move_to(cx + Math.cos(a) * 2, cy + Math.sin(a) * 2);
+		g.line_to(cx + Math.cos(a) * (hub + 2), cy + Math.sin(a) * (hub + 2));
+	}
+	g.set_source_rgba(c[0], c[1], c[2], 0.5 + 0.5 * lit);
+	g.set_line_width(1.6);
+	g.stroke();
+	dot(g, cx, cy, 1.6, [1, 1, 1], 0.8);
+}
+DISPLAYS.reel = function (g, m, x, y, w, h, c) {
+	var d = m.d, en = clamp01(d[64] || 0), tp = d[65] || 0, ln = d[66] || 8, fr = clamp01(tp / ln);
+	if (d[67] < 0.5 && en < 0.01) fr = 0;
+	var rmax = Math.min(h / 2 - 1, w * 0.13), hub = rmax * 0.32;
+	var r1 = hub + (rmax - hub) * Math.sqrt(1 - fr * 0.85), r2 = hub + (rmax - hub) * Math.sqrt(0.15 + fr * 0.85);
+	var c1 = x + rmax + 2, c2 = x + w * 0.5 - rmax, cy = y + h / 2 - 2, ang = m.h.ang || 0;
+	// tape path under the heads
+	g.move_to(c1, cy + r1); g.line_to(c1 + 6, y + h - 1); g.line_to(c2 - 6, y + h - 1); g.line_to(c2, cy + r2);
+	g.set_source_rgba(0.45, 0.3, 0.18, 0.9);
+	g.set_line_width(1.5);
+	g.stroke();
+	box(g, (c1 + c2) / 2 - 5, y + h - 4, 10, 4, c, 0.4 + 0.6 * en);
+	drawReel(g, c1, cy, r1, hub, ang, c, en);
+	drawReel(g, c2, cy, r2, hub, ang * r1 / r2, c, en);
+	// right half: tape counter, wow trace and level
+	var rx = x + w * 0.5 + 8, rw = w * 0.5 - 8;
+	box(g, rx, y + 2, rw, 4, [1, 1, 1], 0.08);
+	box(g, rx, y + 2, rw * fr, 4, fr > 0.85 ? [1, 0.4, 0.3] : c, 0.9);
+	traceLine(g, hist(m, 'wow', 70), rx, y + 10, rw, h * 0.45, [1, 0.8, 0.35], 1, 0.9);
+	var lv = hist(m, 'env', 70), p = [];
+	for (var i = 0; i < lv.length; i++) p.push(rx + rw * i / (lv.length - 1), y + h - 1 - lv[i] * (h * 0.4));
+	glow(g, p, c, 1.2, 1);
+	small(g, tp.toFixed(1) + 's / ' + ln.toFixed(1) + 's', rx + rw, y + h * 0.55, [1, 1, 1, 0.55], 'r', 6);
+};
+DISPLAYS.reel.poll = function (m) {
+	var d = m.d, en = d[64] || 0;
+	if (en > 0.01) m.h.ang = (m.h.ang || 0) + 0.22 * (1 + (d[68] || 0) / 120);
+	histPush(m, 'wow', Math.max(-1, Math.min(1, (d[68] || 0) / 30)), 70);
+	histPush(m, 'env', clamp01(en), 70);
+};
+DISPLAYS.reel.title = function (m) {
+	var d = m.d;
+	return 'REEL ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + fmtVal(m.type.knobs[1], m.vals[1]) + (d[67] > 0.5 ? '  ' + noteName(60 + (d[70] || 0) * 12) : '');
+};

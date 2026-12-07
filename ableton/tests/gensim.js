@@ -15,6 +15,8 @@ function tan(x) { return Math.tan(x); }
 function sin(x) { return Math.sin(x); }
 function cos(x) { return Math.cos(x); }
 function exp(x) { return Math.exp(x); }
+function log(x) { return Math.log(x); }
+function log10(x) { return Math.log10(x); }
 function pow(a, b) { return Math.pow(a, b); }
 function sqrt(x) { return Math.sqrt(x); }
 function abs(x) { return Math.abs(x); }

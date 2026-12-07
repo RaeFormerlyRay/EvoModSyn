@@ -30,7 +30,7 @@ COMB_L = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617]
 ALLPASS_L = [556, 441, 341, 225]
 REVERB_MAX_SCALE = 2.2   # combs keep their 44.1 kHz tuning up to 97 kHz
 RACK_W, RACK_H = 1280, 940
-DSP_PARTS = ['batch2.genexpr']
+DSP_PARTS = ['batch2.genexpr', 'batch3.genexpr']
 
 
 # ------------------------------------------------------------------ gen~ code
@@ -62,6 +62,23 @@ def gen_code():
         init.append('\tpoke(g, %d, %d, 0);' % (len(pat), 290 + p))
         for k, ch in enumerate(pat):
             init.append('\tpoke(g, %d, %d, 0);' % (1 if ch == 'x' else 0, 300 + p * 16 + k))
+    # batch 3 tables
+    for mi, ratios in enumerate(C.BODY_RATIOS):
+        for n, r in enumerate(ratios):
+            init.append('\tpoke(g, %r, %d, 0);' % (r, 500 + mi * 8 + n))
+    for k, (_n, r) in enumerate(C.FM_RATIOS):
+        init.append('\tpoke(g, %r, %d, 0);' % (r, 540 + k))
+    for k, (_n, r) in enumerate(C.HELIX_RATIOS):
+        init.append('\tpoke(g, %r, %d, 0);' % (r, 550 + k))
+    for v, (_n, degs) in enumerate(C.MANTLE_VOICINGS):
+        for i, dg in enumerate(degs):
+            init.append('\tpoke(g, %d, %d, 0);' % (dg, 560 + v * 4 + i))
+    for k, cps in enumerate(C.GEIGER_CPS):
+        init.append('\tpoke(g, %r, %d, 0);' % (cps, 590 + k))
+    for k, (_n, notes) in enumerate(C.REEL_CHORDS):
+        init.append('\tpoke(g, %d, %d, 0);' % (len(notes), 630 + k))
+        for i, nt in enumerate(notes):
+            init.append('\tpoke(g, %d, %d, 0);' % (nt, 600 + k * 4 + i))
     lens = COMB_L + [x + 23 for x in COMB_L]
     alens = ALLPASS_L + [x + 23 for x in ALLPASS_L]
     off = 0
@@ -93,6 +110,9 @@ def gen_code():
         'entropy': 'ctl, bus, st, scales, glob, q', 'logic': 'ctl, bus, st, q', 'compare': 'ctl, bus, st, q',
         'edge': 'ctl, bus, st, q', 'flip': 'ctl, bus, st, q', 'count': 'ctl, bus, st, q',
         'timing': 'ctl, bus, st, tdl, glob, q',
+        'titan': 'ctl, bus, st, glob, q', 'bodies': 'ctl, bus, st, glob, q', 'geiger': 'ctl, bus, st, glob, q',
+        'vcfq': 'ctl, bus, st, q', 'lpg': 'ctl, bus, st, q', 'mantle': 'ctl, bus, st, scales, glob, q',
+        'facet': 'ctl, bus, st, glob, q', 'helix': 'ctl, bus, st, glob, q', 'reel': 'ctl, bus, st, glob, q',
     }
     for m in C.MODULES:
         base, count = sm[m['id']]
@@ -109,7 +129,7 @@ def gen_code():
         calls.append('}')
     rep = {'NP': C.NP, 'CAB': C.CAB, 'MAC': C.MAC, 'RUN': C.RUN, 'FIFO': C.FIFO, 'FIFOWR': C.FIFO_WR,
            'MOD': C.MOD, 'NMOD': C.NMOD, 'NS': C.NS, 'NSNO': C.NS * C.NO, 'NSNP': C.NS * C.NP, 'NS128': C.NS * C.ST,
-           'DISP': C.DISP, 'MONCUR': C.MON_CUR, 'MONHOLD': C.MON_HOLD, 'MONG': C.MON_G,
+           'DISP': C.DISP, 'NSCALES': len(C.SCALES), 'MONCUR': C.MON_CUR, 'MONHOLD': C.MON_HOLD, 'MONG': C.MON_G,
            'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls)}
     for mid, (base, _n) in sm.items():
         rep['BASE_' + mid] = base
@@ -132,7 +152,7 @@ def ui_catalog():
     return {'modules': mods, 'NP': C.NP, 'NI': C.NI, 'NO': C.NO, 'CAB': C.CAB, 'ACT': C.ACT,
             'MAC': C.MAC, 'NS': C.NS, 'RUN': C.RUN, 'MOD': C.MOD, 'NMOD': C.NMOD, 'FIFO': C.FIFO,
             'FIFO_WR': C.FIFO_WR, 'MON_CUR': C.MON_CUR, 'MON_HOLD': C.MON_HOLD, 'MON_G': C.MON_G,
-            'DISP': C.DISP, 'CTL_SIZE': C.CTL_SIZE, 'MON_SIZE': C.MON_SIZE,
+            'DISP': C.DISP, 'NSCALES': len(C.SCALES), 'CTL_SIZE': C.CTL_SIZE, 'MON_SIZE': C.MON_SIZE,
             'scales': [s[0] for s in C.SCALES]}
 
 

@@ -298,3 +298,55 @@ test('batch 2: every modulation, clock and logic module runs and moves', () => {
   assert.ok(mon[cat.DISP + S.compare * 128 + 69] > 2, 'COMPARE fired UP triggers');
   assert.ok(mon[cat.DISP + S.attract * 128 + 64] > 10, 'ATTRACTOR trail written');
 });
+
+test('batch 3: every sound source sounds, in every model, and stays bounded', () => {
+  const R = makeRack();
+  R.running = true;
+  const S = {};
+  ['midicv', 'pulse', 'voice', 'titan', 'bodies', 'geiger', 'vcfq', 'lpg', 'mantle', 'facet', 'helix', 'reel'].forEach(id => { S[id] = R.add(id); });
+  ['titan', 'facet', 'helix', 'reel', 'voice'].forEach(id => { R.cable(S.midicv, 0, S[id], 0); R.cable(S.midicv, 1, S[id], 1); });
+  R.cable(S.midicv, 0, S.bodies, 0);
+  R.cable(S.pulse, 3, S.bodies, 1);
+  R.cable(S.pulse, 3, S.lpg, 1);
+  R.cable(S.pulse, 2, S.lpg, 4);
+  R.cable(S.voice, 0, S.vcfq, 0);
+  R.cable(S.pulse, 4, S.mantle, 1);
+  const outs = { titan: 0, bodies: 0, geiger: 0, vcfq: 0, lpg: 2, mantle: 0, facet: 0, helix: 0, reel: 0 };
+  const lists = { titan: ['t1', 6, 't2', 6, 'flt', 4, 'wshape', 4], bodies: ['model', 5], geiger: ['src', 8], vcfq: ['mode', 4],
+    lpg: ['m1', 3], mantle: ['voicing', 6], facet: ['alg', 8], helix: ['mwave', 3, 'env', 3], reel: ['tape', 6, 'chord', 6] };
+  const cycles = 8;
+  const energy = {}, pk = {};
+  Object.keys(outs).forEach(id => { energy[id] = 0; pk[id] = 0; });
+  for (let cy = 0; cy < cycles; cy++) {
+    Object.keys(lists).forEach(id => {
+      const l = lists[id];
+      for (let i = 0; i < l.length; i += 2) R.knob(S[id], l[i], (cy % l[i + 1]) / (l[i + 1] - 1));
+    });
+    R.midi(0, [0x90, 45 + cy * 3, 100]);
+    for (let f = 0; f < 30; f++) {
+      R.run(0.01);
+      Object.keys(outs).forEach(id => {
+        const v = R.bus(S[id], outs[id]);
+        assert.ok(Number.isFinite(v), id + ' finite in cycle ' + cy);
+        energy[id] += v * v; pk[id] = Math.max(pk[id], Math.abs(v));
+      });
+    }
+    R.midi(0, [0x80, 45 + cy * 3, 0]);
+    R.run(0.05);
+  }
+  // Geiger clicks are 12 ms long, so sample its output densely
+  R.knob(S.geiger, 'src', 1);
+  let gp = 0;
+  for (let f = 0; f < 600; f++) { R.run(0.0005); gp = Math.max(gp, Math.abs(R.bus(S.geiger, 0))); }
+  assert.ok(gp > 0.02 && gp < 3, 'geiger click peak ' + gp + ' ' + Array.from(R.k.data.st.ch[0].slice(S.geiger * 128, S.geiger * 128 + 10)));
+  delete outs.geiger;
+  Object.keys(outs).forEach(id => {
+    assert.ok(energy[id] > 1e-4, id + ' made sound (' + energy[id] + ')');
+    assert.ok(pk[id] < 3, id + ' peak ' + pk[id]);
+    if (process.env.PM_LEVELS) console.log(id, pk[id].toFixed(3), Math.sqrt(energy[id] / (cycles * 30)).toFixed(3));
+  });
+  const mon = R.k.buffers.mon.ch[0];
+  assert.ok(mon[cat.DISP + S.geiger * 128 + 65] > 2, 'GEIGER clicked');
+  assert.ok(mon[cat.DISP + S.bodies * 128 + 65] > 2, 'BODIES was struck');
+  assert.ok(mon[cat.DISP + S.titan * 128 + 65] > 20, 'TITAN cutoff reported');
+});
