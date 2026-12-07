@@ -22,6 +22,7 @@ CAB = 2048               # NS*NI cable sources (bus index + 1, 0 = none)
 ACT = 2304               # NS active flags
 MAC = 2336               # 8 Live macro values
 RUN = 2344               # Live transport running
+FIFO_WR = 2398           # MIDI ring write position + 1 (as value/4096), written after each byte
 FIFO = 2400              # 1024-cell MIDI byte ring (value = port*256 + byte + 1)
 CTL_SIZE = 4096
 MON_SIZE = 512           # buffer~ ---pmmon: bus snapshot (256) + meters

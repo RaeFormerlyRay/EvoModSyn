@@ -851,7 +851,7 @@ function paintToolbar(g) {
 	var s = (run ? '▶ LIVE  ' : '■ LIVE  ') + 'BAR ' + (Math.floor(bars) + 1) + '.' + (Math.floor((bars % 1) * 4) + 1);
 	var mb = mon[261] || 0;
 	if (mb > 0) { var lc = Math.round(mon[262] || 0); s += '  MIDI ' + mb + ' P' + Math.floor(lc / 256) + ':' + (lc % 256); }
-	else s += '  MIDI -';
+	else s += '  MIDI - r' + Math.round(mon[263] || 0) + ' w' + Math.round(mon[264] || 0);
 	if (statusT > 0) s = status;
 	g.select_font_face('Courier New', 'normal', 'bold');
 	g.set_font_size(11);

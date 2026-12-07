@@ -170,7 +170,6 @@ gl_m_midi3 = 0;
 gl_m_voic160 = 0;
 glen_m_seq104 = 0;
 gn_m_moni514 = 0;
-go = 0;
 hats_m_drum278 = 0;
 have_midiby2 = 0;
 hb_m_drum278 = 0;
@@ -1169,6 +1168,7 @@ vv_m_drum278 = 0;
 vv_m_voic160 = 0;
 wi_m_mixd480 = 0;
 wph_m_mixd480 = 0;
+wr = 0;
 wrapped_m_bitb241 = 0;
 wsel_m_bitb241 = 0;
 wv_m_voic160 = 0;
@@ -1433,12 +1433,12 @@ poke(glob, in7, 125, 0);
 poke(glob, in8, 126, 0);
 poke(glob, in9, 127, 0);
 rd = peek(glob, 10, 0);
-go = 1;
+wr = floor(peek(ctl, 2398, 0) * 4096 + 0.5) % 1024;
 cell = 0;
 code = 0;
 port = 0;
 for (q = 0; q < 8; q += 1) {
-	if (go) {
+	if (rd != wr) {
 		cell = peek(ctl, 2400 + rd, 0);
 		if (cell > 0.0001) {
 			poke(ctl, 0, 2400 + rd, 0);
@@ -1488,16 +1488,15 @@ for (q = 0; q < 8; q += 1) {
 			chk = chk + r_midiby2;
 			poke(glob, peek(glob, 13, 0) + 1, 13, 0);
 			poke(glob, code, 14, 0);
-			rd = rd + 1;
-			if (rd >= 1024) {
-				rd = 0;
-			}
-		} else {
-			go = 0;
+		}
+		rd = rd + 1;
+		if (rd >= 1024) {
+			rd = 0;
 		}
 	}
 }
 poke(glob, rd, 10, 0);
+poke(glob, wr, 15, 0);
 for (q = 0; q < 4; q += 1) {
 	if (peek(ctl, 2304 + q, 0) > 0.5) {
 		r_prm4 = peek(ctl, q * 64 + 0, 0);
@@ -3940,6 +3939,8 @@ if (mc >= 64) {
 	poke(mon, peek(glob, 1, 0), 260, 0);
 	poke(mon, peek(glob, 13, 0), 261, 0);
 	poke(mon, peek(glob, 14, 0), 262, 0);
+	poke(mon, peek(glob, 10, 0), 263, 0);
+	poke(mon, peek(glob, 15, 0), 264, 0);
 }
 poke(glob, mc, 12, 0);
 sink = sink * 0.5 + chk * 0;

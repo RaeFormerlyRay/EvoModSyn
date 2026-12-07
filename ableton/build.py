@@ -77,7 +77,7 @@ def gen_code():
         calls.append('\t\tchk = chk + clearouts(bus, q);')
         calls.append('\t}')
         calls.append('}')
-    rep = {'NP': C.NP, 'CAB': C.CAB, 'MAC': C.MAC, 'RUN': C.RUN, 'FIFO': C.FIFO,
+    rep = {'NP': C.NP, 'CAB': C.CAB, 'MAC': C.MAC, 'RUN': C.RUN, 'FIFO': C.FIFO, 'FIFOWR': C.FIFO_WR,
            'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls)}
     for k, v in rep.items():
         src = src.replace('@%s@' % k, str(v))
@@ -231,8 +231,9 @@ def rack_device(gcode, ujs):
     P.wire(gen, 0, out, 0)
     P.wire(gen, 1, out, 1)
     # shared buffers, bound to gen~ and the UI once the device is ready
-    P.obj('buffer~ ---pmctl -1 1 @samps %d' % C.CTL_SIZE, 380, 400, 1, 2, ["float", "bang"])
-    P.obj('buffer~ ---pmmon -1 1 @samps %d' % C.MON_SIZE, 380, 430, 1, 2, ["float", "bang"])
+    # sized by duration (ms) so they hold CTL_SIZE / MON_SIZE samples at any sample rate >= 22.05 kHz
+    P.obj('buffer~ ---pmctl %d 1' % (C.CTL_SIZE * 1000 // 22050 + 20), 380, 400, 1, 2, ["float", "bang"])
+    P.obj('buffer~ ---pmmon %d 1' % (C.MON_SIZE * 1000 // 22050 + 20), 380, 430, 1, 2, ["float", "bang"])
     td = P.obj('live.thisdevice', 600, 300, 1, 3, ["bang", "int", "int"])
     dl = P.obj('deferlow', 600, 330, 1, 1)
     tb = P.obj('t b b', 600, 360, 1, 2, ["bang", "bang"])
@@ -250,7 +251,7 @@ def rack_device(gcode, ujs):
     p0 = P.obj('prepend 0', 40, 630, 1, 1)
     rs = P.obj('r pm_midi_bus', 140, 600, 0, 1)
     ex = P.obj('expr ($i1*256 + $i2 + 1) / 4096.', 40, 670, 2, 1)
-    tr = P.obj('t f b', 40, 700, 1, 2, ["float", "bang"])
+    tr = P.obj('t b f b', 40, 700, 1, 3, ["bang", "float", "bang"])
     ct = P.obj('counter 0 %d' % 1023, 120, 730, 5, 4, ["int", "", "", "int"])
     ad = P.obj('+ %d' % C.FIFO, 120, 760, 2, 1, ["int"])
     pkk = P.obj('pack 0. 0', 40, 790, 2, 1)
@@ -263,12 +264,19 @@ def rack_device(gcode, ujs):
     P.wire(up, 1, ex, 1)
     P.wire(up, 0, ex, 0)
     P.wire(ex, 0, tr, 0)
-    P.wire(tr, 1, ct, 0)
+    P.wire(tr, 2, ct, 0)
     P.wire(ct, 0, ad, 0)
     P.wire(ad, 0, pkk, 1)
-    P.wire(tr, 0, pkk, 0)
+    P.wire(tr, 1, pkk, 0)
     P.wire(pkk, 0, sw, 0)
     P.wire(sw, 0, pk, 0)
+    # then publish the write position so gen~ can catch up even if its read index drifted
+    wx = P.obj('expr ($i1 + 1) / 4096.', 200, 760, 1, 1)
+    wp = P.obj('pack %d 0.' % C.FIFO_WR, 200, 790, 2, 1)
+    P.wire(ct, 0, wx, 0)
+    P.wire(wx, 0, wp, 1)
+    P.wire(tr, 0, wp, 0)
+    P.wire(wp, 0, pk, 0)
     # trace: every MIDI byte written into the control buffer shows in the Max Console
     dbg = P.obj('print PM_MIDI', 200, 820, 1, 0)
     P.wire(sw, 0, dbg, 0)
