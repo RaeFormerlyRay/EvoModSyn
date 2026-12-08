@@ -1486,6 +1486,8 @@ Data fxb(@FXTOTAL@);
 History sink(0);
 
 chk = 0;
+isact = 0;
+wasa = 0;
 if (peek(glob, 5, 0) < 0.5) {
 	chk = chk + inittables(scales, glob);
 	poke(glob, 1, 5, 0);

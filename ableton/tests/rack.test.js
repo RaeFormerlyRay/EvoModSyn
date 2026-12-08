@@ -500,3 +500,9 @@ test('every factory preset loads and makes sound', () => {
   }
   if (process.env.PM_LEVELS) console.log(report.join('\n'));
 });
+
+test('gen~ compile traps: no peek() in an else-if condition or a ternary branch', () => {
+  // Max reported "variable peek_NNNN is not defined" for peek() in an else-if condition
+  const bad = code.split('\n').filter(l => /else if \(.*peek\(/.test(l) || /\?[^;:]*peek\(/.test(l));
+  assert.deepStrictEqual(bad, []);
+});

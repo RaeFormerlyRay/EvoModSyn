@@ -1078,7 +1078,8 @@ m_timing(c, b, d, dl, g, s) {
 	} else if (md < 3.5) {
 		if (rise) {
 			ss(d, s, 4, cnt);
-			ss(d, s, 5, max(sg(d, s, 9) > 1 ? sg(d, s, 9) : tsamp, cnt * 8) / cnt);
+			tmeas = sg(d, s, 9);
+			ss(d, s, 5, max(tmeas > 1 ? tmeas : tsamp, cnt * 8) / cnt);
 			ss(d, s, 6, 0);
 		}
 		rc = sg(d, s, 6) - 1;

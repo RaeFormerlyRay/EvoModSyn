@@ -151,10 +151,14 @@ def gen_code():
         base, count = sm[m['id']]
         calls.append('// %s' % m['name'])
         calls.append('for (q = %d; q < %d; q += 1) {' % (base, base + count))
-        calls.append('\tif (peek(ctl, %d + q, 0) > 0.5) {' % C.ACT)
+        # gen~ cannot put a peek() in an else-if condition (its temp ends up out of scope:
+        # "variable peek_NNNN is not defined"), so both flags are read first
+        calls.append('\tisact = peek(ctl, %d + q, 0);' % C.ACT)
+        calls.append('\twasa = peek(wasact, q, 0);')
+        calls.append('\tif (isact > 0.5) {')
         calls.append('\t\tchk = chk + m_%s(%s);' % (m['id'], args[m['id']]))
         calls.append('\t\tpoke(wasact, 1, q, 0);')
-        calls.append('\t} else if (peek(wasact, q, 0) > 0.5) {')
+        calls.append('\t} else if (wasa > 0.5) {')
         calls.append('\t\t// removed: silence its outputs once, then skip it')
         calls.append('\t\tchk = chk + clearouts(bus, q);')
         calls.append('\t\tpoke(wasact, 0, q, 0);')
