@@ -168,6 +168,12 @@ function newModule(T, i, x, row) {
 	if (T.ui === 'steps') {
 		for (k = 0; k < 16; k++) { m.vals[16 + k] = [0, 2, 4, 0, 7, 4, 2, 9, 0, 4, 7, 11, 9, 7, 4, 2][k] / 14; m.vals[32 + k] = (k % 4 === 3) ? 0 : 1; m.vals[48 + k] = (k % 8 === 0) ? 1 : 0; }
 	}
+	if (T.ui === 'pad') {
+		// a starting gesture: a slow loop round the pad
+		var gx = [], gy = [];
+		for (k = 0; k < CAT.SCR_N; k++) { var u = k / CAT.SCR_N; gx.push(Math.round(Math.sin(2 * Math.PI * u) * 700) / 1000); gy.push(Math.round(Math.sin(4 * Math.PI * u + 1) * 500) / 1000); }
+		m.g = { x: gx, y: gy };
+	}
 	m.L = layoutModule(m);
 	return m;
 }
@@ -245,6 +251,7 @@ function writeModule(m) {
 	for (var k = 0; k < NP; k++) a.push(m.vals[k]);
 	ctlBuf.poke(1, m.slot * NP, a);
 	ctlBuf.poke(1, CAT.ACT + m.slot, 1);
+	if (m.g) writeGesture(m);
 }
 function writeCables() {
 	if (!ctlBuf) return;
@@ -332,7 +339,7 @@ function modPlugPos(m, k) {
 	return [S[0] + st * cw + cw / 2, S[1] + (k < 48 ? 82 : 97)];
 }
 function stateList() {
-	var a = [2, mods.length];
+	var a = [3, mods.length];
 	for (var j = 0; j < mods.length; j++) {
 		var m = mods[j];
 		a.push(m.type.index, m.i, Math.round(m.x), m.row);
@@ -345,13 +352,13 @@ function stateList() {
 	a.push(Math.round(cableAlpha * 100));
 	a.push(routes.length);
 	for (j = 0; j < routes.length; j++) a.push(routes[j].src, routes[j].slot, routes[j].k, Math.round(routes[j].depth * 1000), routes[j].steps);
-	return a;
+	return a.concat(extraState());
 }
 function emitState() {
 	outlet(0, ['state'].concat(stateList()));
 }
 function loadList(a) {
-	if (!a || a.length < 2 || (a[0] !== 1 && a[0] !== 2)) return false;
+	if (!a || a.length < 2 || (a[0] !== 1 && a[0] !== 2 && a[0] !== 3)) return false;
 	var p = 1, n = a[p++];
 	var nm = [];
 	for (var j = 0; j < n; j++) {
@@ -373,6 +380,8 @@ function loadList(a) {
 	mods = nm;
 	cab = nc2;
 	routes = nr;
+	if (a[0] >= 3 && p < a.length) loadExtra(a, p);
+	else { files = {}; fileInfo = {}; }
 	writeAll();
 	mgraphics.redraw();
 	return true;
@@ -443,6 +452,9 @@ function connect(srcSlot, out, dstSlot, inp) {
 function set_buffers(a, b) {
 	ctlBuf = new Buffer(a);
 	monBuf = new Buffer(b);
+	fileBufs = [];
+	for (var fi = 2; fi < arguments.length; fi++) fileBufs.push(new Buffer(arguments[fi]));
+	loadWaitingFiles();
 	writeAll();
 	if (!restored && mods.length === 0) {
 		var t = new Task(function () { if (!restored && mods.length === 0) initPatch(); }, this);
@@ -1232,6 +1244,10 @@ function onclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 			// an empty input: drag the cable the other way, onto an output
 			drag = { kind: 'cable', from: jackPos(m2.slot, false, t.k), dst: key, jkind: m2.type.ins[t.k][1], x: x, y: y };
 		}
+	} else if (t.what === 'panel' && h.ly >= DSP_Y && h.ly < DSP_Y + DSP_H && m2.type.files) {
+		askFile(fileAt(m2, h.lx));
+	} else if (t.what === 'panel' && h.ly >= DSP_Y && h.ly < DSP_Y + DSP_H && m2.type.ui === 'pad') {
+		drawStart(m2, h.lx, h.ly);
 	} else if (t.what === 'close') {
 		removeModule(m2);
 	} else if (t.what === 'header') {
@@ -1256,6 +1272,12 @@ function setStepPitch(m, st, yy) {
 function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 	if (!drag) return;
 	var d = drag;
+	if (d.kind === 'draw') {
+		drawAdd(x - (d.m.x - scrollX), y - rowY(d.m.row));
+		if (!but) { drawEnd(); drag = null; }
+		mgraphics.redraw();
+		return;
+	}
 	if (d.kind === 'knob') {
 		var kn = d.m.type.knobs[d.k];
 		var nv = d.v0 + (d.y0 - y) / (shift ? 900 : 180);
@@ -1342,7 +1364,12 @@ function ondblclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 function onidle(x, y) {
 	var h = hitModule(x, y);
 	var f = null;
-	if (h) { var t = hitIn(h); if (t.what === 'knob') f = { m: h.m, k: t.k }; }
+	if (h) {
+		var t = hitIn(h);
+		if (t.what === 'knob') f = { m: h.m, k: t.k };
+		// a file dropped on the window goes to the file module last pointed at
+		if (h.m.type.files) fileTarget = fileAt(h.m, h.lx);
+	}
 	if ((f && (!focus || focus.m !== f.m || focus.k !== f.k)) || (!f && focus)) { focus = f; mgraphics.redraw(); }
 }
 function onidleout() { if (focus) { focus = null; mgraphics.redraw(); } }

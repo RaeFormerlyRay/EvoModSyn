@@ -13,8 +13,8 @@ const ROOT = path.join(__dirname, '..');
 const code = execFileSync('python3', ['-c', 'import build; print(build.gen_code())'], { cwd: ROOT }).toString();
 const cat = JSON.parse(execFileSync('python3', ['-c', 'import build, json; print(json.dumps(build.ui_catalog()))'], { cwd: ROOT }).toString());
 
-function makeRack(sr) {
-  const k = compile(code, { sr: sr || 48000, buffers: { ctl: cat.CTL_SIZE, mon: cat.MON_SIZE } });
+function makeRack(sr, files) {
+  const k = compile(code, { sr: sr || 48000, buffers: Object.assign({ ctl: cat.CTL_SIZE, mon: cat.MON_SIZE }, files || {}) });
   const ctl = k.buffers.ctl.ch[0];
   const mods = {};
   cat.modules.forEach(m => { mods[m.id] = m; });
@@ -540,4 +540,163 @@ test('MIDI-CV VOICE 1-4 share a chord, one note each, and keep their notes', () 
   R.run(0.01);
   const now = v.map(s => R.bus(s, 1) ? Math.round(R.bus(s, 0) * 12 + 60) : null).filter(x => x !== null).sort();
   assert.deepStrictEqual(now, [60, 67, 70]);
+});
+
+// ---------------------------------------------------------------- batch 6: files and recording
+function fileBuf(seconds, sr, fn, stereo) {
+  const n = Math.round(seconds * sr);
+  const ch = [new Float64Array(n)];
+  if (stereo) ch.push(new Float64Array(n));
+  for (let i = 0; i < n; i++) { const v = fn(i / sr, i); ch[0][i] = Array.isArray(v) ? v[0] : v; if (stereo) ch[1][i] = Array.isArray(v) ? v[1] : v; }
+  return { n, ch };
+}
+function zcFreq(a, sr) { let z = 0; for (let i = 1; i < a.length; i++) if (a[i - 1] <= 0 && a[i] > 0) z++; return z / (a.length / sr); }
+function fileParam(R, s, f, srv, bpm, beat) {
+  R.ctl[s * cat.NP + cat.FILE_AT + f * 3] = srv / 100000;
+  R.ctl[s * cat.NP + cat.FILE_AT + f * 3 + 1] = (bpm || 0) / 300;
+  R.ctl[s * cat.NP + cat.FILE_AT + f * 3 + 2] = (beat || 0) / 600;
+}
+
+test('SAMPLER plays a file by note, chops it into slices, one-shots end with EOC', () => {
+  const sr = 48000;
+  // a 1 s stereo file at 44.1 kHz: 441 Hz sine on L, silence on R
+  const f0 = fileBuf(1, 44100, t => [0.5 * Math.sin(2 * Math.PI * 441 * t), 0], true);
+  const R = makeRack(sr, { f0 });
+  const cv = R.add('midicv'), sm = R.add('sampler'), mon = R.add('monitor');
+  fileParam(R, sm, 0, 44100);
+  R.cable(cv, 0, sm, 0); R.cable(cv, 1, sm, 1); R.cable(sm, 0, mon, 0); R.cable(sm, 1, mon, 1);
+  R.knob(sm, 'att', 0); R.knob(sm, 'tone', 1);
+  R.midi(0, [0x90, 60, 100]);
+  let o = R.run(0.3);
+  const f1 = zcFreq(o.L.slice(4800), sr);
+  assert.ok(Math.abs(f1 - 441) < 8, 'root plays at the file pitch (44.1k file in 48k): ' + f1);
+  assert.ok(rms(o.R, 4800) < 0.02, 'right channel is the file right channel');
+  R.midi(0, [0x80, 60, 0, 0x90, 72, 100]);
+  o = R.run(0.3);
+  const f2 = zcFreq(o.L.slice(4800), sr);
+  assert.ok(Math.abs(f2 - 882) < 15, 'octave up: ' + f2);
+  // ONE-SHOT ends by itself and fires EOC
+  R.knob(sm, 'mode', 1);
+  R.midi(0, [0x80, 72, 0, 0x90, 60, 100]);
+  let eoc = 0;
+  for (let i = 0; i < sr * 1.3; i++) { R.k.main(0, 0, 0, 0, 0, 0, 0, 0, 0); if (R.bus(sm, 3) > 0.5) eoc++; }
+  assert.ok(eoc > 0, 'EOC after the one-shot');
+  o = R.run(0.2);
+  assert.ok(rms(o.L) < 0.001, 'one-shot is over');
+  // CHOP: 4 slices, slice CV 0.6 picks slice 2: the playhead starts at 50 %
+  const f3 = fileBuf(1, 48000, (t, i) => (i % 4800 < 2400 ? 0.4 : -0.4));
+  const R2 = makeRack(sr, { f0: f3 });
+  const cv2 = R2.add('midicv'), s2 = R2.add('sampler'), m2 = R2.add('monitor');
+  R2.cable(cv2, 1, s2, 1); R2.cable(s2, 0, m2, 0);
+  R2.knob(s2, 'mode', 0.5); R2.knob(s2, 'slices', 3 / 31); R2.knob(s2, 'att', 0);
+  R2.ctl[cat.CAB + s2 * cat.NI + 2] = R2.slot('macros') * cat.NO + 0 + 1;
+  R2.add('macros'); R2.ctl[cat.MAC] = 0.6;
+  R2.run(0.5);
+  R2.midi(0, [0x90, 60, 100]);
+  R2.run(0.02);
+  const pos = R2.k.buffers.mon.ch[0][cat.DISP + s2 * 128 + 65];
+  assert.ok(pos > 0.5 && pos < 0.53, 'slice 3 of 4 starts at 50%: ' + pos);
+});
+
+test('CDJ DECKS: play, crossfade, sync to Live, beat triggers', () => {
+  const sr = 48000;
+  const fa = fileBuf(4, 48000, t => 0.4 * Math.sin(2 * Math.PI * 220 * t), true);
+  const R = makeRack(sr, { f2: fa });
+  const cd = R.add('cdj'), mon = R.add('monitor');
+  R.cable(cd, 0, mon, 0); R.cable(cd, 1, mon, 1);
+  fileParam(R, cd, 0, 48000, 100, 0);
+  R.knob(cd, 'synca', 0);
+  let o = R.run(0.2);
+  assert.ok(rms(o.L) < 1e-4, 'stopped');
+  R.knob(cd, 'playa', 1);
+  o = R.run(0.4);
+  assert.ok(rms(o.L, 9600) > 0.05, 'deck A plays');
+  assert.ok(Math.abs(zcFreq(o.L.slice(9600), sr) - 220) < 8, 'normal speed ' + zcFreq(o.L.slice(9600), sr));
+  R.knob(cd, 'xf', 1);
+  o = R.run(0.3);
+  assert.ok(rms(o.L, 4800) < 0.005, 'crossfader on B mutes A');
+  R.knob(cd, 'xf', 0.5);
+  // SYNC: a 100 BPM track in a 120 BPM set plays 1.2x
+  R.knob(cd, 'synca', 1);
+  R.running = true; R.bpm = 120;
+  const g = R.k.data.glob.ch[0];
+  for (let i = 0; i < 100; i++) { R.phase += R.bpm / 240 / R.sr; R.k.main(R.phase, 0, 0, 0, 0, 0, 0, 0, 0); }
+  g[2] = sr * 60 / 120;
+  let beats = 0;
+  const n = sr * 2;
+  const L = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    R.phase += R.bpm / 240 / R.sr; if (R.phase >= 1) R.phase -= 1;
+    R.ctl[cat.RUN] = 1;
+    L[i] = R.k.main(R.phase, 0, 0, 0, 0, 0, 0, 0, 0)[0];
+    if (R.bus(cd, 4) > 0.5 && (i === 0 || true)) beats++;
+  }
+  const fz = zcFreq(L.slice(sr), sr);
+  assert.ok(Math.abs(fz - 264) < 8, 'synced rate 1.2x: ' + fz);
+  assert.ok(beats > 0, 'beat triggers');
+});
+
+test('TAPE records a bar, then plays it back in time; DUB layers', () => {
+  const sr = 48000;
+  const f4 = { n: sr * 8, ch: [new Float64Array(sr * 8), new Float64Array(sr * 8)] };
+  const R = makeRack(sr, { f4 });
+  const tp = R.add('tape'), mon = R.add('monitor'), ai = R.add('audioin');
+  R.cable(ai, 0, tp, 0); R.cable(ai, 1, tp, 1); R.cable(tp, 0, mon, 0); R.cable(tp, 1, mon, 1);
+  R.knob(tp, 'bars', 1 / 7); R.knob(tp, 'mode', 1 / 3); R.knob(tp, 'age', 0); R.knob(tp, 'wow', 0);
+  R.running = true; R.bpm = 120;
+  const n = sr * 2;   // one bar at 120
+  for (let i = 0; i < n * 1.1; i++) {
+    R.phase += R.bpm / 240 / R.sr; if (R.phase >= 1) R.phase -= 1;
+    R.ctl[cat.RUN] = 1;
+    const x = 0.4 * Math.sin(2 * Math.PI * 330 * i / sr);
+    R.k.main(R.phase, x, x, 0, 0, 0, 0, 0, 0);
+  }
+  R.knob(tp, 'mode', 0);
+  const L = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    R.phase += R.bpm / 240 / R.sr; if (R.phase >= 1) R.phase -= 1;
+    L[i] = R.k.main(R.phase, 0, 0, 0, 0, 0, 0, 0, 0)[0];
+  }
+  assert.ok(rms(L) > 0.1, 'the take plays back: ' + rms(L));
+  assert.ok(Math.abs(zcFreq(L, sr) - 330) < 6, 'at the recorded pitch');
+});
+
+test('SPOOLS records loops from its input and keeps playing them', () => {
+  const R = makeRack();
+  const cv = R.add('midicv'), vo = R.add('voice'), sp = R.add('spools'), mon = R.add('monitor'), mt = R.add('macros');
+  R.cable(cv, 0, vo, 0); R.cable(cv, 1, vo, 1); R.cable(vo, 0, sp, 0); R.cable(sp, 0, mon, 0); R.cable(sp, 1, mon, 1);
+  R.cable(mt, 0, sp, 2);
+  R.knob(vo, 'sus', 1);
+  R.midi(0, [0x90, 57, 100]);
+  R.running = true;
+  R.run(1.2);
+  R.ctl[cat.MAC] = 1;    // REC: every loop with a level records now
+  R.run(0.05);
+  R.ctl[cat.MAC] = 0;
+  R.run(3);
+  R.midi(0, [0x80, 57, 0]);
+  R.run(0.8);
+  const o = R.run(1);
+  assert.ok(finite(o.L) && finite(o.R));
+  assert.ok(rms(o.L) > 0.01 && rms(o.R) > 0.01, 'loops keep playing after the input stops: ' + rms(o.L));
+});
+
+test('SCRIBE loops a drawn gesture as CV and plays notes from it', () => {
+  const R = makeRack();
+  const sc = R.add('scribe');
+  const pb = cat.SCR;
+  for (let i = 0; i < cat.SCR_N; i++) { R.ctl[pb + i] = Math.sin(2 * Math.PI * i / cat.SCR_N) * 0.8; R.ctl[pb + cat.SCR_N + i] = 0.5; }
+  R.knob(sc, 'smooth', 0);
+  R.running = true;
+  let xs = [], gates = 0, lastG = 0, pitches = new Set();
+  for (let b = 0; b < 200; b++) {
+    R.run(0.02);
+    xs.push(R.bus(sc, 0));
+    const gt = R.bus(sc, 3);
+    if (gt > 0.5 && lastG <= 0.5) { gates++; pitches.add(R.bus(sc, 2).toFixed(3)); }
+    lastG = gt;
+  }
+  assert.ok(Math.max(...xs) > 0.5 && Math.min(...xs) < -0.5, 'X follows the gesture');
+  assert.ok(gates >= 8, 'notes on the clock: ' + gates);
+  assert.ok(pitches.size >= 3, 'pitches follow X: ' + pitches.size);
 });

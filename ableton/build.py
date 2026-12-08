@@ -30,10 +30,28 @@ COMB_L = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617]
 ALLPASS_L = [556, 441, 341, 225]
 REVERB_MAX_SCALE = 2.2   # combs keep their 44.1 kHz tuning up to 97 kHz
 RACK_W, RACK_H = 1280, 940
-DSP_PARTS = ['batch2.genexpr', 'batch3.genexpr', 'batch4.genexpr', 'batch5.genexpr']
+DSP_PARTS = ['batch2.genexpr', 'batch3.genexpr', 'batch4.genexpr', 'batch5.genexpr', 'batch6.genexpr']
 
 
 # ------------------------------------------------------------------ gen~ code
+def call_block(m, q0, q1, a):
+    out = ['for (q = %d; q < %d; q += 1) {' % (q0, q1)]
+    # gen~ cannot put a peek() in an else-if condition (its temp ends up out of scope:
+    # "variable peek_NNNN is not defined"), so both flags are read first
+    out.append('\tisact = peek(ctl, %d + q, 0);' % C.ACT)
+    out.append('\twasa = peek(wasact, q, 0);')
+    out.append('\tif (isact > 0.5) {')
+    out.append('\t\tchk = chk + m_%s(%s);' % (m['id'], a))
+    out.append('\t\tpoke(wasact, 1, q, 0);')
+    out.append('\t} else if (wasa > 0.5) {')
+    out.append('\t\t// removed: silence its outputs once, then skip it')
+    out.append('\t\tchk = chk + clearouts(bus, q);')
+    out.append('\t\tpoke(wasact, 0, q, 0);')
+    out.append('\t}')
+    out.append('}')
+    return out
+
+
 def gen_code():
     src = open(os.path.join(HERE, 'dsp', 'rack.genexpr')).read()
     # module code from later batches goes in before the init function
@@ -104,6 +122,22 @@ def gen_code():
     for tbl, at in ((C.GLACIER_WINS, 880), (C.GLACIER_TAKES, 885), (C.GLACIER_REGRAB, 890)):
         for k, (_n, v) in enumerate(tbl):
             init.append('\tpoke(g, %r, %d, 0);' % (v, at + k))
+    # batch 6 tables
+    for k, v in enumerate([0.08, 0.16, 0.5]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 980 + k))
+    for k, v in enumerate([0, 0.25, 0.5, 1, 2, 4, 8, 16]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 1030 + k))
+    for k, v in enumerate([0.5, 1, 2, 4, 8, 16, 32, 0]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 1040 + k))
+    for k, v in enumerate([1, 2, 3, 4, 5, 6, 7, 8, 12, 16]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 1050 + k))
+    for k, v in enumerate([-1, -0.5, 0.5, 1, 2]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 1060 + k))
+    for k, v in enumerate([-0.6, 0.6, -0.25, 0.25, -0.85, 0.85]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 1070 + k))
+    for tbl, at in (([1, 2, 4, 8], 1080), ([0.5, 1, 2], 1084), ([0, 4, 8, 16, 32], 1088), ([4, 2, 1], 1094), ([5, 8, 12], 1098)):
+        for k, v in enumerate(tbl):
+            init.append('\tpoke(g, %r, %d, 0);' % (v, at + k))
     lens = COMB_L + [x + 23 for x in COMB_L]
     alens = ALLPASS_L + [x + 23 for x in ALLPASS_L]
     off = 0
@@ -146,28 +180,30 @@ def gen_code():
         'prime': 'ctl, bus, st, glob, q', 'terrain': 'ctl, bus, st, glob, q', 'tumbler': 'ctl, bus, st, scales, glob, q',
         'weave': 'ctl, bus, st, scales, glob, q', 'grains': 'ctl, bus, st, glob, q', 'glacier': 'ctl, bus, st, glob, q',
         'lattice': 'ctl, bus, st, q', 'cipher': 'ctl, bus, st, q',
+        'sampler': 'ctl, bus, st, @F0@, glob, q', 'cdj': 'ctl, bus, st, @F0@, @F1@, glob, q', 'tape': 'ctl, bus, st, @F0@, glob, q',
+        'spools': 'ctl, bus, st, glob, q', 'scribe': 'ctl, bus, st, scales, glob, q',
     }
+    fmap, _nf = C.file_map()
     for m in C.MODULES:
         base, count = sm[m['id']]
         calls.append('// %s' % m['name'])
-        calls.append('for (q = %d; q < %d; q += 1) {' % (base, base + count))
-        # gen~ cannot put a peek() in an else-if condition (its temp ends up out of scope:
-        # "variable peek_NNNN is not defined"), so both flags are read first
-        calls.append('\tisact = peek(ctl, %d + q, 0);' % C.ACT)
-        calls.append('\twasa = peek(wasact, q, 0);')
-        calls.append('\tif (isact > 0.5) {')
-        calls.append('\t\tchk = chk + m_%s(%s);' % (m['id'], args[m['id']]))
-        calls.append('\t\tpoke(wasact, 1, q, 0);')
-        calls.append('\t} else if (wasa > 0.5) {')
-        calls.append('\t\t// removed: silence its outputs once, then skip it')
-        calls.append('\t\tchk = chk + clearouts(bus, q);')
-        calls.append('\t\tpoke(wasact, 0, q, 0);')
-        calls.append('\t}')
-        calls.append('}')
+        # a module with files is called once per instance with its own buffers
+        groups = [(base, base + count, args[m['id']])]
+        if m.get('files'):
+            groups = []
+            for i in range(count):
+                a = args[m['id']]
+                for (mid, ii, f, k) in fmap:
+                    if mid == m['id'] and ii == i:
+                        a = a.replace('@F%d@' % f, 'f%d' % k)
+                groups.append((base + i, base + i + 1, a))
+        for (q0, q1, a) in groups:
+            calls += call_block(m, q0, q1, a)
     rep = {'NP': C.NP, 'CAB': C.CAB, 'MAC': C.MAC, 'RUN': C.RUN, 'FIFO': C.FIFO, 'FIFOWR': C.FIFO_WR,
            'MOD': C.MOD, 'NMOD': C.NMOD, 'NS': C.NS, 'NSNO': C.NS * C.NO, 'NSNP': C.NS * C.NP, 'NS128': C.NS * C.ST,
            'DISP': C.DISP, 'NSCALES': len(C.SCALES), 'MONCUR': C.MON_CUR, 'MONHOLD': C.MON_HOLD, 'MONG': C.MON_G,
-           'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls)}
+           'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls), 'FILE_AT': C.FILE_AT, 'SCR': C.SCR, 'SCR_N': C.SCR_N,
+           'FBUFS': '\n'.join('Buffer f%d;' % k for k in range(_nf))}
     for mid, (base, _n) in sm.items():
         rep['BASE_' + mid] = base
     fxm, fxtotal = C.fx_map()
@@ -190,16 +226,17 @@ def ui_catalog():
     for m in C.MODULES:
         base, count = sm[m['id']]
         mods.append({k: m[k] for k in ('id', 'name', 'sub', 'color', 'count', 'w', 'knobs', 'ins', 'outs')}
-                    | {'ui': m.get('ui', ''), 'base': base})
+                    | {'ui': m.get('ui', ''), 'base': base, 'files': m.get('files', 0)})
     return {'modules': mods, 'NP': C.NP, 'NI': C.NI, 'NO': C.NO, 'CAB': C.CAB, 'ACT': C.ACT,
             'MAC': C.MAC, 'NS': C.NS, 'RUN': C.RUN, 'MOD': C.MOD, 'NMOD': C.NMOD, 'FIFO': C.FIFO,
             'FIFO_WR': C.FIFO_WR, 'MON_CUR': C.MON_CUR, 'MON_HOLD': C.MON_HOLD, 'MON_G': C.MON_G,
             'DISP': C.DISP, 'NSCALES': len(C.SCALES), 'CTL_SIZE': C.CTL_SIZE, 'MON_SIZE': C.MON_SIZE,
-            'scales': [s[0] for s in C.SCALES], 'PAT_AT': C.PAT_AT}
+            'scales': [s[0] for s in C.SCALES], 'PAT_AT': C.PAT_AT, 'FILE_AT': C.FILE_AT, 'SCR': C.SCR, 'SCR_N': C.SCR_N,
+            'files': [[mid, i, f, k] for (mid, i, f, k) in C.file_map()[0]], 'NF': C.file_map()[1]}
 
 
 def ui_code():
-    src = '\n'.join(open(os.path.join(HERE, 'ui', f)).read() for f in ('rack_ui.js', 'displays.js', 'patterns.js'))
+    src = '\n'.join(open(os.path.join(HERE, 'ui', f)).read() for f in ('rack_ui.js', 'displays.js', 'patterns.js', 'files.js'))
     cat = json.dumps(ui_catalog(), separators=(',', ':'))
     assert '/*@CATALOG@*/null' in src and '/*@PRESETS@*/[]' in src
     sys.path.insert(0, os.path.join(HERE, 'tools'))
@@ -339,8 +376,17 @@ def rack_device(gcode, ujs):
     td = P.obj('live.thisdevice', 600, 300, 1, 3, ["bang", "int", "int"])
     dl = P.obj('deferlow', 600, 330, 1, 1)
     tb = P.obj('t b b', 600, 360, 1, 2, ["bang", "bang"])
-    rebind = P.msg('ctl ---pmctl, mon ---pmmon', 600, 390)
-    names = P.msg('set_buffers ---pmctl ---pmmon', 800, 390)
+    # file buffers for SAMPLER / CDJ / TAPE (replace resizes them to the file; TAPE records into 64 s)
+    fmap, nf = C.file_map()
+    fbufs = []
+    for (mid, i, f, k) in fmap:
+        ms = 64000 if mid == 'tape' else 1000
+        fb = P.obj('buffer~ ---pmf%d %d 2' % (k, ms), 380 + k * 130, 460, 1, 2, ["float", "bang"])
+        fr = P.msg('fileready %d' % k, 380 + k * 130, 490)
+        P.wire(fb, 1, fr, 0)
+        fbufs.append((fb, fr))
+    rebind = P.msg('ctl ---pmctl, mon ---pmmon' + ''.join(', f%d ---pmf%d' % (k, k) for k in range(nf)), 600, 390)
+    names = P.msg('set_buffers ---pmctl ---pmmon' + ''.join(' ---pmf%d' % k for k in range(nf)), 800, 390)
     P.wire(td, 0, dl, 0)
     P.wire(dl, 0, tb, 0)
     P.wire(tb, 1, rebind, 0)
@@ -426,9 +472,10 @@ def rack_device(gcode, ujs):
                         patching_rect=[400, 520, 10, 60], presentation=1, presentation_rect=[406, 60, 10, 98]))
     P.wire(gen, 0, meter, 0)
     P.wire(gen, 1, meter2, 0)
-    P.comment('Patch the rack in OPEN RACK. Send other tracks\' MIDI with PatchMind MIDI Send.',
-              [900, 420, 400, 18], [10, 118, 380, 30], fontsize=9.0, textcolor=[0.2, 0.22, 0.25, 1.0],
-              linecount=2)
+    P.comment('Drop an audio file on the left to load it into the SAMPLER, CDJ or TAPE you last pointed at. '
+              'Patch in OPEN RACK; send other tracks\' MIDI with MIDI Send.',
+              [900, 420, 400, 18], [206, 114, 180, 50], fontsize=8.5, textcolor=[0.2, 0.22, 0.25, 1.0],
+              linecount=4)
     # the rack window: a subpatcher holding the jsui, opened by pcontrol
     sub = Patch()
     sin_ = sub.obj('inlet', 20, 20, 0, 1)
@@ -436,6 +483,12 @@ def rack_device(gcode, ujs):
                     "filename": ujs, "border": 0, "patching_rect": [20, 60, RACK_W, RACK_H],
                     "presentation": 1, "presentation_rect": [0, 0, RACK_W, RACK_H]})
     sout = sub.obj('outlet', 20, 60 + RACK_H + 20, 1, 0)
+    # files dropped on the rack window (a transparent drop zone over the jsui)
+    dz = sub.box({"maxclass": "dropfile", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "ignoreclick": 1,
+                  "patching_rect": [20, 60, RACK_W, RACK_H], "presentation": 1, "presentation_rect": [0, 0, RACK_W, RACK_H]})
+    dzp = sub.obj('prepend filedropped', 20, 30, 1, 1)
+    sub.wire(dz, 0, dzp, 0)
+    sub.wire(dzp, 0, jsui, 0)
     sub.wire(sin_, 0, jsui, 0)
     sub.wire(jsui, 0, sout, 0)
     rack = P.box({"maxclass": "newobj", "text": "p PatchMind_Rack", "numinlets": 1, "numoutlets": 1,
@@ -452,6 +505,8 @@ def rack_device(gcode, ujs):
     P.wire(op, 0, pc, 0)
     P.wire(pc, 0, rack, 0)
     P.wire(names, 0, rack, 0)
+    for (fb, fr) in fbufs:
+        P.wire(fr, 0, rack, 0)
     # rack state: saved with the Live set as a hidden blob parameter
     pat = P.box({"maxclass": "newobj", "text": "pattr rackstate", "numinlets": 1, "numoutlets": 3,
                  "outlettype": ["", "", ""], "patching_rect": [700, 520, 100, 22], "parameter_enable": 1,
@@ -465,6 +520,19 @@ def rack_device(gcode, ujs):
     P.wire(pset, 0, pat, 0)
     P.wire(pat, 0, prs, 0)
     P.wire(prs, 0, rack, 0)
+    # audio files: the window asks for one (askfile), or a file is dropped on the device
+    rt3 = P.obj('route askfile', 1060, 580, 2, 2)
+    P.wire(rack, 0, rt3, 0)
+    odf = P.obj('opendialog sound', 1060, 610, 1, 2, ["", "bang"])
+    P.wire(rt3, 0, odf, 0)
+    pch = P.obj('prepend filechosen', 1060, 640, 1, 1)
+    P.wire(odf, 0, pch, 0)
+    P.wire(pch, 0, rack, 0)
+    ldrop = P.box(dict(maxclass="live.drop", numinlets=1, numoutlets=2, outlettype=["", ""], parameter_enable=0,
+                       patching_rect=[1200, 580, 120, 40], presentation=1, presentation_rect=[10, 114, 190, 48]))
+    pdr = P.obj('prepend filedropped', 1200, 640, 1, 1)
+    P.wire(ldrop, 0, pdr, 0)
+    P.wire(pdr, 0, rack, 0)
     # file save / load
     sd = P.obj('savedialog', 820, 580, 1, 3, ["", "", "bang"])
     od = P.obj('opendialog', 940, 580, 1, 2, ["", "bang"])

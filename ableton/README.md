@@ -36,6 +36,18 @@ self-contained.
 The rack is saved with your Live set. **SAVE** and **LOAD** in the rack
 toolbar write and read `.json` patch files.
 
+### Audio files
+
+SAMPLER, CDJ DECKS and TAPE play audio files. Click the module's screen (on
+CDJ DECKS, the left half is deck A and the right half deck B) to pick a file,
+or drop a file on the rack window or on the drop area of the device: it goes
+to the file module you last pointed at. The rack window measures the file and
+finds its BPM and first beat, which SYNC and FIT use. The files are saved with
+the Live set by their path; a TAPE recording lives only in memory.
+
+Each MIDI-CV has a **VOICE** setting: set up to four MIDI-CV modules to VOICE
+1-4 on the same port and each plays one note of a chord.
+
 ### Factory presets
 
 **PRESETS** in the toolbar opens 34 ready-made patches: bass, leads, keys,
@@ -137,6 +149,11 @@ patches play as soon as Live's transport runs. The same patches are written to
 | GLACIER | 1 | Grabs 2–8 s of IN (on GRAB, every few bars, or the first sound) and stretches it 2–40x |
 | LATTICE | 1 | 4x4 matrix mixer (–1…+1 per cross point) with a short feedback loop, drive and tone |
 | CIPHER | 1 | 12-band vocoder: MOD is the voice, CAR the carrier, or a built-in saw/pulse/buzz voice on PITCH/GATE |
+| SAMPLER | 2 | your own audio file: KEYS (pitch from ROOT), CHOP (equal slices picked by note or SLICE CV), ONE-SHOT; start/end, loop, reverse, FIT to tempo, tone, drive |
+| CDJ DECKS | 1 | two decks for your tracks: play, SYNC (tempo and beat locked to Live from the detected BPM), speed with 8/16/50 % or 16x range, cue, beat loops, 3-band kill EQ, filter, volume, crossfader; BEAT/BAR gates per deck |
+| TAPE | 1 | records and overdubs its input in time with Live (1/2-32 bars) or plays a loaded file; varispeed, wow, age |
+| SPOOLS | 1 | six tape loops grabbed from IN on the bar, each with its own length and speed, drifting and refreshing |
+| SCRIBE | 2 | draw a gesture on its screen: it loops over 1-8 bars as X/Y CV and plays notes in a scale |
 
 Effects take L and R (R uses L when nothing is patched) and give L and R.
 

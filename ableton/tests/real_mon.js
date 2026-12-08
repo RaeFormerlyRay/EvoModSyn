@@ -11,7 +11,17 @@ const { PATTERNS } = require('../ui/patterns');
 const ROOT = path.join(__dirname, '..');
 const code = execFileSync('python3', ['-c', 'import build; print(build.gen_code())'], { cwd: ROOT }).toString();
 const cat = JSON.parse(execFileSync('python3', ['-c', 'import build, json; print(json.dumps(build.ui_catalog()))'], { cwd: ROOT }).toString());
-const k = compile(code, { sr: 48000, buffers: { ctl: cat.CTL_SIZE, mon: cat.MON_SIZE } });
+// the same 8 s, 120 BPM loop the preview loads into the file buffers
+const files = {};
+for (let f = 0; f < cat.NF; f++) {
+  const n = 44100 * 8, a = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / 44100, tb = t % 0.5, e = Math.exp(-tb * 18);
+    a[i] = 0.7 * e * Math.sin(2 * Math.PI * (50 + 90 * Math.exp(-tb * 40)) * tb) + 0.12 * Math.sin(2 * Math.PI * (220 + f * 30) * t) * (0.6 + 0.4 * Math.sin(t * 1.3));
+  }
+  files['f' + f] = { n, ch: [a] };
+}
+const k = compile(code, { sr: 48000, buffers: Object.assign({ ctl: cat.CTL_SIZE, mon: cat.MON_SIZE }, files) });
 const ctl = k.buffers.ctl.ch[0], mon = k.buffers.mon.ch[0];
 const M = {}; cat.modules.forEach(m => { M[m.id] = m; });
 function add(id) {
@@ -35,6 +45,17 @@ cat.modules.forEach(T => {
     else cable(i === 0 ? cv : sw, 0, T.base, i);
   });
 });
+cat.files.forEach(([mid, i, f]) => {
+  const s = M[mid].base + i;
+  ctl[s * cat.NP + cat.FILE_AT + f * 3] = 0.441;
+  ctl[s * cat.NP + cat.FILE_AT + f * 3 + 1] = 120 / 300;
+});
+ctl[M.cdj.base * cat.NP + 0] = 1;
+ctl[M.cdj.base * cat.NP + 10] = 1;
+for (let i = 0; i < cat.SCR_N; i++) {
+  const u = i / cat.SCR_N;
+  ctl[cat.SCR + i] = Math.sin(2 * Math.PI * u) * 0.7; ctl[cat.SCR + cat.SCR_N + i] = Math.sin(4 * Math.PI * u + 1) * 0.5;
+}
 ctl[cat.RUN] = 1;
 let fifo = 0;
 [0x90, 57, 100].forEach(b => { ctl[cat.FIFO + fifo] = (b + 1) / 4096; fifo++; ctl[cat.FIFO_WR] = fifo / 4096; });

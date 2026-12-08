@@ -1802,3 +1802,193 @@ DISPLAYS.cipher = function (g, m, x, y, w, h, c) {
 	}
 };
 DISPLAYS.cipher.title = function (m) { return 'CIPHER  ' + fmtVal(m.type.knobs[5], m.vals[5]) + '  SHIFT ' + fmtVal(m.type.knobs[0], m.vals[0]) + (m.d[64] > 0.5 ? '  FROZEN' : ''); };
+
+// ================================================================ batch 6: files and recording
+function fileOf(m, f) { var k = fileIndex(m, f || 0); return k >= 0 ? fileInfo[k] : null; }
+function noFile(g, x, y, w, h, c, msg) {
+	g.set_source_rgba(c[0], c[1], c[2], 0.25 + 0.15 * Math.sin(frame * 0.08));
+	g.set_line_width(1);
+	g.rectangle(x + 3.5, y + 3.5, w - 7, h - 7);
+	g.stroke();
+	small(g, msg || 'CLICK HERE OR DROP AN AUDIO FILE', x + w / 2, y + h / 2 + 3, [c[0], c[1], c[2], 0.8], 'c', 7);
+}
+// waveform overview (mirrored peaks), the part before the playhead brighter
+function waveStrip(g, pk, x, y, w, h, c, play, lo, hi) {
+	var n = pk.length, mid = y + h / 2;
+	if (!n) return;
+	lo = lo || 0; hi = hi === undefined ? 1 : hi;
+	var bw = w / n;
+	for (var i = 0; i < n; i++) {
+		var u = i / n, v = Math.min(1, pk[i] * 1.6) * (h / 2 - 1);
+		var inR = u >= lo && u <= hi;
+		var a = inR ? (u <= play ? 0.95 : 0.55) : 0.15;
+		box(g, x + i * bw, mid - v, Math.max(1, bw - 0.2), Math.max(1, v * 2), c, a);
+	}
+	var px = x + w * clamp01(play);
+	g.set_source_rgba(1, 1, 1, 0.9);
+	g.rectangle(px, y, 1.5, h);
+	g.fill();
+	dot(g, px + 0.7, mid, 1.6, c, 0.9);
+}
+DISPLAYS.sampler = function (g, m, x, y, w, h, c) {
+	var d = m.d, inf = fileOf(m);
+	if (!inf || !inf.peaks.length) { noFile(g, x, y, w, h, c, inf && inf.state !== 'ready' ? 'LOADING ' + inf.name.toUpperCase() : null); return; }
+	var mode = knobi(m, 'mode', 3), lo = knobv(m, 'start'), hi = Math.max(lo + 0.01, knobv(m, 'end'));
+	waveStrip(g, inf.peaks, x, y, w - 12, h - 10, c, d[65] || 0, lo, hi);
+	if (mode === 1) {
+		var ns = Math.round(knobv(m, 'slices') * 31) + 1, cur = Math.round(d[67] || 0);
+		for (var i = 0; i <= ns; i++) {
+			var sx = x + (w - 12) * (lo + (hi - lo) * i / ns);
+			g.set_source_rgba(1, 1, 1, i === cur || i === cur + 1 ? 0.7 : 0.18);
+			g.rectangle(sx, y, 1, h - 10);
+			g.fill();
+		}
+		var s0 = x + (w - 12) * (lo + (hi - lo) * cur / ns);
+		box(g, s0, y, (w - 12) * (hi - lo) / ns, h - 10, c, 0.12 * (d[66] || 0) + 0.04);
+	}
+	var ev = clamp01(d[66] || 0);
+	box(g, x + w - 8, y, 6, h - 10, [1, 1, 1], 0.07);
+	box(g, x + w - 8, y + (h - 10) * (1 - ev), 6, (h - 10) * ev, c, 1);
+	small(g, (d[68] || 0).toFixed(1) + 's  ' + Math.round(inf.sr / 100) / 10 + 'k' + (inf.ch > 1 ? ' ST' : ' MONO') + (inf.bpm ? '  ' + inf.bpm.toFixed(1) + ' BPM' : ''), x, y + h, [1, 1, 1, 0.55], 'l', 6.5);
+};
+DISPLAYS.sampler.title = function (m) {
+	var inf = fileOf(m);
+	return 'SAMPLER ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + (inf ? inf.name : 'NO FILE');
+};
+// one CDJ deck: platter, waveform, BPM, tempo, beat lights
+function cdjDeck(g, m, x, y, w, h, c, f, inf, d0) {
+	var d = m.d, play = d[d0 + 2] > 0.5, pos = d[d0 + 1] || 0, rate = d[d0 + 3] || 0, bph = d[d0 + 5] || 0;
+	var r = Math.min(h / 2 - 4, 26), cx = x + r + 2, cy = y + r + 2;
+	// platter: spins with the track position
+	g.ellipse(cx - r, cy - r, 2 * r, 2 * r);
+	rad(g, cx, cy, 2, cx, cy, r, [[0, [0.25, 0.27, 0.3, 1]], [1, [0.06, 0.07, 0.08, 1]]]);
+	g.fill();
+	var secs = inf ? pos * inf.n / Math.max(1, inf.sr) : 0, ang = secs * 1.8 * Math.PI * 2 * (33.3 / 60);
+	for (var i = 0; i < 3; i++) {
+		var a = ang + i * 2.094;
+		g.move_to(cx, cy);
+		g.line_to(cx + Math.cos(a) * r * 0.9, cy + Math.sin(a) * r * 0.9);
+	}
+	g.set_source_rgba(c[0], c[1], c[2], play ? 0.9 : 0.35);
+	g.set_line_width(1.5);
+	g.stroke();
+	g.ellipse(cx - r, cy - r, 2 * r, 2 * r);
+	g.set_source_rgba(c[0], c[1], c[2], play ? 0.6 : 0.2);
+	g.stroke();
+	dot(g, cx + Math.cos(ang) * r * 0.75, cy + Math.sin(ang) * r * 0.75, 1.6, c, play ? 1 : 0.3);
+	var wx = x + 2 * r + 10, ww = w - 2 * r - 12;
+	if (!inf || !inf.peaks.length) {
+		noFile(g, wx, y, ww, h - 12, c, inf && inf.state !== 'ready' ? 'LOADING...' : 'CLICK OR DROP A TRACK');
+		return;
+	}
+	waveStrip(g, inf.peaks, wx, y + 12, ww, h - 26, c, pos);
+	// loop region
+	var lst = d[d0 === 64 ? 84 : 85] || 0;
+	if (lst > 0) box(g, wx + ww * lst, y + 12, 2, h - 26, [1, 0.8, 0.3], 0.9);
+	small(g, (inf.bpm ? (inf.bpm * (rate || 1)).toFixed(1) : '---.-') + ' BPM', wx, y + 7, [1, 1, 1, 0.85], 'l', 7.5);
+	var pct = (rate - 1) * 100;
+	small(g, (play ? (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%' : 'STOP'), wx + ww, y + 7, play ? [c[0], c[1], c[2], 1] : [1, 0.5, 0.4, 1], 'r', 7);
+	// beat lights
+	var bb = Math.floor(bph), cur = ((bb % 4) + 4) % 4;
+	for (i = 0; i < 4; i++) box(g, wx + i * 10, y + h - 10, 8, 4, i === 0 ? [1, 0.45, 0.3] : c, play && inf.bpm && i === cur ? 1 : 0.15);
+	var mm = Math.floor(secs / 60), ss2 = secs - mm * 60;
+	small(g, mm + ':' + (ss2 < 10 ? '0' : '') + ss2.toFixed(1) + '  ' + inf.name.substr(0, 22).toUpperCase(), wx + 46, y + h - 5, [1, 1, 1, 0.55], 'l', 6);
+}
+DISPLAYS.cdj = function (g, m, x, y, w, h, c) {
+	var hw = w / 2 - 6, d = m.d;
+	cdjDeck(g, m, x, y, hw, h, c, 0, fileOf(m, 0), 64);
+	cdjDeck(g, m, x + w / 2 + 6, y, hw, h, COL_B, 1, fileOf(m, 1), 74);
+	// crossfader
+	var xf = d[86] || 0, cx = x + w / 2;
+	box(g, cx - 1, y + 2, 2, h - 4, [1, 1, 1], 0.12);
+	box(g, cx - 4, y + h / 2 - 1 + xf * (h / 2 - 6), 8, 3, [1, 1, 1], 0.9);
+};
+DISPLAYS.cdj.title = function (m) {
+	var a = fileOf(m, 0), b = fileOf(m, 1);
+	return 'CDJ  A ' + (a && a.bpm ? a.bpm.toFixed(1) : '--') + '  B ' + (b && b.bpm ? b.bpm.toFixed(1) : '--') + '  XF ' + Math.round(((m.d[86] || 0) + 1) * 50) + '%';
+};
+DISPLAYS.tape = function (g, m, x, y, w, h, c) {
+	var d = m.d, inf = fileOf(m), pos = d[65] || 0, rec = d[66] > 0.5, dub = d[67] > 0.5;
+	var rmax = Math.min(h / 2 - 3, 24), hub = rmax * 0.32, cy = y + h / 2 - 3;
+	var r1 = hub + (rmax - hub) * Math.sqrt(1 - pos * 0.85), r2 = hub + (rmax - hub) * Math.sqrt(0.15 + pos * 0.85);
+	var c1 = x + rmax + 2, c2 = x + rmax * 3 + 12, ang = m.h.ang || 0;
+	drawReel(g, c1, cy, r1, hub, ang, c, 1);
+	drawReel(g, c2, cy, r2, hub, ang * r1 / r2, c, 1);
+	g.ellipse(x + rmax * 2 + 3, y + h - 12, 8, 8);
+	g.set_source_rgba(1, 0.2, 0.15, rec || dub ? 0.6 + 0.4 * Math.sin(frame * 0.3) : 0.12);
+	g.fill();
+	small(g, rec ? 'REC' : (dub ? 'DUB' : 'PLAY'), x + rmax * 2 + 15, y + h - 5, rec || dub ? [1, 0.4, 0.35, 1] : [1, 1, 1, 0.6], 'l', 7);
+	var wx = x + rmax * 4 + 22, ww = w - rmax * 4 - 24;
+	var pk = (m.h.live && m.h.live.length) ? m.h.live : (inf ? inf.peaks : []);
+	if (pk.length) waveStrip(g, pk, wx, y + 4, ww, h - 18, rec || dub ? [1, 0.45, 0.4, 1] : c, pos);
+	else small(g, 'RECORD INTO IT, OR CLICK / DROP A FILE', wx + ww / 2, y + h / 2, [c[0], c[1], c[2], 0.7], 'c', 6.5);
+	small(g, (d[68] || 0).toFixed(1) + 's  ' + (inf ? inf.name.substr(0, 26).toUpperCase() : 'EMPTY TAPE'), wx, y + h, [1, 1, 1, 0.55], 'l', 6.5);
+};
+DISPLAYS.tape.poll = function (m) {
+	var d = m.d;
+	m.h.ang = (m.h.ang || 0) + 0.15;
+	// while recording, redraw the tape's own waveform about twice a second
+	if ((d[66] > 0.5 || d[67] > 0.5) && frame % 15 === 0) {
+		var k = fileIndex(m, 0), b = fileBufs[k];
+		if (b) {
+			var n = b.framecount(), pk = [], bins = 200, win = 96;
+			var span = Math.max(1, Math.min(n, (d[68] || 0) > 0 ? n : n));
+			for (var i = 0; i < bins; i++) {
+				var a = b.peek(1, Math.floor(i * span / bins), win), mx = 0;
+				if (typeof a === 'number') a = [a];
+				for (var j = 0; j < a.length; j++) mx = Math.max(mx, Math.abs(a[j]));
+				pk.push(mx);
+			}
+			m.h.live = pk;
+		}
+	}
+};
+DISPLAYS.tape.title = function (m) { return 'TAPE  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + fmtVal(m.type.knobs[1], m.vals[1]) + '  x' + (m.vals[2] * 4 - 2).toFixed(2); };
+DISPLAYS.spools = function (g, m, x, y, w, h, c) {
+	var d = m.d, rh = h / 6;
+	for (var k = 0; k < 6; k++) {
+		var yy = y + k * rh, on = m.vals[12 + k] > 0.01, has = (d[64 + k] || 0) > 0.01, rec = d[76 + k] > 0.5;
+		box(g, x, yy + 1, w - 70, rh - 2, [1, 1, 1], 0.04);
+		if (has) {
+			// the take as tape: stripes that slide with the loop's playhead
+			var ph = d[70 + k] || 0, n = 40;
+			for (var i = 0; i < n; i++) {
+				var u = (i / n + ph) % 1, v = 0.4 + 0.6 * Math.abs(Math.sin((u * 7 + k) * 3.1));
+				box(g, x + (w - 70) * i / n, yy + rh / 2 - v * (rh / 2 - 2), (w - 70) / n - 1, v * (rh - 4), rec ? [1, 0.45, 0.4] : COL_B, on ? 0.75 : 0.2);
+			}
+			g.set_source_rgba(1, 1, 1, 0.9);
+			g.rectangle(x + (w - 70) * ph, yy + 1, 1.5, rh - 2);
+			g.fill();
+		} else small(g, on ? 'waiting for the bar...' : 'off', x + 4, yy + rh / 2 + 3, [1, 1, 1, 0.3], 'l', 6);
+		small(g, (k + 1) + '  ' + m.type.knobs[k].fmt[1][Math.round(m.vals[k] * 9)] + 'b  x' + m.type.knobs[6 + k].fmt[1][Math.round(m.vals[6 + k] * 4)], x + w - 4, yy + rh / 2 + 3, rec ? [1, 0.5, 0.45, 1] : [1, 1, 1, 0.65], 'r', 6.5);
+	}
+};
+DISPLAYS.spools.title = function (m) { return 'SPOOLS  REFRESH ' + Math.round(m.vals[18] * 100) + '%  DEGRADE ' + Math.round(m.vals[19] * 100) + '%'; };
+DISPLAYS.scribe = function (g, m, x, y, w, h, c) {
+	var d = m.d, i, p = [];
+	// grid
+	g.set_source_rgba(c[0], c[1], c[2], 0.08);
+	for (i = 1; i < 4; i++) { g.rectangle(x + w * i / 4, y, 1, h); g.rectangle(x, y + h * i / 4, w, 1); }
+	g.fill();
+	function P(gx, gy) { return [x + (gx + 1) / 2 * w, y + (1 - gy) / 2 * h]; }
+	if (m.live && m.live.length > 1) {
+		for (i = 0; i < m.live.length; i++) { var q = P(m.live[i][0], m.live[i][1]); p.push(q[0], q[1]); }
+		glow(g, p, [1, 1, 1, 1], 1.4, 1);
+		return;
+	}
+	if (m.g) {
+		for (i = 0; i < m.g.x.length; i += 2) { var q2 = P(m.g.x[i], m.g.y[i]); p.push(q2[0], q2[1]); }
+		faint(g, p, c, 1, 0.35);
+		// a bright trail behind the playhead
+		var ph = d[64] || 0, n = m.g.x.length, tr = [];
+		for (i = 24; i >= 0; i--) {
+			var j = Math.floor(((ph * n - i * 2) % n + n) % n), q3 = P(m.g.x[j], m.g.y[j]);
+			tr.push(q3[0], q3[1]);
+		}
+		glow(g, tr, c, 1.6, 1);
+	}
+	var hd = P(d[65] || 0, d[66] || 0);
+	dot(g, hd[0], hd[1], d[67] > 0.5 ? 3.4 : 2.2, d[67] > 0.5 ? [1, 1, 1, 1] : c, 1);
+	small(g, 'DRAW HERE', x + w - 2, y + h - 2, [1, 1, 1, 0.3], 'r', 6);
+};
+DISPLAYS.scribe.title = function (m) { var d = m.d; return 'SCRIBE ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + (d[67] > 0.5 ? '  ' + noteName(60 + (d[68] || 0) * 12) : ''); };

@@ -21,9 +21,18 @@ fs.mkdirSync(out, { recursive: true });
   await page.setContent('<html><body style="margin:0;background:#000"><canvas id="c" width="1280" height="940"></canvas></body></html>');
   await page.addScriptTag({ content: shim });
   await page.evaluate(() => window.__makeMain(document.getElementById('c')));
-  await page.addScriptTag({ content: ui + '\nwindow.__seqIndex = TYPES.findIndex(function (t) { return t.id === "seq"; });\nwindow.__cat = CAT; window.__ui = { clear: function () { toolbar("clear"); }, types: function () { return TYPES; }, add: function (id) { return addModule(TYPE_BY_ID[id]); }, setScroll: function (v) { scrollX = Math.max(0, Math.min(Math.max(0, totalWidth() - W), v)); }, poll: function () { pollTask.fn.call(this); }, paint: paint, set_buffers: set_buffers, onclick: onclick, ondrag: ondrag, onidle: onidle, initPatch: initPatch, restore: restore, stateList: stateList, mods: function(){return mods;}, cab: function(){return cab;}, scroll: function(){return scrollX;}, btns: function(){ return BTNS.map(function(b,i){ return {id:b.id, r:btnRects()[i]}; }); }, presetRects: function(){ return presetRects(); }, menuRects: function(){ return menuRects(); }, presets: function(){ return PRESETS; } };' });
+  await page.addScriptTag({ content: ui + '\nwindow.__seqIndex = TYPES.findIndex(function (t) { return t.id === "seq"; });\nwindow.__cat = CAT; window.__ui = { clear: function () { toolbar("clear"); }, types: function () { return TYPES; }, add: function (id) { return addModule(TYPE_BY_ID[id]); }, setScroll: function (v) { scrollX = Math.max(0, Math.min(Math.max(0, totalWidth() - W), v)); }, poll: function () { pollTask.fn.call(this); }, paint: paint, set_buffers: set_buffers, onclick: onclick, ondrag: ondrag, onidle: onidle, initPatch: initPatch, restore: restore, stateList: stateList, mods: function(){return mods;}, cab: function(){return cab;}, scroll: function(){return scrollX;}, btns: function(){ return BTNS.map(function(b,i){ return {id:b.id, r:btnRects()[i]}; }); }, presetRects: function(){ return presetRects(); }, menuRects: function(){ return menuRects(); }, presets: function(){ return PRESETS; }, fileready: fileready, loadFile: loadFile, fileInfo: function(){ return fileInfo; }, drawStart: drawStart, drawAdd: drawAdd, drawEnd: drawEnd };' });
   await page.evaluate(() => {
-    window.__ui.set_buffers('ctl', 'mon');
+    // five file buffers: an 8 s, 120 BPM kick-and-chord loop at 44.1 kHz
+    for (let k = 0; k < 5; k++) {
+      const n = 44100 * 8, a = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const t = i / 44100, tb = t % 0.5, e = Math.exp(-tb * 18);
+        a[i] = 0.7 * e * Math.sin(2 * Math.PI * (50 + 90 * Math.exp(-tb * 40)) * tb) + 0.12 * Math.sin(2 * Math.PI * (220 + k * 30) * t) * (0.6 + 0.4 * Math.sin(t * 1.3));
+      }
+      window.__buffers['f' + k] = a;
+    }
+    window.__ui.set_buffers('ctl', 'mon', 'f0', 'f1', 'f2', 'f3', 'f4');
     window.__ui.initPatch();
     // fake engine activity so LEDs, meters and the step cursor show
     const mon = window.__buffers.mon;
@@ -182,6 +191,16 @@ fs.mkdirSync(out, { recursive: true });
     for (let f = 0; f < 60; f++) { window.__fake(); ui.poll(); }
     return ui.mods().length;
   });
+  // load the five file buffers into the file modules of the every-module rack and analyse them
+  const fileRes = await page.evaluate(async () => {
+    const ui = window.__ui;
+    const names = ['Break 120.wav', 'Keys loop.aif', 'Deck A - Track.mp3', 'Deck B - Other track.wav', 'Tape take.wav'];
+    for (let k = 0; k < 5; k++) { ui.loadFile(k, '/Users/me/' + names[k]); ui.fileready(k); }
+    await new Promise(r => setTimeout(r, 1500));
+    const fi = ui.fileInfo();
+    return Object.keys(fi).map(k => [fi[k].name, fi[k].state, fi[k].bpm, Math.round(fi[k].beat * 1000) / 1000, fi[k].peaks.length]);
+  });
+  console.log(JSON.stringify(fileRes));
   const shots = [];
   // REAL=file.json: monitor snapshots from tests/real_mon.js (the gen code run
   // in the simulator) instead of made-up display data

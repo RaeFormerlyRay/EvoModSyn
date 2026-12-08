@@ -26,6 +26,8 @@ function max(a, b) { return Math.max(a, b); }
 function mstosamps(ms) { return ms * samplerate / 1000; }
 var __seed = 22222;
 function noise() { __seed = (__seed * 1103515245 + 12345) % 2147483648; return __seed / 1073741824 - 1; }
+function dim(d) { return d.n; }
+function channels(d) { return d.ch.length; }
 function peek(d, i, ch) {
   i = Math.floor(i); ch = ch | 0;
   if (!(i >= 0 && i < d.n) || ch >= d.ch.length) return 0;
@@ -112,7 +114,7 @@ function translate(code) {
   const declInfo = [];
   for (const d of decls) {
     let m;
-    if ((m = /^Buffer\s+(\w+)/.exec(d))) { globals.add(m[1]); declInfo.push({ kind: 'Buffer', name: m[1] }); js += `var ${m[1]} = __buffers[${JSON.stringify(m[1])}];\n`; }
+    if ((m = /^Buffer\s+(\w+)/.exec(d))) { globals.add(m[1]); declInfo.push({ kind: 'Buffer', name: m[1] }); js += `var ${m[1]} = __buffers[${JSON.stringify(m[1])}] || (__buffers[${JSON.stringify(m[1])}] = {n: 1, ch: [new Float64Array(1)]});\n`; }
     else if ((m = /^Data\s+(\w+)\s*\(\s*(\d+)\s*(?:,\s*(\d+))?\s*\)/.exec(d))) {
       globals.add(m[1]);
       const ch = m[3] ? +m[3] : 1;
@@ -135,7 +137,8 @@ function compile(code, opts) {
   const sr = (opts && opts.sr) || 48000;
   const buffers = {};
   for (const [name, size] of Object.entries((opts && opts.buffers) || {})) {
-    buffers[name] = { n: size, ch: [new Float64Array(size)] };
+    // a size, or {n, ch: [Float64Array, ...]} for a loaded file
+    buffers[name] = typeof size === 'number' ? { n: size, ch: [new Float64Array(size)] } : size;
   }
   const js = translate(code);
   // eslint-disable-next-line no-new-func

@@ -346,6 +346,37 @@ def _(p):
     out_mix(p, [(v1, 'OUT', 70, 30, 25, 25), (hx, 'OUT', 70, 70, 35, 30)], echo_time=0.5)
 
 
+@preset('Spools Drift', 'AMBIENT', '#b9875a')
+def _(p):
+    """Play a few notes: Spools grabs them into six loops that drift apart and refresh on the bar."""
+    cv = keyboard(p, glide=40)
+    vo = p.mod('voice', 0, model='LADDER', wave=('raw', 0.25), cut=1600, res=15, envamt=20, att=60, dec=900, sus=60,
+               rel=1400, level=60)
+    for a, b in (('PITCH', 'PITCH'), ('GATE', 'GATE'), ('VEL', 'VEL')):
+        p.cable(cv, a, vo, b)
+    sp = p.mod('spools', 1, refresh=25, degrade=35, wow=35, tone=2600, dry=45, level=70)
+    p.cable(vo, 'OUT', sp, 'IN')
+    ha = p.mod('halls', 1, type='CLOUD', decay=7, mix=35)
+    p.cable(sp, 'L', ha, 'L')
+    p.cable(sp, 'R', ha, 'R')
+    stereo_out(p, ha)
+
+
+@preset('Scribe Melody', 'GENERATIVE', '#8fd14f')
+def _(p):
+    """A drawn gesture plays a melody and sweeps the filter: draw a new one on Scribe's screen."""
+    sc = p.mod('scribe', 0, len='2 BARS', rate='1/8', dens=55, range='8', scale='MINOR', root='A', oct=0, smooth=25)
+    vo = p.mod('voice', 0, model='LADDER', wave=('raw', 0.1), cut=1200, res=30, envamt=45, att=3, dec=350, sus=30,
+               rel=250, level=60)
+    p.cable(sc, 'PITCH', vo, 'PITCH')
+    p.cable(sc, 'GATE', vo, 'GATE')
+    p.cable(sc, 'VEL', vo, 'VEL')
+    p.route(sc, 'Y', vo, 'cut', depth=0.25)
+    ec = p.mod('echoes', 1, mode='TAPE', sync='SYNC', div='1/8.', fb=40, mix=30)
+    p.cable(vo, 'OUT', ec, 'L')
+    stereo_out(p, ec)
+
+
 # ================================================================ PADS AND AMBIENT
 @preset('Mantle Dawn', 'AMBIENT', '#7a9cff')
 def _(p):

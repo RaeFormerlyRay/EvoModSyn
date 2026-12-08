@@ -15,7 +15,7 @@ NP = 64        # params per slot
 NI = 8         # inputs per slot
 NO = 8         # outputs per slot
 ST = 128       # gen state floats per slot (120..127 are kept for the display helpers)
-NS = 128       # module slots
+NS = 144       # module slots
 NMOD = 64      # knob modulation routes
 
 # control buffer layout (buffer~ ---pmctl, 1 channel)
@@ -27,7 +27,8 @@ RUN = MAC + 8            # Live transport running
 MOD = RUN + 8            # NMOD routes of 4: source bus + 1, target param + 1, depth, steps (0 = smooth)
 FIFO_WR = MOD + NMOD * 4  # MIDI ring write position + 1 (as value/4096), written after each byte
 FIFO = FIFO_WR + 8       # 1024-cell MIDI byte ring (value = port*256 + byte + 1)
-CTL_SIZE = FIFO + 1024
+SCR = FIFO + 1024        # Scribe gestures: 2 instances x (256 x, 256 y)
+CTL_SIZE = SCR + 2 * 512
 
 # monitor buffer layout (buffer~ ---pmmon), written by gen~, read by the rack window
 MON_CUR = 0              # NS*NO current output values (refreshed every 1024 samples)
@@ -798,6 +799,91 @@ MODULES += [
                 K('level', 'LEVEL', 0.7, ('pct',))],
          ins=[('MOD', 'a'), ('CAR', 'a'), ('PITCH', 'c'), ('GATE', 'g')],
          outs=[('OUT', 'a'), ('ENV', 'c')]),
+    # ---- file and recording modules: each instance owns file buffer(s) ---pmf<k> (see file_map)
+    dict(id='sampler', name='SAMPLER', sub='your own sounds: keys, chops, one-shots', color='#d8a24a', count=2, w=420, files=1,
+         knobs=[K('mode', 'MODE', 0.0, LST('KEYS', 'CHOP', 'ONE-SHOT')),
+                K('root', 'ROOT', 60 / 120, ('note', 0, 120)),
+                K('slices', 'SLICES', 15 / 31, ('int', 1, 32, '')),
+                K('start', 'START', 0.0, ('pct',)),
+                K('end', 'END', 1.0, ('pct',)),
+                K('pitch', 'PITCH', 0.5, ('lin', -24, 24, 'st')),
+                K('att', 'ATTACK', 0.1, ('exp', 1, 2000, 'ms')),
+                K('rel', 'RELEASE', 0.45, ('exp', 5, 4000, 'ms')),
+                K('loop', 'LOOP', 0.0, LST('OFF', 'ON')),
+                K('rev', 'REVERSE', 0.0, LST('OFF', 'ON')),
+                K('fit', 'FIT', 0.0, LST('OFF', 'TEMPO')),
+                K('tone', 'TONE', 0.9, ('exp', 200, 18000, 'Hz')),
+                K('drive', 'DRIVE', 0.0, ('pct',)),
+                K('level', 'LEVEL', 0.75, ('pct',))],
+         ins=[('PITCH', 'c'), ('GATE', 'g'), ('SLICE', 'c'), ('VEL', 'c'), ('START', 'c')],
+         outs=[('L', 'a'), ('R', 'a'), ('ENV', 'c'), ('EOC', 'g')]),
+    dict(id='cdj', name='CDJ DECKS', sub='two decks for your tracks, sync, cue, loops, DJ mixer', color='#3e8ef0', count=1, w=640, files=2,
+         knobs=[K('playa', 'PLAY A', 0.0, LST('STOP', 'PLAY')),
+                K('synca', 'SYNC A', 1.0, LST('OFF', 'SYNC')),
+                K('spda', 'SPEED A', 0.5, ('lin', -1, 1, '')),
+                K('loopa', 'LOOP A', 0.0, LST('OFF', '1/4', '1/2', '1', '2', '4', '8', '16')),
+                K('cuea', 'CUE A', 0.0, ('pct',)),
+                K('loa', 'LOW A', 0.5, ('lin', -1, 1, '')),
+                K('mida', 'MID A', 0.5, ('lin', -1, 1, '')),
+                K('hia', 'HIGH A', 0.5, ('lin', -1, 1, '')),
+                K('filta', 'FILTER A', 0.5, ('lin', -1, 1, '')),
+                K('vola', 'VOLUME A', 0.8, ('pct',)),
+                K('playb', 'PLAY B', 0.0, LST('STOP', 'PLAY')),
+                K('syncb', 'SYNC B', 1.0, LST('OFF', 'SYNC')),
+                K('spdb', 'SPEED B', 0.5, ('lin', -1, 1, '')),
+                K('loopb', 'LOOP B', 0.0, LST('OFF', '1/4', '1/2', '1', '2', '4', '8', '16')),
+                K('cueb', 'CUE B', 0.0, ('pct',)),
+                K('lob', 'LOW B', 0.5, ('lin', -1, 1, '')),
+                K('midb', 'MID B', 0.5, ('lin', -1, 1, '')),
+                K('hib', 'HIGH B', 0.5, ('lin', -1, 1, '')),
+                K('filtb', 'FILTER B', 0.5, ('lin', -1, 1, '')),
+                K('volb', 'VOLUME B', 0.8, ('pct',)),
+                K('xf', 'CROSSFADE', 0.5, ('lin', -1, 1, '')),
+                K('range', 'SPEED RANGE', 0.0, LST('8%', '16%', '50%', '16X')),
+                K('level', 'MASTER', 0.8, ('pct',))],
+         ins=[('PLAY A', 'g'), ('PLAY B', 'g'), ('CUE A', 'g'), ('CUE B', 'g'), ('XFADE', 'c'), ('SPD A', 'c'), ('SPD B', 'c')],
+         outs=[('L', 'a'), ('R', 'a'), ('A', 'a'), ('B', 'a'), ('BEAT A', 'g'), ('BEAT B', 'g'), ('BAR A', 'g'), ('BAR B', 'g')]),
+    dict(id='tape', name='TAPE', sub='record, overdub and play loops in time, or a file', color='#e8453c', count=1, w=420, files=1,
+         knobs=[K('mode', 'MODE', 0.0, LST('PLAY', 'REC', 'DUB', 'STOP')),
+                K('bars', 'LENGTH', 2 / 7, LST('1/2', '1', '2', '4', '8', '16', '32', 'FILE')),
+                K('speed', 'SPEED', 0.75, ('lin', -2, 2, 'x')),
+                K('fb', 'DUB FEEDBACK', 0.8, ('pct',)),
+                K('start', 'START', 0.0, ('pct',)),
+                K('wow', 'WOW', 0.15, ('pct',)),
+                K('age', 'AGE', 0.1, ('pct',)),
+                K('input', 'INPUT', 0.8, ('pct',)),
+                K('thru', 'THROUGH', 0.0, LST('OFF', 'ON')),
+                K('level', 'LEVEL', 0.8, ('pct',))],
+         ins=[('L', 'a'), ('R', 'a'), ('REC', 'g'), ('PLAY', 'g'), ('SPEED', 'c'), ('RESET', 'g')],
+         outs=[('L', 'a'), ('R', 'a'), ('POS', 'c'), ('LOOP', 'g')]),
+    dict(id='spools', name='SPOOLS', sub='six drifting tape loops that refresh themselves', color='#b9875a', count=1, w=640, mem=6 * 393216 + 8,
+         knobs=[K('len%d' % (i + 1), 'LEN %d' % (i + 1), d / 9, LST('1', '2', '3', '4', '5', '6', '7', '8', '12', '16'))
+                for i, d in enumerate([3, 5, 7, 9, 6, 8])] +
+               [K('rate%d' % (i + 1), 'SPEED %d' % (i + 1), d / 4, LST('-1', '-1/2', '1/2', '1', '2'))
+                for i, d in enumerate([3, 2, 3, 0, 1, 2])] +
+               [K('lvl%d' % (i + 1), 'LEVEL %d' % (i + 1), 0.6 if i < 4 else 0.0, ('pct',)) for i in range(6)] +
+               [K('refresh', 'REFRESH', 0.15, ('pct',)),
+                K('degrade', 'DEGRADE', 0.0, ('pct',)),
+                K('wow', 'WOW', 0.25, ('pct',)),
+                K('tone', 'TONE', 0.55, ('exp', 400, 6000, 'Hz')),
+                K('dry', 'DRY', 0.0, ('pct',)),
+                K('level', 'LEVEL', 0.75, ('pct',))],
+         ins=[('IN', 'a'), ('CLK', 'g'), ('REC', 'g'), ('CLR', 'g')],
+         outs=[('L', 'a'), ('R', 'a')]),
+    dict(id='scribe', name='SCRIBE', sub='draw a gesture, it loops in time as CV and notes', color='#8fd14f', count=2, w=420, ui='pad',
+         knobs=[K('len', 'LENGTH', 1 / 3, LST('1 BAR', '2 BARS', '4 BARS', '8 BARS')),
+                K('speed', 'SPEED', 0.5, LST('1/2', '1', '2')),
+                K('steps', 'STEPS', 0.0, LST('OFF', '4', '8', '16', '32')),
+                K('smooth', 'SMOOTH', 0.3, ('pct',)),
+                K('depth', 'DEPTH', 0.8, ('pct',)),
+                K('rate', 'NOTE RATE', 0.5, LST('1/4', '1/8', '1/16')),
+                K('dens', 'DENSITY', 0.6, ('pct',)),
+                K('range', 'RANGE', 0.5, LST('5', '8', '12')),
+                K('root', 'ROOT', 0.0, ('list', NOTE_NAMES)),
+                K('scale', 'SCALE', 2 / 7, ('list', [s[0] for s in SCALES])),
+                K('oct', 'OCTAVE', 0.5, ('int', -2, 2, 'oct'))],
+         ins=[('RESET', 'g'), ('HOLD', 'g')],
+         outs=[('X', 'c'), ('Y', 'c'), ('PITCH', 'c'), ('GATE', 'g'), ('VEL', 'c'), ('PHASE', 'c')]),
 ]
 
 
@@ -809,6 +895,27 @@ def fx_map():
             out[m['id']] = (off, m['mem'])
             off += m['mem'] * m['count']
     return out, off
+
+
+# file buffers: buffer~ ---pmf<k>, stereo, loaded by the rack window. Hidden params
+# FILE_AT + 3*f + 0..2 of an instance hold what the window learns about its file f:
+# sample rate / 100000, BPM / 300, first beat in seconds / 600
+FILE_AT = 56
+
+
+def file_map():
+    """Global file buffer index of each (module id, instance, file): list of (id, i, f, k) and the count."""
+    out, k = [], 0
+    for m in MODULES:
+        for i in range(m['count'] if m.get('files') else 0):
+            for f in range(m['files']):
+                out.append((m['id'], i, f, k))
+                k += 1
+    return out, k
+
+
+# Scribe gestures: SCR_N points of x and y per instance, in the control buffer at SCR
+SCR_N = 256
 
 
 def slot_map():
