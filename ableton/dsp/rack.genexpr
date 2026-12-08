@@ -219,8 +219,11 @@ midibyte(m, g, p, bt) {
 
 // MIDI-CV: state 0 last event, 1 note, 2 gate, 3 target, 4 pitch, 5 trig
 // countdown, 6 note stamp, 7 velocity
-m_midicv(c, b, d, m, s) {
+// VOICE 1-4: MIDI-CV modules on the same port share a chord, one note each.
+// glob 940 + port*4 + voice holds the note a voice plays + 1 (0 = free).
+m_midicv(c, b, d, m, g, s) {
 	port = stp(prm(c, s, 0), 9);
+	poly = stp(prm(c, s, 5), 5);
 	gl = prm(c, s, 1);
 	bendr = stp(prm(c, s, 2), 13);
 	octv = stp(prm(c, s, 3), 7) - 3;
@@ -257,6 +260,42 @@ m_midicv(c, b, d, m, s) {
 			}
 		}
 		dput(s, 79, nh);
+		if (poly > 0.5) {
+			// keep this voice's note while it is held, else take the newest free one
+			vt = 940 + port * 4 + poly - 1;
+			cur = peek(g, vt, 0) - 1;
+			if (cur >= 0) {
+				if (peek(m, base + cur, 0) <= 0) {
+					cur = -1;
+				}
+			}
+			if (cur < 0) {
+				bst = 0;
+				for (n = 0; n < 128; n += 1) {
+					tsn = peek(m, base + n, 0);
+					if (tsn > bst) {
+						taken = 0;
+						for (vj = 0; vj < 4; vj += 1) {
+							if (vj != poly - 1) {
+								if (peek(g, 940 + port * 4 + vj, 0) - 1 == n) {
+									taken = 1;
+								}
+							}
+						}
+						if (taken < 0.5) {
+							bst = tsn;
+							cur = n;
+						}
+					}
+				}
+			}
+			best = cur;
+			bst = 0;
+			if (cur >= 0) {
+				bst = peek(m, base + cur, 0);
+			}
+			poke(g, cur + 1, vt, 0);
+		}
 		if (best >= 0) {
 			if (sg(d, s, 2) < 0.5 || bst > sg(d, s, 6)) {
 				ss(d, s, 5, mstosamps(4));

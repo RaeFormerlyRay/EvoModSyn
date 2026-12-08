@@ -122,7 +122,7 @@ def gen_code():
     sm = C.slot_map()
     calls = []
     args = {
-        'midicv': 'ctl, bus, st, mid, q', 'miditrig': 'ctl, bus, st, mid, q',
+        'midicv': 'ctl, bus, st, mid, glob, q', 'miditrig': 'ctl, bus, st, mid, q',
         'pulse': 'ctl, bus, st, glob, q', 'macros': 'ctl, bus, st, q',
         'seq': 'ctl, bus, st, scales, glob, q', 'audioin': 'ctl, bus, st, glob, q', 'voice': 'ctl, bus, st, q',
         'bitbox': 'ctl, bus, st, q', 'drums': 'ctl, bus, st, q',

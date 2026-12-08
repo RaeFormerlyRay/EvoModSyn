@@ -303,6 +303,20 @@ def _(p):
     stereo_out(p, ha)
 
 
+@preset('Poly Strings', 'KEYS', '#ff8a5c')
+def _(p):
+    """Four MIDI-CV voices share each chord: VOICE 1-4 into four analog voices."""
+    vos = []
+    for n in range(4):
+        cv = p.mod('midicv', 0, poly=str(n + 1))
+        vo = p.mod('voice', 0 if n < 2 else 1, model='LADDER', wave=('raw', 0.15), btune=7, blev=40, sub=10, cut=1900, res=20,
+                   envamt=25, att=180, dec=900, sus=75, rel=900, drive=8, level=55)
+        for a, b in (('PITCH', 'PITCH'), ('GATE', 'GATE'), ('VEL', 'VEL')):
+            p.cable(cv, a, vo, b)
+        vos.append(vo)
+    mx = out_mix(p, [(v, 'OUT', 70, (20, 80, 35, 65)[n], 10, 45) for n, v in enumerate(vos)])
+
+
 @preset('Chip Arpeggio', 'ARP', '#3fc46c')
 def _(p):
     pu = p.mod('pulse', 0)

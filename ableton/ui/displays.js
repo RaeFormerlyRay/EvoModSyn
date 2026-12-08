@@ -239,7 +239,7 @@ DISPLAYS.midicv = function (g, m, x, y, w, h, c) {
 };
 DISPLAYS.midicv.title = function (m) {
 	var d = m.d;
-	return (d[65] > 0.5 ? noteName(d[70]) + '  VEL ' + Math.round((d[66] || 0) * 127) : 'MIDI-CV ' + (m.i + 1)) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]);
+	return (d[65] > 0.5 ? noteName(d[70]) + '  VEL ' + Math.round((d[66] || 0) * 127) : 'MIDI-CV ' + (m.i + 1)) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + (m.vals[5] > 0.1 ? '  V' + fmtVal(m.type.knobs[5], m.vals[5]) : '');
 };
 
 DISPLAYS.miditrig = function (g, m, x, y, w, h, c) {

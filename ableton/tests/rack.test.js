@@ -520,3 +520,24 @@ test('gen~ trap: module code reads no top-level variable (Live saw a stale displ
   const bad = [...ids].filter(v => !decl.has(v) && !ok.has(v));
   assert.deepStrictEqual(bad, []);
 });
+
+test('MIDI-CV VOICE 1-4 share a chord, one note each, and keep their notes', () => {
+  const R = makeRack();
+  const v = [0, 1, 2, 3].map(i => { const s = R.add('midicv', i); R.knob(s, 'poly', (i + 1) / 4); return s; });
+  R.midi(0, [0x90, 60, 100, 0x90, 64, 100, 0x90, 67, 100]);
+  R.run(0.01);
+  const pitches = v.map(s => Math.round(R.bus(s, 0) * 12 + 60));
+  const gates = v.map(s => R.bus(s, 1));
+  assert.deepStrictEqual(gates, [1, 1, 1, 0]);
+  assert.deepStrictEqual(pitches.slice(0, 3).sort(), [60, 64, 67]);
+  const who64 = v.find(s => Math.round(R.bus(s, 0) * 12 + 60) === 64);
+  const before = v.map(s => R.bus(s, 0));
+  R.midi(0, [0x80, 64, 0]);
+  R.run(0.01);
+  assert.strictEqual(R.bus(who64, 1), 0, 'released voice closes');
+  v.forEach((s, i) => { if (s !== who64 && i < 3) { assert.strictEqual(R.bus(s, 1), 1); assert.strictEqual(R.bus(s, 0), before[i]); } });
+  R.midi(0, [0x90, 70, 100]);
+  R.run(0.01);
+  const now = v.map(s => R.bus(s, 1) ? Math.round(R.bus(s, 0) * 12 + 60) : null).filter(x => x !== null).sort();
+  assert.deepStrictEqual(now, [60, 67, 70]);
+});
