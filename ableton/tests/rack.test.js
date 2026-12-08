@@ -506,3 +506,17 @@ test('gen~ compile traps: no peek() in an else-if condition or a ternary branch'
   const bad = code.split('\n').filter(l => /else if \(.*peek\(/.test(l) || /\?[^;:]*peek\(/.test(l));
   assert.deepStrictEqual(bad, []);
 });
+
+test('gen~ trap: module code reads no top-level variable (Live saw a stale display tick)', () => {
+  // in Live, a variable set at the top level and read inside the slot loops kept
+  // its first value, so every display gated on it froze; share such values through Data glob
+  const lines = code.split('\n');
+  const start = lines.findIndex(l => /^\tisact = /.test(l)) - 1;
+  const end = lines.findIndex((l, i) => i > start && l.startsWith('}') && !lines.slice(i + 1).some(x => x.startsWith('for (q = ')));
+  const body = lines.slice(start, end + 1).join('\n');
+  const decl = new Set([...code.matchAll(/^(?:Data|Buffer) (\w+)/gm)].map(m => m[1]));
+  const ids = new Set([...body.matchAll(/\b([a-z][a-z0-9]*)\b(?!\s*\()/g)].map(m => m[1]));
+  const ok = new Set(['q', 'chk', 'isact', 'wasa', 'for', 'if', 'else', 'return', 'samplerate', 'pi', 'twopi', 'halfpi', 'int']);
+  const bad = [...ids].filter(v => !decl.has(v) && !ok.has(v));
+  assert.deepStrictEqual(bad, []);
+});

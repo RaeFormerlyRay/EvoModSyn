@@ -173,7 +173,7 @@ m_halls(c, b, d, g, s) {
 	sk = scope(d, s, wl * 0.6, 0, 48);
 	pl = pkst(d, s, 16, xl);
 	pr = pkst(d, s, 17, wl + wr);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, pl);
 		dput(s, 65, pr);
 		for (k = 0; k < 8; k += 1) {
@@ -229,7 +229,7 @@ m_echoes(c, b, d, g, s) {
 		yl = (dlr(base, 131072, wc, dm) + dlr(base, 131072, wc, dm * 0.66) * 0.7 + dlr(base, 131072, wc, dm * 0.33) * 0.5) * 0.6;
 		yr = (dlr(base + 131072, 131072, wc, dm) + dlr(base + 131072, 131072, wc, dm * 0.75) * 0.7 + dlr(base + 131072, 131072, wc, dm * 0.4) * 0.5) * 0.6;
 	} else if (md == 4) {
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			for (k = 0; k < 4; k += 1) {
 				ss(d, s, 10 + k, clamp(sg(d, s, 10 + k) * 0.995 + noise() * 0.02, -1, 1));
 			}
@@ -274,7 +274,7 @@ m_echoes(c, b, d, g, s) {
 	outp(b, s, 1, orr);
 	sk = scope(d, s, yl, 0, 32);
 	pkv = pkst(d, s, 14, yl + yr);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, dl / samplerate);
 		dput(s, 65, pkv);
 		dput(s, 66, pkst(d, s, 15, xl));
@@ -357,7 +357,7 @@ m_ensemble(c, b, d, s) {
 	outp(b, s, 0, ol);
 	outp(b, s, 1, orr);
 	sk = scope(d, s, wl, 0, 16);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, ph);
 		dput(s, 65, dll);
 		dput(s, 66, pkst(d, s, 5, wl + wr));
@@ -447,7 +447,7 @@ m_phaser(c, b, d, s) {
 	outp(b, s, 0, ol);
 	outp(b, s, 1, orr);
 	sk = scope(d, s, ol, 0, 16);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, cen * pow(2, (swl - 0.5) * dep * 6));
 		dput(s, 65, cen * pow(2, (swr - 0.5) * dep * 6));
 		dput(s, 66, ns);
@@ -522,7 +522,7 @@ m_heat(c, b, d, s) {
 	outp(b, s, 0, ol);
 	outp(b, s, 1, orr);
 	sk = scope(d, s, ol, zcross(d, s, xl), 4);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, pkst(d, s, 20, xl));
 		dput(s, 65, pkst(d, s, 21, ol));
 		dput(s, 66, gn);
@@ -577,7 +577,7 @@ m_bode(c, b, d, s) {
 	outp(b, s, 0, ol);
 	outp(b, s, 1, orr);
 	sk = scope(d, s, wl, zcross(d, s, x), 6);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, shf);
 		dput(s, 65, ph);
 		dput(s, 66, pkst(d, s, 5, x));
@@ -604,7 +604,7 @@ m_sympathy(c, b, d, g, s) {
 	xr = inr(c, b, s, xl);
 	wc = (sg(d, s, 0) + 1) % 1048576;
 	ss(d, s, 0, wc);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		nn = peek(g, 830 + chd, 0);
 		bs = (oc - 4) * 12 + root;
 		if (srcof(c, s, 2) > 0.5) {
@@ -634,7 +634,7 @@ m_sympathy(c, b, d, g, s) {
 		pan = 0.5 + (k / 5 - 0.5) * spr;
 		wl = wl + y * (1 - pan);
 		wr = wr + y * pan;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			ss(d, s, 28 + k, max(abs(y), sg(d, s, 28 + k) * 0.95));
 			dput(s, 80 + k, sg(d, s, 28 + k));
 			dput(s, 88 + k, sg(d, s, 34 + k));
@@ -691,7 +691,7 @@ m_vowel(c, b, d, g, s) {
 	outp(b, s, 0, ol);
 	outp(b, s, 1, orr);
 	sk = scope(d, s, ol, zcross(d, s, xl), 4);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, vp);
 		dput(s, 65, shf);
 		dput(s, 66, pkst(d, s, 12, ol));
@@ -766,7 +766,7 @@ m_pump(c, b, d, g, s) {
 	outp(b, s, 1, yr * gt);
 	outp(b, s, 2, 1 - gr * pg);
 	sk = scope(d, s, yl * gt, t == 0, 64);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, pg);
 		dput(s, 65, gr);
 		dput(s, 66, t / samplerate);
@@ -851,7 +851,7 @@ m_stutter(c, b, d, g, s) {
 	outp(b, s, 1, orr);
 	outp(b, s, 2, act);
 	sk = scope(d, s, ol, 0, 32);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, act);
 		dput(s, 65, sg(d, s, 1) / max(sg(d, s, 2), 1));
 		dput(s, 66, sg(d, s, 4) / max(sg(d, s, 2), 1));
@@ -909,7 +909,7 @@ m_prism(c, b, d, g, s) {
 	outp(b, s, 0, ol);
 	outp(b, s, 1, orr);
 	sk = scope(d, s, wl, 0, 24);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, iv1);
 		dput(s, 65, iv2);
 		dput(s, 66, pkst(d, s, 8, o1));
@@ -938,7 +938,7 @@ m_cassette(c, b, d, s) {
 	ss(d, s, 1, wp);
 	fp = fract(sg(d, s, 2) + 9 / samplerate);
 	ss(d, s, 2, fp);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		if (rnd01() < 0.004) {
 			ss(d, s, 4, noise());
 		}
@@ -974,7 +974,7 @@ m_cassette(c, b, d, s) {
 	outp(b, s, 0, ol);
 	outp(b, s, 1, orr);
 	sk = scope(d, s, ol, 0, 32);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, dl * 1000 / samplerate);
 		dput(s, 65, dgs);
 		dput(s, 66, pkst(d, s, 11, ol));
@@ -1001,7 +1001,7 @@ m_horizon(c, b, d, s) {
 	ss(d, s, 0, wc);
 	lp = fract(sg(d, s, 5) + 0.17 / samplerate);
 	ss(d, s, 5, lp);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		for (k = 0; k < 4; k += 1) {
 			if (rnd01() < 0.01 * chs) {
 				ss(d, s, 6 + k, noise());
@@ -1052,7 +1052,7 @@ m_horizon(c, b, d, s) {
 	outp(b, s, 0, ol);
 	outp(b, s, 1, orr);
 	sk = scope(d, s, wl, 0, 24);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, abs(y0));
 		dput(s, 65, abs(y1));
 		dput(s, 66, abs(y2));
@@ -1119,7 +1119,7 @@ m_twin(c, b, d, s) {
 	outp(b, s, 0, ol);
 	outp(b, s, 1, orr);
 	sk = scope(d, s, ol, zcross(d, s, xl), 4);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, fcl);
 		dput(s, 65, fcr);
 		dput(s, 66, kq);

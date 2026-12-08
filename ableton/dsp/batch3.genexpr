@@ -131,7 +131,7 @@ m_titan(c, b, d, g, s) {
 	outp(b, s, 1, wv);
 	outp(b, s, 2, fe);
 	sk = scope(d, s, oa, wrapa, max(1, floor(1 / max(dt, 0.00001) / 64)));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, wv);
 		dput(s, 65, fc);
 		dput(s, 66, fe);
@@ -171,7 +171,7 @@ m_bodies(c, b, d, g, s) {
 		ss(d, s, 1, el);
 		ss(d, s, 7, sg(d, s, 7) + 1);
 	}
-	if (rise || dtick) {
+	if (rise || peek(glob, 17, 0) > 0.5) {
 		f0 = cvhz(inp(c, b, s, 0) + octv);
 		tt = expm(decv, 0.08, 6);
 		for (n = 0; n < 6; n += 1) {
@@ -205,7 +205,7 @@ m_bodies(c, b, d, g, s) {
 		ss(d, s, 50 + n, y1);
 		ss(d, s, 40 + n, yn);
 		y = y + yn;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			en = max(abs(yn), sg(d, s, 60 + n) * 0.96);
 			ss(d, s, 60 + n, en);
 			dput(s, 80 + n, en);
@@ -215,7 +215,7 @@ m_bodies(c, b, d, g, s) {
 	outp(b, s, 0, o);
 	outp(b, s, 1, ex);
 	sk = scope(d, s, y * 0.6, rise, 6);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, mdl);
 		dput(s, 65, sg(d, s, 7));
 		dput(s, 66, abs(o));
@@ -266,7 +266,7 @@ m_geiger(c, b, d, g, s) {
 	outp(b, s, 1, tg);
 	outp(b, s, 2, cv);
 	sk = scope(d, s, y, age == 1, 4);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, cpm);
 		dput(s, 65, sg(d, s, 4));
 		dput(s, 66, cv);
@@ -294,7 +294,7 @@ m_vcfq(c, b, d, s) {
 	y = y * lvl * 1.5;
 	outp(b, s, 0, y);
 	sk = scope(d, s, y, zcross(d, s, x), 4);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, fc);
 		dput(s, 65, q);
 		dput(s, 66, md);
@@ -346,7 +346,7 @@ m_lpg(c, b, d, s) {
 		outp(b, s, k, y * lvl * 1.2);
 		outp(b, s, 3 + k, op);
 		mx = mx + y;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			dput(s, 64 + k, op);
 			dput(s, 66 + k, sg(d, s, o0 + 5));
 		}
@@ -402,7 +402,7 @@ m_mantle(c, b, d, sc, g, s) {
 		tgt = base + degsemi(sc, scl, peek(g, 560 + vc * 4 + i, 0) + prog);
 		pv = tgt + (sg(d, s, 10 + i) - tgt) * gcf;
 		ss(d, s, 10 + i, pv);
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			ss(d, s, 14 + i, clamp(sg(d, s, 14 + i) * 0.999 + noise() * 0.03, -1, 1));
 		}
 		pd = pv + sg(d, s, 14 + i) * drift * 0.15;
@@ -424,7 +424,7 @@ m_mantle(c, b, d, sc, g, s) {
 		pan = 0.5 + (i / 3 - 0.5) * wid;
 		lo = lo + vs * (1 - pan);
 		ro = ro + vs * pan;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			dput(s, 64 + i, pd);
 			dput(s, 68 + i, bl);
 		}
@@ -440,7 +440,7 @@ m_mantle(c, b, d, sc, g, s) {
 	outp(b, s, 1, ro * lvl * 0.5);
 	outp(b, s, 2, brv * 0.5 + 0.5);
 	sk = scope(d, s, (lo + ro) * 0.5, 0, 24);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 72, brv);
 		dput(s, 73, tc);
 		dput(s, 74, ci);
@@ -548,7 +548,7 @@ m_facet(c, b, d, g, s) {
 		ss(d, s, 26, ce);
 	}
 	ss(d, s, 25, sg(d, s, 25) + 1);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, ce);
 		dput(s, 65, vst);
 		dput(s, 66, me * bright);
@@ -630,7 +630,7 @@ m_helix(c, b, d, g, s) {
 	outp(b, s, 1, mo * 0.5);
 	outp(b, s, 2, en);
 	sk = scope(d, s, fo, wrap, max(1, floor(samplerate / max(f, 1) / 64)));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, sq);
 		dput(s, 65, te);
 		dput(s, 66, fe);
@@ -756,7 +756,7 @@ m_reel(c, b, d, g, s) {
 	outp(b, s, 0, y);
 	outp(b, s, 1, en);
 	sk = scope(d, s, x, wrap, max(1, floor(2 * samplerate / max(f, 1) / 64)));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, en);
 		dput(s, 65, tpos / samplerate);
 		dput(s, 66, ln);

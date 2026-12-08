@@ -49,7 +49,7 @@ function hex(c, a) {
 function shade(c, f) {
 	return [Math.min(1, c[0] * f), Math.min(1, c[1] * f), Math.min(1, c[2] * f), c[3]];
 }
-var KIND_COL = { a: hex('#e0453a'), c: hex('#f2b62c'), g: hex('#43c95a') };
+var KIND_COL = { a: hex('#e0453a'), c: hex('#2a6dff'), g: hex('#43c95a') };
 
 // ------------------------------------------------------------ value text
 function knobChoice(kn, v) {
@@ -878,9 +878,15 @@ function paintDynamic(g, m) {
 		if (R.steps > 1) continue;
 		var a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, base = m.vals[R.k];
 		var lo = Math.max(0, Math.min(1, base - Math.abs(R.depth))), hi = Math.max(0, Math.min(1, base + Math.abs(R.depth)));
-		g.set_line_width(2);
-		g.set_source_rgba(kc2[0], kc2[1], kc2[2], 0.55);
-		g.arc(kp[0], kp[1], kp[2] + 7.5, a0 + (a1 - a0) * lo, a0 + (a1 - a0) * Math.max(hi, lo + 0.001));
+		// dark under-stroke so the range reads on the light panels too
+		var aa = a0 + (a1 - a0) * lo, ab = a0 + (a1 - a0) * Math.max(hi, lo + 0.001);
+		g.set_line_width(5);
+		g.set_source_rgba(0.04, 0.05, 0.1, 0.55);
+		g.arc(kp[0], kp[1], kp[2] + 7.5, aa, ab);
+		g.stroke();
+		g.set_line_width(3);
+		g.set_source_rgba(kc2[0], kc2[1], kc2[2], 0.95);
+		g.arc(kp[0], kp[1], kp[2] + 7.5, aa, ab);
 		g.stroke();
 		var ev = Math.max(0, Math.min(1, base + modSum(m.slot, R.k)));
 		var ang = a0 + (a1 - a0) * ev;
@@ -1222,6 +1228,9 @@ function onclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 			var src = cab[key];
 			var sm = moduleAtSlot(Math.floor(src / NO));
 			drag = { kind: 'cable', from: jackPos(Math.floor(src / NO), true, src % NO), src: src, jkind: sm.type.outs[src % NO][1], x: x, y: y, lifted: key };
+		} else {
+			// an empty input: drag the cable the other way, onto an output
+			drag = { kind: 'cable', from: jackPos(m2.slot, false, t.k), dst: key, jkind: m2.type.ins[t.k][1], x: x, y: y };
 		}
 	} else if (t.what === 'close') {
 		removeModule(m2);
@@ -1296,7 +1305,11 @@ function finishCable(x, y) {
 	if (d.lifted !== undefined) delete cab[d.lifted];
 	if (d.liftedRoute) removeRoute(d.liftedRoute);
 	var h = hitModule(x, y);
-	if (h) {
+	if (h && d.dst !== undefined) {
+		// started on an input: finish on an output
+		var to = hitIn(h);
+		if (to.what === 'out') cab[d.dst] = h.m.slot * NO + to.k;
+	} else if (h) {
 		var t = hitIn(h);
 		if (t.what === 'knob' || t.what === 'plug') addRoute(d.src, h.m, t.k);
 		else if (t.what === 'gate' || t.what === 'acc') addRoute(d.src, h.m, (t.what === 'gate' ? 32 : 48) + t.k);

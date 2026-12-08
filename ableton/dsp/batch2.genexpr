@@ -160,14 +160,14 @@ m_orbit(c, b, d, g, s) {
 		v = v * (prm(c, s, i * 3 + 2) * 2 - 1);
 		outp(b, s, i, v);
 		osum = osum + v;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			dput(s, 64 + i, v);
 			dput(s, 68 + i, ph);
 			dput(s, 72 + i, cyc);
 		}
 	}
 	outp(b, s, 4, osum * 0.25);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 76, fg);
 	}
 	return 0;
@@ -334,7 +334,7 @@ m_attract(c, b, d, g, s) {
 		dput(s, 64, sg(d, s, 23));
 	}
 	ss(d, s, 21, tc);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 65, md);
 		dput(s, 66, sx);
 		dput(s, 67, sy);
@@ -412,7 +412,7 @@ m_perf(c, b, d, g, s) {
 		}
 		outp(b, s, l, (bip ? ys * 2 - 1 : ys) * (prm(c, s, 2 + l) * 2 - 1));
 		outp(b, s, 2 + l, cdown(d, s, 4 + l));
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			dput(s, 64 + l, ys);
 			dput(s, 66 + l, i);
 			dput(s, 68 + l, fs - i);
@@ -441,7 +441,7 @@ m_follow(c, b, d, s) {
 	outp(b, s, 0, en);
 	outp(b, s, 1, 1 - en);
 	outp(b, s, 2, cdown(d, s, 3));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, en);
 		dput(s, 65, thr);
 	}
@@ -483,7 +483,7 @@ m_build(c, b, d, g, s) {
 	outp(b, s, 0, rise);
 	outp(b, s, 1, cdown(d, s, 3));
 	outp(b, s, 2, sg(d, s, 1));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, prog);
 		dput(s, 65, sg(d, s, 0));
 		dput(s, 66, sg(d, s, 1));
@@ -538,7 +538,7 @@ m_slope(c, b, d, s) {
 	outp(b, s, 0, y * lvl);
 	outp(b, s, 1, cdown(d, s, 2));
 	outp(b, s, 2, cdown(d, s, 3));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, p);
 		dput(s, 65, y);
 		dput(s, 66, sg(d, s, 1));
@@ -714,7 +714,7 @@ m_marbles(c, b, d, sc, g, s) {
 	}
 	ss(d, s, 17, qt);
 	outp(b, s, 6, sg(d, s, 18));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 66, sg(d, s, 9));
 		dput(s, 67, sg(d, s, 10));
 		dput(s, 68, sg(d, s, 11));
@@ -806,7 +806,7 @@ m_entropy(c, b, d, sc, g, s) {
 	outp(b, s, 1, gt);
 	outp(b, s, 2, cdown(d, s, 23));
 	outp(b, s, 3, sg(d, s, 25));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 83, gt);
 		dput(s, 84, lock);
 	}
@@ -842,7 +842,7 @@ m_logic(c, b, d, s) {
 	outp(b, s, 1, cdown(d, s, 2));
 	outp(b, s, 2, q);
 	outp(b, s, 3, 1 - q);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, la);
 		dput(s, 65, lb);
 		dput(s, 66, lc);
@@ -878,7 +878,7 @@ m_compare(c, b, d, s) {
 	outp(b, s, 2, abs(df) <= win);
 	outp(b, s, 3, cdown(d, s, 1));
 	outp(b, s, 4, cdown(d, s, 2));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, a);
 		dput(s, 65, bv);
 		dput(s, 66, win);
@@ -909,7 +909,7 @@ m_edge(c, b, d, s) {
 	outp(b, s, 1, cdown(d, s, 2));
 	outp(b, s, 2, cdown(d, s, 3));
 	outp(b, s, 3, x);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, x);
 		dput(s, 65, sg(d, s, 4));
 		dput(s, 66, sg(d, s, 5));
@@ -964,7 +964,7 @@ m_flip(c, b, d, s) {
 		outp(b, s, ch * 2, q);
 		outp(b, s, ch * 2 + 1, 1 - q);
 	}
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, sg(d, s, 0));
 		dput(s, 65, sg(d, s, 1));
 	}
@@ -1015,7 +1015,7 @@ m_count(c, b, d, s) {
 	outp(b, s, 4, (floor(cnt / 4) % 2) >= 1);
 	outp(b, s, 5, (floor(cnt / 8) % 2) >= 1);
 	outp(b, s, 6, cnt / max(n - 1, 1));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, cnt);
 		dput(s, 65, n);
 		dput(s, 66, sg(d, s, 6));
@@ -1060,7 +1060,7 @@ m_timing(c, b, d, dl, g, s) {
 	if (md < 0.5) {
 		// DELAY: the input gate, tsamp later (control-rate line, 8 samples a cell)
 		wi = sg(d, s, 12);
-		if ((smpc % 8) == 0) {
+		if ((peek(g, 16, 0) % 8) == 0) {
 			poke(dl, x, (s - @BASE_timing@) * 16384 + wi, 0);
 			wi = (wi + 1) % 16384;
 			ss(d, s, 12, wi);
@@ -1099,7 +1099,7 @@ m_timing(c, b, d, dl, g, s) {
 	ss(d, s, 1, o);
 	outp(b, s, 0, o);
 	outp(b, s, 1, cdown(d, s, 11));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, x);
 		dput(s, 65, o);
 		dput(s, 66, sg(d, s, 7));

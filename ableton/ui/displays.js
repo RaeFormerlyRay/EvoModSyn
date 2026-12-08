@@ -1,3 +1,5 @@
+// older Max js engines have no Math.tanh
+if (!Math.tanh) Math.tanh = function (x) { if (x > 20) return 1; if (x < -20) return -1; var e = Math.exp(2 * x); return (e - 1) / (e + 1); };
 // ------------------------------------------------------------ module displays
 // Every module has a screen under its header that shows what it is doing,
 // fed by gen~ through the ---pmmon buffer: m.d holds the slot's 128 display

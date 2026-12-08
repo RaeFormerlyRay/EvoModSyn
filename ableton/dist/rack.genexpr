@@ -681,7 +681,6 @@ dt_m_tita1371 = 0;
 dta_m_voic208 = 0;
 dtb_m_voic208 = 0;
 dtgt_m_mixd614 = 0;
-dtick = 0;
 dtime_m_mixd614 = 0;
 dtj_m_mant1611 = 0;
 dtj_m_reel1807 = 0;
@@ -6005,7 +6004,7 @@ if (smpc >= 16777216) {
 	smpc = 0;
 }
 poke(glob, smpc, 16, 0);
-dtick = (smpc % 32) == 0;
+poke(glob, (smpc % 32) == 0, 17, 0);
 if ((smpc % 8) == 0) {
 	for (r = 0; r < 64; r += 1) {
 		od = peek(mlast, r, 0);
@@ -6182,7 +6181,7 @@ for (q = 0; q < 4; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 7, 0), abs(v_outp44)), q * 8 + 7, 0);
 		r_outp44 = v_outp44;
 		r_outp44;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput45 = pc_m_midi3 + octv_m_midi3 + bend_m_midi3 * bendr_m_midi3 / 12;
 			poke(mon, v_dput45, 4096 + q * 128 + 64, 0);
 			r_dput45 = v_dput45;
@@ -6289,7 +6288,7 @@ for (q = 4; q < 6; q += 1) {
 			r_outp78 = o_m_midi58;
 			r_outp78;
 		}
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, basen_m_midi58, 4096 + q * 128 + 80, 0);
 			r_dput79 = basen_m_midi58;
 			r_dput79;
@@ -6400,7 +6399,7 @@ for (q = 6; q < 7; q += 1) {
 		poke(glob, rn_m_puls81, 1, 0);
 		poke(glob, rn_m_puls81 * s16_m_puls81, 3, 0);
 		poke(glob, rc_m_puls81 > 0, 4, 0);
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, barph_m_puls81, 4096 + q * 128 + 64, 0);
 			r_dput102 = barph_m_puls81;
 			r_dput102;
@@ -6449,7 +6448,7 @@ for (q = 7; q < 8; q += 1) {
 			poke(pkhold, max(peek(pkhold, q * 8 + k_m_macr109, 0), abs(v_m_macr109)), q * 8 + k_m_macr109, 0);
 			r_outp114 = v_m_macr109;
 			r_outp114;
-			if (dtick) {
+			if (peek(glob, 17, 0) > 0.5) {
 				k_dput115 = 64 + k_m_macr109;
 				poke(mon, v_m_macr109, 4096 + q * 128 + k_dput115, 0);
 				r_dput115 = v_m_macr109;
@@ -6526,7 +6525,7 @@ for (q = 8; q < 10; q += 1) {
 		cnt_scope136 = peek(st, q * 128 + 121, 0);
 		arm_scope136 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope136 < 0.5) {
-			if ((r_zcross135 > 0.5 && arm_scope136 <= 0) || arm_scope136 < -24000) {
+			if ((r_zcross135 > 0.5 && arm_scope136 <= 0) || arm_scope136 < -2400) {
 				ci_scope136 = 1;
 				cnt_scope136 = 0;
 			}
@@ -6548,7 +6547,7 @@ for (q = 8; q < 10; q += 1) {
 		poke(st, arm_scope136, q * 128 + 122, 0);
 		r_scope136 = 0;
 		chk_m_audi117 = r_scope136;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, pl_m_audi117, 4096 + q * 128 + 64, 0);
 			r_dput137 = pl_m_audi117;
 			r_dput137;
@@ -6759,7 +6758,7 @@ for (q = 10; q < 12; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 5, 0), abs(v_outp198)), q * 8 + 5, 0);
 		r_outp198 = v_outp198;
 		r_outp198;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput200 = (peek(st, q * 128 + 2, 0));
 			poke(mon, v_dput200, 4096 + q * 128 + 64, 0);
 			r_dput200 = v_dput200;
@@ -7320,7 +7319,7 @@ for (q = 12; q < 16; q += 1) {
 		cnt_scope288 = peek(st, q * 128 + 121, 0);
 		arm_scope288 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope288 < 0.5) {
-			if ((wrapa_m_voic208 > 0.5 && arm_scope288 <= 0) || arm_scope288 < -24000) {
+			if ((wrapa_m_voic208 > 0.5 && arm_scope288 <= 0) || arm_scope288 < -2400) {
 				ci_scope288 = 1;
 				cnt_scope288 = 0;
 			}
@@ -7358,7 +7357,7 @@ for (q = 12; q < 16; q += 1) {
 		poke(st, v_ss295, q * 128 + 25, 0);
 		r_ss295 = v_ss295;
 		r_ss295;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, en_m_voic208, 4096 + q * 128 + 64, 0);
 			r_dput296 = en_m_voic208;
 			r_dput296;
@@ -7518,7 +7517,7 @@ for (q = 16; q < 18; q += 1) {
 		cnt_scope345 = peek(st, q * 128 + 121, 0);
 		arm_scope345 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope345 < 0.5) {
-			if ((wrapped_m_bitb309 > 0.5 && arm_scope345 <= 0) || arm_scope345 < -24000) {
+			if ((wrapped_m_bitb309 > 0.5 && arm_scope345 <= 0) || arm_scope345 < -2400) {
 				ci_scope345 = 1;
 				cnt_scope345 = 0;
 			}
@@ -7540,7 +7539,7 @@ for (q = 16; q < 18; q += 1) {
 		poke(st, arm_scope345, q * 128 + 122, 0);
 		r_scope345 = 0;
 		chk_m_bitb309 = r_scope345;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput346 = floor(vol_m_bitb309) / 15;
 			poke(mon, v_dput346, 4096 + q * 128 + 64, 0);
 			r_dput346 = v_dput346;
@@ -7953,7 +7952,7 @@ for (q = 18; q < 20; q += 1) {
 		cnt_scope463 = peek(st, q * 128 + 121, 0);
 		arm_scope463 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope463 < 0.5) {
-			if ((r_zcross462 > 0.5 && arm_scope463 <= 0) || arm_scope463 < -24000) {
+			if ((r_zcross462 > 0.5 && arm_scope463 <= 0) || arm_scope463 < -2400) {
 				ci_scope463 = 1;
 				cnt_scope463 = 0;
 			}
@@ -7975,7 +7974,7 @@ for (q = 18; q < 20; q += 1) {
 		poke(st, arm_scope463, q * 128 + 122, 0);
 		r_scope463 = 0;
 		chk_m_drum353 = r_scope463;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, ben_m_drum353, 4096 + q * 128 + 64, 0);
 			r_dput464 = ben_m_drum353;
 			r_dput464;
@@ -8153,7 +8152,7 @@ for (q = 20; q < 24; q += 1) {
 		poke(st, v_ss508, q * 128 + 25, 0);
 		r_ss508 = v_ss508;
 		r_ss508;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, en_m_cont474, 4096 + q * 128 + 64, 0);
 			r_dput509 = en_m_cont474;
 			r_dput509;
@@ -8311,7 +8310,7 @@ for (q = 24; q < 26; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 7, 0), abs(v_outp547)), q * 8 + 7, 0);
 		r_outp547 = v_outp547;
 		r_outp547;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput548 = o0_m_swar518 * sc1_m_swar518 + of_m_swar518;
 			poke(mon, v_dput548, 4096 + q * 128 + 64, 0);
 			r_dput548 = v_dput548;
@@ -8458,7 +8457,7 @@ for (q = 26; q < 28; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 4, 0), abs(sl_m_tool560)), q * 8 + 4, 0);
 		r_outp586 = sl_m_tool560;
 		r_outp586;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			sx_inp587 = peek(ctl, 8192 + q * 8 + 0, 0);
 			v_inp587 = 0;
 			if (sx_inp587 > 0.5) {
@@ -8542,7 +8541,7 @@ for (q = 28; q < 30; q += 1) {
 		cnt_scope607 = peek(st, q * 128 + 121, 0);
 		arm_scope607 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope607 < 0.5) {
-			if ((r_zcross606 > 0.5 && arm_scope607 <= 0) || arm_scope607 < -24000) {
+			if ((r_zcross606 > 0.5 && arm_scope607 <= 0) || arm_scope607 < -2400) {
 				ci_scope607 = 1;
 				cnt_scope607 = 0;
 			}
@@ -8564,7 +8563,7 @@ for (q = 28; q < 30; q += 1) {
 		poke(st, arm_scope607, q * 128 + 122, 0);
 		r_scope607 = 0;
 		chk_m_fold598 = r_scope607;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, gain_m_fold598, 4096 + q * 128 + 64, 0);
 			r_dput608 = gain_m_fold598;
 			r_dput608;
@@ -8783,7 +8782,7 @@ for (q = 30; q < 31; q += 1) {
 		poke(st, v_ss656, q * 128 + 69, 0);
 		r_ss656 = v_ss656;
 		r_ss656;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			for (k_m_mixd614 = 0; k_m_mixd614 < 6; k_m_mixd614 += 1) {
 				k_dput658 = 64 + k_m_mixd614;
 				v_dput658 = (peek(st, q * 128 + (60 + k_m_mixd614), 0));
@@ -8903,7 +8902,7 @@ for (q = 31; q < 32; q += 1) {
 		poke(glob, mr_m_moni670, 103, 0);
 		poke(glob, 1 - gn_m_moni670, 104, 0);
 		gi_m_moni670 = (peek(st, q * 128 + 124, 0));
-		if ((smpc % 2) == 0) {
+		if ((peek(glob, 16, 0) % 2) == 0) {
 			k_dput688 = gi_m_moni670 * 2;
 			poke(mon, l_m_moni670, 4096 + q * 128 + k_dput688, 0);
 			r_dput688 = l_m_moni670;
@@ -9131,7 +9130,7 @@ for (q = 32; q < 34; q += 1) {
 			r_outp733 = v_m_orbi692;
 			r_outp733;
 			osum_m_orbi692 = osum_m_orbi692 + v_m_orbi692;
-			if (dtick) {
+			if (peek(glob, 17, 0) > 0.5) {
 				k_dput734 = 64 + i_m_orbi692;
 				poke(mon, v_m_orbi692, 4096 + q * 128 + k_dput734, 0);
 				r_dput734 = v_m_orbi692;
@@ -9151,7 +9150,7 @@ for (q = 32; q < 34; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 4, 0), abs(v_outp737)), q * 8 + 4, 0);
 		r_outp737 = v_outp737;
 		r_outp737;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, fg_m_orbi692, 4096 + q * 128 + 76, 0);
 			r_dput738 = fg_m_orbi692;
 			r_dput738;
@@ -9446,7 +9445,7 @@ for (q = 34; q < 36; q += 1) {
 		poke(st, tc_m_attr740, q * 128 + 21, 0);
 		r_ss818 = tc_m_attr740;
 		r_ss818;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, md_m_attr740, 4096 + q * 128 + 65, 0);
 			r_dput819 = md_m_attr740;
 			r_dput819;
@@ -9575,7 +9574,7 @@ for (q = 36; q < 38; q += 1) {
 			poke(pkhold, max(peek(pkhold, q * 8 + o_outp844, 0), abs(r_cdown843)), q * 8 + o_outp844, 0);
 			r_outp844 = r_cdown843;
 			r_outp844;
-			if (dtick) {
+			if (peek(glob, 17, 0) > 0.5) {
 				k_dput845 = 64 + l_m_perf824;
 				poke(mon, ys_m_perf824, 4096 + q * 128 + k_dput845, 0);
 				r_dput845 = ys_m_perf824;
@@ -9669,7 +9668,7 @@ for (q = 38; q < 40; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 2, 0), abs(r_cdown869)), q * 8 + 2, 0);
 		r_outp870 = r_cdown869;
 		r_outp870;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, en_m_foll849, 4096 + q * 128 + 64, 0);
 			r_dput871 = en_m_foll849;
 			r_dput871;
@@ -9764,7 +9763,7 @@ for (q = 40; q < 41; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 2, 0), abs(v_outp896)), q * 8 + 2, 0);
 		r_outp896 = v_outp896;
 		r_outp896;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, prog_m_buil874, 4096 + q * 128 + 64, 0);
 			r_dput897 = prog_m_buil874;
 			r_dput897;
@@ -9890,7 +9889,7 @@ for (q = 41; q < 45; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 2, 0), abs(r_cdown929)), q * 8 + 2, 0);
 		r_outp930 = r_cdown929;
 		r_outp930;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, p_m_slop906, 4096 + q * 128 + 64, 0);
 			r_dput931 = p_m_slop906;
 			r_dput931;
@@ -10316,7 +10315,7 @@ for (q = 47; q < 49; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 6, 0), abs(v_outp1068)), q * 8 + 6, 0);
 		r_outp1068 = v_outp1068;
 		r_outp1068;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput1070 = (peek(st, q * 128 + 9, 0));
 			poke(mon, v_dput1070, 4096 + q * 128 + 66, 0);
 			r_dput1070 = v_dput1070;
@@ -10550,7 +10549,7 @@ for (q = 49; q < 51; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 3, 0), abs(v_outp1169)), q * 8 + 3, 0);
 		r_outp1169 = v_outp1169;
 		r_outp1169;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, gt_m_entr1079, 4096 + q * 128 + 83, 0);
 			r_dput1170 = gt_m_entr1079;
 			r_dput1170;
@@ -10650,7 +10649,7 @@ for (q = 51; q < 55; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 3, 0), abs(v_outp1195)), q * 8 + 3, 0);
 		r_outp1195 = v_outp1195;
 		r_outp1195;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, la_m_logi1173, 4096 + q * 128 + 64, 0);
 			r_dput1196 = la_m_logi1173;
 			r_dput1196;
@@ -10761,7 +10760,7 @@ for (q = 55; q < 57; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 4, 0), abs(r_cdown1222)), q * 8 + 4, 0);
 		r_outp1223 = r_cdown1222;
 		r_outp1223;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, a_m_comp1202, 4096 + q * 128 + 64, 0);
 			r_dput1224 = a_m_comp1202;
 			r_dput1224;
@@ -10868,7 +10867,7 @@ for (q = 57; q < 59; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 3, 0), abs(x_m_edge1234)), q * 8 + 3, 0);
 		r_outp1256 = x_m_edge1234;
 		r_outp1256;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, x_m_edge1234, 4096 + q * 128 + 64, 0);
 			r_dput1257 = x_m_edge1234;
 			r_dput1257;
@@ -10987,7 +10986,7 @@ for (q = 59; q < 61; q += 1) {
 			r_outp1275 = v_outp1275;
 			r_outp1275;
 		}
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput1277 = (peek(st, q * 128 + 0, 0));
 			poke(mon, v_dput1277, 4096 + q * 128 + 64, 0);
 			r_dput1277 = v_dput1277;
@@ -11131,7 +11130,7 @@ for (q = 61; q < 63; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 6, 0), abs(v_outp1308)), q * 8 + 6, 0);
 		r_outp1308 = v_outp1308;
 		r_outp1308;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, cnt_m_coun1281, 4096 + q * 128 + 64, 0);
 			r_dput1309 = cnt_m_coun1281;
 			r_dput1309;
@@ -11221,7 +11220,7 @@ for (q = 63; q < 65; q += 1) {
 		o_m_timi1314 = 0;
 		if (md_m_timi1314 < 0.5) {
 			wi_m_timi1314 = (peek(st, q * 128 + 12, 0));
-			if ((smpc % 8) == 0) {
+			if ((peek(glob, 16, 0) % 8) == 0) {
 				poke(tdl, x_m_timi1314, (q - 63) * 16384 + wi_m_timi1314, 0);
 				wi_m_timi1314 = (wi_m_timi1314 + 1) % 16384;
 				poke(st, wi_m_timi1314, q * 128 + 12, 0);
@@ -11299,7 +11298,7 @@ for (q = 63; q < 65; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 1, 0), abs(r_cdown1362)), q * 8 + 1, 0);
 		r_outp1363 = r_cdown1362;
 		r_outp1363;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, x_m_timi1314, 4096 + q * 128 + 64, 0);
 			r_dput1364 = x_m_timi1314;
 			r_dput1364;
@@ -11749,7 +11748,7 @@ for (q = 65; q < 67; q += 1) {
 		cnt_scope1449 = peek(st, q * 128 + 121, 0);
 		arm_scope1449 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1449 < 0.5) {
-			if ((wrapa_m_tita1371 > 0.5 && arm_scope1449 <= 0) || arm_scope1449 < -24000) {
+			if ((wrapa_m_tita1371 > 0.5 && arm_scope1449 <= 0) || arm_scope1449 < -2400) {
 				ci_scope1449 = 1;
 				cnt_scope1449 = 0;
 			}
@@ -11771,7 +11770,7 @@ for (q = 65; q < 67; q += 1) {
 		poke(st, arm_scope1449, q * 128 + 122, 0);
 		r_scope1449 = 0;
 		sk_m_tita1371 = r_scope1449;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, wv_m_tita1371, 4096 + q * 128 + 64, 0);
 			r_dput1450 = wv_m_tita1371;
 			r_dput1450;
@@ -11868,7 +11867,7 @@ for (q = 67; q < 69; q += 1) {
 			r_ss1481 = v_ss1481;
 			r_ss1481;
 		}
-		if (rise_m_bodi1460 || dtick) {
+		if (rise_m_bodi1460 || peek(glob, 17, 0) > 0.5) {
 			sx_inp1482 = peek(ctl, 8192 + q * 8 + 0, 0);
 			v_inp1482 = 0;
 			if (sx_inp1482 > 0.5) {
@@ -11941,7 +11940,7 @@ for (q = 67; q < 69; q += 1) {
 			r_ss1502 = yn_m_bodi1460;
 			r_ss1502;
 			y_m_bodi1460 = y_m_bodi1460 + yn_m_bodi1460;
-			if (dtick) {
+			if (peek(glob, 17, 0) > 0.5) {
 				en_m_bodi1460 = max(abs(yn_m_bodi1460), (peek(st, q * 128 + (60 + n_m_bodi1460), 0)) * 0.96);
 				k_ss1504 = 60 + n_m_bodi1460;
 				poke(st, en_m_bodi1460, q * 128 + k_ss1504, 0);
@@ -11967,7 +11966,7 @@ for (q = 67; q < 69; q += 1) {
 		cnt_scope1508 = peek(st, q * 128 + 121, 0);
 		arm_scope1508 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1508 < 0.5) {
-			if ((rise_m_bodi1460 > 0.5 && arm_scope1508 <= 0) || arm_scope1508 < -24000) {
+			if ((rise_m_bodi1460 > 0.5 && arm_scope1508 <= 0) || arm_scope1508 < -2400) {
 				ci_scope1508 = 1;
 				cnt_scope1508 = 0;
 			}
@@ -11989,7 +11988,7 @@ for (q = 67; q < 69; q += 1) {
 		poke(st, arm_scope1508, q * 128 + 122, 0);
 		r_scope1508 = 0;
 		sk_m_bodi1460 = r_scope1508;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, mdl_m_bodi1460, 4096 + q * 128 + 64, 0);
 			r_dput1509 = mdl_m_bodi1460;
 			r_dput1509;
@@ -12124,7 +12123,7 @@ for (q = 69; q < 71; q += 1) {
 		cnt_scope1547 = peek(st, q * 128 + 121, 0);
 		arm_scope1547 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1547 < 0.5) {
-			if ((trig_scope1547 > 0.5 && arm_scope1547 <= 0) || arm_scope1547 < -24000) {
+			if ((trig_scope1547 > 0.5 && arm_scope1547 <= 0) || arm_scope1547 < -2400) {
 				ci_scope1547 = 1;
 				cnt_scope1547 = 0;
 			}
@@ -12146,7 +12145,7 @@ for (q = 69; q < 71; q += 1) {
 		poke(st, arm_scope1547, q * 128 + 122, 0);
 		r_scope1547 = 0;
 		sk_m_geig1514 = r_scope1547;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, cpm_m_geig1514, 4096 + q * 128 + 64, 0);
 			r_dput1548 = cpm_m_geig1514;
 			r_dput1548;
@@ -12278,7 +12277,7 @@ for (q = 71; q < 75; q += 1) {
 		cnt_scope1570 = peek(st, q * 128 + 121, 0);
 		arm_scope1570 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1570 < 0.5) {
-			if ((r_zcross1569 > 0.5 && arm_scope1570 <= 0) || arm_scope1570 < -24000) {
+			if ((r_zcross1569 > 0.5 && arm_scope1570 <= 0) || arm_scope1570 < -2400) {
 				ci_scope1570 = 1;
 				cnt_scope1570 = 0;
 			}
@@ -12300,7 +12299,7 @@ for (q = 71; q < 75; q += 1) {
 		poke(st, arm_scope1570, q * 128 + 122, 0);
 		r_scope1570 = 0;
 		sk_m_vcfq1554 = r_scope1570;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, fc_m_vcfq1554, 4096 + q * 128 + 64, 0);
 			r_dput1571 = fc_m_vcfq1554;
 			r_dput1571;
@@ -12445,7 +12444,7 @@ for (q = 75; q < 77; q += 1) {
 			r_outp1604 = op_m_lpg1579;
 			r_outp1604;
 			mx_m_lpg1579 = mx_m_lpg1579 + y_m_lpg1579;
-			if (dtick) {
+			if (peek(glob, 17, 0) > 0.5) {
 				k_dput1605 = 64 + k_m_lpg1579;
 				poke(mon, op_m_lpg1579, 4096 + q * 128 + k_dput1605, 0);
 				r_dput1605 = op_m_lpg1579;
@@ -12466,7 +12465,7 @@ for (q = 75; q < 77; q += 1) {
 		cnt_scope1609 = peek(st, q * 128 + 121, 0);
 		arm_scope1609 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1609 < 0.5) {
-			if ((0 > 0.5 && arm_scope1609 <= 0) || arm_scope1609 < -24000) {
+			if ((0 > 0.5 && arm_scope1609 <= 0) || arm_scope1609 < -2400) {
 				ci_scope1609 = 1;
 				cnt_scope1609 = 0;
 			}
@@ -12575,7 +12574,7 @@ for (q = 77; q < 79; q += 1) {
 			poke(st, pv_m_mant1611, q * 128 + k_ss1647, 0);
 			r_ss1647 = pv_m_mant1611;
 			r_ss1647;
-			if (dtick) {
+			if (peek(glob, 17, 0) > 0.5) {
 				k_ss1649 = 14 + i_m_mant1611;
 				v_ss1649 = clamp((peek(st, q * 128 + (14 + i_m_mant1611), 0)) * 0.999 + noise() * 0.03, -1, 1);
 				poke(st, v_ss1649, q * 128 + k_ss1649, 0);
@@ -12613,7 +12612,7 @@ for (q = 77; q < 79; q += 1) {
 			pan_m_mant1611 = 0.5 + (i_m_mant1611 / 3 - 0.5) * wid_m_mant1611;
 			lo_m_mant1611 = lo_m_mant1611 + vs_m_mant1611 * (1 - pan_m_mant1611);
 			ro_m_mant1611 = ro_m_mant1611 + vs_m_mant1611 * pan_m_mant1611;
-			if (dtick) {
+			if (peek(glob, 17, 0) > 0.5) {
 				k_dput1655 = 64 + i_m_mant1611;
 				poke(mon, pd_m_mant1611, 4096 + q * 128 + k_dput1655, 0);
 				r_dput1655 = pd_m_mant1611;
@@ -12714,7 +12713,7 @@ for (q = 77; q < 79; q += 1) {
 		cnt_scope1667 = peek(st, q * 128 + 121, 0);
 		arm_scope1667 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1667 < 0.5) {
-			if ((0 > 0.5 && arm_scope1667 <= 0) || arm_scope1667 < -24000) {
+			if ((0 > 0.5 && arm_scope1667 <= 0) || arm_scope1667 < -2400) {
 				ci_scope1667 = 1;
 				cnt_scope1667 = 0;
 			}
@@ -12736,7 +12735,7 @@ for (q = 77; q < 79; q += 1) {
 		poke(st, arm_scope1667, q * 128 + 122, 0);
 		r_scope1667 = 0;
 		sk_m_mant1611 = r_scope1667;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, brv_m_mant1611, 4096 + q * 128 + 72, 0);
 			r_dput1668 = brv_m_mant1611;
 			r_dput1668;
@@ -12965,7 +12964,7 @@ for (q = 79; q < 81; q += 1) {
 		cnt_scope1725 = peek(st, q * 128 + 121, 0);
 		arm_scope1725 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1725 < 0.5) {
-			if ((wrap_m_face1672 > 0.5 && arm_scope1725 <= 0) || arm_scope1725 < -24000) {
+			if ((wrap_m_face1672 > 0.5 && arm_scope1725 <= 0) || arm_scope1725 < -2400) {
 				ci_scope1725 = 1;
 				cnt_scope1725 = 0;
 			}
@@ -13003,7 +13002,7 @@ for (q = 79; q < 81; q += 1) {
 		poke(st, v_ss1732, q * 128 + 25, 0);
 		r_ss1732 = v_ss1732;
 		r_ss1732;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, ce_m_face1672, 4096 + q * 128 + 64, 0);
 			r_dput1733 = ce_m_face1672;
 			r_dput1733;
@@ -13197,7 +13196,7 @@ for (q = 81; q < 83; q += 1) {
 		cnt_scope1798 = peek(st, q * 128 + 121, 0);
 		arm_scope1798 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1798 < 0.5) {
-			if ((wrap_m_heli1745 > 0.5 && arm_scope1798 <= 0) || arm_scope1798 < -24000) {
+			if ((wrap_m_heli1745 > 0.5 && arm_scope1798 <= 0) || arm_scope1798 < -2400) {
 				ci_scope1798 = 1;
 				cnt_scope1798 = 0;
 			}
@@ -13219,7 +13218,7 @@ for (q = 81; q < 83; q += 1) {
 		poke(st, arm_scope1798, q * 128 + 122, 0);
 		r_scope1798 = 0;
 		sk_m_heli1745 = r_scope1798;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, sq_m_heli1745, 4096 + q * 128 + 64, 0);
 			r_dput1799 = sq_m_heli1745;
 			r_dput1799;
@@ -13507,7 +13506,7 @@ for (q = 83; q < 85; q += 1) {
 		cnt_scope1853 = peek(st, q * 128 + 121, 0);
 		arm_scope1853 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1853 < 0.5) {
-			if ((wrap_m_reel1807 > 0.5 && arm_scope1853 <= 0) || arm_scope1853 < -24000) {
+			if ((wrap_m_reel1807 > 0.5 && arm_scope1853 <= 0) || arm_scope1853 < -2400) {
 				ci_scope1853 = 1;
 				cnt_scope1853 = 0;
 			}
@@ -13529,7 +13528,7 @@ for (q = 83; q < 85; q += 1) {
 		poke(st, arm_scope1853, q * 128 + 122, 0);
 		r_scope1853 = 0;
 		sk_m_reel1807 = r_scope1853;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, en_m_reel1807, 4096 + q * 128 + 64, 0);
 			r_dput1854 = en_m_reel1807;
 			r_dput1854;
@@ -13804,7 +13803,7 @@ for (q = 85; q < 87; q += 1) {
 		cnt_scope1908 = peek(st, q * 128 + 121, 0);
 		arm_scope1908 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1908 < 0.5) {
-			if ((0 > 0.5 && arm_scope1908 <= 0) || arm_scope1908 < -24000) {
+			if ((0 > 0.5 && arm_scope1908 <= 0) || arm_scope1908 < -2400) {
 				ci_scope1908 = 1;
 				cnt_scope1908 = 0;
 			}
@@ -13835,7 +13834,7 @@ for (q = 85; q < 87; q += 1) {
 		poke(st, pv_pkst1910, q * 128 + 17, 0);
 		r_pkst1910 = pv_pkst1910;
 		pr_m_hall1862 = r_pkst1910;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, pl_m_hall1862, 4096 + q * 128 + 64, 0);
 			r_dput1911 = pl_m_hall1862;
 			r_dput1911;
@@ -14005,7 +14004,7 @@ for (q = 87; q < 89; q += 1) {
 			r_dlr1950 = a_dlr1950 + (peek(fxb, base_dlr1950 + i1_dlr1950, 0) - a_dlr1950) * fr_dlr1950;
 			yr_m_echo1916 = (r_dlr1948 + r_dlr1949 * 0.7 + r_dlr1950 * 0.5) * 0.6;
 		} else if (md_m_echo1916 == 4) {
-			if (dtick) {
+			if (peek(glob, 17, 0) > 0.5) {
 				for (k_m_echo1916 = 0; k_m_echo1916 < 4; k_m_echo1916 += 1) {
 					k_ss1952 = 10 + k_m_echo1916;
 					v_ss1952 = clamp((peek(st, q * 128 + (10 + k_m_echo1916), 0)) * 0.995 + noise() * 0.02, -1, 1);
@@ -14165,7 +14164,7 @@ for (q = 87; q < 89; q += 1) {
 		cnt_scope1975 = peek(st, q * 128 + 121, 0);
 		arm_scope1975 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope1975 < 0.5) {
-			if ((0 > 0.5 && arm_scope1975 <= 0) || arm_scope1975 < -24000) {
+			if ((0 > 0.5 && arm_scope1975 <= 0) || arm_scope1975 < -2400) {
 				ci_scope1975 = 1;
 				cnt_scope1975 = 0;
 			}
@@ -14192,7 +14191,7 @@ for (q = 87; q < 89; q += 1) {
 		poke(st, pv_pkst1976, q * 128 + 14, 0);
 		r_pkst1976 = pv_pkst1976;
 		pkv_m_echo1916 = r_pkst1976;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput1977 = dl_m_echo1916 / samplerate;
 			poke(mon, v_dput1977, 4096 + q * 128 + 64, 0);
 			r_dput1977 = v_dput1977;
@@ -14481,7 +14480,7 @@ for (q = 89; q < 91; q += 1) {
 		cnt_scope2024 = peek(st, q * 128 + 121, 0);
 		arm_scope2024 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2024 < 0.5) {
-			if ((0 > 0.5 && arm_scope2024 <= 0) || arm_scope2024 < -24000) {
+			if ((0 > 0.5 && arm_scope2024 <= 0) || arm_scope2024 < -2400) {
 				ci_scope2024 = 1;
 				cnt_scope2024 = 0;
 			}
@@ -14503,7 +14502,7 @@ for (q = 89; q < 91; q += 1) {
 		poke(st, arm_scope2024, q * 128 + 122, 0);
 		r_scope2024 = 0;
 		sk_m_ense1985 = r_scope2024;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, ph_m_ense1985, 4096 + q * 128 + 64, 0);
 			r_dput2025 = ph_m_ense1985;
 			r_dput2025;
@@ -14665,7 +14664,7 @@ for (q = 91; q < 93; q += 1) {
 		cnt_scope2064 = peek(st, q * 128 + 121, 0);
 		arm_scope2064 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2064 < 0.5) {
-			if ((0 > 0.5 && arm_scope2064 <= 0) || arm_scope2064 < -24000) {
+			if ((0 > 0.5 && arm_scope2064 <= 0) || arm_scope2064 < -2400) {
 				ci_scope2064 = 1;
 				cnt_scope2064 = 0;
 			}
@@ -14687,7 +14686,7 @@ for (q = 91; q < 93; q += 1) {
 		poke(st, arm_scope2064, q * 128 + 122, 0);
 		r_scope2064 = 0;
 		sk_m_phas2030 = r_scope2064;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput2065 = cen_m_phas2030 * pow(2, (swl_m_phas2030 - 0.5) * dep_m_phas2030 * 6);
 			poke(mon, v_dput2065, 4096 + q * 128 + 64, 0);
 			r_dput2065 = v_dput2065;
@@ -14833,7 +14832,7 @@ for (q = 93; q < 95; q += 1) {
 		cnt_scope2097 = peek(st, q * 128 + 121, 0);
 		arm_scope2097 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2097 < 0.5) {
-			if ((r_zcross2096 > 0.5 && arm_scope2097 <= 0) || arm_scope2097 < -24000) {
+			if ((r_zcross2096 > 0.5 && arm_scope2097 <= 0) || arm_scope2097 < -2400) {
 				ci_scope2097 = 1;
 				cnt_scope2097 = 0;
 			}
@@ -14855,7 +14854,7 @@ for (q = 93; q < 95; q += 1) {
 		poke(st, arm_scope2097, q * 128 + 122, 0);
 		r_scope2097 = 0;
 		sk_m_heat2070 = r_scope2097;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			pv_pkst2098 = max(abs(xl_m_heat2070), peek(st, q * 128 + 20, 0) * 0.9995);
 			poke(st, pv_pkst2098, q * 128 + 20, 0);
 			r_pkst2098 = pv_pkst2098;
@@ -15081,7 +15080,7 @@ for (q = 95; q < 97; q += 1) {
 		cnt_scope2141 = peek(st, q * 128 + 121, 0);
 		arm_scope2141 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2141 < 0.5) {
-			if ((r_zcross2140 > 0.5 && arm_scope2141 <= 0) || arm_scope2141 < -24000) {
+			if ((r_zcross2140 > 0.5 && arm_scope2141 <= 0) || arm_scope2141 < -2400) {
 				ci_scope2141 = 1;
 				cnt_scope2141 = 0;
 			}
@@ -15103,7 +15102,7 @@ for (q = 95; q < 97; q += 1) {
 		poke(st, arm_scope2141, q * 128 + 122, 0);
 		r_scope2141 = 0;
 		sk_m_bode2104 = r_scope2141;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, shf_m_bode2104, 4096 + q * 128 + 64, 0);
 			r_dput2142 = shf_m_bode2104;
 			r_dput2142;
@@ -15173,7 +15172,7 @@ for (q = 97; q < 99; q += 1) {
 		poke(st, wc_m_symp2149, q * 128 + 0, 0);
 		r_ss2170 = wc_m_symp2149;
 		r_ss2170;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			nn_m_symp2149 = peek(glob, 830 + chd_m_symp2149, 0);
 			bs_m_symp2149 = (oc_m_symp2149 - 4) * 12 + root_m_symp2149;
 			if ((peek(ctl, 8192 + q * 8 + 2, 0)) > 0.5) {
@@ -15240,7 +15239,7 @@ for (q = 97; q < 99; q += 1) {
 			pan_m_symp2149 = 0.5 + (k_m_symp2149 / 5 - 0.5) * spr_m_symp2149;
 			wl_m_symp2149 = wl_m_symp2149 + y_m_symp2149 * (1 - pan_m_symp2149);
 			wr_m_symp2149 = wr_m_symp2149 + y_m_symp2149 * pan_m_symp2149;
-			if (dtick) {
+			if (peek(glob, 17, 0) > 0.5) {
 				k_ss2184 = 28 + k_m_symp2149;
 				v_ss2184 = max(abs(y_m_symp2149), (peek(st, q * 128 + (28 + k_m_symp2149), 0)) * 0.95);
 				poke(st, v_ss2184, q * 128 + k_ss2184, 0);
@@ -15273,7 +15272,7 @@ for (q = 97; q < 99; q += 1) {
 		cnt_scope2191 = peek(st, q * 128 + 121, 0);
 		arm_scope2191 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2191 < 0.5) {
-			if ((0 > 0.5 && arm_scope2191 <= 0) || arm_scope2191 < -24000) {
+			if ((0 > 0.5 && arm_scope2191 <= 0) || arm_scope2191 < -2400) {
 				ci_scope2191 = 1;
 				cnt_scope2191 = 0;
 			}
@@ -15407,7 +15406,7 @@ for (q = 99; q < 101; q += 1) {
 		cnt_scope2210 = peek(st, q * 128 + 121, 0);
 		arm_scope2210 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2210 < 0.5) {
-			if ((r_zcross2209 > 0.5 && arm_scope2210 <= 0) || arm_scope2210 < -24000) {
+			if ((r_zcross2209 > 0.5 && arm_scope2210 <= 0) || arm_scope2210 < -2400) {
 				ci_scope2210 = 1;
 				cnt_scope2210 = 0;
 			}
@@ -15429,7 +15428,7 @@ for (q = 99; q < 101; q += 1) {
 		poke(st, arm_scope2210, q * 128 + 122, 0);
 		r_scope2210 = 0;
 		sk_m_vowe2193 = r_scope2210;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, vp_m_vowe2193, 4096 + q * 128 + 64, 0);
 			r_dput2211 = vp_m_vowe2193;
 			r_dput2211;
@@ -15597,7 +15596,7 @@ for (q = 101; q < 103; q += 1) {
 		cnt_scope2253 = peek(st, q * 128 + 121, 0);
 		arm_scope2253 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2253 < 0.5) {
-			if ((trig_scope2253 > 0.5 && arm_scope2253 <= 0) || arm_scope2253 < -24000) {
+			if ((trig_scope2253 > 0.5 && arm_scope2253 <= 0) || arm_scope2253 < -2400) {
 				ci_scope2253 = 1;
 				cnt_scope2253 = 0;
 			}
@@ -15619,7 +15618,7 @@ for (q = 101; q < 103; q += 1) {
 		poke(st, arm_scope2253, q * 128 + 122, 0);
 		r_scope2253 = 0;
 		sk_m_pump2216 = r_scope2253;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, pg_m_pump2216, 4096 + q * 128 + 64, 0);
 			r_dput2254 = pg_m_pump2216;
 			r_dput2254;
@@ -15814,7 +15813,7 @@ for (q = 103; q < 104; q += 1) {
 		cnt_scope2305 = peek(st, q * 128 + 121, 0);
 		arm_scope2305 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2305 < 0.5) {
-			if ((0 > 0.5 && arm_scope2305 <= 0) || arm_scope2305 < -24000) {
+			if ((0 > 0.5 && arm_scope2305 <= 0) || arm_scope2305 < -2400) {
 				ci_scope2305 = 1;
 				cnt_scope2305 = 0;
 			}
@@ -15836,7 +15835,7 @@ for (q = 103; q < 104; q += 1) {
 		poke(st, arm_scope2305, q * 128 + 122, 0);
 		r_scope2305 = 0;
 		sk_m_stut2262 = r_scope2305;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, act_m_stut2262, 4096 + q * 128 + 64, 0);
 			r_dput2306 = act_m_stut2262;
 			r_dput2306;
@@ -15997,7 +15996,7 @@ for (q = 104; q < 105; q += 1) {
 		cnt_scope2347 = peek(st, q * 128 + 121, 0);
 		arm_scope2347 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2347 < 0.5) {
-			if ((0 > 0.5 && arm_scope2347 <= 0) || arm_scope2347 < -24000) {
+			if ((0 > 0.5 && arm_scope2347 <= 0) || arm_scope2347 < -2400) {
 				ci_scope2347 = 1;
 				cnt_scope2347 = 0;
 			}
@@ -16019,7 +16018,7 @@ for (q = 104; q < 105; q += 1) {
 		poke(st, arm_scope2347, q * 128 + 122, 0);
 		r_scope2347 = 0;
 		sk_m_pris2317 = r_scope2347;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, iv1_m_pris2317, 4096 + q * 128 + 64, 0);
 			r_dput2348 = iv1_m_pris2317;
 			r_dput2348;
@@ -16100,7 +16099,7 @@ for (q = 105; q < 107; q += 1) {
 		poke(st, fp_m_cass2357, q * 128 + 2, 0);
 		r_ss2374 = fp_m_cass2357;
 		r_ss2374;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			if ((noise() * 0.5 + 0.5) < 0.004) {
 				v_ss2376 = noise();
 				poke(st, v_ss2376, q * 128 + 4, 0);
@@ -16204,7 +16203,7 @@ for (q = 105; q < 107; q += 1) {
 		cnt_scope2401 = peek(st, q * 128 + 121, 0);
 		arm_scope2401 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2401 < 0.5) {
-			if ((0 > 0.5 && arm_scope2401 <= 0) || arm_scope2401 < -24000) {
+			if ((0 > 0.5 && arm_scope2401 <= 0) || arm_scope2401 < -2400) {
 				ci_scope2401 = 1;
 				cnt_scope2401 = 0;
 			}
@@ -16226,7 +16225,7 @@ for (q = 105; q < 107; q += 1) {
 		poke(st, arm_scope2401, q * 128 + 122, 0);
 		r_scope2401 = 0;
 		sk_m_cass2357 = r_scope2401;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput2402 = dl_m_cass2357 * 1000 / samplerate;
 			poke(mon, v_dput2402, 4096 + q * 128 + 64, 0);
 			r_dput2402 = v_dput2402;
@@ -16295,7 +16294,7 @@ for (q = 107; q < 108; q += 1) {
 		poke(st, lp_m_hori2408, q * 128 + 5, 0);
 		r_ss2425 = lp_m_hori2408;
 		r_ss2425;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			for (k_m_hori2408 = 0; k_m_hori2408 < 4; k_m_hori2408 += 1) {
 				if ((noise() * 0.5 + 0.5) < 0.01 * chs_m_hori2408) {
 					k_ss2427 = 6 + k_m_hori2408;
@@ -16398,7 +16397,7 @@ for (q = 107; q < 108; q += 1) {
 		cnt_scope2447 = peek(st, q * 128 + 121, 0);
 		arm_scope2447 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2447 < 0.5) {
-			if ((0 > 0.5 && arm_scope2447 <= 0) || arm_scope2447 < -24000) {
+			if ((0 > 0.5 && arm_scope2447 <= 0) || arm_scope2447 < -2400) {
 				ci_scope2447 = 1;
 				cnt_scope2447 = 0;
 			}
@@ -16420,7 +16419,7 @@ for (q = 107; q < 108; q += 1) {
 		poke(st, arm_scope2447, q * 128 + 122, 0);
 		r_scope2447 = 0;
 		sk_m_hori2408 = r_scope2447;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput2448 = abs(y0_m_hori2408);
 			poke(mon, v_dput2448, 4096 + q * 128 + 64, 0);
 			r_dput2448 = v_dput2448;
@@ -16598,7 +16597,7 @@ for (q = 108; q < 110; q += 1) {
 		cnt_scope2488 = peek(st, q * 128 + 121, 0);
 		arm_scope2488 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2488 < 0.5) {
-			if ((r_zcross2487 > 0.5 && arm_scope2488 <= 0) || arm_scope2488 < -24000) {
+			if ((r_zcross2487 > 0.5 && arm_scope2488 <= 0) || arm_scope2488 < -2400) {
 				ci_scope2488 = 1;
 				cnt_scope2488 = 0;
 			}
@@ -16620,7 +16619,7 @@ for (q = 108; q < 110; q += 1) {
 		poke(st, arm_scope2488, q * 128 + 122, 0);
 		r_scope2488 = 0;
 		sk_m_twin2456 = r_scope2488;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, fcl_m_twin2456, 4096 + q * 128 + 64, 0);
 			r_dput2489 = fcl_m_twin2456;
 			r_dput2489;
@@ -16740,7 +16739,7 @@ for (q = 110; q < 112; q += 1) {
 			r_outp2518 = r_cdown2517;
 			r_outp2518;
 		}
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput2520 = (peek(st, q * 128 + 0, 0));
 			poke(mon, v_dput2520, 4096 + q * 128 + 64, 0);
 			r_dput2520 = v_dput2520;
@@ -16860,7 +16859,7 @@ for (q = 112; q < 114; q += 1) {
 			r_outp2548 = r_cdown2547;
 			r_outp2548;
 		}
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput2550 = (peek(st, q * 128 + 0, 0));
 			poke(mon, v_dput2550, 4096 + q * 128 + 64, 0);
 			r_dput2550 = v_dput2550;
@@ -17019,7 +17018,7 @@ for (q = 114; q < 116; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 4, 0), abs(v_outp2608)), q * 8 + 4, 0);
 		r_outp2608 = v_outp2608;
 		r_outp2608;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, cnt_m_tumb2558, 4096 + q * 128 + 64, 0);
 			r_dput2609 = cnt_m_tumb2558;
 			r_dput2609;
@@ -17257,7 +17256,7 @@ for (q = 116; q < 118; q += 1) {
 		poke(pkhold, max(peek(pkhold, q * 8 + 5, 0), abs(r_cdown2681)), q * 8 + 5, 0);
 		r_outp2682 = r_cdown2681;
 		r_outp2682;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput2684 = (peek(st, q * 128 + 13, 0));
 			poke(mon, v_dput2684, 4096 + q * 128 + 64, 0);
 			r_dput2684 = v_dput2684;
@@ -17463,7 +17462,7 @@ for (q = 118; q < 120; q += 1) {
 		cnt_scope2749 = peek(st, q * 128 + 121, 0);
 		arm_scope2749 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2749 < 0.5) {
-			if ((0 > 0.5 && arm_scope2749 <= 0) || arm_scope2749 < -24000) {
+			if ((0 > 0.5 && arm_scope2749 <= 0) || arm_scope2749 < -2400) {
 				ci_scope2749 = 1;
 				cnt_scope2749 = 0;
 			}
@@ -17485,7 +17484,7 @@ for (q = 118; q < 120; q += 1) {
 		poke(st, arm_scope2749, q * 128 + 122, 0);
 		r_scope2749 = 0;
 		sk_m_grai2698 = r_scope2749;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			poke(mon, na_m_grai2698, 4096 + q * 128 + 64, 0);
 			r_dput2750 = na_m_grai2698;
 			r_dput2750;
@@ -17686,7 +17685,7 @@ for (q = 120; q < 121; q += 1) {
 		cnt_scope2812 = peek(st, q * 128 + 121, 0);
 		arm_scope2812 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2812 < 0.5) {
-			if ((0 > 0.5 && arm_scope2812 <= 0) || arm_scope2812 < -24000) {
+			if ((0 > 0.5 && arm_scope2812 <= 0) || arm_scope2812 < -2400) {
 				ci_scope2812 = 1;
 				cnt_scope2812 = 0;
 			}
@@ -17708,7 +17707,7 @@ for (q = 120; q < 121; q += 1) {
 		poke(st, arm_scope2812, q * 128 + 122, 0);
 		r_scope2812 = 0;
 		sk_m_glac2765 = r_scope2812;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			v_dput2813 = rec_m_glac2765 / max(tk_m_glac2765, 1);
 			poke(mon, v_dput2813, 4096 + q * 128 + 64, 0);
 			r_dput2813 = v_dput2813;
@@ -17866,7 +17865,7 @@ for (q = 121; q < 122; q += 1) {
 			poke(pkhold, max(peek(pkhold, q * 8 + o_m_latt2826, 0), abs(v_outp2850)), q * 8 + o_m_latt2826, 0);
 			r_outp2850 = v_outp2850;
 			r_outp2850;
-			if (dtick) {
+			if (peek(glob, 17, 0) > 0.5) {
 				k_pkst2851 = 14 + o_m_latt2826;
 				pv_pkst2851 = max(abs(y_m_latt2826), peek(st, q * 128 + k_pkst2851, 0) * 0.9995);
 				poke(st, pv_pkst2851, q * 128 + k_pkst2851, 0);
@@ -17877,7 +17876,7 @@ for (q = 121; q < 122; q += 1) {
 				r_dput2852;
 			}
 		}
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			pv_pkst2853 = max(abs(e0_m_latt2826), peek(st, q * 128 + 10, 0) * 0.9995);
 			poke(st, pv_pkst2853, q * 128 + 10, 0);
 			r_pkst2853 = pv_pkst2853;
@@ -17930,7 +17929,7 @@ for (q = 122; q < 123; q += 1) {
 		dry_m_ciph2862 = (clamp(peek(ctl, q * 64 + 8, 0) + peek(moff, q * 64 + 8, 0), 0, 1));
 		frz_m_ciph2862 = (clamp(peek(ctl, q * 64 + 9, 0) + peek(moff, q * 64 + 9, 0), 0, 1)) > 0.5;
 		lvl_m_ciph2862 = (clamp(peek(ctl, q * 64 + 10, 0) + peek(moff, q * 64 + 10, 0), 0, 1));
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			for (k_m_ciph2862 = 0; k_m_ciph2862 < 12; k_m_ciph2862 += 1) {
 				fk_m_ciph2862 = 150 * pow(40, k_m_ciph2862 / 11);
 				k_ss2880 = 84 + k_m_ciph2862;
@@ -18097,7 +18096,7 @@ for (q = 122; q < 123; q += 1) {
 		cnt_scope2907 = peek(st, q * 128 + 121, 0);
 		arm_scope2907 = peek(st, q * 128 + 122, 0) - 1;
 		if (ci_scope2907 < 0.5) {
-			if ((0 > 0.5 && arm_scope2907 <= 0) || arm_scope2907 < -24000) {
+			if ((0 > 0.5 && arm_scope2907 <= 0) || arm_scope2907 < -2400) {
 				ci_scope2907 = 1;
 				cnt_scope2907 = 0;
 			}
@@ -18119,7 +18118,7 @@ for (q = 122; q < 123; q += 1) {
 		poke(st, arm_scope2907, q * 128 + 122, 0);
 		r_scope2907 = 0;
 		sk_m_ciph2862 = r_scope2907;
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			for (k_m_ciph2862 = 0; k_m_ciph2862 < 12; k_m_ciph2862 += 1) {
 				k_dput2909 = 80 + k_m_ciph2862;
 				v_dput2909 = (peek(st, q * 128 + (70 + k_m_ciph2862), 0));

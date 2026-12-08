@@ -87,6 +87,15 @@ fs.mkdirSync(out, { recursive: true });
     return { before, after: mods.length, cable: ui.cab()[key], expect: pu.slot * 8 + 1, ctl: window.__buffers.ctl[window.__cat.CAB + key] };
   });
   await page.screenshot({ path: path.join(out, 'patched.png') });
+  // patch the other way: from an empty input (Sequencer RESET) onto an output (Pulse BAR)
+  const reverse = await page.evaluate(() => {
+    const ui = window.__ui, mods = ui.mods(), sx = ui.scroll();
+    const seq = mods.find(mm => mm.type.id === 'seq'), pu = mods.find(mm => mm.type.id === 'pulse');
+    const pi = seq.L.ins[1], po = pu.L.outs[4];
+    ui.onclick(seq.x - sx + pi[0], 42 + seq.row * 444 + pi[1], 1, 0, 0, 0, 0, 0);
+    ui.ondrag(pu.x - sx + po[0], 42 + pu.row * 444 + po[1], 0, 0, 0, 0, 0, 0);
+    return ui.cab()[seq.slot * 8 + 1] === pu.slot * 8 + 4;
+  });
   // state round trip
   const rt = await page.evaluate(() => {
     const ui = window.__ui;
@@ -174,14 +183,24 @@ fs.mkdirSync(out, { recursive: true });
     return ui.mods().length;
   });
   const shots = [];
+  // REAL=file.json: monitor snapshots from tests/real_mon.js (the gen code run
+  // in the simulator) instead of made-up display data
+  const real = process.env.REAL ? JSON.parse(fs.readFileSync(process.env.REAL, 'utf8')) : null;
+  if (real) await page.evaluate((snaps) => { window.__snaps = snaps; }, real);
   for (let pg = 0; pg < 9; pg++) {
-    const more = await page.evaluate((pg) => { const ui = window.__ui; ui.setScroll(pg * 1240); window.__fake(); ui.poll(); ui.paint(); return ui.scroll() >= pg * 1240 - 1; }, pg);
+    const more = await page.evaluate((pg) => {
+      const ui = window.__ui; ui.setScroll(pg * 1240);
+      if (window.__snaps) {
+        const mon = window.__buffers.mon;
+        window.__snaps.forEach(function (sn) { for (let i = 0; i < sn.length; i++) mon[i] = sn[i]; ui.poll(); });
+      } else { window.__fake(); ui.poll(); }
+      ui.paint(); return ui.scroll() >= pg * 1240 - 1; }, pg);
     if (!more && pg > 0) break;
     const f = path.join(out, 'all' + pg + '.png');
     await page.screenshot({ path: f });
     shots.push(f);
   }
-  console.log(JSON.stringify({ pre, loaded, info, added, roundTrip: rt, pages, shots, errors }, null, 1));
+  console.log(JSON.stringify({ reverse, pre, loaded, info, added, roundTrip: rt, pages, shots, errors }, null, 1));
   await browser.close();
-  if (errors.length || !rt || added.cable !== added.expect || added.ctl !== added.expect + 1 || !(info.cut > 0.45)) process.exit(1);
+  if (errors.length || !reverse || !rt || added.cable !== added.expect || added.ctl !== added.expect + 1 || !(info.cut > 0.45)) process.exit(1);
 })();

@@ -66,7 +66,7 @@ m_prime(c, b, d, g, s) {
 	for (k = 0; k < 8; k += 1) {
 		outp(b, s, k, cdown(d, s, 10 + k));
 	}
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, sg(d, s, 0));
 		dput(s, 65, n);
 		dput(s, 66, sg(d, s, 20));
@@ -118,7 +118,7 @@ m_terrain(c, b, d, g, s) {
 	for (k = 0; k < 4; k += 1) {
 		outp(b, s, k, cdown(d, s, 10 + k));
 	}
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, sg(d, s, 0));
 		dput(s, 65, sg(d, s, 20));
 		dput(s, 66, sg(d, s, 21));
@@ -172,7 +172,7 @@ m_tumbler(c, b, d, sc, g, s) {
 	outp(b, s, 2, cdown(d, s, 4));
 	outp(b, s, 3, floor(cnt / da) % 2);
 	outp(b, s, 4, sg(d, s, 8) / 7);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, cnt);
 		dput(s, 65, sg(d, s, 8));
 		dput(s, 66, gt);
@@ -276,7 +276,7 @@ m_weave(c, b, d, sc, g, s) {
 	outp(b, s, 3, cdown(d, s, 10));
 	outp(b, s, 4, cdown(d, s, 11));
 	outp(b, s, 5, cdown(d, s, 12));
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, sg(d, s, 13));
 		dput(s, 65, sg(d, s, 14));
 		dput(s, 66, sg(d, s, 9) > 0);
@@ -366,7 +366,7 @@ m_grains(c, b, d, g, s) {
 	outp(b, s, 0, ol);
 	outp(b, s, 1, orr);
 	sk = scope(d, s, wl + wr, 0, 32);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, na);
 		for (k = 0; k < 8; k += 1) {
 			o = 10 + k * 6;
@@ -468,7 +468,7 @@ m_glacier(c, b, d, g, s) {
 	outp(b, s, 0, wl + x * dry);
 	outp(b, s, 1, wr + x * dry);
 	sk = scope(d, s, wl + wr, 0, 64);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 64, rec / max(tk, 1));
 		dput(s, 65, sg(d, s, 2) / max(tl, 1));
 		dput(s, 66, tl / samplerate);
@@ -501,11 +501,11 @@ m_lattice(c, b, d, s) {
 		y = olp(d, s * 128 + 1 + o, tanh(sm * drv) / drv, tone);
 		chk = dlw(base + o * 16384, 16384, wc, y);
 		outp(b, s, o, y * lvl * 1.2);
-		if (dtick) {
+		if (peek(glob, 17, 0) > 0.5) {
 			dput(s, 64 + o, pkst(d, s, 14 + o, y));
 		}
 	}
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		dput(s, 68, pkst(d, s, 10, e0));
 		dput(s, 69, pkst(d, s, 11, e1));
 		dput(s, 70, pkst(d, s, 12, e2));
@@ -528,7 +528,7 @@ m_cipher(c, b, d, s) {
 	dry = prm(c, s, 8);
 	frz = prm(c, s, 9) > 0.5;
 	lvl = prm(c, s, 10);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		for (k = 0; k < 12; k += 1) {
 			fk = 150 * pow(40, k / 11);
 			ss(d, s, 84 + k, tan(3.14159265 * min(fk, samplerate * 0.45) / samplerate));
@@ -579,7 +579,7 @@ m_cipher(c, b, d, s) {
 	outp(b, s, 0, y);
 	outp(b, s, 1, clamp(sg(d, s, 70) * 4 + sg(d, s, 74) * 4, 0, 1));
 	sk = scope(d, s, y, 0, 16);
-	if (dtick) {
+	if (peek(glob, 17, 0) > 0.5) {
 		for (k = 0; k < 12; k += 1) {
 			dput(s, 80 + k, sg(d, s, 70 + k));
 		}
