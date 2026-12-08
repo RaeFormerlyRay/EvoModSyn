@@ -17,13 +17,13 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, name: Windows }
-          - { os: macos-14, name: macOS }
+          - { os: macos-latest, name: macOS }
           - { os: ubuntu-24.04, name: Linux }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
 
