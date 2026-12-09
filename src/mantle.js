@@ -62,7 +62,7 @@ const Mantle = (() => {
     };
     m.p('root', { label: 'Root', steps: DSP.NOTE_NAMES, def: 0, small: true, apply: () => m.voice() });
     m.p('scale', { label: 'Scale', steps: DSP.SCALE_NAMES, def: 0, small: true, apply: () => m.voice() });
-    m.p('follow', { label: 'Harmony', steps: ['SONG', 'OWN', 'NOTE', 'HOLD'], def: 0, small: true, apply: () => { if (m.params.follow.choice !== 'HOLD') m.voice(); } });
+    m.p('follow', { label: 'Harmony', steps: ['SONG', 'OWN', 'NOTE', 'HOLD', 'BREAKS'], def: 0, small: true, apply: () => { if (m.params.follow.choice !== 'HOLD') m.voice(); } });
     m.p('voicing', { label: 'Voicing', steps: VNAMES, def: 0, apply: () => m.voice() });
     m.p('oct', { label: 'Octave', steps: [2, 3, 4], def: 0.5, apply: () => m.voice() });
     m.p('color', { label: 'Colour', def: 0.3, fmt: v => v < 0.5 ? 'tri ' + pct(1 - v) : 'saw ' + pct(v), apply: colour });
@@ -82,8 +82,11 @@ const Mantle = (() => {
       if (t0 - this.lastTick < 0.1) return;
       const dt = Math.min(0.5, t0 - (this.lastTick || t0)); this.lastTick = t0;
       const fol = this.params.follow.choice;
-      if (fol !== 'HOLD') { // HOLD: a pedal point, the drone keeps its chord while the song moves on
-        const deg = fol === 'SONG' && E.running && E.harmony.length ? E.chordAt(E.step) : 0;
+      // HOLD: a pedal point, the drone keeps its chord while the song moves on. BREAKS: follow the song, but hold through
+      // breakdowns, bridges and the outro, so the drone is the one thing that stays still when the band drops out
+      const sec = fol === 'BREAKS' && typeof Song !== 'undefined' && Song.on ? Song.sections?.[Song.cur] : null;
+      if (fol !== 'HOLD' && !(sec && ['break', 'bridge', 'outro'].includes(sec.role))) {
+        const deg = (fol === 'SONG' || fol === 'BREAKS') && E.running && E.harmony.length ? E.chordAt(E.step) : 0;
         if (deg !== this.deg) { this.deg = deg; this.voice(); }
       }
       const br = this.v('breath'), rate = this.v('rate'), dr = this.v('drift'), at = horizon;
@@ -106,7 +109,7 @@ const Mantle = (() => {
     colour(); panAll(); detunes(); m.voice(true);
     return m;
   }
-  Mods.TYPES.Mantle = { label: 'Mantle drone', desc: 'four-voice drone: a chord Voicing (OPEN TRIAD SUS CLUSTER OCTAVES NINTH) on the key, the song chords or a played NOTE, or HOLD its chord as a pedal point; each voice blends triangle and saw (Colour), beats against itself (Beating), wanders in pitch (Drift) and breathes in and out at its own speed (Breathe, Breath Rate); chord changes Glide voice by voice; Tone low-pass, Air noise, Sub sine, Width; NOTE and NEXT in, TONE CV in, OUT and BREATH CV out', prefix: 'mantle', make: id => MantleMod(id) };
+  Mods.TYPES.Mantle = { label: 'Mantle drone', desc: 'four-voice drone: a chord Voicing (OPEN TRIAD SUS CLUSTER OCTAVES NINTH) on the key, the song chords or a played NOTE, or HOLD its chord as a pedal point (BREAKS: only in breakdowns, bridges and the outro); each voice blends triangle and saw (Colour), beats against itself (Beating), wanders in pitch (Drift) and breathes in and out at its own speed (Breathe, Breath Rate); chord changes Glide voice by voice; Tone low-pass, Air noise, Sub sine, Width; NOTE and NEXT in, TONE CV in, OUT and BREATH CV out', prefix: 'mantle', make: id => MantleMod(id) };
 
   // panel: four slow horizontal bands, one per voice, their thickness the swell and their height the pitch
   UI.customs.mantle = (m, el) => {

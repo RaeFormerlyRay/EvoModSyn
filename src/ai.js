@@ -1212,7 +1212,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon'];
-  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1267,7 +1267,7 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -1404,6 +1404,23 @@ const AI = (() => {
     return d.map((v, k) => K('tumbler', 's' + (k + 1), String(v), k === 0 ? why : undefined));
   }
   A.tumblerLayer = tumblerLayer;
+  // Cubit: an 8-bit wave walked by the clock; its bit taps play three drums and its levels play a melody on an idle voice
+  function cubitLayer(p) {
+    const taken = new Set([...CORE_IDS, ...E.order]), calm = p?.tr?.calm ?? 0.4, k = (key, v, why) => K('cubit', key, v, why);
+    const fam = pick(calm > 0.6 ? ['1', '4', '5'] : ['0', '1', '2', '3', '6', '7']), hats = ['CH', 'RS', 'CP', 'LT', 'HT'];
+    const acts = [{ do: 'say', text: 'Adding Cubit, an 8-bit wave cube, in slow mode: the clock walks through one wave, its levels become a melody and its top three bits become three interlocking drum parts.' },
+      { do: 'add', type: 'Cubit', id: 'cubit', why: 'an 8-bit wave as a sequencer' }, P('clock.CLK', 'cubit.CLK'), k('mode', 'SLOW'),
+      k('x', fam, 'the wave family'), k('y', String(Math.floor(rnd() * 8))), k('z', pick(['4', '5', '6', '7']), 'few levels: clear steps and clean bit patterns'), k('rate', calm > 0.6 ? '1/2' : pick(['1/2', '1', '1'])),
+      k('root', keyRoot(p)), k('scale', keyScale(p)), k('range', pick(['5', '7', '7', '10'])), k('d1', pick(hats)), k('d2', pick(['RS', 'CP', 'LT'])), k('d3', pick(['CH', 'HT', 'LT']))];
+    if (routed('drums') && rnd() < 0.7) acts.push(P('cubit.ALL', E.findCable('drums', 'TRIG') ? 'drums.TRIG2' : 'drums.TRIG', 'the bit taps play extra drum parts'));
+    let v = idleVoices()[0];
+    if (!v) { v = E.newId('cubv', taken); acts.push({ do: 'add', type: 'Cubit', id: v, why: 'a second Cubit as an 8-bit voice' }, K(v, 'mode', 'VOICE'), K(v, 'x', pick(['1', '4', '5'])), K(v, 'z', pick(['1', '2', '3'])), K(v, 'tone', 0.35, 'soft: the 8-bit steps kept warm'), K(v, 'decay', 0.3), K(v, 'sub', 0.25)); }
+    acts.push(P('cubit.NOTE', `${v}.NOTE`, 'the wave\'s levels play a melody'), { do: 'route', mod: v, level: 0.36, send: 0.3 });
+    const tg = modTargets().filter(([mm]) => mm !== 'cubit');
+    if (tg.length && rnd() < 0.5) { const [mm, kk, sb] = pick(tg); acts.push({ do: 'mod', from: 'cubit.CV', to: `${mm}.${kk}`, depth: safeDepth(mm, kk, sb), why: 'the same wave as stepped modulation' }); }
+    return acts;
+  }
+  A.cubitLayer = cubitLayer;
   // Scribe: a looping gesture on two knobs (X and Y), and sometimes a melody from the same gesture on an idle voice
   function scribeLayer(p) {
     const tg = modTargets().sort(() => rnd() - 0.5), calm = p?.tr?.calm ?? 0.4, kind = pick(calm > 0.6 ? ['SWELL', 'DRIFT', 'CIRCLE'] : Scribe.SHAPES);
@@ -1661,6 +1678,11 @@ const AI = (() => {
     'macro engine': { fx: { novelty: 1, motion: 0.3 }, ok: () => routed('cham'), make: () => { const e = pick(Chameleon.ENGINES.filter(x => x !== E.mods.cham.engine && (x !== 'NOISE' || rnd() < 0.3))); return [K('cham', 'engine', e, `the macro oscillator switches to its ${e.toLowerCase()} engine: same notes, a new instrument`)]; } },
     'macro timbre': { fx: { bright: 0.2, motion: 0.4 }, ok: () => routed('cham'), make: () => [nudge('cham', 'timbre', (rnd() - 0.45) * 0.3, 'the timbre macro moves', 1500), nudge('cham', 'morph', (rnd() - 0.5) * 0.3, null, 1500)] },
     'macro harmonics': { fx: { novelty: 0.5, motion: 0.3 }, ok: () => routed('cham'), make: () => [nudge('cham', 'harm', (rnd() - 0.5) * 0.35, 'new harmonics on the macro oscillator', 1200)] },
+    'add wave cube': { fx: { novelty: 1.2, motion: 0.6, energy: 0.2 }, ok: () => canAdd() && !E.mods.cubit && E.mods.clock, make: () => { A.lastAdd = performance.now(); return cubitLayer(A.prof); } },
+    'cube shape': { fx: { novelty: 0.8, motion: 0.4 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => { const c = E.mods.cubit, ax = pick(['x', 'y', 'y']); return [K('cubit', ax, String((c.params[ax].value + 1 + Math.floor(rnd() * 3)) % 8), ax === 'x' ? 'a new wave family: new melody, new rhythms' : 'the wave bends: the drum parts shift')]; } },
+    'cube bits': { fx: { novelty: 0.5, chaos: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => [K('cubit', 'z', String(clamp(E.mods.cubit.params.z.value + (rnd() < 0.5 ? -1 : 1), 2, 7)), 'more or fewer levels: the steps get finer or chunkier')] },
+    'cube rate': { fx: { energy: 0.3, motion: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => [K('cubit', 'rate', pick(['1/2', '1', '2'].filter(r => r !== E.mods.cubit.params.rate.choice)), 'the clock walks the wave at a new speed')] },
+    'drone pedal in breaks': { fx: { novelty: 0.4 }, ok: () => routed('mantle') && typeof Song !== 'undefined' && Song.on && !['HOLD', 'BREAKS'].includes(E.mods.mantle.params.follow.choice), make: () => [K('mantle', 'follow', 'BREAKS', 'the drone will hold its chord through the breakdowns and follow the song elsewhere')] },
     'add drone': { fx: { novelty: 1.1, motion: 0.4, energy: -0.3 }, ok: () => canAdd() && !E.mods.mantle, make: () => { A.lastAdd = performance.now(); const g = A.prof?.genre || ''; return L.mantleOn(A.prof, { dense: /hecker|noise|experimental/.test(g), dark: /saw2|ambient|dub|boc/.test(g) || undefined }); } },
     'drone voicing': { fx: { novelty: 0.8, motion: 0.3 }, ok: () => routed('mantle'), make: () => { const v = pick(Mantle.VOICINGS.filter(x => x !== E.mods.mantle.params.voicing.choice && (x !== 'CLUSTER' || rnd() < 0.4))); return [K('mantle', 'voicing', v, `the drone re-voices as ${v.toLowerCase()}; the voices glide there one by one`)]; } },
     'drone breathe': { fx: { motion: 0.6, novelty: 0.3 }, ok: () => routed('mantle'), make: () => [nudge('mantle', 'breath', (rnd() - 0.4) * 0.3, 'the drone breathes deeper or shallower', 2500), nudge('mantle', 'rate', (rnd() - 0.5) * 0.25, null, 2500)] },
