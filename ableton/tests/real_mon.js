@@ -51,7 +51,8 @@ cat.files.forEach(([mid, i, f]) => {
   ctl[s * cat.NP + cat.FILE_AT + f * 3 + 1] = 120 / 300;
 });
 ctl[M.cdj.base * cat.NP + 0] = 1;
-ctl[M.cdj.base * cat.NP + 10] = 1;
+ctl[M.cdj.base * cat.NP + 24] = 1;
+for (let d = 0; d < 2; d++) for (let j = 3; j < 13; j++) ctl[cat.CDJC + d * 16 + j] = -1;
 for (let i = 0; i < cat.SCR_N; i++) {
   const u = i / cat.SCR_N;
   ctl[cat.SCR + i] = Math.sin(2 * Math.PI * u) * 0.7; ctl[cat.SCR + cat.SCR_N + i] = Math.sin(4 * Math.PI * u + 1) * 0.5;

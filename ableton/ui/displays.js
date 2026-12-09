@@ -42,8 +42,9 @@ function drawScreen(g, x, y, w, h, col) {
 }
 
 // an illuminated push switch, used for every two-way choice
-function drawToggle(g, x, y, r, on, col, label) {
-	var bw = Math.max(34, r * 2 + 10), bh = Math.max(18, r + 8);
+function toggleSize(kp) { return kp[3] ? [kp[3], kp[4]] : [Math.max(34, kp[2] * 2 + 10), Math.max(18, kp[2] + 8)]; }
+function drawToggle(g, x, y, r, on, col, label, bw, bh) {
+	if (!bw) { bw = Math.max(34, r * 2 + 10); bh = Math.max(18, r + 8); }
 	var bx = x - bw / 2, by = y - bh / 2;
 	rrect(g, bx - 2, by - 2, bw + 4, bh + 5, 5);
 	g.set_source_rgba(0, 0, 0, 0.3);
@@ -598,6 +599,7 @@ function paintDisplay(g, m) {
 	var T = m.type, w = T.w, D = DISPLAYS[T.id] || {};
 	var c = traceCol(T);
 	var s;
+	if (D.full) { D(g, m, c); return; }
 	if (focus && focus.m === m) {
 		var kn = T.knobs[focus.k];
 		s = kn.label + '  ' + fmtVal(kn, m.vals[focus.k], m);
@@ -1855,58 +1857,9 @@ DISPLAYS.sampler.title = function (m) {
 	var inf = fileOf(m);
 	return 'SAMPLER ' + (m.i + 1) + '  ' + fmtVal(m.type.knobs[0], m.vals[0]) + '  ' + (inf ? inf.name : 'NO FILE');
 };
-// one CDJ deck: platter, waveform, BPM, tempo, beat lights
-function cdjDeck(g, m, x, y, w, h, c, f, inf, d0) {
-	var d = m.d, play = d[d0 + 2] > 0.5, pos = d[d0 + 1] || 0, rate = d[d0 + 3] || 0, bph = d[d0 + 5] || 0;
-	var r = Math.min(h / 2 - 4, 26), cx = x + r + 2, cy = y + r + 2;
-	// platter: spins with the track position
-	g.ellipse(cx - r, cy - r, 2 * r, 2 * r);
-	rad(g, cx, cy, 2, cx, cy, r, [[0, [0.25, 0.27, 0.3, 1]], [1, [0.06, 0.07, 0.08, 1]]]);
-	g.fill();
-	var secs = inf ? pos * inf.n / Math.max(1, inf.sr) : 0, ang = secs * 1.8 * Math.PI * 2 * (33.3 / 60);
-	for (var i = 0; i < 3; i++) {
-		var a = ang + i * 2.094;
-		g.move_to(cx, cy);
-		g.line_to(cx + Math.cos(a) * r * 0.9, cy + Math.sin(a) * r * 0.9);
-	}
-	g.set_source_rgba(c[0], c[1], c[2], play ? 0.9 : 0.35);
-	g.set_line_width(1.5);
-	g.stroke();
-	g.ellipse(cx - r, cy - r, 2 * r, 2 * r);
-	g.set_source_rgba(c[0], c[1], c[2], play ? 0.6 : 0.2);
-	g.stroke();
-	dot(g, cx + Math.cos(ang) * r * 0.75, cy + Math.sin(ang) * r * 0.75, 1.6, c, play ? 1 : 0.3);
-	var wx = x + 2 * r + 10, ww = w - 2 * r - 12;
-	if (!inf || !inf.peaks.length) {
-		noFile(g, wx, y, ww, h - 12, c, inf && inf.state !== 'ready' ? 'LOADING...' : 'CLICK OR DROP A TRACK');
-		return;
-	}
-	waveStrip(g, inf.peaks, wx, y + 12, ww, h - 26, c, pos);
-	// loop region
-	var lst = d[d0 === 64 ? 84 : 85] || 0;
-	if (lst > 0) box(g, wx + ww * lst, y + 12, 2, h - 26, [1, 0.8, 0.3], 0.9);
-	small(g, (inf.bpm ? (inf.bpm * (rate || 1)).toFixed(1) : '---.-') + ' BPM', wx, y + 7, [1, 1, 1, 0.85], 'l', 7.5);
-	var pct = (rate - 1) * 100;
-	small(g, (play ? (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%' : 'STOP'), wx + ww, y + 7, play ? [c[0], c[1], c[2], 1] : [1, 0.5, 0.4, 1], 'r', 7);
-	// beat lights
-	var bb = Math.floor(bph), cur = ((bb % 4) + 4) % 4;
-	for (i = 0; i < 4; i++) box(g, wx + i * 10, y + h - 10, 8, 4, i === 0 ? [1, 0.45, 0.3] : c, play && inf.bpm && i === cur ? 1 : 0.15);
-	var mm = Math.floor(secs / 60), ss2 = secs - mm * 60;
-	small(g, mm + ':' + (ss2 < 10 ? '0' : '') + ss2.toFixed(1) + '  ' + inf.name.substr(0, 22).toUpperCase(), wx + 46, y + h - 5, [1, 1, 1, 0.55], 'l', 6);
-}
-DISPLAYS.cdj = function (g, m, x, y, w, h, c) {
-	var hw = w / 2 - 6, d = m.d;
-	cdjDeck(g, m, x, y, hw, h, c, 0, fileOf(m, 0), 64);
-	cdjDeck(g, m, x + w / 2 + 6, y, hw, h, COL_B, 1, fileOf(m, 1), 74);
-	// crossfader
-	var xf = d[86] || 0, cx = x + w / 2;
-	box(g, cx - 1, y + 2, 2, h - 4, [1, 1, 1], 0.12);
-	box(g, cx - 4, y + h / 2 - 1 + xf * (h / 2 - 6), 8, 3, [1, 1, 1], 0.9);
-};
-DISPLAYS.cdj.title = function (m) {
-	var a = fileOf(m, 0), b = fileOf(m, 1);
-	return 'CDJ  A ' + (a && a.bpm ? a.bpm.toFixed(1) : '--') + '  B ' + (b && b.bpm ? b.bpm.toFixed(1) : '--') + '  XF ' + Math.round(((m.d[86] || 0) + 1) * 50) + '%';
-};
+// CDJ DECKS draws its own three screens (ui/cdj.js)
+DISPLAYS.cdj = function (g, m, c) { cdjDisplay(g, m, c); };
+DISPLAYS.cdj.full = true;
 DISPLAYS.tape = function (g, m, x, y, w, h, c) {
 	var d = m.d, inf = fileOf(m), pos = d[65] || 0, rec = d[66] > 0.5, dub = d[67] > 0.5;
 	var rmax = Math.min(h / 2 - 3, 24), hub = rmax * 0.32, cy = y + h / 2 - 3;

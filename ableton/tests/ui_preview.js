@@ -219,7 +219,63 @@ fs.mkdirSync(out, { recursive: true });
     await page.screenshot({ path: f });
     shots.push(f);
   }
+  // CDJ DECKS on its own: click to seek, hot cues, a cable snapped to a knob centre, Ctrl-drag range, right-click removal
+  const cdj = await page.evaluate(async () => {
+    const ui = window.__ui, C = window.__cat, ctl = window.__buffers.ctl, mon = window.__buffers.mon;
+    ui.clear();
+    const m = ui.add('cdj'), sw = ui.add('swarm');
+    ui.setScroll(0);
+    ui.loadFile(2, '/Users/me/Deck A - Track.mp3'); ui.fileready(2);
+    ui.loadFile(3, '/Users/me/Deck B - Other.wav'); ui.fileready(3);
+    await new Promise(r => setTimeout(r, 2500));
+    const b = C.DISP + m.slot * 128;
+    for (let i = 64; i < 128; i++) mon[b + i] = 0;
+    const n = 44100 * 8;
+    [[64, 0.31, 1, 1.02, 122.4, 9.3, n, 1, 0.25, 0.3125, 0, 0.6, 0, 0, 0, 0, 4], [80, 0.62, 1, 0.98, 122.4, 19.7, n, 0, 0, 0, 0, 0.4, 0, 0, 0, 0, 4]].forEach(function (r) {
+      for (let i = 1; i < r.length; i++) mon[b + r[0] + i - 1] = r[i];
+    });
+    mon[b + 96] = 0.35; mon[b + 97] = 0.5; mon[b + 98] = 0.45; mon[b + 100] = 0;
+    for (let f = 0; f < 5; f++) ui.poll();
+    const y0 = 42 + m.row * 444, x0 = m.x;
+    // a CV cable from SWARM onto SPEED A: plugs into the knob centre
+    const so = sw.L.outs[0], kp = m.L.knobs[8];
+    ui.onclick(sw.x + so[0], 42 + sw.row * 444 + so[1], 1, 0, 0, 0, 0, 0);
+    ui.ondrag(x0 + kp[0] + 3, y0 + kp[1] - 2, 0, 0, 0, 0, 0, 0);
+    // Ctrl-drag the knob: the range
+    ui.onclick(x0 + kp[0], y0 + kp[1], 1, 0, 0, 0, 0, 1);
+    ui.ondrag(x0 + kp[0], y0 + kp[1] - 30, 1, 0, 0, 0, 0, 1);
+    ui.ondrag(x0 + kp[0], y0 + kp[1] - 30, 0, 0, 0, 0, 0, 1);
+    const st = ui.stateList();
+    ui.poll(); ui.paint();
+    const res = { files: [ui.fileInfo()[2].state, ui.fileInfo()[2].bands ? ui.fileInfo()[2].bands.n : 0, ui.fileInfo()[3].bpm] };
+    // click the middle of deck A's overview
+    ui.onclick(x0 + 8 + 4 + 198, y0 + 48 + 62, 1, 0, 0, 0, 0, 0);
+    res.seek = [ctl[C.CDJC + 1] * 64, ctl[C.CDJC + 2]];
+    // hot cue 5 on deck B
+    const hb = m.L.cbtns.find(bb => bb.dk === 1 && bb.act === 'hot' && bb.n === 4);
+    ui.onclick(x0 + hb.x + 5, y0 + hb.y + 5, 1, 0, 0, 0, 0, 0);
+    res.hot = [ctl[C.CDJC + 17] * 64, Math.round(ctl[C.CDJC + 18] * 64)];
+    // the PLAY switch of deck A flips its param
+    const pk = m.L.knobs[0];
+    ui.onclick(x0 + pk[0], y0 + pk[1], 1, 0, 0, 0, 0, 0);
+    res.play = ctl[m.slot * 64];
+    window.__cdjRoutes = st;
+    res.depth = window.__buffers.ctl[C.MOD + 2];
+    return res;
+  });
+  await page.screenshot({ path: path.join(out, 'cdj.png') });
+  const cdj2 = await page.evaluate(() => {
+    const ui = window.__ui, C = window.__cat;
+    const m = ui.mods().find(mm => mm.type.id === 'cdj'), sw = ui.mods().find(mm => mm.type.id === 'swarm');
+    const y0 = 42 + m.row * 444;
+    // right-click SWARM's output: the newest cable from it (the knob modulation) goes
+    const so = sw.L.outs[0];
+    const before = window.__buffers.ctl[C.MOD + 1];
+    ui.onclick(sw.x + so[0], 42 + sw.row * 444 + so[1], 1, 0, 0, 0, 0, 1);
+    return { before: before, after: window.__buffers.ctl[C.MOD + 1] };
+  });
+  console.log(JSON.stringify({ cdj, cdj2 }));
   console.log(JSON.stringify({ reverse, pre, loaded, info, added, roundTrip: rt, pages, shots, errors }, null, 1));
   await browser.close();
-  if (errors.length || !reverse || !rt || added.cable !== added.expect || added.ctl !== added.expect + 1 || !(info.cut > 0.45)) process.exit(1);
+  if (errors.length || cdj.seek[0] !== 2 || Math.abs(cdj.seek[1] - 0.5) > 0.02 || cdj.hot[0] !== 3 || cdj.hot[1] !== 4 || cdj.play !== 1 || !(cdj2.before > 0) || cdj2.after !== 0 || !reverse || !rt || added.cable !== added.expect || added.ctl !== added.expect + 1 || !(info.cut > 0.45)) process.exit(1);
 })();
