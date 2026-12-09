@@ -85,6 +85,7 @@ PANELS = {
     'scribe':  (360, 'enamel',    (40, 72, 52),    0.62, 0.44, False),  # bottle-green enamel, like an old drafting table
     'mantle':  (440, 'enamel',    (62, 48, 84),    0.60, 0.42, False),  # dusk-violet enamel, like an old organ cabinet
     'cham':    (400, 'brushed',   (64, 104, 88),   0.58, 0.40, False),  # patinated green brushed aluminium, like old anodised gear
+    'cubit':   (400, 'enamel',    (78, 84, 40),    0.62, 0.44, False),  # olive enamel, like an old home-computer case
 }
 
 
