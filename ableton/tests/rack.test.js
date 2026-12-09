@@ -598,17 +598,27 @@ test('SAMPLER plays a file by note, chops it into slices, one-shots end with EOC
   assert.ok(pos > 0.5 && pos < 0.53, 'slice 3 of 4 starts at 50%: ' + pos);
 });
 
+// a CDJ action, the way the rack window sends it
+function cdjCmd(R, deck, code, arg) {
+  const cb = cat.CDJC + deck * 16;
+  R.ctl[cb + 1] = code / 64; R.ctl[cb + 2] = arg || 0;
+  R.ctl[cb] = ((Math.round(R.ctl[cb] * 4096) + 1) % 4096) / 4096;
+}
+function cdjInit(R) { for (let d = 0; d < 2; d++) for (let j = 3; j < 13; j++) R.ctl[cat.CDJC + d * 16 + j] = -1; }
+function cdjPos(R, cd, deck) { return R.k.buffers.mon.ch[0][cat.DISP + cd * 128 + 64 + deck * 16]; }
+
 test('CDJ DECKS: play, crossfade, sync to Live, beat triggers', () => {
   const sr = 48000;
   const fa = fileBuf(4, 48000, t => 0.4 * Math.sin(2 * Math.PI * 220 * t), true);
   const R = makeRack(sr, { f2: fa });
   const cd = R.add('cdj'), mon = R.add('monitor');
+  cdjInit(R);
   R.cable(cd, 0, mon, 0); R.cable(cd, 1, mon, 1);
   fileParam(R, cd, 0, 48000, 100, 0);
-  R.knob(cd, 'synca', 0);
+  R.knob(cd, 'syncA', 0); R.knob(cd, 'klockA', 0);
   let o = R.run(0.2);
   assert.ok(rms(o.L) < 1e-4, 'stopped');
-  R.knob(cd, 'playa', 1);
+  R.knob(cd, 'playA', 1);
   o = R.run(0.4);
   assert.ok(rms(o.L, 9600) > 0.05, 'deck A plays');
   assert.ok(Math.abs(zcFreq(o.L.slice(9600), sr) - 220) < 8, 'normal speed ' + zcFreq(o.L.slice(9600), sr));
@@ -617,23 +627,121 @@ test('CDJ DECKS: play, crossfade, sync to Live, beat triggers', () => {
   assert.ok(rms(o.L, 4800) < 0.005, 'crossfader on B mutes A');
   R.knob(cd, 'xf', 0.5);
   // SYNC: a 100 BPM track in a 120 BPM set plays 1.2x
-  R.knob(cd, 'synca', 1);
+  R.knob(cd, 'syncA', 1);
   R.running = true; R.bpm = 120;
-  const g = R.k.data.glob.ch[0];
-  for (let i = 0; i < 100; i++) { R.phase += R.bpm / 240 / R.sr; R.k.main(R.phase, 0, 0, 0, 0, 0, 0, 0, 0); }
-  g[2] = sr * 60 / 120;
-  let beats = 0;
-  const n = sr * 2;
-  const L = new Float64Array(n);
+  R.k.data.glob.ch[0][2] = sr * 60 / 120;
+  let beats = 0, prev = 0;
+  const n = sr * 2, L = new Float64Array(n);
+  R.ctl[cat.RUN] = 1;
   for (let i = 0; i < n; i++) {
     R.phase += R.bpm / 240 / R.sr; if (R.phase >= 1) R.phase -= 1;
-    R.ctl[cat.RUN] = 1;
-    L[i] = R.k.main(R.phase, 0, 0, 0, 0, 0, 0, 0, 0)[0];
-    if (R.bus(cd, 4) > 0.5 && (i === 0 || true)) beats++;
+    L[i] = R.k.main(R.phase, 0)[0];
+    const bt = R.bus(cd, 6); if (bt > 0.5 && prev <= 0.5) beats++; prev = bt;
   }
   const fz = zcFreq(L.slice(sr), sr);
   assert.ok(Math.abs(fz - 264) < 8, 'synced rate 1.2x: ' + fz);
-  assert.ok(beats > 0, 'beat triggers');
+  assert.ok(beats >= 3 && beats <= 5, 'a beat trigger per beat at 120 BPM: ' + beats);
+});
+
+test('CDJ DECKS: seek by click, hot cues, loops, speed range, key lock, every FX stays bounded', () => {
+  const sr = 48000;
+  // a 120 BPM ramp track: the sample value tells where the deck is
+  const fa = fileBuf(8, 48000, t => [t / 8, t / 8], true);
+  const R = makeRack(sr, { f2: fa });
+  const cd = R.add('cdj'), mon = R.add('monitor');
+  cdjInit(R);
+  R.cable(cd, 2, mon, 0);
+  fileParam(R, cd, 0, 48000, 120, 0);
+  R.knob(cd, 'syncA', 0); R.knob(cd, 'klockA', 0); R.knob(cd, 'trimA', 0.5808);   // unity gain
+  R.knob(cd, 'playA', 1);
+  R.run(0.5);
+  let p = cdjPos(R, cd, 0);
+  assert.ok(Math.abs(p - 0.5 / 8) < 0.01, 'plays from the start: ' + p);
+  cdjCmd(R, 0, 2, 0.5);                      // click the middle of the waveform
+  R.run(0.1);
+  p = cdjPos(R, cd, 0);
+  assert.ok(Math.abs(p - (0.5 + 0.1 / 8)) < 0.01, 'seek to the middle: ' + p);
+  // hot cue 3: set here, jump back to it later
+  cdjCmd(R, 0, 3, 2 / 64);
+  R.run(0.05);
+  const h3 = R.ctl[cat.CDJC + 4 + 2];
+  assert.ok(h3 > 0.49 && h3 < 0.53, 'hot cue 3 set on a beat near here: ' + h3);
+  R.run(0.5);
+  cdjCmd(R, 0, 3, 2 / 64);
+  R.run(0.02);
+  p = cdjPos(R, cd, 0);
+  assert.ok(Math.abs(p - h3) < 0.066, 'jumped back to hot cue 3 (quantized: same place in the beat): ' + p + ' vs ' + h3);
+  // auto loop of 1 beat (LOOP knob at 1): stays inside half a second
+  R.knob(cd, 'loopbA', 3 / 8);
+  cdjCmd(R, 0, 5, 0);
+  R.run(0.02);
+  const m0 = R.k.buffers.mon.ch[0], ls = m0[cat.DISP + cd * 128 + 71], le = m0[cat.DISP + cd * 128 + 72];
+  assert.ok(Math.abs((le - ls) * 8 - 0.5) < 0.01, 'loop is one beat: ' + (le - ls) * 8);
+  R.run(1.3);
+  p = cdjPos(R, cd, 0);
+  assert.ok(p >= ls - 1e-4 && p <= le + 1e-4, 'still looping');
+  cdjCmd(R, 0, 5, 0);
+  R.run(0.02);
+  assert.ok(m0[cat.DISP + cd * 128 + 70] < 0.5, 'loop off');
+  // speed: centre normal, full right with SPD RNG 16 is x17, below centre stops then reverses
+  R.knob(cd, 'sprA', 1); R.knob(cd, 'spdA', 1);
+  R.run(0.02);
+  assert.ok(Math.abs(m0[cat.DISP + cd * 128 + 66] - 17) < 0.05, 'x17: ' + m0[cat.DISP + cd * 128 + 66]);
+  R.knob(cd, 'sprA', 0.6365); R.knob(cd, 'spdA', 0);
+  R.run(0.02);
+  assert.ok(m0[cat.DISP + cd * 128 + 66] < -0.9, 'full left plays backwards: ' + m0[cat.DISP + cd * 128 + 66]);
+  R.knob(cd, 'spdA', 0.5);
+  // every FX type, wet, plus crush, drive, wow, key shift, filter and EQ kills
+  const sb = fileBuf(4, 48000, t => 0.4 * Math.sin(2 * Math.PI * 330 * t), true);
+  const R2 = makeRack(sr, { f2: sb });
+  const c2 = R2.add('cdj'), m2 = R2.add('monitor');
+  cdjInit(R2);
+  R2.cable(c2, 0, m2, 0); R2.cable(c2, 1, m2, 1);
+  fileParam(R2, c2, 0, 48000, 120, 0);
+  R2.knob(c2, 'syncA', 0); R2.knob(c2, 'playA', 1); R2.knob(c2, 'fxwA', 0.7);
+  for (let ft = 0; ft < 6; ft++) {
+    R2.knob(c2, 'fxA', ft / 5);
+    const o = R2.run(0.4);
+    assert.ok(finite(o.L) && peak(o.L) < 1.2 && rms(o.L, 9600) > 0.02, 'fx ' + ft + ' bounded and sounding: ' + rms(o.L, 9600));
+  }
+  R2.knob(c2, 'fxwA', 0);
+  R2.knob(c2, 'srateA', 0.3); R2.knob(c2, 'bitsA', 0.2); R2.knob(c2, 'driveA', 0.8); R2.knob(c2, 'wowA', 0.8);
+  R2.knob(c2, 'keyA', 1); R2.knob(c2, 'filtA', 0.2); R2.knob(c2, 'hiA', 0); R2.knob(c2, 'lowA', 1);
+  let o = R2.run(0.5);
+  assert.ok(finite(o.L) && peak(o.L) < 1.2 && rms(o.L, 9600) > 0.01, 'colour knobs bounded: ' + rms(o.L, 9600));
+  // key lock: pitch +8% with lock keeps 330 Hz
+  R2.knob(c2, 'srateA', 1); R2.knob(c2, 'bitsA', 1); R2.knob(c2, 'driveA', 0); R2.knob(c2, 'wowA', 0);
+  R2.knob(c2, 'keyA', 0.5); R2.knob(c2, 'filtA', 0.5); R2.knob(c2, 'hiA', 0.5); R2.knob(c2, 'lowA', 0.5);
+  R2.knob(c2, 'pitchA', 1); R2.knob(c2, 'klockA', 0);
+  o = R2.run(0.4);
+  assert.ok(Math.abs(zcFreq(o.L.slice(9600), sr) - 356.4) < 8, 'pitch +8% without lock: ' + zcFreq(o.L.slice(9600), sr));
+  R2.knob(c2, 'klockA', 1);
+  o = R2.run(0.6);
+  assert.ok(Math.abs(zcFreq(o.L.slice(19200), sr) - 330) < 12, 'key lock holds the pitch: ' + zcFreq(o.L.slice(19200), sr));
+});
+
+test('CDJ DECKS: REC samples the rack onto a deck, then it loops the take', () => {
+  const sr = 48000;
+  const R = makeRack(sr, { f3: fileBuf(4, 48000, () => [0, 0], true) });
+  const cv = R.add('midicv'), vo = R.add('voice'), cd = R.add('cdj'), mon = R.add('monitor');
+  cdjInit(R);
+  R.cable(cv, 0, vo, 0); R.cable(cv, 1, vo, 1); R.cable(cv, 3, vo, 2);
+  R.cable(vo, 0, cd, 1);                       // IN B
+  R.cable(cd, 3, mon, 0);
+  R.knob(cd, 'recb', 0);                       // 1 bar
+  R.knob(cd, 'syncB', 0);
+  R.midi(0, [0x90, 60, 100]);
+  R.run(0.05);
+  cdjCmd(R, 1, 15, 0);
+  R.run(2.2);                                  // 1 bar at 120 BPM (not running: starts now)
+  const take = R.ctl[cat.CDJC + 16 + 13];
+  assert.ok(Math.abs(take - 1 / 4096) < 1e-6, 'one take recorded');
+  const len = R.ctl[cd * cat.NP + 63] * 16777216;
+  assert.ok(Math.abs(len - 96000) < 2, 'one bar long: ' + len);
+  R.midi(0, [0x80, 60, 0]);
+  R.knob(cd, 'playB', 1);
+  const o = R.run(3);
+  assert.ok(rms(o.L, 96000) > 0.02, 'the take plays (and loops past its end)');
 });
 
 test('TAPE records a bar, then plays it back in time; DUB layers', () => {

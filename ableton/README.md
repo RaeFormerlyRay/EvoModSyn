@@ -39,7 +39,8 @@ toolbar write and read `.json` patch files.
 ### Audio files
 
 SAMPLER, CDJ DECKS and TAPE play audio files. Click the module's screen (on
-CDJ DECKS, the left half is deck A and the right half deck B) to pick a file,
+CDJ DECKS, the left screen is deck A and the right one deck B; once a track is
+loaded, clicking its waveform moves the playhead there, and LOAD picks another) to pick a file,
 or drop a file on the rack window or on the drop area of the device: it goes
 to the file module you last pointed at. The rack window measures the file and
 finds its BPM and first beat, which SYNC and FIT use. The files are saved with
@@ -65,7 +66,8 @@ patches play as soon as Live's transport runs. The same patches are written to
   reset.
 * Drag from an output jack to an input jack to patch. Drag a plugged input
   away to move or remove its cable. Double-click an input to unplug it.
-  Alt-click an output to pull every cable from it.
+  Right-click (or Ctrl-click) a jack to remove the cable placed on it most
+  recently. Alt-click an output to pull every cable from it.
 * Drag a module's header to move it, and click its red × to remove it.
 * **CABLES** cycles cable transparency.
 * Drag empty space or the scrollbar to scroll.
@@ -73,9 +75,10 @@ patches play as soon as Live's transport runs. The same patches are written to
   gate/clock/trigger. The LED next to each output shows activity, and
   cables glow with pulses running along them while signal flows.
 * **Modulate any knob:** drag a cable from an output and drop it on a knob.
-  An arc around the knob shows the range and a dot shows the live value.
-  Alt-drag the knob to set the depth (negative inverts). Drag the little
-  plug on the knob away to move or remove it, or double-click the plug.
+  The cable plugs into the knob's centre (the knob still turns), an arc
+  around it shows the range and a dot shows the live value. Hold Ctrl (or
+  Alt) and drag the knob to set the range (negative inverts, zero removes
+  the cable); right-click the knob to remove its newest cable.
 * **Gates flip switches:** drop a gate output on a two-way switch (the lit
   push buttons) and every gate flips it. On a multi-choice knob each gate
   steps to the next choice, and on a sequencer step or accent button each
@@ -150,7 +153,7 @@ patches play as soon as Live's transport runs. The same patches are written to
 | LATTICE | 1 | 4x4 matrix mixer (–1…+1 per cross point) with a short feedback loop, drive and tone |
 | CIPHER | 1 | 12-band vocoder: MOD is the voice, CAR the carrier, or a built-in saw/pulse/buzz voice on PITCH/GATE |
 | SAMPLER | 2 | your own audio file: KEYS (pitch from ROOT), CHOP (equal slices picked by note or SLICE CV), ONE-SHOT; start/end, loop, reverse, FIT to tempo, tone, drive |
-| CDJ DECKS | 1 | two decks for your tracks: play, SYNC (tempo and beat locked to Live from the detected BPM), speed with 8/16/50 % or 16x range, cue, beat loops, 3-band kill EQ, filter, volume, crossfader; BEAT/BAR gates per deck |
+| CDJ DECKS | 1 | the web CDJ Deck's two decks and DJ mixer: click a waveform to move the playhead, PLAY, CUE, SYNC (to Live or to the other deck), key lock, quantize, reverse, vinyl brake (Shift-click: backspin), HP cue, 8 hot cues (Shift- or right-click clears), auto loop, 1/2, X2, loop in/out, loop roll, beat jumps, nudge, REC of the rack or IN A/B onto a deck; per deck pitch (8/16/50 %), key shift, SPEED with its own smooth SPD RNG (up to x17, below centre slows, stops, then plays backwards), trim, 3-band kill EQ, filter, beat-synced FX (echo, reverb, flanger, phaser, gate, lo-fi) with beats and wet, loop size, wow, sample rate, bits, drive, fader; crossfader with curve, master, tame, cue mix; CLK/BEAT/BAR from the master deck |
 | TAPE | 1 | records and overdubs its input in time with Live (1/2-32 bars) or plays a loaded file; varispeed, wow, age |
 | SPOOLS | 1 | six tape loops grabbed from IN on the bar, each with its own length and speed, drifting and refreshing |
 | SCRIBE | 2 | draw a gesture on its screen: it loops over 1-8 bars as X/Y CV and plays notes in a scale |

@@ -28,7 +28,8 @@ MOD = RUN + 8            # NMOD routes of 4: source bus + 1, target param + 1, d
 FIFO_WR = MOD + NMOD * 4  # MIDI ring write position + 1 (as value/4096), written after each byte
 FIFO = FIFO_WR + 8       # 1024-cell MIDI byte ring (value = port*256 + byte + 1)
 SCR = FIFO + 1024        # Scribe gestures: 2 instances x (256 x, 256 y)
-CTL_SIZE = SCR + 2 * 512
+CDJC = SCR + 2 * 512     # CDJ DECKS: per deck 16 cells (command counter, code, arg, cue, 8 hot cues, loop in, take count, take length)
+CTL_SIZE = CDJC + 32
 
 # monitor buffer layout (buffer~ ---pmmon), written by gen~, read by the rack window
 MON_CUR = 0              # NS*NO current output values (refreshed every 1024 samples)
@@ -58,6 +59,55 @@ def K(key, label, default, fmt):
 
 def LST(*items):
     return ('list', list(items))
+
+
+# CDJ DECKS: 24 params per deck (deck B at +24), then 8 mixer params (48..55).
+# Momentary actions (cue, hot cues, loops, jumps, brake, rec, seek) go through the
+# command cells at CTL CDJC (see dsp/batch6.genexpr). Memory per deck: CDJ_DS floats of fxb.
+CDJ_FX = ['ECHO', 'REVERB', 'FLANGER', 'PHASER', 'GATE', 'LOFI']
+CDJ_BEATS = [('1/8', 0.125), ('1/4', 0.25), ('1/2', 0.5), ('3/4', 0.75), ('1', 1), ('2', 2), ('4', 4), ('8', 8)]
+CDJ_LOOPB = [('1/8', 0.125), ('1/4', 0.25), ('1/2', 0.5), ('1', 1), ('2', 2), ('4', 4), ('8', 8), ('16', 16), ('32', 32)]
+CDJ_RANGES = [('8%', 0.08), ('16%', 0.16), ('50%', 0.5)]
+CDJ_DS = 569856
+
+
+def cdj_knobs():
+    out = []
+    for L in 'AB':
+        out += [K('play' + L, 'PLAY ' + L, 0.0, LST('STOP', 'PLAY')),
+                K('sync' + L, 'SYNC ' + L, 1.0, LST('OFF', 'SYNC')),
+                K('klock' + L, 'KEY LOCK ' + L, 1.0, LST('OFF', 'LOCK')),
+                K('quant' + L, 'QUANTIZE ' + L, 1.0, LST('OFF', 'ON')),
+                K('rev' + L, 'REVERSE ' + L, 0.0, LST('OFF', 'REV')),
+                K('pfl' + L, 'HP CUE ' + L, 0.0, LST('OFF', 'HP')),
+                K('pitch' + L, 'PITCH ' + L, 0.5, ('cdjpitch',)),
+                K('key' + L, 'KEY ' + L, 0.5, ('int', -6, 6, 'st')),
+                K('spd' + L, 'SPEED ' + L, 0.5, ('cdjspd', 9 + (24 if L == 'B' else 0))),
+                K('spr' + L, 'SPD RNG ' + L, 0.6365, ('cdjspr',)),
+                K('trim' + L, 'TRIM ' + L, 0.5, ('lin', -12, 12, 'dB')),
+                K('hi' + L, 'HIGH ' + L, 0.5, ('cdjeq',)),
+                K('mid' + L, 'MID ' + L, 0.5, ('cdjeq',)),
+                K('low' + L, 'LOW ' + L, 0.5, ('cdjeq',)),
+                K('filt' + L, 'FILTER ' + L, 0.5, ('cdjfilt',)),
+                K('vol' + L, 'FADER ' + L, 0.8, ('pct',)),
+                K('fx' + L, 'FX ' + L, 0.0, LST(*CDJ_FX)),
+                K('fxb' + L, 'BEATS ' + L, 4 / 7, LST(*[b[0] for b in CDJ_BEATS])),
+                K('fxw' + L, 'FX WET ' + L, 0.0, ('pct',)),
+                K('loopb' + L, 'LOOP ' + L, 5 / 8, LST(*[b[0] for b in CDJ_LOOPB])),
+                K('wow' + L, 'WOW ' + L, 0.0, ('pct',)),
+                K('srate' + L, 'S.RATE ' + L, 1.0, ('cdjsr',)),
+                K('bits' + L, 'BITS ' + L, 1.0, ('cdjbits',)),
+                K('drive' + L, 'DRIVE ' + L, 0.0, ('pct',))]
+    out += [K('xf', 'CROSSFADER', 0.5, ('cdjxf',)),
+            K('curve', 'CURVE', 0.0, LST('SMOOTH', 'MIX', 'CUT')),
+            K('master', 'MASTER', 0.75, ('pct',)),
+            K('tame', 'TAME', 0.35, ('lin', 0, -9, 'dB')),
+            K('range', 'PITCH RNG', 0.0, LST(*[r[0] for r in CDJ_RANGES])),
+            K('clock', 'SYNC TO', 0.0, LST('LIVE', 'DECKS')),
+            K('recb', 'REC BARS', 0.5, LST('1', '2', '4', '8', '16')),
+            K('cuemix', 'CUE MIX', 0.0, ('pct',))]
+    assert len(out) == 56
+    return out
 
 
 # Each module: id, name, sub, color (anodised header), count (slots), w (px),
@@ -817,32 +867,11 @@ MODULES += [
                 K('level', 'LEVEL', 0.75, ('pct',))],
          ins=[('PITCH', 'c'), ('GATE', 'g'), ('SLICE', 'c'), ('VEL', 'c'), ('START', 'c')],
          outs=[('L', 'a'), ('R', 'a'), ('ENV', 'c'), ('EOC', 'g')]),
-    dict(id='cdj', name='CDJ DECKS', sub='two decks for your tracks, sync, cue, loops, DJ mixer', color='#3e8ef0', count=1, w=640, files=2,
-         knobs=[K('playa', 'PLAY A', 0.0, LST('STOP', 'PLAY')),
-                K('synca', 'SYNC A', 1.0, LST('OFF', 'SYNC')),
-                K('spda', 'SPEED A', 0.5, ('lin', -1, 1, '')),
-                K('loopa', 'LOOP A', 0.0, LST('OFF', '1/4', '1/2', '1', '2', '4', '8', '16')),
-                K('cuea', 'CUE A', 0.0, ('pct',)),
-                K('loa', 'LOW A', 0.5, ('lin', -1, 1, '')),
-                K('mida', 'MID A', 0.5, ('lin', -1, 1, '')),
-                K('hia', 'HIGH A', 0.5, ('lin', -1, 1, '')),
-                K('filta', 'FILTER A', 0.5, ('lin', -1, 1, '')),
-                K('vola', 'VOLUME A', 0.8, ('pct',)),
-                K('playb', 'PLAY B', 0.0, LST('STOP', 'PLAY')),
-                K('syncb', 'SYNC B', 1.0, LST('OFF', 'SYNC')),
-                K('spdb', 'SPEED B', 0.5, ('lin', -1, 1, '')),
-                K('loopb', 'LOOP B', 0.0, LST('OFF', '1/4', '1/2', '1', '2', '4', '8', '16')),
-                K('cueb', 'CUE B', 0.0, ('pct',)),
-                K('lob', 'LOW B', 0.5, ('lin', -1, 1, '')),
-                K('midb', 'MID B', 0.5, ('lin', -1, 1, '')),
-                K('hib', 'HIGH B', 0.5, ('lin', -1, 1, '')),
-                K('filtb', 'FILTER B', 0.5, ('lin', -1, 1, '')),
-                K('volb', 'VOLUME B', 0.8, ('pct',)),
-                K('xf', 'CROSSFADE', 0.5, ('lin', -1, 1, '')),
-                K('range', 'SPEED RANGE', 0.0, LST('8%', '16%', '50%', '16X')),
-                K('level', 'MASTER', 0.8, ('pct',))],
-         ins=[('PLAY A', 'g'), ('PLAY B', 'g'), ('CUE A', 'g'), ('CUE B', 'g'), ('XFADE', 'c'), ('SPD A', 'c'), ('SPD B', 'c')],
-         outs=[('L', 'a'), ('R', 'a'), ('A', 'a'), ('B', 'a'), ('BEAT A', 'g'), ('BEAT B', 'g'), ('BAR A', 'g'), ('BAR B', 'g')]),
+    dict(id='cdj', name='CDJ DECKS', sub='two decks, sync, hot cues, loops, fx, crossfader', color='#e0533d', count=1, w=1000, files=2,
+         ui='cdj', mem=2 * CDJ_DS + 64,
+         knobs=cdj_knobs(),
+         ins=[('IN A', 'a'), ('IN B', 'a'), ('PLAY A', 'g'), ('PLAY B', 'g'), ('CUE A', 'g'), ('CUE B', 'g'), ('XFADE', 'c')],
+         outs=[('L', 'a'), ('R', 'a'), ('A', 'a'), ('B', 'a'), ('CUE', 'a'), ('CLK', 'g'), ('BEAT', 'g'), ('BAR', 'g')]),
     dict(id='tape', name='TAPE', sub='record, overdub and play loops in time, or a file', color='#e8453c', count=1, w=420, files=1,
          knobs=[K('mode', 'MODE', 0.0, LST('PLAY', 'REC', 'DUB', 'STOP')),
                 K('bars', 'LENGTH', 2 / 7, LST('1/2', '1', '2', '4', '8', '16', '32', 'FILE')),

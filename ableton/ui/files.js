@@ -82,12 +82,16 @@ function fileParam(k, j, v) {
 function fileready(k) {
 	var b = fileBufs[k];
 	if (!b) return;
+	// only a file this window asked for (a resize for a CDJ recording is not a new file)
+	if (!fileInfo[k] || (fileInfo[k].state !== 'loading' && fileInfo[k].state !== 'waiting')) return;
 	var n = b.framecount(), ms = b.length(), ch = b.channelcount();
 	var inf = fileInfo[k] || { name: files[k] ? baseName(files[k]) : 'TAKE' };
 	inf.n = n; inf.ch = ch; inf.sr = ms > 0 ? n / (ms / 1000) : 44100;
 	inf.peaks = []; inf.bpm = 0; inf.beat = 0; inf.state = 'analysing';
 	fileInfo[k] = inf;
 	fileParam(k, 0, inf.sr / 100000);
+	var own = fileOwner(k);
+	if (own && own.m.L.cdj) cdjFileLoaded(own.m, own.f, k);
 	fileOverview(k);
 	if (n < inf.sr * 2) { inf.state = 'ready'; fileParam(k, 1, 0); changed(); return; }
 	anaStart(k);
@@ -122,6 +126,15 @@ function anaBegin(k) {
 	var inf = fileInfo[k];
 	var hop = Math.max(64, Math.round(inf.sr / 100));
 	ana = { k: k, hop: hop, at: 0, end: Math.min(inf.n, Math.round(inf.sr * 180)), env: [], acc: 0, cnt: 0 };
+	// CDJ decks also get a three-band waveform of the whole track (about 40 bins a second)
+	var own = fileOwner(k);
+	if (own && own.m.L.cdj) {
+		var nb = Math.max(200, Math.min(8000, Math.round(inf.n / inf.sr * 40)));
+		ana.bands = { n: nb, lo: [], mi: [], hi: [], per: inf.n / nb, i: 0, l1: 0, l2: 0, a: 0, b: 0, c: 0, cnt: 0,
+			k1: 1 - Math.exp(-2 * Math.PI * 200 / inf.sr), k2: 1 - Math.exp(-2 * Math.PI * 2500 / inf.sr) };
+		ana.bpmEnd = ana.end;
+		ana.end = inf.n;
+	}
 	anaTask.cancel();
 	anaTask.interval = 15;
 	anaTask.repeat();
@@ -130,13 +143,31 @@ function anaStep() {
 	if (!ana) { anaTask.cancel(); return; }
 	var b = fileBufs[ana.k];
 	if (!b) { ana = null; anaTask.cancel(); return; }
+	var B = ana.bands, be = ana.bpmEnd || ana.end;
 	for (var c = 0; c < 4 && ana.at < ana.end; c++) {
 		var cnt = Math.min(16384, ana.end - ana.at);
 		var a = b.peek(1, ana.at, cnt);
 		if (typeof a === 'number') a = [a];
-		for (var j = 0; j < a.length; j++) {
+		var lim = Math.max(0, Math.min(a.length, be - ana.at));
+		for (var j = 0; j < lim; j++) {
 			ana.acc += a[j] * a[j];
 			if (++ana.cnt >= ana.hop) { ana.env.push(Math.sqrt(ana.acc / ana.cnt)); ana.acc = 0; ana.cnt = 0; }
+		}
+		if (B) {
+			var l1 = B.l1, l2 = B.l2, k1 = B.k1, k2 = B.k2, pa = B.a, pb = B.b, pc = B.c, bc = B.cnt, per = B.per;
+			for (j = 0; j < a.length; j++) {
+				var x = a[j];
+				l1 += (x - l1) * k1;
+				l2 += (x - l2) * k2;
+				var lo = l1 < 0 ? -l1 : l1, md = l2 - l1, hi = x - l2;
+				if (md < 0) md = -md;
+				if (hi < 0) hi = -hi;
+				if (lo > pa) pa = lo;
+				if (md > pb) pb = md;
+				if (hi > pc) pc = hi;
+				if (++bc >= per) { B.lo.push(pa); B.mi.push(pb); B.hi.push(pc); pa = 0; pb = 0; pc = 0; bc -= per; }
+			}
+			B.l1 = l1; B.l2 = l2; B.a = pa; B.b = pb; B.c = pc; B.cnt = bc;
 		}
 		ana.at += cnt;
 	}
@@ -147,6 +178,21 @@ function anaStep() {
 }
 function anaFinish() {
 	var k = ana.k, inf = fileInfo[k], env = ana.env, fps = inf.sr / ana.hop, i, L;
+	if (ana.bands) {
+		var B = ana.bands, mx = 1e-6;
+		for (i = 0; i < B.lo.length; i++) mx = Math.max(mx, B.lo[i], B.mi[i], B.hi[i]);
+		for (i = 0; i < B.lo.length; i++) { B.lo[i] = Math.min(1, B.lo[i] / mx); B.mi[i] = Math.min(1, B.mi[i] / (mx * 0.7)); B.hi[i] = Math.min(1, B.hi[i] / (mx * 0.7)); }
+		B.n = B.lo.length;
+		inf.bands = { n: B.n, lo: B.lo, mi: B.mi, hi: B.hi };
+	}
+	if (inf.take) {
+		// a recorded take keeps the rack's tempo and starts on the beat
+		inf.state = 'ready';
+		ana = null;
+		anaNext();
+		changed();
+		return;
+	}
 	var on = [];
 	for (i = 0; i < env.length; i++) on.push(i ? Math.max(0, env[i] - env[i - 1]) : 0);
 	var lo = Math.floor(fps * 60 / 180), hi = Math.ceil(fps * 60 / 70), best = 0, bestL = 0, sc = [];
@@ -178,7 +224,12 @@ function anaFinish() {
 	fileParam(k, 2, beat / 600);
 	ana = null;
 	say(inf.name + (bpm ? '  ' + bpm.toFixed(1) + ' BPM' : ''));
+	var own = fileOwner(k);
+	if (own && own.m.L.cdj) cdjDefaultCues(own.m, own.f, inf);
 	changed();
+	anaNext();
+}
+function anaNext() {
 	while (anaQueue.length) {
 		var nk = anaQueue.shift();
 		if (fileInfo[nk] && fileInfo[nk].state === 'analysing') { anaBegin(nk); break; }
@@ -234,7 +285,7 @@ function extraState() {
 		for (var i = 0; i < CAT.SCR_N; i++) a.push(gs[q].g.x[i]);
 		for (i = 0; i < CAT.SCR_N; i++) a.push(gs[q].g.y[i]);
 	}
-	return a;
+	return a.concat(cdjExtra());
 }
 function loadExtra(a, p) {
 	var nf = a[p++], loads = [];
@@ -245,8 +296,19 @@ function loadExtra(a, p) {
 		p += 2 * CAT.SCR_N;
 		if (m) { m.g = { x: gx, y: gy }; writeGesture(m); }
 	}
+	p = cdjLoadExtra(a, p);
 	files = {};
 	fileInfo = {};
-	for (j = 0; j < loads.length; j++) if (loads[j][1]) loadFile(loads[j][0], loads[j][1]);
+	for (j = 0; j < loads.length; j++) if (loads[j][1]) { loadFile(loads[j][0], loads[j][1]); fileInfo[loads[j][0]].keep = true; }
+	// a CDJ take is not kept with the set: its deck starts empty
+	for (var q2 = 0; q2 < mods.length; q2++) {
+		var cm = mods[q2];
+		if (!cm.L.cdj) continue;
+		for (var dk = 0; dk < 2; dk++) {
+			if (files[fileIndex(cm, dk)]) continue;
+			for (var z = 0; z < 3; z++) cm.vals[CAT.FILE_AT + dk * 3 + z] = 0;
+			cm.vals[62 + dk] = 0;
+		}
+	}
 	return p;
 }

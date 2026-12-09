@@ -216,223 +216,842 @@ m_sampler(c, b, d, fb, g, s) {
 }
 
 // ================================================================ CDJ DECKS
-// one deck: returns its post-fader mono-compatible pair in st (o+40, o+41).
-// st per deck (o = 0 for A, 50 for B): 0 pos, 1 play edge, 2 cue edge,
-// 3 loop start, 4 loop on, 5 beat phase last, 6 beat trig, 7 bar trig,
-// 10..21 filter states, 30 rate shown, 31 playing, 40/41 out L/R
-cdjdeck(c, b, d, g, fb, s, o, f, kb, n) {
+// Two decks and a DJ mixer, after the web CDJ Deck. Params per deck (B at +24):
+// 0 play, 1 sync, 2 key lock, 3 quantize, 4 reverse, 5 HP cue, 6 pitch, 7 key,
+// 8 speed, 9 speed range, 10 trim, 11 high, 12 mid, 13 low, 14 filter, 15 fader,
+// 16 fx, 17 fx beats, 18 fx wet, 19 loop size, 20 wow, 21 s.rate, 22 bits, 23 drive;
+// mixer 48 xfade, 49 curve, 50 master, 51 tame, 52 pitch range, 53 sync to, 54 rec bars, 55 cue mix.
+// Momentary actions arrive in ctl @CDJC@ + deck*16: 0 counter/4096 (changes per action),
+// 1 code/64, 2 argument; 3 cue point (fraction of the track, -1 none), 4..11 hot cues,
+// 12 loop in, 13 takes recorded/4096. Params 62/63 hold a recorded take's length / 2^24.
+// Deck state lives in fxb from @FXB_cdj@ + deck*@CDJ_DS@: cells 0..255, then rings
+// (echo 2 x 262144, key shifter 2 x 8192, flanger 2 x 4096, reverb combs 8 x 2048, allpasses 4 x 1024).
+// st: 0 pos, 1 play gain, 2 rate, 3 beat, 4 loop on, 5 loop start, 6 loop end, 7 roll,
+// 8 slip pos, 9 last counter, 10 counter seen, 11 brake mode, 12 brake left, 13 brake length,
+// 14 brake rate, 15 nudge, 16 old head, 17 head fade, 18 ratio, 19 last play, 20 ended,
+// 25 write count, 26/27 shifter phases, 28 wow, 29 flutter, 30 crush phase, 31/32 crush hold,
+// 33..36 eq, 37..40 filter, 41 flanger lfo, 42 phaser lfo, 43 shifter mix, 44 echo time,
+// 45 fx wet, 46/47 crush lp, 58..61 echo tone, 62..65 reverb tone, 66..69 lofi tone,
+// 71/72 deck out, 73/74 cue send, 79 sync correction, 80 bpm now, 81 playing, 82 last sync,
+// 83 roll loop on, 84 sync on, 85 roll loop start, 86 roll loop end, 87 last PLAY, 88 last CUE,
+// 100..115 phaser, 120..127 comb damping, 130 rec state, 131 rec index, 132 rec length, 133 bar seen
+
+// eq gain of a knob: full left kills, centre flat, right +6 dB
+cdjeqg(v) {
+	r = 1;
+	if (v < 0.02) {
+		r = 0.01;
+	} else if (v < 0.5) {
+		r = pow(10, -1.3 * pow(1 - v * 2, 1.4));
+	} else {
+		r = pow(10, (v - 0.5) * 0.6);
+	}
+	return r;
+}
+// a track position snapped to the nearest beat (quantize), positions in file frames
+cdjsnap(p, qt, g0, bl) {
+	r = p;
+	if (qt) {
+		r = g0 + floor((p - g0) / bl + 0.5) * bl;
+	}
+	return max(r, 0);
+}
+// first-order allpass, state x1 at i, y1 at i+1
+cdjap(i, x, a) {
+	x1 = peek(fxb, i, 0);
+	y1 = peek(fxb, i + 1, 0);
+	y = a * x + x1 - a * y1;
+	poke(fxb, x, i, 0);
+	poke(fxb, y, i + 1, 0);
+	return y;
+}
+// a reverb channel: 4 damped combs then 2 allpasses (Schroeder), rings at cb / ab
+cdjverb(db, ch, x, wc) {
+	cb = db + 549120 + ch * 8192;
+	ab = db + 565504 + ch * 2048;
+	sc = samplerate / 44100;
+	acc = 0;
+	for (i = 0; i < 4; i += 1) {
+		ln = min(2040, (peek(glob, 1130 + i, 0) + ch * 23) * sc);
+		y = dlr(cb + i * 2048, 2048, wc, ln);
+		fz = peek(fxb, db + 120 + ch * 4 + i, 0);
+		fz = y * 0.62 + fz * 0.38;
+		poke(fxb, fz, db + 120 + ch * 4 + i, 0);
+		chk2 = dlw(cb + i * 2048, 2048, wc, x + fz * 0.83);
+		acc = acc + y;
+	}
+	for (i = 0; i < 2; i += 1) {
+		ln = min(1020, (peek(glob, 1134 + i, 0) + ch * 23) * sc);
+		bo = dlr(ab + i * 1024, 1024, wc, ln);
+		chk2 = dlw(ab + i * 1024, 1024, wc, acc + bo * 0.5);
+		acc = bo - acc;
+	}
+	return acc;
+}
+// one deck: dk 0/1, f its file, kb its first param, n0 frames in its buffer
+cdjdeck(c, b, d, g, fb, s, dk, f, kb, n0) {
+	db = @FXB_cdj@ + dk * @CDJ_DS@;
+	odb = @FXB_cdj@ + (1 - dk) * @CDJ_DS@;
+	mxb = @FXB_cdj@ + 2 * @CDJ_DS@;
+	cb = @CDJC@ + dk * 16;
+	pa = s * @NP@;
 	nch = channels(fb);
+	fsv = peek(c, pa + @FILE_AT@ + f * 3, 0);
+	loaded = fsv > 0.001;
+	n = n0;
+	tlen = peek(c, pa + 62 + f, 0);
+	if (tlen > 0.0000001) {
+		n = min(n0, floor(tlen * 16777216 + 0.5));
+	}
 	pl = prm(c, s, kb) > 0.5;
 	sy = prm(c, s, kb + 1) > 0.5;
-	sp = prm(c, s, kb + 2) * 2 - 1;
-	lpi = stp(prm(c, s, kb + 3), 8);
-	cuep = prm(c, s, kb + 4);
-	elo = prm(c, s, kb + 5) * 2 - 1;
-	emi = prm(c, s, kb + 6) * 2 - 1;
-	ehi = prm(c, s, kb + 7) * 2 - 1;
-	flt = prm(c, s, kb + 8) * 2 - 1;
-	vol = prm(c, s, kb + 9);
-	rng = stp(prm(c, s, 21), 4);
-	ia = 0;
-	if (o > 0) {
-		ia = 1;
-	}
-	// PLAY gate: while high the deck plays even if PLAY is off; CUE gate jumps to the cue point
-	if (srcof(c, s, ia) > 0.5) {
-		if (inp(c, b, s, ia) > 0.5) {
-			pl = 1;
-		}
-	}
-	sp = clamp(sp + inp(c, b, s, 5 + ia), -1, 1);
+	klk = prm(c, s, kb + 2) > 0.5;
+	qt = prm(c, s, kb + 3) > 0.5;
+	rvp = prm(c, s, kb + 4) > 0.5;
+	pfl = prm(c, s, kb + 5) > 0.5;
 	fsr = filesr(c, s, f);
 	bpm = filebpm(c, s, f);
-	fb0 = filebeat(c, s, f);
+	g0 = filebeat(c, s, f) * fsr;
 	spb = max(peek(g, 2, 0), 1);
 	live = samplerate * 60 / spb;
-	pos = peek(d, s * 128 + o, 0);
-	if (rise1(d, s, o + 2, inp(c, b, s, 2 + ia))) {
-		pos = cuep * n;
+	bpme = bpm;
+	if (bpm <= 20) {
+		bpme = live;
 	}
-	// pitch: centre is normal speed; 16X goes up to x17 above centre and down through stop to reverse below
-	rate = 1;
-	if (rng == 3) {
-		if (sp >= 0) {
-			rate = pow(17, sp);
+	bl = fsr * 60 / bpme;
+	pos = peek(fxb, db, 0);
+	bph = (pos - g0) / bl;
+	lon = peek(fxb, db + 4, 0) > 0.5;
+	ls = peek(fxb, db + 5, 0);
+	le = peek(fxb, db + 6, 0);
+	roll = peek(fxb, db + 7, 0) > 0.5;
+	ended = peek(fxb, db + 20, 0) > 0.5;
+	bm = peek(fxb, db + 11, 0);
+	rs = peek(fxb, db + 130, 0);
+	lpb = peek(g, 1120 + stp(prm(c, s, kb + 19), 9), 0);
+	jmp = 0;
+	np = pos;
+	// ---- actions from the rack window
+	cnt = peek(c, cb, 0);
+	lastc = peek(fxb, db + 9, 0);
+	if (peek(fxb, db + 10, 0) < 0.5) {
+		lastc = cnt;
+		poke(fxb, 1, db + 10, 0);
+	}
+	cmd = 0;
+	carg = 0;
+	if (cnt != lastc) {
+		cmd = floor(peek(c, cb + 1, 0) * 64 + 0.5);
+		carg = peek(c, cb + 2, 0);
+	}
+	poke(fxb, cnt, db + 9, 0);
+	cuef = peek(c, cb + 3, 0);
+	cuep = g0;
+	if (cuef > -0.5) {
+		cuep = cuef * n;
+	}
+	// gates: PLAY flips play, CUE jumps to the cue point
+	if (rise1(d, s, 24 + dk, inp(c, b, s, 2 + dk))) {
+		pl = 1 - pl;
+		poke(c, pl, pa + kb, 0);
+	}
+	if (rise1(d, s, 26 + dk, inp(c, b, s, 4 + dk))) {
+		np = cuep;
+		jmp = 1;
+	}
+	if (cmd == 1) {
+		// CUE: playing, stop and go back to the cue point; stopped, set it here
+		if (pl) {
+			pl = 0;
+			poke(c, 0, pa + kb, 0);
+			np = cuep;
+			jmp = 1;
+		} else if (loaded) {
+			poke(c, cdjsnap(pos, qt, g0, bl) / max(n, 1), cb + 3, 0);
+		}
+	} else if (cmd == 2) {
+		np = carg * n;
+		jmp = 1;
+		ended = 0;
+	} else if (cmd == 3) {
+		hn = floor(carg * 64 + 0.5);
+		hc = peek(c, cb + 4 + clamp(hn, 0, 7), 0);
+		if (hc < -0.5) {
+			poke(c, cdjsnap(pos, qt, g0, bl) / max(n, 1), cb + 4 + clamp(hn, 0, 7), 0);
 		} else {
-			rate = 1 + sp * 2;
-		}
-	} else {
-		rate = 1 + sp * peek(g, 980 + rng, 0);
-	}
-	base = fsr / samplerate;
-	bph = 0;
-	if (bpm > 20) {
-		bph = (pos / fsr - fb0) * bpm / 60;
-	}
-	if (sy && bpm > 20) {
-		// tempo and beat locked to Live: steer the deck's beat phase onto the bar phase
-		base = base * live / bpm;
-		tgt = peek(g, 0, 0) * 4;
-		er = (tgt - bph) - floor(tgt - bph + 0.5);
-		if (peek(g, 1, 0) > 0.5) {
-			base = base * (1 + clamp(er, -0.5, 0.5) * 0.08);
-		}
-	}
-	adv = 0;
-	if (pl) {
-		adv = base * rate;
-	}
-	pos = pos + adv;
-	// loops: OFF, 1/4..16 beats from the beat where the loop was switched on
-	if (lpi > 0) {
-		lbeats = peek(g, 1030 + lpi, 0);
-		lsamp = lbeats * fsr * 60 / max(bpm, 1);
-		if (bpm <= 20) {
-			lsamp = lbeats * spb * fsr / samplerate;
-		}
-		if (peek(d, s * 128 + o + 4, 0) < 0.5) {
-			ls0 = pos;
-			if (bpm > 20) {
-				ls0 = (floor(bph) / bpm * 60 + fb0) * fsr;
+			if (lon && roll == 0) {
+				lon = 0;
 			}
-			poke(d, ls0, s * 128 + o + 3, 0);
-			poke(d, 1, s * 128 + o + 4, 0);
+			np = hc * n;
+			if (qt && pl) {
+				dlt = (bph - floor(bph)) - (((np - g0) / bl) - floor((np - g0) / bl));
+				if (dlt > 0.5) {
+					dlt = dlt - 1;
+				}
+				if (dlt < -0.5) {
+					dlt = dlt + 1;
+				}
+				np = np + dlt * bl;
+			}
+			jmp = 1;
+			ended = 0;
 		}
-		ls0 = peek(d, s * 128 + o + 3, 0);
-		if (pos >= ls0 + lsamp) {
-			pos = pos - lsamp;
+	} else if (cmd == 4) {
+		poke(c, -1, cb + 4 + clamp(floor(carg * 64 + 0.5), 0, 7), 0);
+	} else if (cmd == 5) {
+		// auto loop: on at the beat (quantize) for LOOP beats; again turns it off
+		if (lon && roll == 0) {
+			lon = 0;
+		} else {
+			unit = min(1, lpb);
+			ls = pos;
+			if (qt) {
+				ls = g0 + floor(bph / unit) * unit * bl;
+			}
+			le = ls + lpb * bl;
+			lon = 1;
+			roll = 0;
 		}
-		if (pos < ls0) {
-			pos = pos + lsamp;
+	} else if (cmd == 6) {
+		poke(c, cdjsnap(pos, qt, g0, bl) / max(n, 1), cb + 12, 0);
+	} else if (cmd == 7) {
+		lin0 = peek(c, cb + 12, 0) * n;
+		le2 = cdjsnap(pos, qt, g0, bl);
+		if (lin0 >= 0 && le2 - lin0 > fsr * 0.05) {
+			ls = lin0;
+			le = le2;
+			lon = 1;
+			roll = 0;
+			if (pos >= le) {
+				np = ls;
+				jmp = 1;
+			}
+		}
+	} else if (cmd == 8) {
+		if (lon) {
+			le = ls + (le - ls) * 0.5;
+		} else {
+			poke(c, clamp(peek(c, pa + kb + 19, 0) - 0.125, 0, 1), pa + kb + 19, 0);
+		}
+	} else if (cmd == 9) {
+		if (lon) {
+			le = ls + (le - ls) * 2;
+		} else {
+			poke(c, clamp(peek(c, pa + kb + 19, 0) + 0.125, 0, 1), pa + kb + 19, 0);
+		}
+	} else if (cmd == 10) {
+		// loop roll: loops LOOP beats while held, then carries on where the track would be
+		if (pl && roll == 0) {
+			poke(fxb, pos, db + 8, 0);
+			poke(fxb, lon, db + 83, 0);
+			poke(fxb, ls, db + 85, 0);
+			poke(fxb, le, db + 86, 0);
+			ls = g0 + floor(bph / lpb) * lpb * bl;
+			le = ls + lpb * bl;
+			lon = 1;
+			roll = 1;
+		}
+	} else if (cmd == 11) {
+		if (roll) {
+			np = peek(fxb, db + 8, 0);
+			jmp = 1;
+			lon = peek(fxb, db + 83, 0);
+			ls = peek(fxb, db + 85, 0);
+			le = peek(fxb, db + 86, 0);
+			roll = 0;
+		}
+	} else if (cmd == 12) {
+		jb = lpb * bl;
+		if (carg < 0.5) {
+			jb = -jb;
+		}
+		if (lon) {
+			ls = ls + jb;
+			le = le + jb;
+		}
+		np = pos + jb;
+		jmp = 1;
+	} else if (cmd == 13) {
+		if (pl) {
+			bm = 1;
+			poke(fxb, 1.2 * samplerate, db + 12, 0);
+			poke(fxb, 1.2 * samplerate, db + 13, 0);
+			poke(fxb, max(abs(peek(fxb, db + 2, 0)), 0.2), db + 14, 0);
+			lon = 0;
+			roll = 0;
+		}
+	} else if (cmd == 14) {
+		if (pl) {
+			bm = 2;
+			poke(fxb, 1.4 * samplerate, db + 12, 0);
+			poke(fxb, 1.4 * samplerate, db + 13, 0);
+			poke(fxb, 3.2, db + 14, 0);
+			lon = 0;
+			roll = 0;
+		}
+	} else if (cmd == 15) {
+		if (rs < 0.5) {
+			rs = 1;
+			pl = 0;
+			poke(c, 0, pa + kb, 0);
+			poke(fxb, 0, db + 131, 0);
+			poke(fxb, min(n0, floor(pow(2, stp(prm(c, s, 54), 5)) * 4 * spb)), db + 132, 0);
+		} else {
+			rs = 0;
+		}
+	} else if (cmd == 16) {
+		poke(fxb, (carg * 64 - 1.5) * 0.08 * (carg > 0.01), db + 15, 0);
+	} else if (cmd == 17) {
+		lon = 0;
+		roll = 0;
+	} else if (cmd == 18) {
+		// a new file: back to its cue point, no loop
+		np = cuep;
+		jmp = 1;
+		lon = 0;
+		roll = 0;
+		ended = 0;
+		bm = 0;
+		poke(fxb, 0, db + 18, 0);
+	}
+	// ---- record a take: from IN A/B, or the rack's output when nothing is patched
+	if (rs > 0.5) {
+		bar = peek(g, 6, 0);
+		if (rs < 1.5) {
+			if (peek(g, 1, 0) < 0.5 || bar != peek(fxb, db + 133, 0)) {
+				rs = 2;
+			}
+		}
+		if (rs > 1.5) {
+			ri = peek(fxb, db + 131, 0);
+			rl = peek(fxb, db + 132, 0);
+			rxl = peek(g, 100, 0);
+			rxr = peek(g, 101, 0);
+			if (srcof(c, s, dk) > 0.5) {
+				rxl = inp(c, b, s, dk);
+				rxr = rxl;
+			}
+			poke(fb, rxl, ri, 0);
+			if (nch > 1) {
+				poke(fb, rxr, ri, 1);
+			}
+			ri = ri + 1;
+			poke(fxb, ri, db + 131, 0);
+			if (ri >= rl) {
+				rs = 0;
+				poke(c, samplerate / 100000, pa + @FILE_AT@ + f * 3, 0);
+				poke(c, live / 300, pa + @FILE_AT@ + f * 3 + 1, 0);
+				poke(c, 0, pa + @FILE_AT@ + f * 3 + 2, 0);
+				poke(c, rl / 16777216, pa + 62 + f, 0);
+				poke(c, 0, cb + 3, 0);
+				poke(c, 0, cb + 4, 0);
+				for (h = 1; h < 8; h += 1) {
+					poke(c, -1, cb + 4 + h, 0);
+				}
+				poke(c, (floor(peek(c, cb + 13, 0) * 4096 + 0.5) + 1) % 4096 / 4096, cb + 13, 0);
+				n = rl;
+				loaded = 1;
+				np = 0;
+				jmp = 1;
+				ls = 0;
+				le = rl;
+				lon = 1;
+				roll = 0;
+			}
+		}
+		poke(fxb, bar, db + 133, 0);
+	}
+	poke(fxb, rs, db + 130, 0);
+	// ---- tempo: sync target (Live, or the other deck when it is the master)
+	ctrl = (peek(g, 16, 0) % 16) == 0;
+	clk = prm(c, s, 53) > 0.5;
+	hast = 0;
+	hasb = 0;
+	tbpm = 0;
+	tbeat = 0;
+	if (clk) {
+		mst = peek(fxb, mxb + 10, 0);
+		if (mst > -0.5 && abs(mst - (1 - dk)) < 0.5) {
+			hast = 1;
+			hasb = 1;
+			tbpm = peek(fxb, odb + 80, 0);
+			tbeat = peek(fxb, odb + 3, 0);
 		}
 	} else {
-		poke(d, 0, s * 128 + o + 4, 0);
+		hast = 1;
+		tbpm = live;
+		if (peek(g, 1, 0) > 0.5) {
+			hasb = 1;
+			tbeat = peek(g, 0, 0) * 4;
+		}
 	}
-	if (pos < 0) {
-		pos = 0;
+	ratio = peek(fxb, db + 18, 0);
+	if (ratio < 0.01) {
+		ratio = 1;
 	}
-	if (pos > n - 1) {
-		pos = n - 1;
+	if (sy) {
+		if (hast && bpm > 20 && tbpm > 20) {
+			ratio = clamp(tbpm / bpm, 0.3, 2.5);
+		}
+	} else {
+		ratio = 1 + (prm(c, s, kb + 6) * 2 - 1) * peek(g, 980 + stp(prm(c, s, 52), 3), 0);
 	}
-	poke(d, pos, s * 128 + o, 0);
+	poke(fxb, ratio, db + 18, 0);
+	spv = prm(c, s, kb + 8) * 2 - 1;
+	spr = 0.05 * pow(320, prm(c, s, kb + 9));
+	sv = 1 + spv * min(spr, 4);
+	if (spv >= 0) {
+		sv = pow(1 + spr, spv);
+	}
+	neg = sv < -0.0005;
+	mag = abs(sv);
+	if (mag < 0.0005) {
+		mag = 0;
+	}
+	warped = neg || abs(mag - 1) > 0.002;
+	bend = peek(fxb, db + 15, 0);
+	corr = peek(fxb, db + 79, 0);
+	playing = pl && loaded && rs < 0.5;
+	// play pressed (or sync switched on): line the deck up with its target's bar
+	align = 0;
+	if (playing && peek(fxb, db + 19, 0) < 0.5) {
+		if (ended || pos >= n - 2) {
+			np = cuep;
+			h0 = peek(c, cb + 4, 0);
+			if (h0 > -0.5) {
+				np = h0 * n;
+			}
+			jmp = 1;
+			ended = 0;
+		}
+		align = 1;
+	}
+	if (sy && peek(fxb, db + 82, 0) < 0.5) {
+		align = 1;
+	}
+	poke(fxb, playing, db + 19, 0);
+	poke(fxb, sy, db + 82, 0);
+	if (sy && hasb && bpm > 20 && playing && warped == 0 && bm < 0.5) {
+		if (align) {
+			dd = tbeat - (np - g0) / bl;
+			dd = dd - floor(dd / 4) * 4;
+			if (dd > 2) {
+				dd = dd - 4;
+			}
+			if (np + dd * bl < 0) {
+				dd = dd + 4;
+			}
+			np = np + dd * bl;
+			jmp = 1;
+			corr = 0;
+		} else if (ctrl) {
+			df = tbeat - bph;
+			df = df - floor(df + 0.5);
+			if (abs(df) > 0.25) {
+				np = pos + df * bl;
+				jmp = 1;
+				corr = 0;
+			} else {
+				corr = clamp(df * 0.6, -0.025, 0.025);
+				if (abs(df) < 0.004) {
+					corr = 0;
+				}
+			}
+		}
+	} else {
+		corr = 0;
+	}
+	poke(fxb, corr, db + 79, 0);
+	rate = ratio * (1 + bend + corr) * mag;
+	dir = 1;
+	if (rvp != neg) {
+		dir = -1;
+	}
+	// vinyl brake / backspin: the rate runs down to a stop, then the deck stops
+	if (bm > 0.5) {
+		bt = peek(fxb, db + 12, 0) - 1;
+		rate = peek(fxb, db + 14, 0) * max(bt, 0) / max(peek(fxb, db + 13, 0), 1);
+		if (bm > 1.5) {
+			dir = -dir;
+		}
+		poke(fxb, bt, db + 12, 0);
+		if (bt <= 0) {
+			bm = 0;
+			pl = 0;
+			playing = 0;
+			poke(c, 0, pa + kb, 0);
+		}
+	}
+	poke(fxb, bm, db + 11, 0);
+	wmul = 1;
+	wow = prm(c, s, kb + 20);
+	if (wow > 0.001) {
+		wph = fract(peek(fxb, db + 28, 0) + 0.45 / samplerate);
+		fph = fract(peek(fxb, db + 29, 0) + (6.3 + dk * 0.4) / samplerate);
+		poke(fxb, wph, db + 28, 0);
+		poke(fxb, fph, db + 29, 0);
+		wmul = exp(wow * wow * 70 * (sin(6.2831853 * wph) + 0.25 * sin(6.2831853 * fph)) * 0.000577623);
+	}
+	gsm = peek(fxb, db + 1, 0);
+	gsm = gsm + (playing - gsm) * 0.003;
+	poke(fxb, gsm, db + 1, 0);
+	adv = 0;
+	if (loaded && (playing || gsm > 0.0005)) {
+		adv = dir * rate * wmul * fsr / samplerate;
+	}
+	pnew = pos + adv;
+	if (roll) {
+		poke(fxb, peek(fxb, db + 8, 0) + adv, db + 8, 0);
+	}
+	oh = peek(fxb, db + 16, 0);
+	hf = peek(fxb, db + 17, 0);
+	if (hf > 0) {
+		oh = oh + adv;
+	}
+	if (lon && le - ls > 16) {
+		if (adv > 0 && pos < le && pnew >= le) {
+			oh = pnew;
+			hf = 1;
+			pnew = pnew - (le - ls);
+		}
+		if (adv < 0 && pos >= ls && pnew < ls) {
+			oh = pnew;
+			hf = 1;
+			pnew = pnew + (le - ls);
+		}
+	} else {
+		lon = 0;
+		if (playing && adv > 0 && pnew >= n - 1) {
+			pnew = n - 1;
+			ended = 1;
+			poke(c, 0, pa + kb, 0);
+		}
+		if (playing && adv < 0 && pnew <= 0) {
+			pnew = 0;
+			ended = 1;
+			poke(c, 0, pa + kb, 0);
+		}
+	}
+	if (jmp) {
+		oh = pnew;
+		hf = 1;
+		pnew = clamp(np, 0, max(n - 1, 0));
+	}
+	poke(fxb, pnew, db, 0);
+	poke(fxb, lon, db + 4, 0);
+	poke(fxb, ls, db + 5, 0);
+	poke(fxb, le, db + 6, 0);
+	poke(fxb, roll, db + 7, 0);
+	poke(fxb, ended, db + 20, 0);
+	bph = (pnew - g0) / bl;
+	// ---- read the track (old and new heads crossfade over 6 ms after any jump)
 	xl = 0;
 	xr = 0;
-	if (pl) {
-		xl = fpeek(fb, pos, 0, n);
+	if (loaded && gsm > 0.0005) {
+		xl = fpeek(fb, pnew, 0, n);
 		xr = xl;
 		if (nch > 1) {
-			xr = fpeek(fb, pos, 1, n);
+			xr = fpeek(fb, pnew, 1, n);
 		}
-		// soft start/stop so a deck never clicks
-	}
-	gsm = peek(d, s * 128 + o + 32, 0);
-	gsm = gsm + (pl - gsm) * 0.002;
-	poke(d, gsm, s * 128 + o + 32, 0);
-	xl = xl * gsm;
-	xr = xr * gsm;
-	// 3-band kill EQ: low < 250 Hz, high > 2.5 kHz, mid between; -1 kills a band, +1 adds 6 dB
-	ll = olp(d, s * 128 + o + 10, xl, 250);
-	lr = olp(d, s * 128 + o + 11, xr, 250);
-	hl = xl - olp(d, s * 128 + o + 12, xl, 2500);
-	hr = xr - olp(d, s * 128 + o + 13, xr, 2500);
-	ml = xl - ll - hl;
-	mr = xr - lr - hr;
-	gl = 1 + elo;
-	gm = 1 + emi;
-	gh = 1 + ehi;
-	xl = ll * gl + ml * gm + hl * gh;
-	xr = lr * gl + mr * gm + hr * gh;
-	// one-knob filter: left low-pass, right high-pass
-	if (flt < -0.02) {
-		fc = 18000 * pow(100 / 18000, -flt);
-		xl = svf(d, s * 128 + o + 14, xl, fc, 1.2, 0);
-		xr = svf(d, s * 128 + o + 16, xr, fc, 1.2, 0);
-	} else if (flt > 0.02) {
-		fc = 20 * pow(250, flt);
-		xl = svf(d, s * 128 + o + 14, xl, fc, 1.2, 2);
-		xr = svf(d, s * 128 + o + 16, xr, fc, 1.2, 2);
-	}
-	xl = xl * vol;
-	xr = xr * vol;
-	poke(d, xl, s * 128 + o + 40, 0);
-	poke(d, xr, s * 128 + o + 41, 0);
-	// beat and bar triggers from the track's beatgrid
-	bt = 0;
-	br = 0;
-	if (pl && bpm > 20) {
-		lbp = peek(d, s * 128 + o + 5, 0);
-		if (floor(bph) != floor(lbp)) {
-			bt = 1;
-			bb = floor(bph);
-			if (bb - floor(bb / 4) * 4 == 0) {
-				br = 1;
+		if (hf > 0) {
+			ol = fpeek(fb, oh, 0, n);
+			orr = ol;
+			if (nch > 1) {
+				orr = fpeek(fb, oh, 1, n);
 			}
+			xl = xl + (ol - xl) * hf;
+			xr = xr + (orr - xr) * hf;
 		}
-		poke(d, bph, s * 128 + o + 5, 0);
+		xl = xl * gsm;
+		xr = xr * gsm;
 	}
-	if (bt) {
-		poke(d, mstosamps(5), s * 128 + o + 6, 0);
+	hf = max(0, hf - 1 / (0.006 * samplerate));
+	poke(fxb, oh, db + 16, 0);
+	poke(fxb, hf, db + 17, 0);
+	wc = peek(fxb, db + 25, 0) + 1;
+	if (wc >= 16777216) {
+		wc = 0;
 	}
-	if (br) {
-		poke(d, mstosamps(5), s * 128 + o + 7, 0);
+	poke(fxb, wc, db + 25, 0);
+	// ---- key lock and key shift
+	shift = pow(2, (stp(prm(c, s, kb + 7), 13) - 6) / 12);
+	if (klk) {
+		shift = shift / max(ratio * (1 + bend + corr), 0.1);
 	}
-	poke(d, adv * samplerate / fsr, s * 128 + o + 30, 0);
-	poke(d, pl, s * 128 + o + 31, 0);
-	poke(d, bph, s * 128 + o + 33, 0);
+	if (bm > 0.5) {
+		shift = 1;
+	}
+	shift = clamp(shift, 0.5, 2);
+	shm = peek(fxb, db + 43, 0);
+	shm = shm + ((abs(shift - 1) > 0.003) - shm) * 0.002;
+	poke(fxb, shm, db + 43, 0);
+	chk2 = dlw(db + 524544, 8192, wc, xl);
+	chk2 = dlw(db + 532736, 8192, wc, xr);
+	if (shm > 0.001) {
+		wsz = min(0.06 * samplerate, 8000);
+		sl = pshift(fxb, 0, db + 26, db + 524544, 8192, wc, shift, wsz);
+		sr2 = pshift(fxb, 0, db + 27, db + 532736, 8192, wc, shift, wsz);
+		xl = xl + (sl - xl) * shm;
+		xr = xr + (sr2 - xr) * shm;
+	}
+	// ---- sample rate and bit reduction, drive, trim
+	srv = prm(c, s, kb + 21);
+	bits = 2 + 14 * prm(c, s, kb + 22);
+	if (srv < 0.995 || bits < 15.95) {
+		cst = pow(2, (1 - srv) * 6.5);
+		cph = peek(fxb, db + 30, 0) + 1;
+		if (cph >= cst) {
+			cph = cph - cst;
+			hl = xl;
+			hr = xr;
+			if (bits < 15.95) {
+				qz = pow(2, bits - 1);
+				hl = floor(xl * qz + 0.5) / qz;
+				hr = floor(xr * qz + 0.5) / qz;
+			}
+			poke(fxb, hl, db + 31, 0);
+			poke(fxb, hr, db + 32, 0);
+		}
+		poke(fxb, cph, db + 30, 0);
+		xl = peek(fxb, db + 31, 0);
+		xr = peek(fxb, db + 32, 0);
+		if (cst > 1.01) {
+			xl = olp(fxb, db + 46, xl, min(20000, samplerate / cst * 0.8));
+			xr = olp(fxb, db + 47, xr, min(20000, samplerate / cst * 0.8));
+		}
+	}
+	drv = prm(c, s, kb + 23);
+	if (drv > 0.001) {
+		dpre = (1 + drv * 9) * 1.5;
+		dwet = min(1, drv * 4) / (1 + drv * 2.5) / 0.905148;
+		ddry = 1 - min(1, drv * 4);
+		xl = xl * ddry + tanh(xl * dpre) * dwet;
+		xr = xr * ddry + tanh(xr * dpre) * dwet;
+	}
+	tg = pow(10, (prm(c, s, kb + 10) - 0.5) * 1.2) * 0.8;
+	xl = xl * tg;
+	xr = xr * tg;
+	// ---- 3-band kill EQ (splits at 200 Hz and 3 kHz) and the one-knob filter
+	ehi = prm(c, s, kb + 11);
+	emi = prm(c, s, kb + 12);
+	elo = prm(c, s, kb + 13);
+	if (abs(ehi - 0.5) > 0.004 || abs(emi - 0.5) > 0.004 || abs(elo - 0.5) > 0.004) {
+		gh = cdjeqg(ehi);
+		gm = cdjeqg(emi);
+		glo = cdjeqg(elo);
+		ll = olp(fxb, db + 33, xl, 200);
+		lr = olp(fxb, db + 34, xr, 200);
+		hl2 = xl - olp(fxb, db + 35, xl, 3000);
+		hr2 = xr - olp(fxb, db + 36, xr, 3000);
+		xl = ll * glo + (xl - ll - hl2) * gm + hl2 * gh;
+		xr = lr * glo + (xr - lr - hr2) * gm + hr2 * gh;
+	}
+	flt = prm(c, s, kb + 14);
+	if (flt < 0.48) {
+		fc = 20000 * pow(0.0075, (0.48 - flt) / 0.48);
+		xl = svf(fxb, db + 37, xl, fc, 1.25, 0);
+		xr = svf(fxb, db + 39, xr, fc, 1.25, 0);
+	} else if (flt > 0.52) {
+		fc = 20 * pow(300, (flt - 0.52) / 0.48);
+		xl = svf(fxb, db + 37, xl, fc, 1.25, 2);
+		xr = svf(fxb, db + 39, xr, fc, 1.25, 2);
+	}
+	// ---- beat-synced FX
+	bnow = bpme * ratio * (1 + bend) * mag * (neg == 0);
+	fxw = prm(c, s, kb + 18);
+	ws = peek(fxb, db + 45, 0);
+	ws = ws + (fxw - ws) * 0.002;
+	poke(fxb, ws, db + 45, 0);
+	if (ws > 0.0005) {
+		ft = stp(prm(c, s, kb + 16), 6);
+		fbeats = peek(g, 1110 + stp(prm(c, s, kb + 17), 8), 0);
+		bsec = 60 / max(40, bnow) * fbeats;
+		wl = 0;
+		wr = 0;
+		duck = 0;
+		wg = 1;
+		if (ft == 0) {
+			et = peek(fxb, db + 44, 0);
+			et = et + (clamp(bsec * samplerate, 0.02 * samplerate, 262000) - et) * 0.0005;
+			poke(fxb, et, db + 44, 0);
+			yl = dlr(db + 256, 262144, wc, et);
+			yr = dlr(db + 262400, 262144, wc, et);
+			yl = olp(fxb, db + 58, yl, 3200);
+			yr = olp(fxb, db + 59, yr, 3200);
+			wl = yl - olp(fxb, db + 60, yl, 220);
+			wr = yr - olp(fxb, db + 61, yr, 220);
+			chk2 = dlw(db + 256, 262144, wc, xl + wl * 0.5);
+			chk2 = dlw(db + 262400, 262144, wc, xr + wr * 0.5);
+		} else if (ft == 1) {
+			vl = (xl - olp(fxb, db + 62, xl, 180)) * 0.12;
+			vr = (xr - olp(fxb, db + 63, xr, 180)) * 0.12;
+			wl = olp(fxb, db + 64, cdjverb(db, 0, vl, wc), 4500);
+			wr = olp(fxb, db + 65, cdjverb(db, 1, vr, wc), 4500);
+			duck = 0.25;
+			wg = 0.9;
+		} else if (ft == 2) {
+			fp = fract(peek(fxb, db + 41, 0) + 1 / max(bsec * 4, 0.1) / samplerate);
+			poke(fxb, fp, db + 41, 0);
+			fdl = (0.0035 + 0.0022 * (4 * abs(fp - 0.5) - 1)) * samplerate;
+			yl = dlr(db + 540928, 4096, wc, fdl);
+			yr = dlr(db + 545024, 4096, wc, fdl);
+			chk2 = dlw(db + 540928, 4096, wc, xl + yl * 0.55);
+			chk2 = dlw(db + 545024, 4096, wc, xr + yr * 0.55);
+			wl = (xl + yl) * 0.6;
+			wr = (xr + yr) * 0.6;
+			duck = 0.5;
+		} else if (ft == 3) {
+			pp = fract(peek(fxb, db + 42, 0) + 1 / max(bsec * 4, 0.1) / samplerate);
+			poke(fxb, pp, db + 42, 0);
+			tt = tan(3.14159265 * (700 + 500 * sin(6.2831853 * pp)) / samplerate);
+			ac = (tt - 1) / (tt + 1);
+			yl = xl;
+			yr = xr;
+			for (i = 0; i < 4; i += 1) {
+				yl = cdjap(db + 100 + i * 2, yl, ac);
+				yr = cdjap(db + 108 + i * 2, yr, ac);
+			}
+			wl = (xl + yl) * 0.6;
+			wr = (xr + yr) * 0.6;
+			duck = 0.5;
+		} else if (ft == 4) {
+			gp = bph / fbeats;
+			gp = gp - floor(gp);
+			gt = 0;
+			if (gp < 0.04) {
+				gt = gp / 0.04;
+			} else if (gp < 0.5) {
+				gt = 1;
+			} else if (gp < 0.54) {
+				gt = 1 - (gp - 0.5) / 0.04;
+			}
+			wl = xl * gt;
+			wr = xr * gt;
+			duck = 1;
+		} else {
+			ql = floor(xl * 24 + 0.5) / 24;
+			qr = floor(xr * 24 + 0.5) / 24;
+			ql = ql - olp(fxb, db + 66, ql, 160);
+			qr = qr - olp(fxb, db + 67, qr, 160);
+			wl = olp(fxb, db + 68, ql, 3600);
+			wr = olp(fxb, db + 69, qr, 3600);
+			duck = 1;
+		}
+		xl = xl * (1 - ws * duck) + wl * ws * wg;
+		xr = xr * (1 - ws * duck) + wr * ws * wg;
+	}
+	// ---- headphone cue (pre fader) and the channel fader
+	poke(fxb, xl * pfl, db + 73, 0);
+	poke(fxb, xr * pfl, db + 74, 0);
+	fg = pow(prm(c, s, kb + 15), 1.6);
+	poke(fxb, xl * fg, db + 71, 0);
+	poke(fxb, xr * fg, db + 72, 0);
+	poke(fxb, bph, db + 3, 0);
+	poke(fxb, bnow, db + 80, 0);
+	poke(fxb, playing && adv > 0 && bm < 0.5, db + 81, 0);
+	poke(fxb, sy, db + 84, 0);
+	poke(fxb, dir * rate * wmul * playing, db + 2, 0);
+	if (peek(g, 17, 0) > 0.5) {
+		o = 64 + dk * 16;
+		dput(s, o, pnew / max(n, 1));
+		dput(s, o + 1, playing);
+		dput(s, o + 2, dir * rate * wmul);
+		dput(s, o + 3, bnow);
+		dput(s, o + 4, bph);
+		dput(s, o + 5, n * loaded);
+		dput(s, o + 6, lon);
+		dput(s, o + 7, ls / max(n, 1));
+		dput(s, o + 8, le / max(n, 1));
+		dput(s, o + 9, roll);
+		dput(s, o + 10, pkst(d, s, 100 + dk, (xl + xr) * 0.5 * fg));
+		dput(s, o + 11, rs);
+		dput(s, o + 12, peek(fxb, db + 131, 0) / max(peek(fxb, db + 132, 0), 1));
+		dput(s, o + 13, ended);
+		dput(s, o + 14, corr);
+		dput(s, o + 15, bm + (sy && hast) * 4);
+	}
 	return 0;
 }
 m_cdj(c, b, d, fa, fbb, g, s) {
-	na = dim(fa);
-	nb = dim(fbb);
-	al = 0;
-	ar = 0;
-	bl = 0;
-	br = 0;
-	if (na > 64) {
-		chk = cdjdeck(c, b, d, g, fa, s, 0, 0, 0, na);
-		al = sg(d, s, 40);
-		ar = sg(d, s, 41);
+	da = @FXB_cdj@;
+	dbb = @FXB_cdj@ + @CDJ_DS@;
+	mxb = @FXB_cdj@ + 2 * @CDJ_DS@;
+	chk = cdjdeck(c, b, d, g, fa, s, 0, 0, 0, dim(fa));
+	chk = cdjdeck(c, b, d, g, fbb, s, 1, 1, 24, dim(fbb));
+	al = peek(fxb, da + 71, 0);
+	ar = peek(fxb, da + 72, 0);
+	bl2 = peek(fxb, dbb + 71, 0);
+	br2 = peek(fxb, dbb + 72, 0);
+	// crossfader: smooth (constant power), mix (both full in the middle) or cut
+	x = clamp(prm(c, s, 48) + inp(c, b, s, 6) * 0.5, 0, 1);
+	cv = stp(prm(c, s, 49), 3);
+	xa = cos(x * 1.5707963);
+	xb = sin(x * 1.5707963);
+	if (cv == 1) {
+		xa = clamp(2 * (1 - x), 0, 1);
+		xb = clamp(2 * x, 0, 1);
+	} else if (cv == 2) {
+		xa = clamp((1 - x) * 14, 0, 1);
+		xb = clamp(x * 14, 0, 1);
 	}
-	if (nb > 64) {
-		chk = cdjdeck(c, b, d, g, fbb, s, 50, 1, 10, nb);
-		bl = sg(d, s, 90);
-		br = sg(d, s, 91);
+	mv = prm(c, s, 50) * 1.1;
+	ml = (al * xa + bl2 * xb) * mv;
+	mr = (ar * xa + br2 * xb) * mv;
+	// tame: a high shelf at 7 kHz, then a peak limiter at -4 dB
+	tgain = pow(10, -prm(c, s, 51) * 0.45) - 1;
+	ml = ml + tgain * (ml - olp(fxb, mxb, ml, 7000));
+	mr = mr + tgain * (mr - olp(fxb, mxb + 1, mr, 7000));
+	env = max(abs(ml), abs(mr));
+	le2 = peek(fxb, mxb + 2, 0) * 0.99985;
+	if (env > le2) {
+		le2 = env;
 	}
-	xf = clamp(prm(c, s, 20) * 2 - 1 + inp(c, b, s, 4), -1, 1);
-	xa = cos((xf + 1) * 0.25 * 3.14159265);
-	xb = sin((xf + 1) * 0.25 * 3.14159265);
-	lvl = prm(c, s, 22);
-	ol = (al * xa + bl * xb) * lvl;
-	orr = (ar * xa + br * xb) * lvl;
-	outp(b, s, 0, ol);
-	outp(b, s, 1, orr);
+	poke(fxb, le2, mxb + 2, 0);
+	lg = 1;
+	if (le2 > 0.63) {
+		lg = 0.63 / le2;
+	}
+	ml = ml * lg;
+	mr = mr * lg;
+	cm = prm(c, s, 55);
+	cue = (peek(fxb, da + 73, 0) + peek(fxb, da + 74, 0) + peek(fxb, dbb + 73, 0) + peek(fxb, dbb + 74, 0)) * 0.5 * cos(cm * 1.5707963) + (ml + mr) * 0.5 * sin(cm * 1.5707963);
+	outp(b, s, 0, ml);
+	outp(b, s, 1, mr);
 	outp(b, s, 2, (al + ar) * 0.5);
-	outp(b, s, 3, (bl + br) * 0.5);
-	outp(b, s, 4, cdown(d, s, 6));
-	outp(b, s, 5, cdown(d, s, 56));
-	outp(b, s, 6, cdown(d, s, 7));
-	outp(b, s, 7, cdown(d, s, 57));
-	sk = scope(d, s, (ol + orr) * 0.5, 0, 16);
+	outp(b, s, 3, (bl2 + br2) * 0.5);
+	outp(b, s, 4, cue);
+	// master deck: A unless it follows B, or is not playing; it drives CLK, BEAT, BAR and DECKS sync
+	pa2 = peek(fxb, da + 81, 0) > 0.5;
+	pb2 = peek(fxb, dbb + 81, 0) > 0.5;
+	mst = -1;
+	if (pa2 && (peek(fxb, da + 84, 0) < 0.5 || pb2 == 0 || peek(fxb, dbb + 84, 0) > 0.5)) {
+		mst = 0;
+	} else if (pb2) {
+		mst = 1;
+	}
+	poke(fxb, mst, mxb + 10, 0);
+	if (mst > -0.5) {
+		q16 = floor(peek(fxb, @FXB_cdj@ + mst * @CDJ_DS@ + 3, 0) * 4);
+		if (q16 != peek(fxb, mxb + 11, 0)) {
+			poke(fxb, mstosamps(5), mxb + 12, 0);
+			if (q16 % 4 == 0) {
+				poke(fxb, mstosamps(5), mxb + 13, 0);
+			}
+			if (q16 % 16 == 0) {
+				poke(fxb, mstosamps(5), mxb + 14, 0);
+			}
+		}
+		poke(fxb, q16, mxb + 11, 0);
+	}
+	outp(b, s, 5, cdown(fxb, 0, mxb + 12));
+	outp(b, s, 6, cdown(fxb, 0, mxb + 13));
+	outp(b, s, 7, cdown(fxb, 0, mxb + 14));
 	if (peek(g, 17, 0) > 0.5) {
-		dput(s, 64, na);
-		dput(s, 65, sg(d, s, 0) / max(na, 1));
-		dput(s, 66, sg(d, s, 31));
-		dput(s, 67, sg(d, s, 30));
-		dput(s, 68, filebpm(c, s, 0));
-		dput(s, 69, sg(d, s, 33));
-		dput(s, 70, na / filesr(c, s, 0));
-		dput(s, 71, pkst(d, s, 100, al + ar));
-		dput(s, 74, nb);
-		dput(s, 75, sg(d, s, 50) / max(nb, 1));
-		dput(s, 76, sg(d, s, 81));
-		dput(s, 77, sg(d, s, 80));
-		dput(s, 78, filebpm(c, s, 1));
-		dput(s, 79, sg(d, s, 83));
-		dput(s, 80, nb / filesr(c, s, 1));
-		dput(s, 81, pkst(d, s, 101, bl + br));
-		dput(s, 84, sg(d, s, 4) * sg(d, s, 3) / max(na, 1));
-		dput(s, 85, sg(d, s, 54) * sg(d, s, 53) / max(nb, 1));
-		dput(s, 86, xf);
+		dput(s, 96, x);
+		dput(s, 97, pkst(d, s, 102, ml));
+		dput(s, 98, pkst(d, s, 103, mr));
+		dput(s, 99, 1 - lg);
+		dput(s, 100, mst);
 	}
 	return 0;
 }

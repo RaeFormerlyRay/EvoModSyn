@@ -27,7 +27,9 @@ var ctlBuf = null, monBuf = null;
 var mon = [];
 var mods = [];          // {type, i, slot, x, row, vals[64], img, dirty}
 var cab = {};           // dstSlot*8+inp -> srcSlot*8+out
-var routes = [];        // knob modulation: {src: bus index, slot, k, depth, steps}
+var routes = [];        // knob modulation: {src: bus index, slot, k, depth, steps, t}
+var cabT = {};          // cable key -> when it was placed (right-click a jack removes the newest)
+var stamp = 0;
 var monG = [];          // engine globals (meters, bars, tempo)
 var frame = 0;
 var bgImg = null, bgKey = '';
@@ -68,6 +70,7 @@ function fmtVal(kn, v, m) {
 	if (t === 'orate') return (m && m.vals[12] > 0.5) ? f[1][Math.round(v * (f[1].length - 1))] : (0.01 * Math.pow(4000, v)).toFixed(2) + ' Hz';
 	if (t === 'morph') { var xm = v * (f[1].length - 1), km = Math.round(xm); return Math.abs(xm - km) < 0.12 ? f[1][km] : f[1][Math.floor(xm)] + '>' + f[1][Math.min(f[1].length - 1, Math.floor(xm) + 1)]; }
 	if (t === 'list') return f[1][knobChoice(kn, v)];
+	if (t.substr(0, 3) === 'cdj') return fmtCdj(kn, v, m);
 	if (t === 'pct') return Math.round(v * 100) + '%';
 	if (t === 'exp') return fmtNum(f[1] * Math.pow(f[2] / f[1], v)) + ' ' + f[3];
 	if (t === 'lin') { var x = f[1] + (f[2] - f[1]) * v; return (f[3] === 'st' && x > 0 ? '+' : '') + fmtNum(x) + (f[3] ? ' ' + f[3] : ''); }
@@ -116,6 +119,7 @@ function layoutModule(m) {
 		L.outPlate = nO ? [x0 - 19, y + 2, cols * 38, ro * 46 - 2] : null;
 	}
 	L.jackTop = jackTop;
+	if (T.ui === 'cdj') return cdjLayout(m, L);
 	var top = KNOB_TOP, avail = jackTop - 6 - top;
 	var nk = T.knobs.length;
 	if (T.ui === 'steps') avail -= 118;
@@ -174,6 +178,7 @@ function newModule(T, i, x, row) {
 		for (k = 0; k < CAT.SCR_N; k++) { var u = k / CAT.SCR_N; gx.push(Math.round(Math.sin(2 * Math.PI * u) * 700) / 1000); gy.push(Math.round(Math.sin(4 * Math.PI * u + 1) * 500) / 1000); }
 		m.g = { x: gx, y: gy };
 	}
+	if (T.ui === 'cdj') m.cues = cdjNewCues();
 	m.L = layoutModule(m);
 	return m;
 }
@@ -252,6 +257,7 @@ function writeModule(m) {
 	ctlBuf.poke(1, m.slot * NP, a);
 	ctlBuf.poke(1, CAT.ACT + m.slot, 1);
 	if (m.g) writeGesture(m);
+	if (m.cues) cdjWriteCues(m);
 }
 function writeCables() {
 	if (!ctlBuf) return;
@@ -307,10 +313,10 @@ function addRoute(src, m, k) {
 	var steps = 0;
 	if (!kn) { if (!isStepToggle(m, k)) return null; steps = 2; }
 	else if (srcKind(src) === 'g' && kn.fmt[0] === 'list') steps = kn.fmt[1].length;
-	var R = { src: src, slot: m.slot, k: k, depth: steps ? 1 : 0.5, steps: steps };
+	var R = { src: src, slot: m.slot, k: k, depth: steps ? 1 : 0.5, steps: steps, t: ++stamp };
 	routes.push(R);
 	writeRoutes();
-	say(kn ? (steps ? kn.label + ': each gate ' + (steps === 2 ? 'flips it' : 'steps it') : kn.label + ': modulated, Alt-drag the knob for depth') : 'Step modulated');
+	say(kn ? (steps ? kn.label + ': each gate ' + (steps === 2 ? 'flips it' : 'steps it') : kn.label + ': modulated. Hold Ctrl and drag the knob to set the range') : 'Step modulated');
 	return R;
 }
 function isStepToggle(m, k) { return m.type.ui === 'steps' && k >= 32 && k < 64; }
@@ -332,8 +338,9 @@ function writeRoutes() {
 function modPlugPos(m, k) {
 	if (k < m.type.knobs.length) {
 		var kp = m.L.knobs[k];
-		if (isToggle(m.type.knobs[k])) return [kp[0] + Math.max(34, kp[2] * 2 + 10) / 2 - 3, kp[1] - Math.max(18, kp[2] + 8) / 2 + 1];
-		return [kp[0] + kp[2] * 0.78, kp[1] - kp[2] * 0.78];
+		if (!kp) return [0, 0];
+		if (isToggle(m.type.knobs[k])) { var ts = toggleSize(kp); return [kp[0] + ts[0] / 2 - 3, kp[1] - ts[1] / 2 + 1]; }
+		return [kp[0], kp[1]];
 	}
 	var S = m.L.steps, cw = S[2] / 16, st = (k - 32) % 16;
 	return [S[0] + st * cw + cw / 2, S[1] + (k < 48 ? 82 : 97)];
@@ -486,6 +493,7 @@ var pollTask = new Task(function () {
 		}
 	}
 	if (ctlBuf) {
+		for (var q = 0; q < mods.length; q++) if (mods[q].L.cdj) cdjPoll(mods[q]);
 		for (var r = 0; r < routes.length; r++) {
 			var R = routes[r];
 			if (R.steps < 2) continue;
@@ -547,15 +555,25 @@ function screw(g, x, y) {
 var seed = 1;
 function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
 
-function drawKnob(g, x, y, r, v, col, kn) {
+function drawKnob(g, x, y, r, v, col, kn, solid) {
 	// shadow and skirt
-	g.ellipse(x - r - 3, y - r - 1, 2 * r + 6, 2 * r + 7);
-	g.set_source_rgba(0, 0, 0, 0.28);
-	g.fill();
+	if (!solid) {
+		g.ellipse(x - r - 3, y - r - 1, 2 * r + 6, 2 * r + 7);
+		g.set_source_rgba(0, 0, 0, 0.28);
+		g.fill();
+	}
 	// LED ring track
+	var a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
+	if (solid) {
+		// cover the ring drawn in the cached panel
+		g.set_line_width(Math.max(2, r * 0.18) + 2);
+		g.set_line_cap('round');
+		g.set_source_rgba(0.1, 0.1, 0.12, 1);
+		g.arc(x, y, r + 3.5, a0, a1);
+		g.stroke();
+	}
 	g.set_line_width(Math.max(2, r * 0.18));
 	g.set_line_cap('round');
-	var a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
 	g.set_source_rgba(0.1, 0.1, 0.12, 0.85);
 	g.arc(x, y, r + 3.5, a0, a1);
 	g.stroke();
@@ -681,7 +699,8 @@ function renderBg(m) {
 	g.move_to(w - 14.5, 16.5); g.line_to(w - 20.5, 22.5);
 	g.stroke();
 	// display screen: bezel, glass, dot grid
-	drawScreen(g, 8, DSP_Y, w - 16, DSP_H, col);
+	if (L.cdj) cdjBg(g, m, col);
+	else drawScreen(g, 8, DSP_Y, w - 16, DSP_H, col);
 	// channel strip guides for the mixer
 	if (L.strips) {
 		for (var c = 0; c < 6; c++) {
@@ -723,11 +742,32 @@ function renderBg(m) {
 	// knob labels
 	for (var k = 0; k < L.knobs.length; k++) {
 		var kp = L.knobs[k], kn = T.knobs[k];
-		emboss(g, kn.label, kp[0], kp[1] + kp[2] + 13, kp[2] >= 14 ? 8 : 7, [0.12, 0.13, 0.16, 1], 'c', true);
+		if (!kp || cdjIsBtn(kp)) continue;
+		var lb = L.cdj ? kn.label.replace(/ [AB]$/, '') : kn.label;
+		if (kp[3]) emboss(g, lb, kp[0], kp[1] - kp[4] / 2 - 4, 7, [0.12, 0.13, 0.16, 1], 'c', true);
+		else emboss(g, lb, kp[0], kp[1] + kp[2] + 13, kp[2] >= 14 || L.cdj ? 8 : 7, [0.12, 0.13, 0.16, 1], 'c', true);
 	}
 	return new Image(g);
 }
 function isToggle(kn) { return kn.fmt[0] === 'list' && kn.fmt[1].length === 2; }
+// the value window under a knob: choices on every big knob, every value on the CDJ.
+// Fixed width (the widest choice), so a knob redrawn while it turns covers the old one.
+function lcdWidth(g, m, kn) {
+	if (kn.lw) return kn.lw;
+	g.select_font_face('Arial', 'normal', 'bold');
+	g.set_font_size(7);
+	var w = 30;
+	if (kn.fmt[0] === 'list') for (var i = 0; i < kn.fmt[1].length; i++) w = Math.max(w, g.text_measure(kn.fmt[1][i])[0] + 8);
+	else w = 40;
+	kn.lw = Math.min(w, 42);
+	return kn.lw;
+}
+function knobValue(g, m, k, kp, kn) {
+	if (!(kn.fmt[0] === 'list' && kp[2] >= 13) && !m.L.cdj) return;
+	var ly = kp[1] + kp[2] + 13, s = fmtVal(kn, m.vals[k], m), tw = lcdWidth(g, m, kn);
+	drawLCD(g, kp[0] - tw / 2, ly + 3, tw, 11);
+	text(g, s, kp[0], ly + 11.5, 7, LCD_TXT, 'c', true);
+}
 // value layer: the static layer plus knobs, switches and steps
 function renderPanel(m) {
 	var T = m.type, w = T.w, h = PH, L = m.L;
@@ -740,17 +780,10 @@ function renderPanel(m) {
 	// knobs and switches
 	for (var k = 0; k < L.knobs.length; k++) {
 		var kp = L.knobs[k], kn = T.knobs[k];
-		var ly = kp[1] + kp[2] + 13;
-		if (isToggle(kn)) { drawToggle(g, kp[0], kp[1], kp[2], m.vals[k] > 0.5, col, fmtVal(kn, m.vals[k])); continue; }
+		if (!kp) continue;
+		if (isToggle(kn)) { drawToggle(g, kp[0], kp[1], kp[2], m.vals[k] > 0.5, col, cdjIsBtn(kp) ? kp[5] : fmtVal(kn, m.vals[k]), kp[3], kp[4]); continue; }
 		drawKnob(g, kp[0], kp[1], kp[2], m.vals[k], col, kn);
-		if (kn.fmt[0] === 'list' && kp[2] >= 14) {
-			var s = fmtVal(kn, m.vals[k]);
-			g.select_font_face('Arial', 'normal', 'bold');
-			g.set_font_size(7);
-			var tw = g.text_measure(s)[0] + 8;
-			drawLCD(g, kp[0] - tw / 2, ly + 3, tw, 11);
-			text(g, s, kp[0], ly + 11.5, 7, LCD_TXT, 'c', true);
-		}
+		knobValue(g, m, k, kp, kn);
 	}
 	// sequencer step field
 	if (L.steps) {
@@ -865,6 +898,13 @@ function paint() {
 
 function paintDynamic(g, m) {
 	var T = m.type, L = m.L, w = T.w, col = hex(T.color);
+	// the knob being turned is drawn live over the cached panel (no panel re-render per mouse move)
+	if (m.live >= 0 && L.knobs[m.live]) {
+		var lk = L.knobs[m.live];
+		drawKnob(g, lk[0], lk[1], lk[2], m.vals[m.live], col, T.knobs[m.live], true);
+		knobValue(g, m, m.live, lk, T.knobs[m.live]);
+	}
+	if (L.cdj) cdjDynamic(g, m, col);
 	paintDisplay(g, m);
 	// output activity LEDs (peak over the last frame, so short gates show)
 	for (var o = 0; o < L.outs.length; o++) {
@@ -1137,15 +1177,26 @@ function hitModule(x, y) {
 }
 function hitIn(h) {
 	var L = h.m.L, i;
+	if (L.cbtns) {
+		for (i = 0; i < L.cbtns.length; i++) {
+			var cbt = L.cbtns[i];
+			if (h.lx >= cbt.x && h.lx < cbt.x + cbt.w && h.ly >= cbt.y && h.ly < cbt.y + cbt.h) return { what: 'cbtn', b: cbt };
+		}
+	}
 	for (i = 0; i < routes.length; i++) {
 		if (routes[i].slot !== h.m.slot) continue;
+		// a cable on a knob plugs into its centre: the knob still turns there (right-click removes the cable)
+		if (routes[i].k < h.m.type.knobs.length && !isToggle(h.m.type.knobs[routes[i].k])) continue;
 		var pp = modPlugPos(h.m, routes[i].k);
 		if (Math.abs(h.lx - pp[0]) < 7 && Math.abs(h.ly - pp[1]) < 7) return { what: 'plug', R: routes[i], k: routes[i].k };
 	}
 	for (i = 0; i < L.knobs.length; i++) {
-		var k = L.knobs[i], dx = h.lx - k[0], dy = h.ly - k[1];
+		var k = L.knobs[i];
+		if (!k) continue;
+		var dx = h.lx - k[0], dy = h.ly - k[1];
 		if (isToggle(h.m.type.knobs[i])) {
-			if (Math.abs(dx) <= Math.max(34, k[2] * 2 + 10) / 2 + 2 && Math.abs(dy) <= Math.max(18, k[2] + 8) / 2 + 2) return { what: 'knob', k: i, toggle: true };
+			var tsz = toggleSize(k);
+			if (Math.abs(dx) <= tsz[0] / 2 + 2 && Math.abs(dy) <= tsz[1] / 2 + 2) return { what: 'knob', k: i, toggle: true };
 			continue;
 		}
 		if (dx * dx + dy * dy <= (k[2] + 5) * (k[2] + 5)) return { what: 'knob', k: i };
@@ -1214,7 +1265,13 @@ function onclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	var h = hitModule(x, y);
 	if (!h) { drag = { kind: 'pan', x0: x, s0: scrollX }; return; }
 	var t = hitIn(h), m2 = h.m;
-	if (t.what === 'plug') {
+	var rclick = !!ctrl;
+	if (t.what === 'cbtn') {
+		var hold = cdjPress(m2, t.b, shift, rclick);
+		if (hold) drag = { kind: 'hold', m: m2, dk: t.b.dk, code: hold.code, arg: hold.arg };
+	} else if (t.what === 'plug' && rclick) {
+		removeRoute(t.R); changed(); say('Modulation cable removed');
+	} else if (t.what === 'plug') {
 		// lift a modulation cable off its knob
 		var ps = t.R.src;
 		drag = { kind: 'cable', from: jackPos(Math.floor(ps / NO), true, ps % NO), src: ps, jkind: srcKind(ps), x: x, y: y, liftedRoute: t.R };
@@ -1225,8 +1282,15 @@ function onclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	} else if (t.what === 'knob') {
 		focus = { m: m2, k: t.k };
 		var rk = routesOn(m2.slot, t.k);
-		if (opt && rk.length) drag = { kind: 'depth', R: rk[rk.length - 1], y0: y, d0: rk[rk.length - 1].depth };
+		// Ctrl (or Alt / Cmd) drag on a modulated knob sets the modulation range;
+		// a right-click (Ctrl-click) that does not move removes the newest cable on it
+		if ((ctrl || opt || cmd) && rk.length) drag = { kind: 'depth', R: rk[rk.length - 1], y0: y, d0: rk[rk.length - 1].depth, rclick: rclick, moved: false };
 		else drag = { kind: 'knob', m: m2, k: t.k, y0: y, v0: m2.vals[t.k], acc: 0 };
+	} else if (t.what === 'out' && rclick) {
+		removeNewest(m2.slot * NO + t.k);
+	} else if (t.what === 'in' && rclick) {
+		var rkey = m2.slot * NI + t.k;
+		if (cab[rkey] !== undefined) { delete cab[rkey]; delete cabT[rkey]; writeCables(); changed(); say('Cable removed'); }
 	} else if (t.what === 'out') {
 		drag = { kind: 'cable', from: jackPos(m2.slot, true, t.k), src: m2.slot * NO + t.k, jkind: m2.type.outs[t.k][1], x: x, y: y };
 		if (opt) {   // alt-click an output: pull every cable from it
@@ -1244,6 +1308,8 @@ function onclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 			// an empty input: drag the cable the other way, onto an output
 			drag = { kind: 'cable', from: jackPos(m2.slot, false, t.k), dst: key, jkind: m2.type.ins[t.k][1], x: x, y: y };
 		}
+	} else if (t.what === 'panel' && m2.L.cdj && cdjScreenClick(m2, h.lx, h.ly)) {
+		// handled: seek or load
 	} else if (t.what === 'panel' && h.ly >= DSP_Y && h.ly < DSP_Y + DSP_H && m2.type.files) {
 		askFile(fileAt(m2, h.lx));
 	} else if (t.what === 'panel' && h.ly >= DSP_Y && h.ly < DSP_Y + DSP_H && m2.type.ui === 'pad') {
@@ -1278,21 +1344,34 @@ function ondrag(x, y, but, cmd, shift, caps, opt, ctrl) {
 		mgraphics.redraw();
 		return;
 	}
+	if (d.kind === 'hold') {
+		if (!but) { cdjCmd(d.m, d.dk, d.code, d.arg); drag = null; mgraphics.redraw(); }
+		return;
+	}
 	if (d.kind === 'knob') {
 		var kn = d.m.type.knobs[d.k];
 		var nv = d.v0 + (d.y0 - y) / (shift ? 900 : 180);
 		nv = Math.max(0, Math.min(1, nv));
 		var n = knobSteps(kn);
 		if (n > 1) nv = Math.round(nv * (n - 1)) / (n - 1);
+		// the value goes to gen~ at once; the panel picture is rebuilt only on release
+		d.m.live = d.k;
+		if (!but) { d.m.live = -1; d.m.dirty = true; }
 		if (nv !== d.m.vals[d.k]) {
-			d.m.vals[d.k] = nv; writeParam(d.m, d.k); d.m.dirty = true; changed();
+			d.m.vals[d.k] = nv; writeParam(d.m, d.k); changedQuiet();
 			updatePattern(d.m, true);
-			if (d.m.type.ui === 'perf' && (kn.key === 'pre1' || kn.key === 'pre2')) applyPerfPreset(d.m, kn.key === 'pre1' ? 0 : 1, true);
+			if (d.m.type.ui === 'perf' && (kn.key === 'pre1' || kn.key === 'pre2')) { applyPerfPreset(d.m, kn.key === 'pre1' ? 0 : 1, true); d.m.dirty = true; }
 		}
 	} else if (d.kind === 'depth') {
-		if (d.R.steps < 2) {
+		if (Math.abs(y - d.y0) > 2) d.moved = true;
+		if (d.R.steps < 2 && d.moved) {
 			d.R.depth = Math.max(-1, Math.min(1, Math.round((d.d0 + (d.y0 - y) / (shift ? 600 : 150)) * 100) / 100));
-			writeRoutes(); changed();
+			writeRoutes(); changedQuiet();
+		}
+		if (!but) {
+			if (!d.moved && d.rclick) { removeRoute(d.R); changed(); say('Modulation cable removed'); }
+			else if (d.moved && d.R.depth === 0) { removeRoute(d.R); changed(); say('Range at zero: modulation cable removed'); }
+			else changed();
 		}
 	} else if (d.kind === 'cable') {
 		d.x = x; d.y = y;
@@ -1330,7 +1409,7 @@ function finishCable(x, y) {
 	if (h && d.dst !== undefined) {
 		// started on an input: finish on an output
 		var to = hitIn(h);
-		if (to.what === 'out') cab[d.dst] = h.m.slot * NO + to.k;
+		if (to.what === 'out') { cab[d.dst] = h.m.slot * NO + to.k; cabT[d.dst] = ++stamp; }
 	} else if (h) {
 		var t = hitIn(h);
 		if (t.what === 'knob' || t.what === 'plug') addRoute(d.src, h.m, t.k);
@@ -1341,10 +1420,22 @@ function finishCable(x, y) {
 				say('Audio into a gate input: patched anyway');
 			}
 			cab[h.m.slot * NI + t.k] = d.src;
+			cabT[h.m.slot * NI + t.k] = ++stamp;
 		}
 	}
 	writeCables();
 	changed();
+}
+// right-click an output: remove the cable (or knob modulation) placed from it most recently
+function removeNewest(src) {
+	var best = null, bt = -1, c;
+	for (c in cab) if (cab[c] === src && (cabT[c] || 0) >= bt) { bt = cabT[c] || 0; best = { c: c }; }
+	for (var r = 0; r < routes.length; r++) if (routes[r].src === src && (routes[r].t || 0) >= bt) { bt = routes[r].t || 0; best = { R: routes[r] }; }
+	if (!best) return;
+	if (best.R) removeRoute(best.R);
+	else { delete cab[best.c]; delete cabT[best.c]; writeCables(); }
+	changed();
+	say('Cable removed');
 }
 function ondblclick(x, y, but, cmd, shift, caps, opt, ctrl) {
 	var h = hitModule(x, y);

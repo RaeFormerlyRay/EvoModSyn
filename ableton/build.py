@@ -125,8 +125,10 @@ def gen_code():
     # batch 6 tables
     for k, v in enumerate([0.08, 0.16, 0.5]):
         init.append('\tpoke(g, %r, %d, 0);' % (v, 980 + k))
-    for k, v in enumerate([0, 0.25, 0.5, 1, 2, 4, 8, 16]):
-        init.append('\tpoke(g, %r, %d, 0);' % (v, 1030 + k))
+    for tbl, at in (([b[1] for b in C.CDJ_BEATS], 1110), ([b[1] for b in C.CDJ_LOOPB], 1120),
+                    ([1116, 1188, 1277, 1356, 556, 441], 1130)):
+        for k, v in enumerate(tbl):
+            init.append('\tpoke(g, %r, %d, 0);' % (v, at + k))
     for k, v in enumerate([0.5, 1, 2, 4, 8, 16, 32, 0]):
         init.append('\tpoke(g, %r, %d, 0);' % (v, 1040 + k))
     for k, v in enumerate([1, 2, 3, 4, 5, 6, 7, 8, 12, 16]):
@@ -202,7 +204,7 @@ def gen_code():
     rep = {'NP': C.NP, 'CAB': C.CAB, 'MAC': C.MAC, 'RUN': C.RUN, 'FIFO': C.FIFO, 'FIFOWR': C.FIFO_WR,
            'MOD': C.MOD, 'NMOD': C.NMOD, 'NS': C.NS, 'NSNO': C.NS * C.NO, 'NSNP': C.NS * C.NP, 'NS128': C.NS * C.ST,
            'DISP': C.DISP, 'NSCALES': len(C.SCALES), 'MONCUR': C.MON_CUR, 'MONHOLD': C.MON_HOLD, 'MONG': C.MON_G,
-           'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls), 'FILE_AT': C.FILE_AT, 'SCR': C.SCR, 'SCR_N': C.SCR_N,
+           'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls), 'FILE_AT': C.FILE_AT, 'SCR': C.SCR, 'SCR_N': C.SCR_N, 'CDJC': C.CDJC, 'CDJ_DS': C.CDJ_DS,
            'FBUFS': '\n'.join('Buffer f%d;' % k for k in range(_nf))}
     for mid, (base, _n) in sm.items():
         rep['BASE_' + mid] = base
@@ -231,12 +233,12 @@ def ui_catalog():
             'MAC': C.MAC, 'NS': C.NS, 'RUN': C.RUN, 'MOD': C.MOD, 'NMOD': C.NMOD, 'FIFO': C.FIFO,
             'FIFO_WR': C.FIFO_WR, 'MON_CUR': C.MON_CUR, 'MON_HOLD': C.MON_HOLD, 'MON_G': C.MON_G,
             'DISP': C.DISP, 'NSCALES': len(C.SCALES), 'CTL_SIZE': C.CTL_SIZE, 'MON_SIZE': C.MON_SIZE,
-            'scales': [s[0] for s in C.SCALES], 'PAT_AT': C.PAT_AT, 'FILE_AT': C.FILE_AT, 'SCR': C.SCR, 'SCR_N': C.SCR_N,
+            'scales': [s[0] for s in C.SCALES], 'PAT_AT': C.PAT_AT, 'FILE_AT': C.FILE_AT, 'SCR': C.SCR, 'SCR_N': C.SCR_N, 'CDJC': C.CDJC,
             'files': [[mid, i, f, k] for (mid, i, f, k) in C.file_map()[0]], 'NF': C.file_map()[1]}
 
 
 def ui_code():
-    src = '\n'.join(open(os.path.join(HERE, 'ui', f)).read() for f in ('rack_ui.js', 'displays.js', 'patterns.js', 'files.js'))
+    src = '\n'.join(open(os.path.join(HERE, 'ui', f)).read() for f in ('rack_ui.js', 'displays.js', 'patterns.js', 'files.js', 'cdj.js'))
     cat = json.dumps(ui_catalog(), separators=(',', ':'))
     assert '/*@CATALOG@*/null' in src and '/*@PRESETS@*/[]' in src
     sys.path.insert(0, os.path.join(HERE, 'tools'))
