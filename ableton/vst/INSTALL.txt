@@ -1,0 +1,37 @@
+PatchMind Rack - plugin install
+===============================
+
+What is in the zip
+  PatchMind Rack.vst3      the whole modular as an instrument (MIDI in, stereo out)
+  PatchMind Rack FX.vst3   the same rack as an audio effect: the track's audio is BUS 1
+  PatchMind Rack.component / PatchMind Rack FX.component   (macOS) Audio Units, for Logic and GarageBand
+  PatchMind Rack.app / .exe / PatchMind Rack   a standalone app (no DAW needed)
+
+Windows
+  Copy both .vst3 folders to  C:\Program Files\Common Files\VST3\
+  Then rescan plugins in your DAW. The rack window uses Microsoft Edge WebView2,
+  which Windows 10 and 11 already include.
+
+macOS
+  Copy the .vst3 folders to   ~/Library/Audio/Plug-Ins/VST3/
+  Copy the .component files to ~/Library/Audio/Plug-Ins/Components/
+  The plugins are not notarised by Apple, so macOS blocks them at first. In Terminal, run:
+      xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/PatchMind*
+      xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/PatchMind*
+  (and the same for the .app if you use it), then rescan in your DAW.
+
+Linux
+  Copy the .vst3 folders to ~/.vst3/   (needs libwebkit2gtk-4.1 for the rack window)
+
+Playing it
+  * Put PatchMind Rack on an instrument/MIDI track and open its window: the starter patch plays from the track's MIDI.
+  * MIDI channel 1 (and 10-16) plays MIDI-CV / MIDI DRUMS set to THIS TRK.
+    MIDI channels 2-9 play the modules set to SEND 1-8 (so drums on channel 2 reach MIDI DRUMS on SEND 1).
+  * The host's transport drives PULSE, the sequencers and synced LFOs, like Live does for the Max device.
+    The standalone app has its own PLAY/STOP and BPM at the bottom right.
+  * Audio into the rack: on PatchMind Rack FX the track's audio is BUS 1 of AUDIO IN.
+    Both plugins also have sidechain inputs BUS 2, 3 and 4 (and the instrument an optional BUS 1 input),
+    for DAWs that can route audio into a plugin's sidechain.
+  * The 8 Macro parameters can be automated and mapped in the DAW; the LIVE MACROS module outputs them.
+  * Audio files: click a SAMPLER / CDJ / TAPE screen to pick a file, or drop a file on the rack window.
+  * The rack, its files and the macro values are saved with your project.
