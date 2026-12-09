@@ -284,3 +284,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Chameleon** is a macro oscillator (wishlist item 9): one voice with eight engines. VA, SUPER (six detuned saws), FM, FORMANT (vowels), WAVES (wavetable sweep), CHORD, FOLD (wavefolder) and NOISE (tuned noise). On every engine, Harmonics, Timbre and Morph change something musical, so the same three knobs always do something useful. A built-in low-pass gate (Pluck, Gate or Drone, with Attack, Decay, LPG and Tone) plays it. Only the chosen engine runs, so it is light on the CPU. NEXT steps through the engines.
 - The AI can add Chameleon with its own sequencer, pick it for new layers and genre parts, switch its engine mid-song, and move its macro knobs.
 - **Mantle pedal hold:** Harmony has a new HOLD setting that keeps the drone on its chord while the song moves on. The AI can hold and release it.
+
+## Cubit 8-bit wave cube and Mantle BREAKS (daily run, 9 December 2026)
+
+- **Cubit**, inspired by news of ALM's Bits Happen, holds 512 single-cycle 8-bit waves in an 8×8×8 cube: X picks the family, Y bends its shape, Z lowers the resolution. In VOICE mode it is a warm 8-bit oscillator with a sub-octave and an always-on Tone low-pass. In SLOW mode the clock walks through the wave: CV out, a scale melody from its levels, and three bit-tap rhythms (bits 7, 6 and 5) that can play three drums.
+- The AI adds Cubit in slow mode, lets its levels play an idle voice and its bits play the drum machine, and changes its wave, resolution and speed during a performance.
+- **Mantle BREAKS:** the drone follows the song but holds its chord through breakdowns, bridges and the outro.
