@@ -47,10 +47,14 @@ const WEB = path.join(__dirname, '..', 'web');
           if (payload.name === 'pm_open') res = JSON.stringify({ patchmind_rack: 1, state: PRESETS.find(p => p.name === 'Acid Line').state });
           if (payload.name === 'pm_load') {
             const k = payload.params[0];
-            setTimeout(() => (listeners.pm_fileready || []).forEach(fn => fn({ k, ok: true, path: payload.params[1], n: 441000, ch: 2, sr: 44100, hop: 441,
-              peaks: Array.from({ length: 400 }, (_, i) => Math.abs(Math.sin(i / 9))),
-              env: Array.from({ length: 1000 }, (_, i) => (i % 50 === 0 ? 1 : 0.1)) })), 20);
+            setTimeout(() => (listeners.pm_fileready || []).forEach(fn => fn({ k, ok: true, path: payload.params[1], n: 441000, ch: 2, sr: 44100 })), 20);
           }
+          if (payload.name === 'pm_analyze') {
+            res = { hop: 441, peaks: Array.from({ length: 400 }, (_, i) => Math.abs(Math.sin(i / 9))),
+              env: Array.from({ length: 1000 }, (_, i) => (i % 50 === 0 ? 1 : 0.1)),
+              lo: payload.params[3] ? Array.from({ length: 400 }, (_, i) => 0.5) : [], mi: payload.params[3] ? Array.from({ length: 400 }, () => 0.3) : [], hi: payload.params[3] ? Array.from({ length: 400 }, () => 0.2) : [] };
+          }
+          if (payload.name === 'pm_size') res = { n: Math.ceil(payload.params[1] * 48), sr: 48000 };
           setTimeout(() => (listeners.__juce__complete || []).forEach(fn => fn({ promiseId: payload.resultId, result: res })), 0);
         },
       },
@@ -92,6 +96,20 @@ const WEB = path.join(__dirname, '..', 'web');
     await new Promise(res => setTimeout(res, 300));
     return { k, info: fileInfo[k] && { state: fileInfo[k].state, bpm: fileInfo[k].bpm, peaks: fileInfo[k].peaks.length, sr: fileInfo[k].sr } };
   });
+  // a CDJ deck gets the three-band waveform; REC grows its buffer
+  r.cdj = await page.evaluate(async () => {
+    const m = addModule(TYPE_BY_ID.cdj);
+    const k = fileIndex(m, 0);
+    loadFile(k, '/tmp/track.wav');
+    await new Promise(res => setTimeout(res, 300));
+    const inf = fileInfo[k];
+    const before = fileBufs[k].framecount();
+    m.vals[54] = 1;   // 16 bars: more than the 10 s file holds
+    cdjRec(m, 0);
+    await new Promise(res => setTimeout(res, 100));
+    return { state: inf.state, bands: inf.bands ? inf.bands.n : 0, grew: fileBufs[k].framecount() > before && __calls.some(c => c[0] === 'pm_size') };
+  });
+  await page.screenshot({ path: path.join(OUT, 'cdj.png') });
   // SAVE, LOAD and a file dialog go through the plugin
   r.dialogs = await page.evaluate(async () => {
     toolbar('save');
@@ -112,6 +130,7 @@ const WEB = path.join(__dirname, '..', 'web');
   const ok = !errors.length && r.boot.ready && r.boot.mods === 9 && r.boot.pokes > 0 && r.boot.transport === 'flex'
     && r.preset.mods === 6 && r.preset.savedMods === 6 && r.knob.after > r.knob.before && r.knob.sent > 0
     && r.file.info && r.file.info.state === 'ready' && r.file.info.peaks === 400 && r.file.info.bpm > 0
+    && r.cdj.state === 'ready' && r.cdj.bands === 400 && r.cdj.grew
     && r.dialogs.saved && r.dialogs.asked === '/tmp/picked.wav' && r.dialogs.afterLoad.indexOf('voice') >= 0;
   console.log(ok ? 'PASS' : 'FAIL');
   process.exit(ok ? 0 : 1);

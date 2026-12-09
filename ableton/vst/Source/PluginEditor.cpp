@@ -124,6 +124,27 @@ juce::WebBrowserComponent::Options PatchMindEditor::makeOptions() {
         if ((bool) a[3]) { res = it->second.getFullPathName(); uploads.erase (it); }
         done (res);
     });
+    // the overview, BPM envelope and CDJ bands of what buffer k holds now
+    opts = opts.withNativeFunction ("pm_analyze", [this] (const juce::Array<juce::var>& a, juce::WebBrowserComponent::NativeFunctionCompletion done) {
+        if (a.size() < 4) { done ({}); return; }
+        const auto r = proc.analyse ((int) a[0], (int) a[1], (double) a[2], (bool) a[3]);
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("hop", r.hop);
+        o->setProperty ("peaks", floatsToVar (r.peaks));
+        o->setProperty ("env", floatsToVar (r.env));
+        o->setProperty ("lo", floatsToVar (r.lo));
+        o->setProperty ("mi", floatsToVar (r.mi));
+        o->setProperty ("hi", floatsToVar (r.hi));
+        done (juce::var (o));
+    });
+    // buffer~ size <ms> (CDJ REC makes room for a take)
+    opts = opts.withNativeFunction ("pm_size", [this] (const juce::Array<juce::var>& a, juce::WebBrowserComponent::NativeFunctionCompletion done) {
+        if (a.size() < 2) { done ({}); return; }
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("n", proc.resizeBuffer ((int) a[0], (double) a[1]));
+        o->setProperty ("sr", proc.getEngineRate());
+        done (juce::var (o));
+    });
     // standalone: the free-running transport
     opts = opts.withNativeFunction ("pm_transport", [this] (const juce::Array<juce::var>& a, juce::WebBrowserComponent::NativeFunctionCompletion done) {
         if (a.size() >= 2) proc.setFreeTransport ((bool) a[0], (double) a[1]);
@@ -141,9 +162,6 @@ void PatchMindEditor::sendFileReady (int k, const PatchMindProcessor::FileInfo& 
     o->setProperty ("n", inf.n);
     o->setProperty ("ch", inf.ch);
     o->setProperty ("sr", inf.sr);
-    o->setProperty ("hop", inf.hop);
-    o->setProperty ("peaks", floatsToVar (inf.peaks));
-    o->setProperty ("env", floatsToVar (inf.env));
     web->emitEventIfBrowserIsVisible ("pm_fileready", juce::var (o));
 }
 

@@ -30,7 +30,7 @@
   var ctlMirror = new Float64Array(C.CTL_SIZE);
   var monData = new Float32Array(C.MON_SIZE);
   var pokeSeq = 0;
-  var fileMeta = {};   // k -> what the plugin measured (n, ch, sr, peaks, env, hop)
+  var fileMeta = {};   // k -> the buffer's size as the plugin reports it (n, ch, sr)
   function slice(a, frame, n) {
     if (!n || n === 1) return a[frame] || 0;
     return Array.prototype.slice.call(a, frame, frame + n);
@@ -50,13 +50,21 @@
   HostBuffer.prototype.peek = function (ch, frame, n) {
     if (this.name === 'ctl') return slice(ctlMirror, frame, n);
     if (this.name === 'mon') return slice(monData, frame, n);
-    return (!n || n === 1) ? 0 : [];   // file samples stay in the plugin; it sends the overview instead
+    return (!n || n === 1) ? 0 : [];   // file samples stay in the plugin; it does the analysis (below)
   };
   HostBuffer.prototype.framecount = function () { var m = fileMeta[this.fileK]; return m ? m.n : 0; };
   HostBuffer.prototype.channelcount = function () { var m = fileMeta[this.fileK]; return m ? m.ch : 1; };
   HostBuffer.prototype.length = function () { var m = fileMeta[this.fileK]; return m && m.sr ? m.n / m.sr * 1000 : 0; };
-  HostBuffer.prototype.send = function (msg, path) {
-    if (msg === 'replace' && this.fileK >= 0) call('pm_load', this.fileK, String(path));
+  HostBuffer.prototype.send = function (msg, arg) {
+    var k = this.fileK;
+    if (k < 0) return;
+    if (msg === 'replace') call('pm_load', k, String(arg));
+    else if (msg === 'size') {
+      // keep framecount() right straight away; the plugin confirms the exact size
+      var cur = fileMeta[k] || { ch: 2, sr: 48000 };
+      fileMeta[k] = { n: Math.ceil(+arg * cur.sr / 1000), ch: cur.ch || 2, sr: cur.sr };
+      call('pm_size', k, +arg).then(function (r) { if (r) fileMeta[k] = { n: r.n, ch: 2, sr: r.sr }; });
+    }
   };
   window.Buffer = HostBuffer;
 
@@ -74,17 +82,37 @@
       fileready(inf.k);
     });
   }
+  // files.js reads the buffer to draw its overview and find the BPM; the
+  // plugin does those reads and returns the results (one request per buffer state)
+  var analyses = {};
+  function analysis(k) {
+    var inf = fileInfo[k];
+    if (!inf) return Promise.resolve(null);
+    var own = fileOwner(k), key = k + ':' + inf.n + ':' + inf.sr + ':' + (inf.take ? 't' + inf.name : (files[k] || ''));
+    if (!analyses[key]) analyses[key] = call('pm_analyze', k, inf.n, inf.sr, !!(own && own.m.L.cdj));
+    return analyses[key];
+  }
   fileOverview = function (k) {
-    var m = fileMeta[k];
-    fileInfo[k].peaks = m ? m.peaks.slice() : [];
+    var inf = fileInfo[k];
+    if (!inf) return;
+    inf.peaks = inf.peaks || [];
+    analysis(k).then(function (r) {
+      if (r && fileInfo[k] === inf) { inf.peaks = r.peaks; mgraphics.redraw(); }
+    });
   };
-  // files.js reads the file in steps to find the BPM; the plugin already has the envelope
   anaBegin = function (k) {
-    var m = fileMeta[k];
-    if (!m) return;
-    ana = { k: k, hop: m.hop, at: 0, end: 0, env: m.env.slice(), acc: 0, cnt: 0 };
+    var inf = fileInfo[k];
+    ana = { k: k, hop: 1, at: 0, end: 0, env: [], acc: 0, cnt: 0, waiting: true };
     anaTask.cancel();
-    anaFinish();
+    analysis(k).then(function (r) {
+      if (!ana || ana.k !== k) return;
+      if (!r || fileInfo[k] !== inf) { ana = null; if (typeof anaNext === 'function') anaNext(); return; }
+      inf.peaks = r.peaks;
+      ana.hop = r.hop;
+      ana.env = r.env;
+      if (r.lo && r.lo.length) ana.bands = { n: r.lo.length, lo: r.lo, mi: r.mi, hi: r.hi };
+      anaFinish();
+    });
   };
 
   // ---- outlet(): the messages Max routed to other objects
@@ -165,18 +193,21 @@
   var down = false;
   var mac = /Mac/.test(navigator.platform);
   function pos(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; }
-  function mods_(e) { return [mac ? (e.metaKey ? 1 : 0) : (e.ctrlKey ? 1 : 0), e.shiftKey ? 1 : 0, 0, e.altKey ? 1 : 0, e.ctrlKey ? 1 : 0]; }
+  var rightDown = false;
+  // jsui's modifiers: cmd, shift, capslock, option, ctrl. A right-click arrives as ctrl, as in Max.
+  function mods_(e) { return [mac ? (e.metaKey ? 1 : 0) : (e.ctrlKey ? 1 : 0), e.shiftKey ? 1 : 0, 0, e.altKey ? 1 : 0, (e.ctrlKey || rightDown) ? 1 : 0]; }
   function fire(fn, x, y, b, e) {
     if (typeof fn !== 'function') return;
     var m = mods_(e);
     try { fn(x, y, b, m[0], m[1], m[2], m[3], m[4]); } catch (err) { console.error(err); }
   }
   canvas.addEventListener('pointerdown', function (e) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 && e.button !== 2) return;
     canvas.setPointerCapture(e.pointerId);
     down = true;
+    rightDown = e.button === 2;
     var p = pos(e);
-    fire(e.detail === 2 ? ondblclick : onclick, p[0], p[1], 1, e);
+    fire(e.detail === 2 && !rightDown ? ondblclick : onclick, p[0], p[1], 1, e);
     e.preventDefault();
   });
   canvas.addEventListener('pointermove', function (e) {
@@ -189,6 +220,7 @@
     down = false;
     var p = pos(e);
     fire(ondrag, p[0], p[1], 0, e);
+    rightDown = false;
   });
   canvas.addEventListener('pointerleave', function () { if (!down && typeof onidleout === 'function') onidleout(); });
   canvas.addEventListener('wheel', function (e) {

@@ -190,7 +190,7 @@ void PatchMindProcessor::pokeControl (int frame, const juce::Array<juce::var>& v
 }
 
 std::vector<std::byte> PatchMindProcessor::snapshot() const {
-    const int np = NS * NP;
+    const int np = CTL_SIZE;   // the whole control buffer: gen~ writes switches, CDJ cues and take lengths there too
     std::vector<std::byte> out (sizeof (int32_t) * 4 + sizeof (float) * (size_t) (MON_SIZE + np));
     int32_t head[4] = { (int32_t) pokeSeq.load(), MON_SIZE, np, 0 };
     std::memcpy (out.data(), head, sizeof (head));
@@ -232,25 +232,6 @@ void PatchMindProcessor::loadFile (int k, const juce::String& path, std::functio
             info.n = s.n;
             info.ch = s.ch;
             info.sr = rd->sampleRate > 0 ? rd->sampleRate : 44100.0;
-            // the window's overview: 400 bins, peak of 192 samples each (files.js fileOverview)
-            const int bins = 400, win = 192;
-            info.peaks.resize (bins);
-            for (int b = 0; b < bins; b++) {
-                const int at = (int) ((juce::int64) b * s.n / bins);
-                float mx = 0;
-                for (int j = at; j < juce::jmin (s.n, at + win); j++) mx = juce::jmax (mx, std::abs (s.data[(size_t) j]));
-                info.peaks[(size_t) b] = mx;
-            }
-            // and the energy envelope for the BPM finder (files.js anaStep), first 3 minutes
-            info.hop = juce::jmax (64, (int) std::round (info.sr / 100.0));
-            const int endAt = juce::jmin (s.n, (int) std::round (info.sr * 180.0));
-            double acc = 0;
-            int cnt = 0;
-            for (int j = 0; j < endAt; j++) {
-                const double v = s.data[(size_t) j];
-                acc += v * v;
-                if (++cnt >= info.hop) { info.env.push_back ((float) std::sqrt (acc / cnt)); acc = 0; cnt = 0; }
-            }
             info.loaded = true;
         }
         auto shared = std::make_shared<std::pair<FileInfo, Slot>> (std::move (info), std::move (s));
@@ -263,6 +244,73 @@ void PatchMindProcessor::loadFile (int k, const juce::String& path, std::functio
             if (done) done (fileInfo[(size_t) k]);
         });
     });
+}
+
+PatchMindProcessor::Analysis PatchMindProcessor::analyse (int k, int n, double sr, bool bands) const {
+    Analysis r;
+    if (k < 0 || k >= NFILES) return r;
+    const auto& s = slots[(size_t) k];
+    n = juce::jlimit (0, s.n, n);
+    if (sr <= 0) sr = engineRate;
+    const float* x = s.data.data();   // channel 0, as files.js reads it
+    // 400 bins, the peak of 192 samples each (files.js fileOverview)
+    const int bins = 400, win = 192;
+    r.peaks.resize (bins);
+    for (int b = 0; b < bins; b++) {
+        const int at = (int) ((juce::int64) b * n / bins);
+        float mx = 0;
+        for (int j = at; j < juce::jmin (n, at + win); j++) mx = juce::jmax (mx, std::abs (x[j]));
+        r.peaks[(size_t) b] = mx;
+    }
+    // RMS per hop over the first 3 minutes (files.js anaStep)
+    r.hop = juce::jmax (64, (int) std::round (sr / 100.0));
+    const int endAt = juce::jmin (n, (int) std::round (sr * 180.0));
+    double acc = 0;
+    int cnt = 0;
+    for (int j = 0; j < endAt; j++) {
+        acc += (double) x[j] * x[j];
+        if (++cnt >= r.hop) { r.env.push_back ((float) std::sqrt (acc / cnt)); acc = 0; cnt = 0; }
+    }
+    if (bands && n > 0) {
+        // the CDJ's three-band waveform, about 40 bins a second (files.js anaStep, unnormalised)
+        const int nb = juce::jmax (200, juce::jmin (8000, (int) std::round (n / sr * 40)));
+        const double per = (double) n / nb;
+        const double k1 = 1 - std::exp (-2 * juce::MathConstants<double>::pi * 200 / sr);
+        const double k2 = 1 - std::exp (-2 * juce::MathConstants<double>::pi * 2500 / sr);
+        double l1 = 0, l2 = 0, pa = 0, pb = 0, pc = 0, bc = 0;
+        for (int j = 0; j < n; j++) {
+            const double v = x[j];
+            l1 += (v - l1) * k1;
+            l2 += (v - l2) * k2;
+            pa = juce::jmax (pa, std::abs (l1));
+            pb = juce::jmax (pb, std::abs (l2 - l1));
+            pc = juce::jmax (pc, std::abs (v - l2));
+            if (++bc >= per) {
+                r.lo.push_back ((float) pa); r.mi.push_back ((float) pb); r.hi.push_back ((float) pc);
+                pa = pb = pc = 0;
+                bc -= per;
+            }
+        }
+    }
+    return r;
+}
+
+int PatchMindProcessor::resizeBuffer (int k, double ms) {
+    if (k < 0 || k >= NFILES) return 0;
+    const auto& old = slots[(size_t) k];
+    Slot s;
+    s.ch = juce::jmax (1, old.ch);
+    s.n = juce::jlimit (1, (int) (engineRate * 60 * 30), (int) std::ceil (ms * engineRate / 1000.0));
+    s.data.assign ((size_t) s.n * (size_t) s.ch, 0.0f);
+    for (int c = 0; c < s.ch; c++)
+        std::memcpy (s.data.data() + (size_t) c * (size_t) s.n, old.data.data() + (size_t) c * (size_t) old.n,
+                     sizeof (float) * (size_t) juce::jmin (s.n, old.n));
+    // it now holds a recording, not the file it was loaded from
+    fileInfo[(size_t) k] = FileInfo();
+    ++loadTicket[(size_t) k];
+    const int n = s.n;
+    installSlot (k, std::move (s));
+    return n;
 }
 
 // ------------------------------------------------------------ saved with the project

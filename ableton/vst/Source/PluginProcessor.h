@@ -40,17 +40,26 @@ public:
         juce::String path, name, error;
         int n = 0, ch = 0;
         double sr = 0;
-        int hop = 0;
-        std::vector<float> peaks, env;   // the overview and the energy envelope the BPM finder needs
         bool loaded = false;
     };
+    // what files.js used to measure by reading the buffer: the overview, the energy
+    // envelope for the BPM finder and (for CDJ decks) a three-band waveform, of the
+    // first n frames of buffer k as it is now (a loaded file or a recorded take)
+    struct Analysis {
+        std::vector<float> peaks, env, lo, mi, hi;
+        int hop = 0;
+    };
+    Analysis analyse (int k, int n, double sr, bool bands) const;
+    // buffer~ size <ms>: grow (or shrink) buffer k, keeping what it holds; returns the new frame count
+    int resizeBuffer (int k, double ms);
+    double getEngineRate() const { return engineRate; }
     void pokeControl (int frame, const juce::Array<juce::var>& values, int seq);
     void setUiState (const juce::String& s) { uiState = s; }
     const juce::String& getUiState() const { return uiState; }
     // loads file k (or reports it straight away if it is already in); done() runs on the message thread
     void loadFile (int k, const juce::String& path, std::function<void (const FileInfo&)> done);
     const FileInfo& getFileInfo (int k) const { return fileInfo[(size_t) k]; }
-    // the window's feed: sequence number, then float32 monitor buffer and knob values
+    // the window's feed: sequence number, then float32 monitor buffer and the control buffer
     std::vector<std::byte> snapshot() const;
     bool isStandalone() const { return wrapperType == wrapperType_Standalone; }
     bool hostHasTransport() const { return hostTransport.load(); }
