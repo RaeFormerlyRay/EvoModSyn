@@ -325,7 +325,7 @@ const AI = (() => {
     if (el) setTimeout(() => el.classList.remove('ai'), 1200);
   }
   const FXK = new Set(Object.keys(FX.TYPES)), MODK = new Set(Object.keys(LFO.TYPES)), LOGK = new Set(['Logic', 'Edge', 'Compare', 'Flip', 'Count', 'Timing']);
-  const isFx = id => FXK.has(E.mods[id]?.kind);
+  const isFx = id => FXK.has(E.mods[id]?.kind) || E.mods[id]?.kind === 'Strata';
   function freeChannel() { for (let i = 1; i <= 8; i++) if (!E.findCable('mixer', 'IN' + i)) return i; return 8; }
   const patIx = v => typeof v === 'number' ? (v >= 0 && v < 8 ? v | 0 : -1) : 'ABCDEFGH'.indexOf(String(v || '').toUpperCase().trim());
   const kindIs = (id, ...k) => k.includes(E.mods[id]?.kind);
@@ -1212,7 +1212,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon'];
-  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1267,11 +1267,11 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
-  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Glacier', 'Cipher']);
+  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Glacier', 'Cipher', 'Strata']);
   // a "fullness" effect for one source, picked for its role, weighted by the genre and away from types the rack already has
   function fullFx(id, p, port, tally = {}) {
     const m = E.mods[id], kd = m?.kind, fam = kd === 'Sampler' ? Samples.INFO[m.params.bank?.choice]?.family : null;
@@ -1281,7 +1281,8 @@ const AI = (() => {
       : bass ? [['Ensemble', { mode: 'DIMENSION', depth: 0.25, mix: 0.25 }, 1.2], ['Heat', { model: 'TUBE', drive: 0.2, tone: -0.2, mix: 0.4 }, 1], ['Phaser', { stages: 4, rate: 0.12, regen: 0.2, mix: 0.22 }, 0.6]]
       : tex ? [['Echoes', { mode: 'TAPE', time: 0.5, fb: 0.25, mix: 0.2 }, 1], ['Halls', { type: 'HALL', decay: 0.5, shim: 0, mix: 0.3 }, 1]]
       : [['Ensemble', { mode: pick(['CHORUS', 'ENSEMBLE', 'DIMENSION']), depth: 0.5, mix: 0.45 }, 1.4], ['Phaser', { stages: pick([4, 8]), rate: 0.18, regen: 0.35, mix: 0.4 }, 1.1], ['Echoes', { mode: pick(['TAPE', 'PINGPONG']), time: pick([0.43, 0.5, 0.57]), fb: 0.3, mix: 0.22 }, 1],
-        ['Halls', { type: pick(['HALL', 'PLATE', 'BLOOM']), decay: 0.5, shim: 0, mix: 0.25 }, 0.9], ['Cassette', { age: 0.3, wow: 0.25, mix: 0.6 }, 0.7]];
+        ['Halls', { type: pick(['HALL', 'PLATE', 'BLOOM']), decay: 0.5, shim: 0, mix: 0.25 }, 0.9], ['Cassette', { age: 0.3, wow: 0.25, mix: 0.6 }, 0.7],
+        ['Strata', { route: 'PARALLEL', type: pick(['BP', 'MIX', 'LP']), freq: 0.4, spread: 0.45, res: 0.2, scan: rnd() * 0.6, width: 0.55, motion: pick(['4', '8', '16']), depth: 0.5, mix: 0.8 }, 0.9]];
     const fw = Genres.get(p?.genre)?.fxw || {}, inRack = t => E.order.filter(x => E.mods[x].kind === t).length + (tally[t] || 0);
     const [type, set] = wpick(opts.map(o => [o, o[2] * (fw[o[0]] ?? 1) / (1 + inRack(o[0]) * 0.8)]));
     tally[type] = (tally[type] || 0) + 1;
@@ -1473,7 +1474,7 @@ const AI = (() => {
   const MODT = {
     Analog: [['cutoff', 0.12, 0.3], ['res', 0.1, 0.25], ['detune', 0.15, 0.4], ['drive', 0.12, 0.35]],
     Titan: [['p1', 0.18, 0.45], ['p2', 0.18, 0.45], ['cut', 0.12, 0.3], ['drive', 0.12, 0.3], ['uni', 0.15, 0.4]],
-    Chip: [['vib', 0.15, 0.4]], Chameleon: [['timbre', 0.12, 0.3], ['morph', 0.15, 0.4], ['harm', 0.1, 0.25]], Mantle: [['tone', 0.1, 0.22], ['color', 0.12, 0.3], ['breath', 0.15, 0.35]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Facet: [['bright', 0.1, 0.25], ['tone', 0.1, 0.2], ['fb', 0.15, 0.3]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
+    Chip: [['vib', 0.15, 0.4]], Strata: [['scan', 0.2, 0.45], ['freq', 0.1, 0.25]], Chameleon: [['timbre', 0.12, 0.3], ['morph', 0.15, 0.4], ['harm', 0.1, 0.25]], Mantle: [['tone', 0.1, 0.22], ['color', 0.12, 0.3], ['breath', 0.15, 0.35]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Facet: [['bright', 0.1, 0.25], ['tone', 0.1, 0.2], ['fb', 0.15, 0.3]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
     Heat: [['drive', 0.15, 0.4], ['bias', 0.2, 0.5], ['rate', -0.1, -0.35]], Bode: [['shift', 0.015, 0.06], ['fb', 0.15, 0.35]], Vowel: [['vowel', 0.25, 0.6], ['shift', 0.15, 0.35]],
     Echoes: [['fb', 0.12, 0.3], ['time', 0.02, 0.06], ['tone', 0.15, 0.3]], Halls: [['mix', 0.12, 0.3], ['shim', 0.15, 0.35], ['tone', 0.12, 0.25]],
     Ensemble: [['depth', 0.2, 0.4], ['rate', 0.15, 0.35]], Phaser: [['center', 0.2, 0.45], ['regen', 0.15, 0.3]], Prism: [['fb', 0.15, 0.3], ['mix', 0.15, 0.35]],
@@ -1681,8 +1682,16 @@ const AI = (() => {
     'add wave cube': { fx: { novelty: 1.2, motion: 0.6, energy: 0.2 }, ok: () => canAdd() && !E.mods.cubit && E.mods.clock, make: () => { A.lastAdd = performance.now(); return cubitLayer(A.prof); } },
     'cube shape': { fx: { novelty: 0.8, motion: 0.4 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => { const c = E.mods.cubit, ax = pick(['x', 'y', 'y']); return [K('cubit', ax, String((c.params[ax].value + 1 + Math.floor(rnd() * 3)) % 8), ax === 'x' ? 'a new wave family: new melody, new rhythms' : 'the wave bends: the drum parts shift')]; } },
     'cube bits': { fx: { novelty: 0.5, chaos: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => [K('cubit', 'z', String(clamp(E.mods.cubit.params.z.value + (rnd() < 0.5 ? -1 : 1), 2, 7)), 'more or fewer levels: the steps get finer or chunkier')] },
+    'cube thin': { fx: { energy: -0.2, motion: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').some(c => /BIT|ALL/.test(c.from.port)), make: () => [nudge('cubit', 'chance', (rnd() - 0.6) * 0.4, 'the bit-tap drums thin out or fill back in', 1500)] },
     'cube rate': { fx: { energy: 0.3, motion: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => [K('cubit', 'rate', pick(['1/2', '1', '2'].filter(r => r !== E.mods.cubit.params.rate.choice)), 'the clock walks the wave at a new speed')] },
     'drone pedal in breaks': { fx: { novelty: 0.4 }, ok: () => routed('mantle') && typeof Song !== 'undefined' && Song.on && !['HOLD', 'BREAKS'].includes(E.mods.mantle.params.follow.choice), make: () => [K('mantle', 'follow', 'BREAKS', 'the drone will hold its chord through the breakdowns and follow the song elsewhere')] },
+    'add filter bank': { fx: { novelty: 1, motion: 0.7, bright: -0.1 }, ok: () => canAdd() && !E.mods.strata && spoolsSources().length, make: () => {
+      A.lastAdd = performance.now(); const src = pick(spoolsSources()), calm = (A.prof?.tr?.calm ?? 0.4) > 0.55, ty = pick(['BP', 'MIX', 'BP', 'LP']);
+      return [{ do: 'say', text: `Adding Strata, a bank of four filters, on ${E.mods[src]?.name}: the scanner walks the sound from band to band${calm ? ' over many bars, like a slow vowel' : ''}.` },
+        { do: 'insert', into: src, type: 'Strata', id: 'strata', set: { route: rnd() < 0.3 ? 'CHAIN' : 'PARALLEL', type: ty, freq: 0.35 + rnd() * 0.2, spread: 0.35 + rnd() * 0.3, res: 0.15 + rnd() * 0.2, scan: rnd() * 0.5, width: 0.45, motion: calm ? pick(['8', '16']) : pick(['2', '4', '8']), depth: 0.6, mix: 0.85 }, why: 'a sweeping four-band filter bank' }]; } },
+    'bank scan': { fx: { motion: 0.5, bright: 0.1 }, ok: () => E.mods.strata && E.cablesFrom('strata').length, make: () => [nudge('strata', 'scan', (rnd() - 0.5) * 0.5, 'the scanner moves to another band', 2500)] },
+    'bank motion': { fx: { motion: 0.5, novelty: 0.3 }, ok: () => E.mods.strata && E.cablesFrom('strata').length, make: () => [K('strata', 'motion', pick(['OFF', '2', '4', '8', '16'].filter(x => x !== E.mods.strata.params.motion.choice)), 'the filter sweep changes speed')] },
+    'bank type': { fx: { novelty: 0.5 }, ok: () => E.mods.strata && E.cablesFrom('strata').length, make: () => [K('strata', 'type', pick(['LP', 'BP', 'MIX'].filter(x => x !== E.mods.strata.params.type.choice)), 'the four filters change type'), K('strata', 'route', pick(['PARALLEL', 'CHAIN']))] },
     'add drone': { fx: { novelty: 1.1, motion: 0.4, energy: -0.3 }, ok: () => canAdd() && !E.mods.mantle, make: () => { A.lastAdd = performance.now(); const g = A.prof?.genre || ''; return L.mantleOn(A.prof, { dense: /hecker|noise|experimental/.test(g), dark: /saw2|ambient|dub|boc/.test(g) || undefined }); } },
     'drone voicing': { fx: { novelty: 0.8, motion: 0.3 }, ok: () => routed('mantle'), make: () => { const v = pick(Mantle.VOICINGS.filter(x => x !== E.mods.mantle.params.voicing.choice && (x !== 'CLUSTER' || rnd() < 0.4))); return [K('mantle', 'voicing', v, `the drone re-voices as ${v.toLowerCase()}; the voices glide there one by one`)]; } },
     'drone breathe': { fx: { motion: 0.6, novelty: 0.3 }, ok: () => routed('mantle'), make: () => [nudge('mantle', 'breath', (rnd() - 0.4) * 0.3, 'the drone breathes deeper or shallower', 2500), nudge('mantle', 'rate', (rnd() - 0.5) * 0.25, null, 2500)] },
