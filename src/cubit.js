@@ -77,6 +77,7 @@ const Cubit = (() => {
     m.p('d1', { label: 'Bit 7 drum', steps: DRUMS, def: 2 / 7, small: true });
     m.p('d2', { label: 'Bit 6 drum', steps: DRUMS, def: 0, small: true });
     m.p('d3', { label: 'Bit 5 drum', steps: DRUMS, def: 3 / 7, small: true });
+    m.p('chance', { label: 'Bit chance', def: 1, fmt: pct, small: true });
     m.p('level', { label: 'Level', def: 0.6, fmt: pct, apply: v => out.gain.setTargetAtTime(v * 0.8, now(), 0.03) });
     m.note = function (e) {
       if (slow()) return; const t = Math.max(e.time, now() + 0.003), f = mtof(e.midi + 12 * this.params.oct.choice); this.last = e.midi; this.f0 = f;
@@ -93,7 +94,7 @@ const Cubit = (() => {
         const deg = Math.round(v / 255 * (this.params.range.choice - 1)) + (E.harmony.length ? E.chordAt(Math.max(0, this.pos)) : 0);
         this.emit('NOTE', { kind: 'note', time: t, midi: 48 + this.v('root') + DSP.degreeToSemi(this.params.scale.choice, deg), dur: dur * 0.8, vel: 0.6 + v / 255 * 0.3 });
       }
-      [7, 6, 5].forEach((b, k) => { if ((v >> b & 1) && !(pv >> b & 1)) { const vel = 0.85 - k * 0.12; this.emit('BIT' + (k + 1), { kind: 'trig', time: t, vel }); this.emit('ALL', { kind: 'trig', time: t, vel, inst: this.params['d' + (k + 1)].choice }); } });
+      [7, 6, 5].forEach((b, k) => { if ((v >> b & 1) && !(pv >> b & 1) && Math.random() < this.v('chance')) { const vel = 0.85 - k * 0.12; this.emit('BIT' + (k + 1), { kind: 'trig', time: t, vel }); this.emit('ALL', { kind: 'trig', time: t, vel, inst: this.params['d' + (k + 1)].choice }); } });
     };
     m.inEvent('CLK', function (e) {
       this.pos = e.step ?? (this.pos + 1); if (!slow()) return;
@@ -109,11 +110,11 @@ const Cubit = (() => {
     m.outEvent('NOTE', 'a scale note on every new level (SLOW mode)');
     m.outEvent('BIT1', 'trigger when bit 7 switches on'); m.outEvent('BIT2', 'trigger when bit 6 switches on'); m.outEvent('BIT3', 'trigger when bit 5 switches on');
     m.outEvent('ALL', 'the three bit taps as hits on the chosen drums');
-    m.layout = [{ custom: 'cubit' }, { k: ['mode', 'x', 'y', 'z', 'sub', 'tone', 'decay', 'oct', 'rate', 'range', 'root', 'scale', 'd1', 'd2', 'd3', 'level'], cls: 'kgrid grid8' }];
+    m.layout = [{ custom: 'cubit' }, { k: ['mode', 'x', 'y', 'z', 'sub', 'tone', 'decay', 'oct', 'rate', 'range', 'root', 'scale', 'd1', 'd2', 'd3', 'chance', 'level'], cls: 'kgrid grid8' }];
     setWave(); run(true);
     return m;
   }
-  Mods.TYPES.Cubit = { label: 'Cubit 8-bit wave cube', desc: 'an 8×8×8 cube of 8-bit single-cycle waves: X family (RAMP TRI PULSE STAIRS SINE ORGAN BUMPS RANDOM), Y shape, Z bits (32 down to 4 levels). VOICE: NOTE plays it with Sub, Tone low-pass and Decay. SLOW: CLK walks the 32 samples (Slow rate); CV out, NOTE out (each new level as a scale note within Range), BIT1-3 triggers when bits 7/6/5 switch on, ALL plays them on three drums. NEXT steps Y, RST restarts', prefix: 'cubit', make: id => CubitMod(id) };
+  Mods.TYPES.Cubit = { label: 'Cubit 8-bit wave cube', desc: 'an 8×8×8 cube of 8-bit single-cycle waves: X family (RAMP TRI PULSE STAIRS SINE ORGAN BUMPS RANDOM), Y shape, Z bits (32 down to 4 levels). VOICE: NOTE plays it with Sub, Tone low-pass and Decay. SLOW: CLK walks the 32 samples (Slow rate); CV out, NOTE out (each new level as a scale note within Range), BIT1-3 triggers when bits 7/6/5 switch on, ALL plays them on three drums, each tap firing with Bit chance. NEXT steps Y, RST restarts', prefix: 'cubit', make: id => CubitMod(id) };
 
   // panel: the 32 steps of the current wave as 8-bit bars with the bit taps shown as dots, plus the cube position
   UI.customs.cubit = (m, el) => {
