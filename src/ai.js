@@ -1165,7 +1165,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1220,7 +1220,7 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -1375,6 +1375,22 @@ const AI = (() => {
     return acts;
   }
   A.cubitLayer = cubitLayer;
+  // Ricochet: a bouncing ball that rolls a drum into every new song section (or every few bars), sometimes a falling melody too
+  function ricoLayer(p) {
+    const calm = p?.tr?.calm ?? 0.4, song = typeof Song !== 'undefined' && Song.on, k = (key, v, why) => K('rico', key, v, why);
+    const drum = pick(calm > 0.6 ? ['LT', 'RS', 'LT'] : ['SD', 'SD', 'LT', 'HT', 'CP']), grid = calm > 0.6 ? 'FREE' : pick(['1/32', '1/32', 'FREE', '1/16']);
+    const acts = [{ do: 'say', text: `Adding Ricochet, a bouncing ball: ${song ? 'at the end of every song section' : 'every few bars'} it drops and bounces on the ${drum}, faster and softer, landing on the next downbeat${grid === 'FREE' ? '' : ' as a tight roll'}.` },
+      { do: 'add', type: 'Ricochet', id: 'rico', why: 'bouncing-ball fills into each new part' }, P('clock.CLK', 'rico.CLK'),
+      k('mode', song ? 'FILLS' : 'BARS'), k('every', pick(['4', '8', '4'])), k('drum', drum), k('grid', grid),
+      k('height', calm > 0.6 ? 0.65 : 0.35 + rnd() * 0.25), k('bounce', 0.25 + rnd() * 0.35), k('count', pick(['6', '8', '12'])), k('soften', 0.4 + rnd() * 0.3),
+      P('rico.HIT', E.findCable('drums', 'TRIG') ? 'drums.TRIG2' : 'drums.TRIG', 'every bounce hits a drum')];
+    const v = idleVoices()[0];
+    if (v && rnd() < 0.4) acts.push(k('root', keyRoot(p)), k('scale', keyScale(p)), k('step', pick(['-1', '-2', '-1', '+1'])), P('rico.NOTE', `${v}.NOTE`, 'each bounce also plays a note, falling down the scale'), { do: 'route', mod: v, level: 0.3, send: 0.35 });
+    const tg = modTargets().filter(([mm]) => mm !== 'rico');
+    if (tg.length && rnd() < 0.35) { const [mm, kk, sb] = pick(tg); acts.push({ do: 'mod', from: 'rico.CV', to: `${mm}.${kk}`, depth: safeDepth(mm, kk, sb) * 0.7, why: 'the ball\'s height flicks a knob on every bounce' }); }
+    return acts;
+  }
+  A.ricoLayer = ricoLayer;
   // Scribe: a looping gesture on two knobs (X and Y), and sometimes a melody from the same gesture on an idle voice
   function scribeLayer(p) {
     const tg = modTargets().sort(() => rnd() - 0.5), calm = p?.tr?.calm ?? 0.4, kind = pick(calm > 0.6 ? ['SWELL', 'DRIFT', 'CIRCLE'] : Scribe.SHAPES);
@@ -1414,13 +1430,15 @@ const AI = (() => {
   // vocoder talkers: vocal samples first, then the drums, then a melody voice; and note sources that play chords or a melody
   const vocoderMods = () => { const r = id => routed(id); const voc = E.order.filter(id => E.mods[id]?.kind === 'Sampler' && Samples.INFO[E.mods[id].params.bank.choice]?.family === 'vocal' && r(id)); return [...voc, ...(r('drums') ? ['drums'] : []), ...E.order.filter(id => ['Analog', 'Reel', 'Facet', 'Helix'].includes(E.mods[id]?.kind) && r(id) && id !== 'acid')]; };
   const vocoderNotes = () => { const cs = E.cables.filter(c => c.to.port === 'NOTE' && E.mods[c.from.mod]?.outs?.[c.from.port]?.kind === 'ev' && !['acid', 'titan', 'cipher'].includes(c.to.mod) && E.mods[c.to.mod]?.kind !== 'Drums'); cs.sort((a, b) => (E.mods[b.from.mod]?.kind === 'Comper') - (E.mods[a.from.mod]?.kind === 'Comper')); return cs.map(c => ({ ...c.from })); };
+  // a voice whose effect chain already holds a Strata does not get a second bank
+  const bankSources = () => spoolsSources().filter(id => { let cur = id; for (let i = 0; i < 6; i++) { const c = E.cablesFrom(cur).find(c => E.mods[c.to.mod] && isFx(c.to.mod)); if (!c) return true; if (E.mods[c.to.mod].kind === 'Strata') return false; cur = c.to.mod; } return true; });
   const spoolsSources = () => E.order.filter(id => [...VOICE_KINDS, 'Sampler', 'Helix', 'Facet'].includes(E.mods[id]?.kind) && routed(id) && id !== 'acid' && id !== 'titan');
   const lpgTargets = () => ['reel', 'bodies', 'chip', 'lead'].filter(v => E.mods[v] && E.findCable(v, 'NOTE') && E.cables.some(c => c.from.mod === v && c.from.port === 'OUT' && E.mods[c.to.mod]?.kind === 'Mixer'));
   // knobs worth modulating on parts you can hear: [module, knob, subtle depth, dramatic depth]
   const MODT = {
     Analog: [['cutoff', 0.12, 0.3], ['res', 0.1, 0.25], ['detune', 0.15, 0.4], ['drive', 0.12, 0.35]],
     Titan: [['p1', 0.18, 0.45], ['p2', 0.18, 0.45], ['cut', 0.12, 0.3], ['drive', 0.12, 0.3], ['uni', 0.15, 0.4]],
-    Chip: [['vib', 0.15, 0.4]], Strata: [['scan', 0.2, 0.45], ['freq', 0.1, 0.25]], Chameleon: [['timbre', 0.12, 0.3], ['morph', 0.15, 0.4], ['harm', 0.1, 0.25]], Mantle: [['tone', 0.1, 0.22], ['color', 0.12, 0.3], ['breath', 0.15, 0.35]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Facet: [['bright', 0.1, 0.25], ['tone', 0.1, 0.2], ['fb', 0.15, 0.3]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
+    Chip: [['vib', 0.15, 0.4]], Strata: [['scan', 0.2, 0.45], ['freq', 0.1, 0.25]], Ricochet: [['bounce', 0.1, 0.25]], Chameleon: [['timbre', 0.12, 0.3], ['morph', 0.15, 0.4], ['harm', 0.1, 0.25]], Mantle: [['tone', 0.1, 0.22], ['color', 0.12, 0.3], ['breath', 0.15, 0.35]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Facet: [['bright', 0.1, 0.25], ['tone', 0.1, 0.2], ['fb', 0.15, 0.3]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
     Heat: [['drive', 0.15, 0.4], ['bias', 0.2, 0.5], ['rate', -0.1, -0.35]], Bode: [['shift', 0.015, 0.06], ['fb', 0.15, 0.35]], Vowel: [['vowel', 0.25, 0.6], ['shift', 0.15, 0.35]],
     Echoes: [['fb', 0.12, 0.3], ['time', 0.02, 0.06], ['tone', 0.15, 0.3]], Halls: [['mix', 0.12, 0.3], ['shim', 0.15, 0.35], ['tone', 0.12, 0.25]],
     Ensemble: [['depth', 0.2, 0.4], ['rate', 0.15, 0.35]], Phaser: [['center', 0.2, 0.45], ['regen', 0.15, 0.3]], Prism: [['fb', 0.15, 0.3], ['mix', 0.15, 0.35]],
@@ -1630,9 +1648,13 @@ const AI = (() => {
     'cube bits': { fx: { novelty: 0.5, chaos: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => [K('cubit', 'z', String(clamp(E.mods.cubit.params.z.value + (rnd() < 0.5 ? -1 : 1), 2, 7)), 'more or fewer levels: the steps get finer or chunkier')] },
     'cube thin': { fx: { energy: -0.2, motion: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').some(c => /BIT|ALL/.test(c.from.port)), make: () => [nudge('cubit', 'chance', (rnd() - 0.6) * 0.4, 'the bit-tap drums thin out or fill back in', 1500)] },
     'cube rate': { fx: { energy: 0.3, motion: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => [K('cubit', 'rate', pick(['1/2', '1', '2'].filter(r => r !== E.mods.cubit.params.rate.choice)), 'the clock walks the wave at a new speed')] },
+    'add bouncing ball': { fx: { novelty: 1, energy: 0.3, motion: 0.4 }, ok: () => canAdd() && !E.mods.rico && E.mods.clock && routed('drums'), make: () => { A.lastAdd = performance.now(); return ricoLayer(A.prof); } },
+    'bounce shape': { fx: { novelty: 0.4, motion: 0.3 }, ok: () => E.mods.rico && E.cablesFrom('rico').length, make: () => [nudge('rico', 'bounce', (rnd() - 0.5) * 0.4, 'the ball bounces longer or dies quicker', 1500), nudge('rico', 'height', (rnd() - 0.5) * 0.3, null, 1500)] },
+    'bounce drum': { fx: { novelty: 0.5 }, ok: () => E.mods.rico && E.cablesFrom('rico', 'HIT').length, make: () => [K('rico', 'drum', pick(['SD', 'LT', 'HT', 'CP', 'RS'].filter(d => d !== E.mods.rico.params.drum.choice)), 'the ball bounces on another drum'), K('rico', 'grid', pick(['FREE', '1/32', '1/16']))] },
+    'drop the ball': { fx: { energy: 0.3, novelty: 0.3 }, ok: () => E.mods.rico && E.cablesFrom('rico', 'HIT').length && !E.mods.rico.q.length, make: () => [{ do: 'fire', mod: 'rico', type: 'drop', why: 'a bounce right now, as a fill' }] },
     'drone pedal in breaks': { fx: { novelty: 0.4 }, ok: () => routed('mantle') && typeof Song !== 'undefined' && Song.on && !['HOLD', 'BREAKS'].includes(E.mods.mantle.params.follow.choice), make: () => [K('mantle', 'follow', 'BREAKS', 'the drone will hold its chord through the breakdowns and follow the song elsewhere')] },
-    'add filter bank': { fx: { novelty: 1, motion: 0.7, bright: -0.1 }, ok: () => canAdd() && !E.mods.strata && spoolsSources().length, make: () => {
-      A.lastAdd = performance.now(); const src = pick(spoolsSources()), calm = (A.prof?.tr?.calm ?? 0.4) > 0.55, ty = pick(['BP', 'MIX', 'BP', 'LP']);
+    'add filter bank': { fx: { novelty: 1, motion: 0.7, bright: -0.1 }, ok: () => canAdd() && !E.mods.strata && bankSources().length, make: () => {
+      A.lastAdd = performance.now(); const src = pick(bankSources()), calm = (A.prof?.tr?.calm ?? 0.4) > 0.55, ty = pick(['BP', 'MIX', 'BP', 'LP']);
       return [{ do: 'say', text: `Adding Strata, a bank of four filters, on ${E.mods[src]?.name}: the scanner walks the sound from band to band${calm ? ' over many bars, like a slow vowel' : ''}.` },
         { do: 'insert', into: src, type: 'Strata', id: 'strata', set: { route: rnd() < 0.3 ? 'CHAIN' : 'PARALLEL', type: ty, freq: 0.35 + rnd() * 0.2, spread: 0.35 + rnd() * 0.3, res: 0.15 + rnd() * 0.2, scan: rnd() * 0.5, width: 0.45, motion: calm ? pick(['8', '16']) : pick(['2', '4', '8']), depth: 0.6, mix: 0.85 }, why: 'a sweeping four-band filter bank' }]; } },
     'bank scan': { fx: { motion: 0.5, bright: 0.1 }, ok: () => E.mods.strata && E.cablesFrom('strata').length, make: () => [nudge('strata', 'scan', (rnd() - 0.5) * 0.5, 'the scanner moves to another band', 2500)] },
