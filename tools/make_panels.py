@@ -86,6 +86,7 @@ PANELS = {
     'cham':    (400, 'brushed',   (64, 104, 88),   0.58, 0.40, False),  # patinated green brushed aluminium, like old anodised gear
     'cubit':   (400, 'enamel',    (78, 84, 40),    0.62, 0.44, False),  # olive enamel, like an old home-computer case
     'strata':  (360, 'hammer',    (52, 66, 92),    0.58, 0.40, False),  # slate-blue hammertone, like a rack filter bank
+    'rico':    (360, 'enamel',    (120, 84, 40),   0.62, 0.44, False),  # amber enamel, like an old pinball cabinet
     'duet':    (470, 'enamel',    (104, 34, 30),   0.72, 0.50, False),  # oxblood enamel, like a gigged-to-death guitar amp
 }
 
