@@ -301,3 +301,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Cubit**, inspired by news of ALM's Bits Happen, holds 512 single-cycle 8-bit waves in an 8×8×8 cube: X picks the family, Y bends its shape, Z lowers the resolution. In VOICE mode it is a warm 8-bit oscillator with a sub-octave and an always-on Tone low-pass. In SLOW mode the clock walks through the wave: CV out, a scale melody from its levels, and three bit-tap rhythms (bits 7, 6 and 5) that can play three drums.
 - The AI adds Cubit in slow mode, lets its levels play an idle voice and its bits play the drum machine, and changes its wave, resolution and speed during a performance.
 - **Mantle BREAKS:** the drone follows the song but holds its chord through breakdowns, bridges and the outro.
+
+## Ricochet bouncing-ball fills and Strata Follow (daily run, 11 December 2026)
+
+- **Ricochet**, inspired by SpaceKidLabs' MARBLE in the VCV Library, drops a ball that bounces faster and softer. It can drop on demand, every few bars or at the end of every song section, and then the bounce is fitted to land on the next downbeat. Grid turns it into a tight drum roll. It plays a chosen drum (never the cowbell), a falling scale melody and a CV arc of the ball's height.
+- The AI uses Ricochet to roll into each new part, changes its bounce and drum, and can drop the ball as a fill on demand.
+- **Strata Follow SONG** moves the filter bank's scan to a new band on every song section: low for verses, high for choruses.
