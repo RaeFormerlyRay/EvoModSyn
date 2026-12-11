@@ -49,22 +49,29 @@ const Strata = (() => {
     m.p('width', { label: 'Width', def: 0.35, fmt: pct, apply: () => scan() });
     m.p('motion', { label: 'Motion', steps: MOTION, def: 0, fmt: v => v === 0 ? 'OFF' : MOTION[v] + ' bar' });
     m.p('depth', { label: 'Depth', def: 0.6, fmt: pct, apply: () => scan() });
+    m.p('follow', { label: 'Follow', steps: ['OFF', 'SONG'], def: 0, small: true });
     m.p('mix', { label: 'Mix', def: 1, fmt: pct, apply: v => { dry.gain.setTargetAtTime(Math.cos(v * Math.PI / 2), now(), 0.03); wet.gain.setTargetAtTime(Math.sin(v * Math.PI / 2) * 1.3, now(), 0.03); } });
     m.p('level', { label: 'Level', def: 0.65, fmt: pct, apply: v => out.gain.setTargetAtTime(v * 1.2, now(), 0.03) });
     // Motion: a triangle sweep of SCAN over N bars, worked out at control rate (no extra audio nodes)
     m.tick = function (t0) {
       const mot = this.params.motion.choice, dt = Math.min(0.2, t0 - (this.lastT || t0)); this.lastT = t0;
+      // Follow SONG: each new song section moves the scan to its own band (verses low, choruses high, breaks between)
+      if (this.params.follow.choice === 'SONG' && typeof Song !== 'undefined' && Song.on && Song.cur !== this.sec) {
+        const first = this.sec === undefined; this.sec = Song.cur; const role = Song.sections?.[Song.cur]?.role || '';
+        if (!first || role) { const [lo, hi] = /chorus|drop|peak|final/.test(role) ? [0.65, 1] : /verse|intro/.test(role) ? [0.05, 0.4] : [0.35, 0.7];
+          this.params.scan.setNorm(lo + Math.random() * (hi - lo)); scan(t0 + 0.05); }
+      }
       if (mot === 'OFF') return;
       this.ph += dt * (E.bpm / 60) / (4 * +mot); scan(t0 + 0.05);
     };
     m.inAudio('IN', inp, 'audio in');
     m.inEvent('RST', function () { this.ph = 0; }, 'restart the Motion sweep');
     m.outAudio('OUT', out, 'the filter bank');
-    m.layout = [{ custom: 'strata' }, { k: ['route', 'type', 'freq', 'spread', 'res', 'scan', 'width', 'motion', 'depth', 'mix', 'level'], cls: 'kgrid six' }];
+    m.layout = [{ custom: 'strata' }, { k: ['route', 'type', 'freq', 'spread', 'res', 'scan', 'width', 'motion', 'depth', 'follow', 'mix', 'level'], cls: 'kgrid six' }];
     wire(); tune(); reso(); scan();
     return m;
   }
-  Mods.TYPES.Strata = { label: 'Strata filter bank', desc: 'four filters Spread apart around Freq (Type LP, BP, HP or MIX: low, two bands, high), in PARALLEL or as a CHAIN; SCAN morphs the output from one filter to the next with Width blending neighbours, so a sound walks through the bands like a slow wah or vowel; Motion sweeps Scan over 1-16 bars (Depth); Resonance stays below ringing; Mix, Level; IN, RST, OUT', prefix: 'strata', make: id => StrataMod(id) };
+  Mods.TYPES.Strata = { label: 'Strata filter bank', desc: 'four filters Spread apart around Freq (Type LP, BP, HP or MIX: low, two bands, high), in PARALLEL or as a CHAIN; SCAN morphs the output from one filter to the next with Width blending neighbours, so a sound walks through the bands like a slow wah or vowel; Motion sweeps Scan over 1-16 bars (Depth); Follow SONG moves Scan to a new band on every song section (verses low, choruses high); Resonance stays below ringing; Mix, Level; IN, RST, OUT', prefix: 'strata', make: id => StrataMod(id) };
 
   // panel: the four filter curves, each as bright as its share of the output, and the scan position as a marker
   UI.customs.strata = (m, el) => {
