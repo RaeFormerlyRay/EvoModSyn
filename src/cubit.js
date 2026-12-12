@@ -44,9 +44,12 @@ const Cubit = (() => {
   // the band-limited PeriodicWave of a cube cell (24 harmonics: the stepped corners stay soft)
   function periodic(x, y, z) {
     const key = x * 64 + y * 8 + z; if (pw.has(key)) return pw.get(key);
-    const f = wave(x, y, z), H = 24, re = new Float32Array(H + 1), im = new Float32Array(H + 1);
+    const w = fromSteps(wave(x, y, z)); pw.set(key, w); return w;
+  }
+  function fromSteps(f) {
+    const H = 24, re = new Float32Array(H + 1), im = new Float32Array(H + 1);
     for (let k = 1; k <= H; k++) { let a = 0, b = 0; for (let i = 0; i < N; i++) { const s = (f[i] - 127.5) / 127.5, ph = 2 * Math.PI * k * (i + 0.5) / N; a += s * Math.cos(ph); b += s * Math.sin(ph); } re[k] = 2 * a / N / (1 + k * 0.04); im[k] = 2 * b / N / (1 + k * 0.04); }
-    const w = ctx.createPeriodicWave(re, im); pw.set(key, w); return w;
+    return ctx.createPeriodicWave(re, im);
   }
 
   function CubitMod(id) {
@@ -58,7 +61,9 @@ const Cubit = (() => {
     o.start(); sub.start();
     m.tap = tap; m.last = 57; m.i = -1; m.acc = 0; m.prev = 0; m.pos = -1; m.f0 = 110; m.on = false;
     const cell = () => [m.params.x.value, m.params.y.value, m.params.z.value];
-    const setWave = () => { if (!m.params.z) return; const [x, y, z] = cell(); o.setPeriodicWave(periodic(x, y, z)); m.wave = wave(x, y, z); m.ui?.wave?.(); };
+    const setWave = () => { if (!m.params.z) return; const [x, y, z] = cell(); o.setPeriodicWave(periodic(x, y, z)); m.wave = wave(x, y, z); m.drawn = false; m.ui?.wave?.(); };
+    // a hand-drawn wave (from the panel) becomes the oscillator too
+    m.useDrawn = () => { if (m.wave) o.setPeriodicWave(fromSteps(m.wave)); };
     const slow = () => m.params.mode?.choice === 'SLOW';
     // the oscillator only runs (and costs CPU) in VOICE mode
     const run = on => { if (on === m.on) return; m.on = on; o.frequency.setValueAtTime(on ? m.f0 : 0, now()); sub.frequency.setValueAtTime(on ? m.f0 / 2 : 0, now()); if (!on) vca.gain.setTargetAtTime(0, now(), 0.02); };
@@ -121,6 +126,16 @@ const Cubit = (() => {
     const c = UI.h('canvas', 'scr'); el.append(c);
     let cx = null, cur = -1, glow = 0;
     m.ui = Object.assign(m.ui || {}, { hit: i => { cur = i; glow = 1; }, wave: () => {} });
+    // draw your own wave: drag across the bars (it stays until a cube knob moves)
+    c.title = 'drag to draw your own wave'; c.style.cursor = 'crosshair';
+    let drawing = false, lastI = -1;
+    const paint = ev => {
+      const r = c.getBoundingClientRect(), i = Math.floor(clamp((ev.clientX - r.left - 4) / (r.width - 8), 0, 0.999) * N), v = Math.round(clamp(1 - (ev.clientY - r.top - 14) / (r.height - 28), 0, 1) * 255);
+      if (!m.wave) return; m.wave = m.wave.slice(); const a = lastI < 0 ? i : lastI; for (let k = Math.min(a, i); k <= Math.max(a, i); k++) m.wave[k] = v; lastI = i; m.drawn = true;
+    };
+    c.addEventListener('pointerdown', ev => { drawing = true; lastI = -1; c.setPointerCapture(ev.pointerId); paint(ev); });
+    c.addEventListener('pointermove', ev => { if (drawing) paint(ev); });
+    c.addEventListener('pointerup', () => { if (!drawing) return; drawing = false; m.useDrawn?.(); });
     UI.anim(() => {
       if (!cx) cx = UI.fitCanvas(c, 78);
       const { g, w, h: H } = cx; g.clearRect(0, 0, w, H);
@@ -129,7 +144,7 @@ const Cubit = (() => {
         g.fillStyle = lit ? `rgba(240,250,190,${0.6 + glow * 0.4})` : '#c8d86a99'; g.fillRect(4 + i * bw + 1, top + hh - bh, bw - 2, bh);
         [7, 6, 5].forEach((b, k) => { if (v >> b & 1) { g.fillStyle = ['#ffb35a', '#8fd0ff', '#e7a6ff'][k]; g.fillRect(4 + i * bw + bw / 2 - 1, H - 11 + k * 3, 2, 2); } }); });
       g.fillStyle = '#eef5c8'; g.font = '10px "JetBrains Mono", monospace';
-      g.fillText(`${m.params.mode.choice} · ${FAM[m.params.x.value]} y${m.params.y.value} · ${RES[m.params.z.value]} levels`, 4, 10);
+      g.fillText(m.drawn ? `${m.params.mode.choice} · your drawn wave` : `${m.params.mode.choice} · ${FAM[m.params.x.value]} y${m.params.y.value} · ${RES[m.params.z.value]} levels`, 4, 10);
       glow *= 0.85;
     });
   };
