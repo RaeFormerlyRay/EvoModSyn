@@ -295,7 +295,9 @@ const Mods = (() => {
       this.pos = np;
       const p = this.pos, t = e.time;
       E.at(t, () => this.ui?.cursor(p));
-      INST.forEach((ins, i) => { const v = this.pat[i][p]; if (v && !this.mute[i]) this.hit(ins, t, v === 2 ? 1 : 0.7); });
+      // a drummer module (flourish.js) can hold some of the pattern back for a fill or a one-bar variation
+      const dk = this.duck && t >= this.duck.from && t < this.duck.until ? this.duck.drop : null;
+      INST.forEach((ins, i) => { const v = this.pat[i][p]; if (v && !this.mute[i] && !(dk && dk.has(ins))) this.hit(ins, t, v === 2 ? 1 : 0.7); });
     }, 'clock in');
     m.inEvent('TRIG', function (e) { this.hit(e.inst && INST.includes(e.inst) ? e.inst : this.params.trigv.choice, e.time, e.vel ?? 0.8); }, 'trigger one voice (or the instrument a rhythm generator names)');
     m.inEvent('TRIG2', function (e) { this.hit(e.inst && INST.includes(e.inst) ? e.inst : this.params.trigv.choice, e.time, e.vel ?? 0.8); }, 'a second trigger input, so two rhythm sources can play the drums at once');
