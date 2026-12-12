@@ -88,6 +88,7 @@ PANELS = {
     'strata':  (360, 'hammer',    (52, 66, 92),    0.58, 0.40, False),  # slate-blue hammertone, like a rack filter bank
     'rico':    (360, 'enamel',    (120, 84, 40),   0.62, 0.44, False),  # amber enamel, like an old pinball cabinet
     'flo':     (360, 'hammer',    (104, 52, 44),   0.60, 0.42, False),  # oxblood hammertone, like an old drum-machine case
+    'cdj':     (1000, 'hammer',    (38, 38, 42),    0.70, 0.40, False),  # charcoal hammertone, like a club CDJ that has done a thousand gigs
 }
 
 

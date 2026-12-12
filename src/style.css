@@ -451,6 +451,14 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .knob.locked::after{content:'LOCK';position:absolute;top:-2px;right:-2px;font:8px var(--f-mono);color:var(--warn);letter-spacing:.06em}
 .mod-h .modlock{margin-left:auto;border:1px solid #ffffff22;background:#00000055;color:var(--ink-dim);font:9px var(--f-mono);letter-spacing:.08em;padding:1px 5px;border-radius:3px;cursor:pointer}
 .mod-h .modlock.on{color:var(--warn);border-color:var(--warn)}
+/* CDJ Deck (cdj.js) */
+.cdj .pb.cdjb{padding:2px 0;font-size:9px;letter-spacing:.04em}
+.cdj .pb.cdjb.lit{background:var(--stripe,#e0533d);color:#140c0a;border-color:transparent}
+.cdj .pb.cdjb[data-op^="hot"]{border-bottom:2px solid var(--hc)}
+.cdj .pb.cdjb[data-op^="hot"].lit{background:var(--hc)}
+.cdj .pb.cdjb.ai{box-shadow:0 0 0 1px var(--ai),0 0 12px var(--ai)}
+.cdj .cdjdeck.drop canvas{outline:2px dashed var(--ai)}
+.cdj .knob.sm{width:46px}
 /* Next step field: one change to the patch that is playing */
 .nextfield .hint{text-transform:none;letter-spacing:0;font-family:inherit;color:var(--ink-faint)}
 .nextrow{flex-wrap:nowrap;align-items:stretch}
