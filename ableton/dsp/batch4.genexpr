@@ -1,0 +1,1130 @@
+// ================================================================ batch 4
+// effects. Delay memory lives in Data fxb: each effect instance owns
+// @FXS_<id>@ samples from @FXB_<id>@. Every effect takes L and R (R falls
+// back to L when nothing is patched) and gives L and R.
+// glob tables: 640.. HALLS space scale, 650.. diffusion, 660.. motion,
+// 670.. ECHOES divisions (beats), 760.. PUMP rates, 770.. STUTTER slices,
+// 775.. STUTTER lengths, 780.. PRISM intervals, 800.. SYMPATHY chords (c*4),
+// 830.. chord sizes, 840.. VOWEL formants (v*3).
+
+// read a ring of size n at fxb[base..] dl samples behind write count wc
+dlr(base, n, wc, dl) {
+	rp = wc - clamp(dl, 0, n - 2);
+	rp = rp - floor(rp / n) * n;
+	i0 = floor(rp);
+	fr = rp - i0;
+	a = peek(fxb, base + i0, 0);
+	i1 = i0 + 1;
+	if (i1 >= n) {
+		i1 = 0;
+	}
+	return a + (peek(fxb, base + i1, 0) - a) * fr;
+}
+dlw(base, n, wc, x) {
+	poke(fxb, x, base + wc % n, 0);
+	return x;
+}
+// octave-style pitch shifter: two taps sweeping a window w over a ring,
+// crossfaded with a sine window. phase in st k.
+pshift(d, s, k, base, n, wc, ratio, w) {
+	ph = fract(peek(d, s * 128 + k, 0) + (1 - ratio) / w);
+	poke(d, ph, s * 128 + k, 0);
+	ph2 = fract(ph + 0.5);
+	return dlr(base, n, wc, ph * w + 1) * sin(3.14159265 * ph) + dlr(base, n, wc, ph2 * w + 1) * sin(3.14159265 * ph2);
+}
+// second-order allpass in z^-2 for the Hilbert pair, state d[i..i+3]
+hap(d, i, x, cc) {
+	x1 = peek(d, i, 0);
+	x2 = peek(d, i + 1, 0);
+	y1 = peek(d, i + 2, 0);
+	y2 = peek(d, i + 3, 0);
+	y = cc * (x + y2) - x2;
+	poke(d, x, i, 0);
+	poke(d, x1, i + 1, 0);
+	poke(d, y, i + 2, 0);
+	poke(d, y1, i + 3, 0);
+	return y;
+}
+// R input, or L when R is not patched
+inr(c, b, s, xl) {
+	xr = xl;
+	if (srcof(c, s, 1) > 0.5) {
+		xr = inp(c, b, s, 1);
+	}
+	return xr;
+}
+// running peak of |x| at st k for the meters
+pkst(d, s, k, x) {
+	pv = max(abs(x), peek(d, s * 128 + k, 0) * 0.9995);
+	poke(d, pv, s * 128 + k, 0);
+	return pv;
+}
+
+// HALLS: predelay, 4 diffusers, 8-line feedback network, shimmer.
+// memory: lines 8 x 8192, predelay 16384, diffusers 4 x 1024, shimmer 4096.
+// state 0 write count, 1-8 line damping, 9-10 tone, 11-12 low cut, 13 lfo,
+// 14 shimmer phase, 15 last shimmer, 16-17 meters
+m_halls(c, b, d, g, s) {
+	base = @FXB_halls@ + (s - @BASE_halls@) * @FXS_halls@;
+	typ = stp(prm(c, s, 0), 6);
+	t60 = expm(prm(c, s, 1), 0.2, 16);
+	sz = prm(c, s, 2);
+	damp = prm(c, s, 3);
+	pre = prm(c, s, 4) * 250;
+	tone = expm(prm(c, s, 5), 800, 18000);
+	locut = expm(prm(c, s, 6), 20, 1000);
+	modd = prm(c, s, 7) * peek(g, 660 + typ, 0);
+	shim = prm(c, s, 8) * 0.8;
+	wid = prm(c, s, 9) * 1.5;
+	mix = prm(c, s, 10);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	wc = (sg(d, s, 0) + 1) % 1048576;
+	ss(d, s, 0, wc);
+	sr48 = samplerate / 48000;
+	scl = peek(g, 640 + typ, 0) * (0.4 + sz * 1.2) * sr48;
+	dif = peek(g, 650 + typ, 0);
+	// predelay
+	pb = base + 65536;
+	chk = dlw(pb, 16384, wc, (xl + xr) * 0.5);
+	x = dlr(pb, 16384, wc, max(1, pre * 0.001 * samplerate));
+	// diffusers
+	for (k = 0; k < 4; k += 1) {
+		ab = base + 81920 + k * 1024;
+		al = 142;
+		if (k == 1) {
+			al = 107;
+		} else if (k == 2) {
+			al = 379;
+		} else if (k == 3) {
+			al = 277;
+		}
+		dv = dlr(ab, 1024, wc, min(al * (0.5 + sz) * sr48, 1020));
+		v = x - dif * dv;
+		chk = dlw(ab, 1024, wc, v);
+		x = dv + dif * v;
+	}
+	x = x + sg(d, s, 15) * shim;
+	lph = fract(sg(d, s, 13) + 0.31 / samplerate);
+	ss(d, s, 13, lph);
+	fcd = expm(1 - damp, 1500, 18000);
+	sum = 0;
+	wl = 0;
+	wr = 0;
+	y0 = 0;
+	y1 = 0;
+	// read the lines (lengths in samples at 48 kHz, times the space scale)
+	for (k = 0; k < 8; k += 1) {
+		ln = 1116;
+		if (k == 1) {
+			ln = 1356;
+		} else if (k == 2) {
+			ln = 1557;
+		} else if (k == 3) {
+			ln = 1617;
+		} else if (k == 4) {
+			ln = 1891;
+		} else if (k == 5) {
+			ln = 2083;
+		} else if (k == 6) {
+			ln = 2333;
+		} else if (k == 7) {
+			ln = 2539;
+		}
+		ln = min(ln * scl, 8000);
+		if (k < 2) {
+			ln = ln + sin(6.2831853 * (lph + k * 0.37)) * modd * 12 * sr48;
+		}
+		y = dlr(base + k * 8192, 8192, wc, ln);
+		y = olp(d, s * 128 + 1 + k, y, fcd) * pow(10, -3 * ln / (t60 * samplerate));
+		ss(d, s, 20 + k, y);
+		sum = sum + y;
+		if (k % 2 == 0) {
+			wl = wl + y * (1 - (k % 4));
+		} else {
+			wr = wr + y * (2 - (k % 4));
+		}
+		if (k == 0) {
+			y0 = y;
+		} else if (k == 1) {
+			y1 = y;
+		}
+	}
+	// Householder feedback plus the diffused input, alternating sign
+	for (k = 0; k < 8; k += 1) {
+		chk = dlw(base + k * 8192, 8192, wc, sg(d, s, 20 + k) - sum * 0.25 + x * (1 - (k % 2) * 2) * 0.5);
+	}
+	// shimmer: an octave up, fed back into the tank
+	shb = base + 86016;
+	chk = dlw(shb, 4096, wc, (y0 + y1) * 0.5);
+	ss(d, s, 15, pshift(d, s, 14, shb, 4096, wc, 2, 2048 * sr48));
+	mid = (wl + wr) * 0.5;
+	sid = (wl - wr) * 0.5 * wid;
+	wl = mid + sid;
+	wr = mid - sid;
+	wl = olp(d, s * 128 + 9, wl, tone);
+	wr = olp(d, s * 128 + 10, wr, tone);
+	wl = wl - olp(d, s * 128 + 11, wl, locut);
+	wr = wr - olp(d, s * 128 + 12, wr, locut);
+	ol = xl * (1 - mix) + wl * mix * 0.6;
+	orr = xr * (1 - mix) + wr * mix * 0.6;
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, wl * 0.6, 0, 48);
+	pl = pkst(d, s, 16, xl);
+	pr = pkst(d, s, 17, wl + wr);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, pl);
+		dput(s, 65, pr);
+		for (k = 0; k < 8; k += 1) {
+			dput(s, 80 + k, abs(sg(d, s, 20 + k)));
+		}
+	}
+	return sk;
+}
+
+// ECHOES: stereo rings of 131072. state 0 write count, 1 smoothed time,
+// 2 wow phase, 3-6 tone/low cut, 7 duck env, 8-9 last echo, 10-13 cloud drift, 14 meter
+m_echoes(c, b, d, g, s) {
+	base = @FXB_echoes@ + (s - @BASE_echoes@) * @FXS_echoes@;
+	md = stp(prm(c, s, 0), 5);
+	syn = prm(c, s, 1) > 0.5;
+	tms = expm(prm(c, s, 3), 20, 2000);
+	fb = prm(c, s, 4) * 1.1;
+	wow = prm(c, s, 5);
+	drv = prm(c, s, 6);
+	tone = expm(prm(c, s, 7), 600, 16000);
+	locut = expm(prm(c, s, 8), 20, 1500);
+	duck = prm(c, s, 9);
+	frz = prm(c, s, 10) > 0.5;
+	mix = prm(c, s, 11);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	wc = (sg(d, s, 0) + 1) % 1048576;
+	ss(d, s, 0, wc);
+	tgt = tms * 0.001 * samplerate;
+	if (syn) {
+		tgt = peek(g, 670 + stp(prm(c, s, 2), 10), 0) * max(peek(g, 2, 0), 1);
+	}
+	tgt = clamp(tgt * pow(2, inp(c, b, s, 2)), 16, 130000);
+	slew = 0.0004;
+	if (md == 1) {
+		slew = 0.004;
+	}
+	dl = sg(d, s, 1);
+	dl = dl + (tgt - dl) * slew;
+	if (dl < 1) {
+		dl = tgt;
+	}
+	ss(d, s, 1, dl);
+	wph = fract(sg(d, s, 2) + 0.7 / samplerate);
+	ss(d, s, 2, wph);
+	dm = dl;
+	if (md != 1) {
+		dm = dl * (1 + wow * 0.0035 * sin(6.2831853 * wph) + wow * 0.0006 * sin(6.2831853 * wph * 13));
+	}
+	yl = 0;
+	yr = 0;
+	if (md == 3) {
+		yl = (dlr(base, 131072, wc, dm) + dlr(base, 131072, wc, dm * 0.66) * 0.7 + dlr(base, 131072, wc, dm * 0.33) * 0.5) * 0.6;
+		yr = (dlr(base + 131072, 131072, wc, dm) + dlr(base + 131072, 131072, wc, dm * 0.75) * 0.7 + dlr(base + 131072, 131072, wc, dm * 0.4) * 0.5) * 0.6;
+	} else if (md == 4) {
+		if (peek(glob, 17, 0) > 0.5) {
+			for (k = 0; k < 4; k += 1) {
+				ss(d, s, 10 + k, clamp(sg(d, s, 10 + k) * 0.995 + noise() * 0.02, -1, 1));
+			}
+		}
+		yl = (dlr(base, 131072, wc, dm * (1 + sg(d, s, 10) * 0.03)) + dlr(base, 131072, wc, dm * (0.53 + sg(d, s, 11) * 0.03))) * 0.6;
+		yr = (dlr(base + 131072, 131072, wc, dm * (0.77 + sg(d, s, 12) * 0.03)) + dlr(base + 131072, 131072, wc, dm * (0.31 + sg(d, s, 13) * 0.03))) * 0.6;
+	} else {
+		yl = dlr(base, 131072, wc, dm);
+		yr = dlr(base + 131072, 131072, wc, dm);
+	}
+	fl = yl;
+	fr = yr;
+	if (md != 1) {
+		fl = tanh(fl * (1 + drv * 3)) / (1 + drv * 1.5);
+		fr = tanh(fr * (1 + drv * 3)) / (1 + drv * 1.5);
+	}
+	fl = olp(d, s * 128 + 3, fl, tone);
+	fr = olp(d, s * 128 + 4, fr, tone);
+	fl = fl - olp(d, s * 128 + 5, fl, locut);
+	fr = fr - olp(d, s * 128 + 6, fr, locut);
+	fk = fb;
+	il = xl;
+	ir = xr;
+	if (frz) {
+		fk = 1;
+		il = 0;
+		ir = 0;
+	}
+	if (md == 2) {
+		chk = dlw(base, 131072, wc, (il + ir) * 0.5 + fr * fk);
+		chk = dlw(base + 131072, 131072, wc, fl * fk);
+	} else {
+		chk = dlw(base, 131072, wc, il + fl * fk);
+		chk = dlw(base + 131072, 131072, wc, ir + fr * fk);
+	}
+	ev = max(abs(xl + xr) * 0.5, sg(d, s, 7) * exp(-8 / samplerate));
+	ss(d, s, 7, ev);
+	dk = 1 - duck * clamp(ev * 3, 0, 1);
+	ol = xl * (1 - mix) + yl * mix * dk;
+	orr = xr * (1 - mix) + yr * mix * dk;
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, yl, 0, 32);
+	pkv = pkst(d, s, 14, yl + yr);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, dl / samplerate);
+		dput(s, 65, pkv);
+		dput(s, 66, pkst(d, s, 15, xl));
+		dput(s, 67, dk);
+		dput(s, 68, fk);
+		dput(s, 69, wph);
+	}
+	return sk;
+}
+
+// ENSEMBLE: rings of 4096 per side. state 0 write count, 1 lfo, 2 slow lfo,
+// 3-4 last wet (feedback)
+m_ensemble(c, b, d, s) {
+	base = @FXB_ensemble@ + (s - @BASE_ensemble@) * @FXS_ensemble@;
+	md = stp(prm(c, s, 0), 5);
+	rate = expm(prm(c, s, 1), 0.03, 12);
+	dep = prm(c, s, 2);
+	fb = (prm(c, s, 3) * 2 - 1) * 0.95;
+	wid = prm(c, s, 4);
+	mix = prm(c, s, 5);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	wc = (sg(d, s, 0) + 1) % 1048576;
+	ss(d, s, 0, wc);
+	ph = fract(sg(d, s, 1) + rate / samplerate);
+	ss(d, s, 1, ph);
+	ph2 = fract(sg(d, s, 2) + rate * 0.13 / samplerate);
+	ss(d, s, 2, ph2);
+	ms = samplerate * 0.001;
+	off = wid * 0.5;
+	wl = 0;
+	wr = 0;
+	fbk = fb * 0.3;
+	dll = 0;
+	if (md == 0) {
+		wl = dlr(base, 4096, wc, (12 + 7 * dep * (0.5 + 0.5 * sin(6.2831853 * ph))) * ms);
+		wr = dlr(base + 4096, 4096, wc, (12 + 7 * dep * (0.5 + 0.5 * sin(6.2831853 * (ph + off)))) * ms);
+		dll = 12 + 7 * dep * (0.5 + 0.5 * sin(6.2831853 * ph));
+	} else if (md == 1) {
+		for (k = 0; k < 3; k += 1) {
+			mo = 0.5 + 0.35 * sin(6.2831853 * (ph + k / 3)) + 0.15 * sin(6.2831853 * (ph2 + k / 3));
+			wl = wl + dlr(base, 4096, wc, (8 + 6 * dep * mo) * ms);
+			mo = 0.5 + 0.35 * sin(6.2831853 * (ph + k / 3 + off)) + 0.15 * sin(6.2831853 * (ph2 + k / 3 + off));
+			wr = wr + dlr(base + 4096, 4096, wc, (8 + 6 * dep * mo) * ms);
+		}
+		wl = wl * 0.45;
+		wr = wr * 0.45;
+		dll = 8 + 6 * dep * (0.5 + 0.35 * sin(6.2831853 * ph));
+	} else if (md == 2) {
+		tri = 1 - 4 * abs(ph - 0.5);
+		al = dlr(base, 4096, wc, (5 + 1.5 * dep * tri) * ms);
+		ar = dlr(base + 4096, 4096, wc, (5 - 1.5 * dep * tri) * ms);
+		wl = al - ar * 0.35 * wid;
+		wr = ar - al * 0.35 * wid;
+		dll = 5 + 1.5 * dep * tri;
+	} else if (md == 3) {
+		wl = dlr(base, 4096, wc, (0.4 + 5 * dep * (0.5 + 0.5 * sin(6.2831853 * ph))) * ms);
+		wr = dlr(base + 4096, 4096, wc, (0.4 + 5 * dep * (0.5 + 0.5 * sin(6.2831853 * (ph + off)))) * ms);
+		fbk = fb;
+		dll = 0.4 + 5 * dep * (0.5 + 0.5 * sin(6.2831853 * ph));
+	} else {
+		dll = 3 + 3 * dep * sin(6.2831853 * ph);
+		wl = dlr(base, 4096, wc, dll * ms);
+		wr = dlr(base + 4096, 4096, wc, (3 + 3 * dep * sin(6.2831853 * (ph + off))) * ms);
+		fbk = fb;
+	}
+	chk = dlw(base, 4096, wc, xl + sg(d, s, 3) * fbk);
+	chk = dlw(base + 4096, 4096, wc, xr + sg(d, s, 4) * fbk);
+	ss(d, s, 3, wl);
+	ss(d, s, 4, wr);
+	dryl = xl;
+	dryr = xr;
+	if (md == 4) {
+		// through-zero: the dry path runs 3 ms late so the wet one can pass it
+		dryl = dlr(base, 4096, wc, 3 * ms);
+		dryr = dlr(base + 4096, 4096, wc, 3 * ms);
+	}
+	ol = dryl * (1 - mix * 0.5) + wl * mix * 0.7;
+	orr = dryr * (1 - mix * 0.5) + wr * mix * 0.7;
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, wl, 0, 16);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, ph);
+		dput(s, 65, dll);
+		dput(s, 66, pkst(d, s, 5, wl + wr));
+	}
+	return sk;
+}
+
+// PHASE 12: first-order allpass chains. state 0 lfo, 1 env, 2-3 last out,
+// 10..33 left stages (x1, y1), 40..63 right stages
+m_phaser(c, b, d, s) {
+	ns = 4;
+	sv = stp(prm(c, s, 0), 4);
+	if (sv == 1) {
+		ns = 6;
+	} else if (sv == 2) {
+		ns = 8;
+	} else if (sv == 3) {
+		ns = 12;
+	}
+	rate = expm(prm(c, s, 1), 0.02, 10);
+	dep = prm(c, s, 2);
+	cen = expm(prm(c, s, 3), 120, 4000);
+	spr = 1 + prm(c, s, 4) * 1.5;
+	regen = prm(c, s, 5) * 0.85;
+	stv = prm(c, s, 6) * 0.5;
+	tri = prm(c, s, 7) > 0.5;
+	usenv = prm(c, s, 8) > 0.5;
+	mix = prm(c, s, 9);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	ph = fract(sg(d, s, 0) + rate / samplerate);
+	ss(d, s, 0, ph);
+	ev = max(abs(xl + xr) * 0.5, sg(d, s, 1) * exp(-20 / samplerate));
+	ss(d, s, 1, ev);
+	swl = 0;
+	swr = 0;
+	if (usenv) {
+		swl = clamp(ev * 3, 0, 1);
+		swr = swl;
+	} else if (tri) {
+		swl = 1 - 2 * abs(ph - 0.5);
+		swr = 1 - 2 * abs(fract(ph + stv) - 0.5);
+	} else {
+		swl = 0.5 + 0.5 * sin(6.2831853 * ph);
+		swr = 0.5 + 0.5 * sin(6.2831853 * (ph + stv));
+	}
+	swl = clamp(swl + inp(c, b, s, 2), 0, 1);
+	swr = clamp(swr + inp(c, b, s, 2), 0, 1);
+	yl = 0;
+	yr = 0;
+	for (ch = 0; ch < 2; ch += 1) {
+		sw = swl;
+		x = xl + sg(d, s, 2) * regen;
+		o = 10;
+		if (ch == 1) {
+			sw = swr;
+			x = xr + sg(d, s, 3) * regen;
+			o = 40;
+		}
+		fc = cen * pow(2, (sw - 0.5) * dep * 6);
+		t1 = tan(3.14159265 * clamp(fc * spr, 20, samplerate * 0.45) / samplerate);
+		t2 = tan(3.14159265 * clamp(fc / spr, 20, samplerate * 0.45) / samplerate);
+		a1 = (t1 - 1) / (t1 + 1);
+		a2 = (t2 - 1) / (t2 + 1);
+		for (k = 0; k < ns; k += 1) {
+			aa = a1;
+			if (k % 2 == 1) {
+				aa = a2;
+			}
+			px = sg(d, s, o + k * 2);
+			py = sg(d, s, o + k * 2 + 1);
+			y = aa * x + px - aa * py;
+			ss(d, s, o + k * 2, x);
+			ss(d, s, o + k * 2 + 1, y);
+			x = y;
+		}
+		if (ch == 0) {
+			yl = x;
+			ss(d, s, 2, x);
+		} else {
+			yr = x;
+			ss(d, s, 3, x);
+		}
+	}
+	ol = xl * (1 - mix * 0.5) + yl * mix * 0.5;
+	orr = xr * (1 - mix * 0.5) + yr * mix * 0.5;
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, ol, 0, 16);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, cen * pow(2, (swl - 0.5) * dep * 6));
+		dput(s, 65, cen * pow(2, (swr - 0.5) * dep * 6));
+		dput(s, 66, ns);
+		dput(s, 67, spr);
+	}
+	return sk;
+}
+
+// HEAT: per side state at ch*8: 0 tight lp, 1 tone lp, 2 hold value, 3 hold phase;
+// 20 meter in, 21 meter out
+m_heat(c, b, d, s) {
+	mdl = stp(prm(c, s, 0), 6);
+	drv = clamp(prm(c, s, 1) + inp(c, b, s, 2), 0, 1);
+	bias = prm(c, s, 2) * 2 - 1;
+	bits = 1 + prm(c, s, 3) * 11;
+	srt = expm(prm(c, s, 4), 300, 24000);
+	tight = expm(prm(c, s, 5), 20, 800);
+	tone = prm(c, s, 6) * 2 - 1;
+	lvl = prm(c, s, 7);
+	mix = prm(c, s, 8);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	gn = 1 + drv * drv * 30;
+	ol = 0;
+	orr = 0;
+	for (ch = 0; ch < 2; ch += 1) {
+		x = xl;
+		if (ch == 1) {
+			x = xr;
+		}
+		o = ch * 8;
+		h = x - olp(d, s * 128 + o, x, tight);
+		u = h * gn;
+		y = 0;
+		if (mdl == 0) {
+			y = tanh(u + bias * 0.4) - tanh(bias * 0.4);
+		} else if (mdl == 1) {
+			v = u * 0.7 + bias * 0.2;
+			y = v / (1 + abs(v)) * 1.4;
+		} else if (mdl == 2) {
+			y = clamp(u * 3 + bias * 0.5, -1, 1) * 0.8;
+		} else if (mdl == 3) {
+			y = sin(u * 1.5 + bias * 1.5707963);
+		} else if (mdl == 4) {
+			y = tanh(abs(u) * 2 - 0.6 * (1 - bias)) * 0.9;
+		} else {
+			q = pow(2, bits - 1);
+			y = floor(tanh(u) * q + 0.5) / q;
+			if (srt < 23000) {
+				hp = sg(d, s, o + 3) + srt / samplerate;
+				if (hp >= 1) {
+					hp = hp - 1;
+					ss(d, s, o + 2, y);
+				}
+				ss(d, s, o + 3, hp);
+				y = sg(d, s, o + 2);
+			}
+		}
+		lp = olp(d, s * 128 + o + 1, y, 2500);
+		if (tone < 0) {
+			y = y + (lp - y) * (-tone);
+		} else {
+			y = y + (y - lp) * tone * 0.8;
+		}
+		y = x * (1 - mix) + y * lvl * 0.9 * mix;
+		if (ch == 0) {
+			ol = y;
+		} else {
+			orr = y;
+		}
+	}
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, ol, zcross(d, s, xl), 4);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, pkst(d, s, 20, xl));
+		dput(s, 65, pkst(d, s, 21, ol));
+		dput(s, 66, gn);
+	}
+	return sk;
+}
+
+// BODE: Hilbert pair (4 + 4 sections) and an oscillator. state 0 write count,
+// 1 phase, 2 path B delay, 3 tone, 4 spiral out, 20..51 sections
+m_bode(c, b, d, s) {
+	base = @FXB_bode@ + (s - @BASE_bode@) * @FXS_bode@;
+	shf = (prm(c, s, 0) * 2 - 1) * 500 + inp(c, b, s, 2) * 500;
+	md = stp(prm(c, s, 1), 3);
+	fb = prm(c, s, 2) * 0.95;
+	dt = expm(prm(c, s, 3), 10, 1500);
+	tone = expm(prm(c, s, 4), 500, 16000);
+	mix = prm(c, s, 5);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	wc = (sg(d, s, 0) + 1) % 1048576;
+	ss(d, s, 0, wc);
+	x = (xl + xr) * 0.5 + sg(d, s, 4) * fb;
+	pa = hap(d, s * 128 + 20, x, 0.4794008655);
+	pa = hap(d, s * 128 + 24, pa, 0.8762184935);
+	pa = hap(d, s * 128 + 28, pa, 0.9765975895);
+	pa = hap(d, s * 128 + 32, pa, 0.9974992559);
+	pbv = hap(d, s * 128 + 36, x, 0.1617584983);
+	pbv = hap(d, s * 128 + 40, pbv, 0.7330289323);
+	pbv = hap(d, s * 128 + 44, pbv, 0.9453497003);
+	pbv = hap(d, s * 128 + 48, pbv, 0.9905991566);
+	bq = sg(d, s, 2);
+	ss(d, s, 2, pbv);
+	ph = fract(sg(d, s, 1) + shf / samplerate);
+	ss(d, s, 1, ph);
+	co = cos(6.2831853 * ph);
+	si = sin(6.2831853 * ph);
+	up = pa * co - bq * si;
+	dn = pa * co + bq * si;
+	wl = up;
+	wr = up;
+	if (md == 1) {
+		wr = dn;
+	} else if (md == 2) {
+		wl = x * si;
+		wr = wl;
+	}
+	sp = olp(d, s * 128 + 3, wl, tone);
+	chk = dlw(base, 73728, wc, sp);
+	ss(d, s, 4, dlr(base, 73728, wc, dt * 0.001 * samplerate));
+	ol = xl * (1 - mix) + wl * mix;
+	orr = xr * (1 - mix) + wr * mix;
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, wl, zcross(d, s, x), 6);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, shf);
+		dput(s, 65, ph);
+		dput(s, 66, pkst(d, s, 5, x));
+		dput(s, 67, pkst(d, s, 6, wl));
+	}
+	return sk;
+}
+
+// SYMPATHY: six plucked-string loops of 4096. state 0 write count, 10+k loop
+// length, 16+k loop gain, 22+k loop lowpass, 28+k energy, 34+k note
+m_sympathy(c, b, d, g, s) {
+	base = @FXB_sympathy@ + (s - @BASE_sympathy@) * @FXS_sympathy@;
+	root = stp(prm(c, s, 0), 12);
+	chd = stp(prm(c, s, 1), 7);
+	oc = stp(prm(c, s, 2), 4) + 2;
+	body = stp(prm(c, s, 3), 3);
+	t60 = expm(prm(c, s, 4), 0.2, 12);
+	bright = prm(c, s, 5);
+	damp = prm(c, s, 6);
+	spr = prm(c, s, 7);
+	exc = prm(c, s, 8) * 2;
+	mix = prm(c, s, 9);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	wc = (sg(d, s, 0) + 1) % 1048576;
+	ss(d, s, 0, wc);
+	if (peek(glob, 17, 0) > 0.5) {
+		nn = peek(g, 830 + chd, 0);
+		bs = (oc - 4) * 12 + root;
+		if (srcof(c, s, 2) > 0.5) {
+			bs = floor(inp(c, b, s, 2) * 12 + 0.5) + (oc - 4) * 12;
+		}
+		for (k = 0; k < 6; k += 1) {
+			nt = bs + peek(g, 800 + chd * 4 + k % nn, 0) + 12 * floor(k / nn);
+			f = cvhz(nt / 12);
+			ss(d, s, 10 + k, clamp(samplerate / f, 8, 4090));
+			ss(d, s, 16 + k, pow(0.001, 1 / (f * t60 * (1 + (body == 2) * 2) * (1 - damp * 0.6 * k / 6))));
+			ss(d, s, 34 + k, nt);
+		}
+	}
+	x = (xl + xr) * 0.5 * exc * 0.12;
+	fc = expm(bright, 600, 12000);
+	wl = 0;
+	wr = 0;
+	for (k = 0; k < 6; k += 1) {
+		y = dlr(base + k * 4096, 4096, wc, sg(d, s, 10 + k) - 0.5);
+		y = olp(d, s * 128 + 22 + k, y, fc) * sg(d, s, 16 + k);
+		if (body == 1) {
+			// sitar bridge: peaks above the bridge lose a little, which buzzes
+			yc = clamp(y, -0.08, 0.08);
+			y = yc + (y - yc) * 0.6;
+		}
+		chk = dlw(base + k * 4096, 4096, wc, y + x);
+		pan = 0.5 + (k / 5 - 0.5) * spr;
+		wl = wl + y * (1 - pan);
+		wr = wr + y * pan;
+		if (peek(glob, 17, 0) > 0.5) {
+			ss(d, s, 28 + k, max(abs(y), sg(d, s, 28 + k) * 0.95));
+			dput(s, 80 + k, sg(d, s, 28 + k));
+			dput(s, 88 + k, sg(d, s, 34 + k));
+		}
+	}
+	ol = xl * (1 - mix) + wl * mix * 0.8;
+	orr = xr * (1 - mix) + wr * mix * 0.8;
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, wl + wr, 0, 8);
+	return sk;
+}
+
+// VOWEL: three band-passes per side. state 0..11 svfs (side*6 + k*2), 12-13 drive meter
+m_vowel(c, b, d, g, s) {
+	vp = clamp(prm(c, s, 0) + inp(c, b, s, 2), 0, 1) * 4;
+	shf = pow(2, (prm(c, s, 1) * 2 - 1) * 0.6);
+	q = expm(prm(c, s, 2), 0.5, 4) * 3;
+	drv = expm(prm(c, s, 3), 0.3, 4);
+	mix = prm(c, s, 4);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	vi = min(floor(vp), 3);
+	vf = vp - vi;
+	kq = 1 / q;
+	ol = 0;
+	orr = 0;
+	for (ch = 0; ch < 2; ch += 1) {
+		x = xl;
+		if (ch == 1) {
+			x = xr;
+		}
+		xd = tanh(x * drv) / max(tanh(drv), 0.3);
+		y = 0;
+		for (k = 0; k < 3; k += 1) {
+			fa = peek(g, 840 + vi * 3 + k, 0);
+			fz = peek(g, 840 + (vi + 1) * 3 + k, 0);
+			ff = (fa + (fz - fa) * vf) * shf;
+			gk = 1;
+			if (k == 1) {
+				gk = 0.6;
+			} else if (k == 2) {
+				gk = 0.35;
+			}
+			y = y + svf(d, s * 128 + ch * 6 + k * 2, xd, min(ff, samplerate * 0.45), kq, 1) * kq * gk * 1.6;
+		}
+		y = x * (1 - mix) + y * mix;
+		if (ch == 0) {
+			ol = y;
+		} else {
+			orr = y;
+		}
+	}
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, ol, zcross(d, s, xl), 4);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, vp);
+		dput(s, 65, shf);
+		dput(s, 66, pkst(d, s, 12, ol));
+	}
+	return sk;
+}
+
+// PUMP: state 0 glue env, 1-3 band envs, 4-7 crossover lps (L low, L hi, R low, R hi),
+// 8 samples since pump, 9 last trig, 10 last pump phase, 11 gr
+m_pump(c, b, d, g, s) {
+	glue = prm(c, s, 0);
+	ott = prm(c, s, 1);
+	pmp = prm(c, s, 2);
+	ppb = peek(g, 760 + stp(prm(c, s, 3), 4), 0);
+	rel = expm(prm(c, s, 4), 40, 600);
+	trk = prm(c, s, 5) > 0.5;
+	outg = prm(c, s, 6) * 1.6;
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	// pump key: Live's beat grid, or the TRIG input
+	t = sg(d, s, 8) + 1;
+	if (trk) {
+		tg = inp(c, b, s, 2);
+		if (tg > 0.5 && sg(d, s, 9) <= 0.5) {
+			t = 0;
+		}
+		ss(d, s, 9, tg);
+	} else {
+		pp = fract((peek(g, 6, 0) + peek(g, 0, 0)) * 4 * ppb);
+		if (pp < sg(d, s, 10)) {
+			t = 0;
+		}
+		ss(d, s, 10, pp);
+	}
+	ss(d, s, 8, t);
+	pg = 1 - pmp * 0.92 * exp(-t / (rel * 0.001 * samplerate / 3));
+	// three-band squash: each band pulled toward a common level
+	ll = olp(d, s * 128 + 4, xl, 200);
+	hl = xl - olp(d, s * 128 + 5, xl, 2500);
+	ml = xl - ll - hl;
+	lr = olp(d, s * 128 + 6, xr, 200);
+	hr = xr - olp(d, s * 128 + 7, xr, 2500);
+	mr = xr - lr - hr;
+	e1 = max(abs(ll + lr) * 0.5, sg(d, s, 1) * exp(-12 / samplerate));
+	e2 = max(abs(ml + mr) * 0.5, sg(d, s, 2) * exp(-20 / samplerate));
+	e3 = max(abs(hl + hr) * 0.5, sg(d, s, 3) * exp(-30 / samplerate));
+	ss(d, s, 1, e1);
+	ss(d, s, 2, e2);
+	ss(d, s, 3, e3);
+	g1 = pow(clamp(0.25 / (e1 + 0.01), 0.3, 4), ott);
+	g2 = pow(clamp(0.25 / (e2 + 0.01), 0.3, 4), ott);
+	g3 = pow(clamp(0.25 / (e3 + 0.01), 0.3, 4), ott);
+	yl = ll * g1 + ml * g2 + hl * g3;
+	yr = lr * g1 + mr * g2 + hr * g3;
+	// glue compressor
+	ge = sg(d, s, 0);
+	lvlin = max(abs(yl), abs(yr));
+	if (lvlin > ge) {
+		ge = lvlin + (ge - lvlin) * exp(-100 / samplerate);
+	} else {
+		ge = ge * exp(-7 / samplerate);
+	}
+	ss(d, s, 0, ge);
+	thr = pow(10, -glue * 24 / 20);
+	gr = 1;
+	if (ge > thr) {
+		gr = pow(thr / ge, 1 - 1 / (2 + glue * 4));
+	}
+	gt = gr * (1 + glue * 1.5) * pg * outg * 0.6;
+	ss(d, s, 11, gr * pg);
+	outp(b, s, 0, yl * gt);
+	outp(b, s, 1, yr * gt);
+	outp(b, s, 2, 1 - gr * pg);
+	sk = scope(d, s, yl * gt, t == 0, 64);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, pg);
+		dput(s, 65, gr);
+		dput(s, 66, t / samplerate);
+		dput(s, 67, e1);
+		dput(s, 68, e2);
+		dput(s, 69, e3);
+		dput(s, 70, 1 / ppb * max(peek(g, 2, 0), 1) / samplerate);
+	}
+	return sk;
+}
+
+// STUTTER: stereo rings of 196608. state 0 write count, 1 samples left,
+// 2 length, 3 start count, 4 slice, 5 read pos, 6 last trig, 7 last bar phase, 8 fires
+m_stutter(c, b, d, g, s) {
+	base = @FXB_stutter@ + (s - @BASE_stutter@) * @FXS_stutter@;
+	typ = stp(prm(c, s, 0), 4);
+	chn = prm(c, s, 1);
+	gat = 0.2 + prm(c, s, 4) * 0.8;
+	dcy = prm(c, s, 5) * 0.6;
+	spb = max(peek(g, 2, 0), 1);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	wc = (sg(d, s, 0) + 1) % 1048576;
+	ss(d, s, 0, wc);
+	chk = dlw(base, 196608, wc, xl);
+	chk = dlw(base + 196608, 196608, wc, xr);
+	fire = 0;
+	tg = inp(c, b, s, 2);
+	if (tg > 0.5 && sg(d, s, 6) <= 0.5) {
+		fire = 1;
+	}
+	ss(d, s, 6, tg);
+	bp = peek(g, 0, 0);
+	if (peek(g, 1, 0) > 0.5 && bp < sg(d, s, 7) && rnd01() < chn) {
+		fire = 1;
+	}
+	ss(d, s, 7, bp);
+	left = sg(d, s, 1);
+	if (fire && left <= 0) {
+		ln = min(peek(g, 775 + stp(prm(c, s, 3), 3), 0) * spb, 90000);
+		left = ln;
+		ss(d, s, 2, ln);
+		ss(d, s, 3, wc);
+		ss(d, s, 4, max(64, min(peek(g, 770 + stp(prm(c, s, 2), 4), 0) * spb, 90000)));
+		ss(d, s, 5, 0);
+		ss(d, s, 8, sg(d, s, 8) + 1);
+	}
+	ol = xl;
+	orr = xr;
+	act = 0;
+	if (left > 0) {
+		act = 1;
+		ln = sg(d, s, 2);
+		tt = ln - left;
+		sl = sg(d, s, 4);
+		bk = 0;
+		amp = 1;
+		if (typ == 0) {
+			rep = floor(tt / sl);
+			pos = tt - rep * sl;
+			bk = (wc - sg(d, s, 3)) + sl - pos;
+			amp = pow(1 - dcy, rep) * (pos < sl * gat) * min(1, min(pos / 32, (sl * gat - pos) / 32));
+		} else if (typ == 1) {
+			bk = (wc - sg(d, s, 3)) + tt * 2 + 1;
+		} else {
+			rt = 1 - tt / ln;
+			if (typ == 3) {
+				rt = -2.5 * (1 - tt / ln);
+			}
+			rp = sg(d, s, 5) + rt;
+			ss(d, s, 5, rp);
+			bk = tt - rp + 1;
+			amp = 1 - tt / ln * (typ == 3);
+		}
+		xf = clamp(min(tt, left) / 64, 0, 1);
+		bk = clamp(bk, 1, 196000);
+		ol = xl * (1 - xf) + dlr(base, 196608, wc, bk) * amp * xf;
+		orr = xr * (1 - xf) + dlr(base + 196608, 196608, wc, bk) * amp * xf;
+		ss(d, s, 1, left - 1);
+	}
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	outp(b, s, 2, act);
+	sk = scope(d, s, ol, 0, 32);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, act);
+		dput(s, 65, sg(d, s, 1) / max(sg(d, s, 2), 1));
+		dput(s, 66, sg(d, s, 4) / max(sg(d, s, 2), 1));
+		dput(s, 67, sg(d, s, 8));
+		dput(s, 68, typ);
+	}
+	return sk;
+}
+
+// PRISM: two pitch-shifting echo voices. memory: echoes 2 x 73728, shifters
+// 2 x 4096. state 0 write count, 1-2 shifter phases, 3-4 last echo, 5-6 tone
+m_prism(c, b, d, g, s) {
+	base = @FXB_prism@ + (s - @BASE_prism@) * @FXS_prism@;
+	iv1 = peek(g, 780 + stp(prm(c, s, 0), 13), 0);
+	iv2 = peek(g, 780 + stp(prm(c, s, 1), 13), 0);
+	dtn = prm(c, s, 2) * 40;
+	bal = prm(c, s, 3);
+	tdl = expm(prm(c, s, 4), 20, 1500) * 0.001 * samplerate;
+	fb = prm(c, s, 5) * 0.9;
+	tone = expm(prm(c, s, 6), 800, 16000);
+	mix = prm(c, s, 7);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	wc = (sg(d, s, 0) + 1) % 1048576;
+	ss(d, s, 0, wc);
+	x = (xl + xr) * 0.5;
+	w = 2048 * samplerate / 48000;
+	o1 = 0;
+	o2 = 0;
+	for (k = 0; k < 2; k += 1) {
+		iv = iv1 + dtn / 100;
+		if (k == 1) {
+			iv = iv2 - dtn / 100;
+		}
+		eb = base + k * 73728;
+		sb = base + 147456 + k * 4096;
+		ech = dlr(eb, 73728, wc, min(tdl * (1 + k * 0.13), 73000));
+		chk = dlw(sb, 4096, wc, x + sg(d, s, 3 + k) * fb);
+		ps = pshift(d, s, 1 + k, sb, 4096, wc, pow(2, iv / 12), w);
+		ps = olp(d, s * 128 + 5 + k, ps, tone);
+		chk = dlw(eb, 73728, wc, ps);
+		ss(d, s, 3 + k, ech);
+		if (k == 0) {
+			o1 = ech;
+		} else {
+			o2 = ech;
+		}
+	}
+	a1 = min(1, (1 - bal) * 2);
+	a2 = min(1, bal * 2);
+	wl = o1 * a1 * 0.8 + o2 * a2 * 0.35;
+	wr = o2 * a2 * 0.8 + o1 * a1 * 0.35;
+	ol = xl * (1 - mix) + wl * mix;
+	orr = xr * (1 - mix) + wr * mix;
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, wl, 0, 24);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, iv1);
+		dput(s, 65, iv2);
+		dput(s, 66, pkst(d, s, 8, o1));
+		dput(s, 67, pkst(d, s, 9, o2));
+		dput(s, 68, pkst(d, s, 10, x));
+	}
+	return sk;
+}
+
+// CASSETTE: rings of 4096 per side. state 0 write count, 1 wow, 2 flutter,
+// 3 warp, 4 warp target, 5 dropout gain, 6 dropout left, 7-10 filters, 11 meter
+m_cassette(c, b, d, s) {
+	base = @FXB_cassette@ + (s - @BASE_cassette@) * @FXS_cassette@;
+	age = prm(c, s, 0);
+	wow = prm(c, s, 1);
+	flt = prm(c, s, 2);
+	wrp = prm(c, s, 3);
+	hiss = prm(c, s, 4);
+	drp = prm(c, s, 5);
+	mix = prm(c, s, 6);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	wc = (sg(d, s, 0) + 1) % 1048576;
+	ss(d, s, 0, wc);
+	wp = fract(sg(d, s, 1) + 0.6 / samplerate);
+	ss(d, s, 1, wp);
+	fp = fract(sg(d, s, 2) + 9 / samplerate);
+	ss(d, s, 2, fp);
+	if (peek(glob, 17, 0) > 0.5) {
+		if (rnd01() < 0.004) {
+			ss(d, s, 4, noise());
+		}
+		if (sg(d, s, 6) <= 0 && rnd01() < drp * drp * 0.003) {
+			ss(d, s, 6, (0.03 + rnd01() * 0.12) * samplerate);
+		}
+	}
+	wv = sg(d, s, 3) + (sg(d, s, 4) - sg(d, s, 3)) * 0.00005;
+	ss(d, s, 3, wv);
+	dl = (6 + wow * 4 * sin(6.2831853 * wp) + flt * 0.35 * sin(6.2831853 * fp) + wrp * 3 * wv) * 0.001 * samplerate;
+	dl = clamp(dl, 2, 4000);
+	dg = 1;
+	if (sg(d, s, 6) > 0) {
+		ss(d, s, 6, sg(d, s, 6) - 1);
+		dg = 0.15;
+	}
+	dgs = sg(d, s, 5) + (dg - sg(d, s, 5)) * 0.002;
+	ss(d, s, 5, dgs);
+	lpf = 16000 * pow(0.2, age);
+	hpf = 30 + age * 120;
+	chk = dlw(base, 4096, wc, xl);
+	chk = dlw(base + 4096, 4096, wc, xr);
+	yl = dlr(base, 4096, wc, dl);
+	yr = dlr(base + 4096, 4096, wc, dl);
+	yl = tanh(yl * (1 + age * 1.5)) / (1 + age * 0.6) + noise() * hiss * hiss * 0.05;
+	yr = tanh(yr * (1 + age * 1.5)) / (1 + age * 0.6) + noise() * hiss * hiss * 0.05;
+	yl = olp(d, s * 128 + 7, yl, lpf);
+	yr = olp(d, s * 128 + 8, yr, lpf);
+	yl = (yl - olp(d, s * 128 + 9, yl, hpf)) * dgs;
+	yr = (yr - olp(d, s * 128 + 10, yr, hpf)) * dgs;
+	ol = xl * (1 - mix) + yl * mix;
+	orr = xr * (1 - mix) + yr * mix;
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, ol, 0, 32);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, dl * 1000 / samplerate);
+		dput(s, 65, dgs);
+		dput(s, 66, pkst(d, s, 11, ol));
+		dput(s, 67, wp);
+	}
+	return sk;
+}
+
+// HORIZON: four 32768 lines, Hadamard feedback through tanh. state 0 write
+// count, 1-4 damping, 5 warp lfo, 6-9 chaos targets, 10-13 chaos values,
+// 14-17 last line outputs, 18-19 meters
+m_horizon(c, b, d, s) {
+	base = @FXB_horizon@ + (s - @BASE_horizon@) * @FXS_horizon@;
+	sz = expm(prm(c, s, 0), 20, 600) * 0.001 * samplerate;
+	grav = prm(c, s, 1) * 1.08;
+	damp = expm(prm(c, s, 2), 300, 14000);
+	chs = prm(c, s, 3);
+	wrp = prm(c, s, 4);
+	frz = prm(c, s, 5) > 0.5;
+	mix = prm(c, s, 6);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	wc = (sg(d, s, 0) + 1) % 1048576;
+	ss(d, s, 0, wc);
+	lp = fract(sg(d, s, 5) + 0.17 / samplerate);
+	ss(d, s, 5, lp);
+	if (peek(glob, 17, 0) > 0.5) {
+		for (k = 0; k < 4; k += 1) {
+			if (rnd01() < 0.01 * chs) {
+				ss(d, s, 6 + k, noise());
+			}
+			ss(d, s, 10 + k, sg(d, s, 10 + k) + (sg(d, s, 6 + k) - sg(d, s, 10 + k)) * 0.02);
+		}
+	}
+	for (k = 0; k < 4; k += 1) {
+		rr = 0.47;
+		if (k == 1) {
+			rr = 0.61;
+		} else if (k == 2) {
+			rr = 0.81;
+		} else if (k == 3) {
+			rr = 1;
+		}
+		ln = sz * rr * (1 + wrp * 0.02 * sin(6.2831853 * (lp + k * 0.25)) + chs * 0.05 * sg(d, s, 10 + k));
+		y = dlr(base + k * 32768, 32768, wc, min(ln, 32700));
+		ss(d, s, 14 + k, olp(d, s * 128 + 1 + k, y, damp));
+	}
+	y0 = sg(d, s, 14);
+	y1 = sg(d, s, 15);
+	y2 = sg(d, s, 16);
+	y3 = sg(d, s, 17);
+	h0 = (y0 + y1 + y2 + y3) * 0.5;
+	h1 = (y0 - y1 + y2 - y3) * 0.5;
+	h2 = (y0 + y1 - y2 - y3) * 0.5;
+	h3 = (y0 - y1 - y2 + y3) * 0.5;
+	if (chs > 0.5 && sg(d, s, 10) > 0.6) {
+		h1 = -h1;
+	}
+	gk = grav;
+	il = xl;
+	ir = xr;
+	if (frz) {
+		gk = 1;
+		il = 0;
+		ir = 0;
+	}
+	chk = dlw(base, 32768, wc, tanh(h0 * gk + il * 0.5));
+	chk = dlw(base + 32768, 32768, wc, tanh(h1 * gk + ir * 0.5));
+	chk = dlw(base + 65536, 32768, wc, tanh(h2 * gk + il * 0.5));
+	chk = dlw(base + 98304, 32768, wc, tanh(h3 * gk + ir * 0.5));
+	wl = (y0 + y2) * 0.5;
+	wr = (y1 + y3) * 0.5;
+	ol = xl * (1 - mix) + wl * mix;
+	orr = xr * (1 - mix) + wr * mix;
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, wl, 0, 24);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, abs(y0));
+		dput(s, 65, abs(y1));
+		dput(s, 66, abs(y2));
+		dput(s, 67, abs(y3));
+		dput(s, 68, wl);
+		dput(s, 69, wr);
+		dput(s, 70, gk);
+	}
+	return sk;
+}
+
+// TWIN: state 0 lfo, 1 env, 2-9 svfs (side*4), 10-11 low cut lps
+m_twin(c, b, d, s) {
+	md = stp(prm(c, s, 0), 3);
+	p24 = prm(c, s, 1) > 0.5;
+	cut = expm(prm(c, s, 2), 60, 18000);
+	hpf = expm(prm(c, s, 3), 20, 2000);
+	res = prm(c, s, 4);
+	spr = prm(c, s, 5) * 0.75;
+	mot = prm(c, s, 6);
+	rate = expm(prm(c, s, 7), 0.02, 2);
+	ena = prm(c, s, 8) * 2 - 1;
+	drv = expm(prm(c, s, 9), 0.5, 3);
+	mix = prm(c, s, 10);
+	xl = inp(c, b, s, 0);
+	xr = inr(c, b, s, xl);
+	ph = fract(sg(d, s, 0) + rate / samplerate);
+	ss(d, s, 0, ph);
+	lv = sin(6.2831853 * ph);
+	ev = max(abs(xl + xr) * 0.5, sg(d, s, 1) * exp(-12 / samplerate));
+	ss(d, s, 1, ev);
+	eo = ena * clamp(ev * 3, 0, 1) * 4 + inp(c, b, s, 2) * 2;
+	fcl = clamp(cut * pow(2, -spr + mot * lv * 1.5 + eo), 20, samplerate * 0.45);
+	fcr = clamp(cut * pow(2, spr - mot * lv * 1.5 + eo), 20, samplerate * 0.45);
+	kq = max(2 - res * 1.9, 0.08);
+	ol = 0;
+	orr = 0;
+	for (ch = 0; ch < 2; ch += 1) {
+		x = xl;
+		fc = fcl;
+		if (ch == 1) {
+			x = xr;
+			fc = fcr;
+		}
+		h = x - olp(d, s * 128 + 10 + ch, x, hpf);
+		h = tanh(h * drv) / max(tanh(drv), 0.5);
+		y = svf(d, s * 128 + 2 + ch * 4, h, fc, kq, md);
+		if (md == 1) {
+			y = y * kq;
+		}
+		if (p24) {
+			y = svf(d, s * 128 + 4 + ch * 4, y, fc, 1.41, md);
+			if (md == 1) {
+				y = y * 1.41;
+			}
+		}
+		y = x * (1 - mix) + y * mix;
+		if (ch == 0) {
+			ol = y;
+		} else {
+			orr = y;
+		}
+	}
+	outp(b, s, 0, ol);
+	outp(b, s, 1, orr);
+	sk = scope(d, s, ol, zcross(d, s, xl), 4);
+	if (peek(glob, 17, 0) > 0.5) {
+		dput(s, 64, fcl);
+		dput(s, 65, fcr);
+		dput(s, 66, kq);
+		dput(s, 67, md);
+		dput(s, 68, p24);
+	}
+	return sk;
+}

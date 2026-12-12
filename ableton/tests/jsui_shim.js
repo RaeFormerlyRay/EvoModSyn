@@ -56,10 +56,15 @@
   window.Image = function (mg) { this.canvas = mg.__canvas; };
   window.__buffers = {};
   window.Buffer = function (name) {
-    var b = window.__buffers[name] || (window.__buffers[name] = new Float64Array(8192));
+    var b = window.__buffers[name] || (window.__buffers[name] = new Float64Array(32768));
     this.poke = function (ch, frame, v) { if (typeof v === 'number') b[frame] = v; else for (var i = 0; i < v.length; i++) b[frame + i] = v[i]; };
     this.peek = function (ch, frame, n) { if (!n || n === 1) return b[frame]; return Array.prototype.slice.call(b, frame, frame + n); };
+    this.framecount = function () { return b.length; };
+    this.channelcount = function () { return 1; };
+    this.length = function () { return b.length / (window.__bufsr[name] || 44100) * 1000; };
+    this.send = function () { (window.__sent = window.__sent || []).push([name].concat(Array.prototype.slice.call(arguments))); };
   };
+  window.__bufsr = {};
   window.Task = function (fn, ctx) {
     this.fn = fn; this.interval = 100;
     this.schedule = function (ms) { var self = this; clearTimeout(this.t); this.t = setTimeout(function () { self.fn.call(ctx); }, ms || 0); };
