@@ -462,3 +462,21 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .btn.loadm .segs i{font-style:normal;color:#ffffff1f}
 .btn.loadm.warm .segs{color:#e3c26a}
 .btn.loadm.hot .segs{color:#e07a5f}
+/* Duet: connect row, read-out, reaction toggles (LED push buttons the AI's hands can press) */
+.duet-row{display:flex;gap:6px;align-items:center;font-size:10px}
+.duet-btn{flex:none;background:#2a1714;border:1px solid #6a3a2c;color:#f4dcb8;border-radius:3px;padding:3px 8px;font-size:10px;letter-spacing:.06em;cursor:pointer}
+.duet-btn.on{background:#5a2a1e;border-color:#e0a15a;box-shadow:0 0 8px #e0a15a55}
+.duet-dev{flex:1 1 auto;width:auto;min-width:0;font-size:10px;padding:2px 4px;background:#140e0c;border-color:#4a2c22}
+.duet-st{flex:0 1 150px;color:#f4dcb8aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.duet-st.err{color:#ff9a7a;white-space:normal;font-size:9px;line-height:1.15}
+.duet-togs{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;justify-items:center;padding:2px 0}
+.tog{display:flex;flex-direction:column;align-items:center;gap:2px;width:58px;user-select:none}
+.tog .dial{width:30px;height:22px;border-radius:4px;border:1px solid #000;background:linear-gradient(#3b302a,#1b1512);box-shadow:0 2px 4px #000a,inset 0 1px 0 #ffffff1a;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.tog .led{width:9px;height:9px;border-radius:50%;background:#3a1d14;box-shadow:inset 0 1px 2px #000}
+.tog.on .led{background:#ffb35a;box-shadow:0 0 6px 2px #ffb35a88,inset 0 -1px 2px #a0501a}
+.tog .lab{font-size:8px;letter-spacing:.08em;color:var(--ink-dim);white-space:nowrap}
+.tog .val{font-size:8px;color:#f4dcb8;min-height:9px}
+.tog.locked .dial{outline:1px dashed #ff9a7a}
+.tog.ai .dial{box-shadow:0 2px 4px #000a,0 0 0 2px var(--ai),0 0 14px 4px var(--ai-soft)}
+.tog.ai2 .dial{box-shadow:0 2px 4px #000a,0 0 0 2px #ffb03b,0 0 14px 4px #ffb03b44}
+.kgrid.seven{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center}
