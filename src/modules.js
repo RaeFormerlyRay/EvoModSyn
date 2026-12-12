@@ -640,8 +640,9 @@ const Mods = (() => {
     m.p('master', { label: 'Master', def: 0.8, fmt: pct, apply: v => smooth(master.gain, v) });
     E.on('bpm', setDT);
     m.outAudio('OUT', master, 'stereo mix');
+    const man = ctx.createAnalyser(); man.fftSize = 1024; man.smoothingTimeConstant = 0; master.connect(man); m.masterAn = man; // master meter
     const keys = []; for (let i = 1; i <= 8; i++) keys.push('l' + i); for (let i = 1; i <= 8; i++) keys.push('s' + i);
-    m.layout = [{ k: keys, cls: 'kgrid mixgrid' }, { k: ['dtime', 'dfb', 'dly', 'verb', 'master'], cls: 'kgrid' }];
+    m.layout = [{ custom: 'mixmeters' }, { k: keys, cls: 'kgrid mixgrid' }, { k: ['dtime', 'dfb', 'dly', 'verb', 'master'], cls: 'kgrid' }];
     return m;
   }
 
@@ -679,7 +680,8 @@ const Mods = (() => {
   function make(type, id, o = {}) {
     const m = E.build(() => TYPES[type] ? TYPES[type].make(id, o) : ALL[type](id, ...(o.args || [])));
     m.kind = type;
-    if (TYPES[type] && type !== 'StepSeq' && /\d+$/.test(id)) m.name += ' ' + id.match(/\d+$/)[0];
+    const pre = TYPES[type]?.prefix, tail = pre && id.startsWith(pre) ? id.slice(pre.length) : id; // "sc808" is SC-808 itself, "sc8082" its copy 2
+    if (TYPES[type] && type !== 'StepSeq' && /\d+$/.test(tail)) m.name += ' ' + tail.match(/\d+$/)[0];
     return m;
   }
   return { TYPES, make, Clock, StepSeq, Entropy, Geiger, Slope, Fold, VCFQ, Drums, Analog, Titan, Chip, Bodies, Mixer, Monitor, INST, KITS, MODELS, DIVS, SOURCES };
