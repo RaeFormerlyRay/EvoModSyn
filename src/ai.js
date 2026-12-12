@@ -1202,7 +1202,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1257,7 +1257,7 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -1428,6 +1428,19 @@ const AI = (() => {
     return acts;
   }
   A.ricoLayer = ricoLayer;
+  // Flourish: a drummer on the drum machine: fills into each section (or every few bars), ghost snares, a part resting now and then
+  function floLayer(p) {
+    const calm = p?.tr?.calm ?? 0.4, song = typeof Song !== 'undefined' && Song.on, g = p?.genre || '', k = (key, v, why) => K('flo', key, v, why);
+    const style = /dnb|jungle|break/.test(g) ? pick(['ROLL', 'STUTTER', 'FLAM']) : /house|techno|disco/.test(g) ? pick(['ROLL', 'DROPOUT', 'BUILD', 'MIX']) : /hip|boom|lofi|soul|funk/.test(g) ? pick(['GHOSTS', 'FLAM', 'DROPOUT']) : pick(['TOMS', 'ROLL', 'MIX', 'TRIPLET']);
+    const acts = [{ do: 'say', text: `Adding Flourish, a drummer for the drum machine: ${song ? 'at the end of every section' : 'every few bars'} it holds the beat back and plays a ${style.toLowerCase()} fill, with ghost snares in between.` },
+      { do: 'add', type: 'Flourish', id: 'flo', why: 'fills and small variations on the drums' }, P('clock.CLK', 'flo.CLK'), P('flo.HIT', 'drums.TRIG2', 'fills, ghosts and accents play the drum machine'),
+      k('when', song ? 'SONG' : 'BARS'), k('every', pick(['4', '8', '8'])), k('style', style), k('len', calm > 0.6 ? '1 BEAT' : pick(['1 BEAT', '2 BEATS', '2 BEATS', '1 BAR'])),
+      k('acc', pick(['BD', 'BD', 'OH', 'OFF'])), k('ghost', calm > 0.6 ? 0.1 : 0.15 + rnd() * 0.25), k('vary', 0.1 + rnd() * 0.25)];
+    const tg = modTargets().filter(([mm]) => mm !== 'flo' && mm !== 'drums');
+    if (tg.length && rnd() < 0.4) { const [mm, kk, sb] = pick(tg); acts.push({ do: 'mod', from: 'flo.CV', to: `${mm}.${kk}`, depth: safeDepth(mm, kk, sb) * 0.6, why: 'the fill opens a knob and lets go on the downbeat' }); }
+    return acts;
+  }
+  A.floLayer = floLayer;
   // Scribe: a looping gesture on two knobs (X and Y), and sometimes a melody from the same gesture on an idle voice
   function scribeLayer(p) {
     const tg = modTargets().sort(() => rnd() - 0.5), calm = p?.tr?.calm ?? 0.4, kind = pick(calm > 0.6 ? ['SWELL', 'DRIFT', 'CIRCLE'] : Scribe.SHAPES);
@@ -1475,7 +1488,7 @@ const AI = (() => {
   const MODT = {
     Analog: [['cutoff', 0.12, 0.3], ['res', 0.1, 0.25], ['detune', 0.15, 0.4], ['drive', 0.12, 0.35]],
     Titan: [['p1', 0.18, 0.45], ['p2', 0.18, 0.45], ['cut', 0.12, 0.3], ['drive', 0.12, 0.3], ['uni', 0.15, 0.4]],
-    Chip: [['vib', 0.15, 0.4]], Strata: [['scan', 0.2, 0.45], ['freq', 0.1, 0.25]], Ricochet: [['bounce', 0.1, 0.25]], Chameleon: [['timbre', 0.12, 0.3], ['morph', 0.15, 0.4], ['harm', 0.1, 0.25]], Mantle: [['tone', 0.1, 0.22], ['color', 0.12, 0.3], ['breath', 0.15, 0.35]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Facet: [['bright', 0.1, 0.25], ['tone', 0.1, 0.2], ['fb', 0.15, 0.3]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
+    Chip: [['vib', 0.15, 0.4]], Strata: [['scan', 0.2, 0.45], ['freq', 0.1, 0.25]], Ricochet: [['bounce', 0.1, 0.25]], Flourish: [['ghost', 0.1, 0.25]], Chameleon: [['timbre', 0.12, 0.3], ['morph', 0.15, 0.4], ['harm', 0.1, 0.25]], Mantle: [['tone', 0.1, 0.22], ['color', 0.12, 0.3], ['breath', 0.15, 0.35]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Facet: [['bright', 0.1, 0.25], ['tone', 0.1, 0.2], ['fb', 0.15, 0.3]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
     Heat: [['drive', 0.15, 0.4], ['bias', 0.2, 0.5], ['rate', -0.1, -0.35]], Bode: [['shift', 0.015, 0.06], ['fb', 0.15, 0.35]], Vowel: [['vowel', 0.25, 0.6], ['shift', 0.15, 0.35]],
     Echoes: [['fb', 0.12, 0.3], ['time', 0.02, 0.06], ['tone', 0.15, 0.3]], Halls: [['mix', 0.12, 0.3], ['shim', 0.15, 0.35], ['tone', 0.12, 0.25]],
     Ensemble: [['depth', 0.2, 0.4], ['rate', 0.15, 0.35]], Phaser: [['center', 0.2, 0.45], ['regen', 0.15, 0.3]], Prism: [['fb', 0.15, 0.3], ['mix', 0.15, 0.35]],
@@ -1696,6 +1709,10 @@ const AI = (() => {
     'bounce shape': { fx: { novelty: 0.4, motion: 0.3 }, ok: () => E.mods.rico && E.cablesFrom('rico').length, make: () => [nudge('rico', 'bounce', (rnd() - 0.5) * 0.4, 'the ball bounces longer or dies quicker', 1500), nudge('rico', 'height', (rnd() - 0.5) * 0.3, null, 1500)] },
     'bounce drum': { fx: { novelty: 0.5 }, ok: () => E.mods.rico && E.cablesFrom('rico', 'HIT').length, make: () => [K('rico', 'drum', pick(['SD', 'LT', 'HT', 'CP', 'RS'].filter(d => d !== E.mods.rico.params.drum.choice)), 'the ball bounces on another drum'), K('rico', 'grid', pick(['FREE', '1/32', '1/16']))] },
     'drop the ball': { fx: { energy: 0.3, novelty: 0.3 }, ok: () => E.mods.rico && E.cablesFrom('rico', 'HIT').length && !E.mods.rico.q.length, make: () => [{ do: 'fire', mod: 'rico', type: 'drop', why: 'a bounce right now, as a fill' }] },
+    'add drummer': { fx: { novelty: 0.9, energy: 0.3, motion: 0.4 }, ok: () => canAdd() && !E.mods.flo && E.mods.clock && E.mods.drums?.kind === 'Drums' && routed('drums'), make: () => { A.lastAdd = performance.now(); return floLayer(A.prof); } },
+    'fill style': { fx: { novelty: 0.5 }, ok: () => E.mods.flo && E.cablesFrom('flo', 'HIT').length, make: () => [K('flo', 'style', pick(Flourish.STYLES.filter(s => s !== E.mods.flo.params.style.choice)), 'the drummer changes the kind of fill'), K('flo', 'len', pick(['1 BEAT', '2 BEATS', '1 BAR']))] },
+    'fill now': { fx: { energy: 0.4, novelty: 0.3 }, ok: () => E.mods.flo && E.cablesFrom('flo', 'HIT').length && !E.mods.flo.pending, make: () => [{ do: 'fire', mod: 'flo', type: 'fill', why: 'a fill at the end of this bar' }] },
+    'drummer feel': { fx: { motion: 0.3, novelty: 0.2 }, ok: () => E.mods.flo && E.cablesFrom('flo', 'HIT').length, make: () => [nudge('flo', 'ghost', (rnd() - 0.5) * 0.3, 'more or fewer ghost snares', 1500), nudge('flo', 'vary', (rnd() - 0.5) * 0.3, null, 1500)] },
     'drone pedal in breaks': { fx: { novelty: 0.4 }, ok: () => routed('mantle') && typeof Song !== 'undefined' && Song.on && !['HOLD', 'BREAKS'].includes(E.mods.mantle.params.follow.choice), make: () => [K('mantle', 'follow', 'BREAKS', 'the drone will hold its chord through the breakdowns and follow the song elsewhere')] },
     'add filter bank': { fx: { novelty: 1, motion: 0.7, bright: -0.1 }, ok: () => canAdd() && !E.mods.strata && bankSources().length, make: () => {
       A.lastAdd = performance.now(); const src = pick(bankSources()), calm = (A.prof?.tr?.calm ?? 0.4) > 0.55, ty = pick(['BP', 'MIX', 'BP', 'LP']);

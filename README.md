@@ -307,3 +307,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Ricochet**, inspired by SpaceKidLabs' MARBLE in the VCV Library, drops a ball that bounces faster and softer. It can drop on demand, every few bars or at the end of every song section, and then the bounce is fitted to land on the next downbeat. Grid turns it into a tight drum roll. It plays a chosen drum (never the cowbell), a falling scale melody and a CV arc of the ball's height.
 - The AI uses Ricochet to roll into each new part, changes its bounce and drum, and can drop the ball as a fill on demand.
 - **Strata Follow SONG** moves the filter bank's scan to a new band on every song section: low for verses, high for choruses.
+
+## Flourish drum fills and Cubit wave drawing (daily run, 12 December 2026)
+
+- **Flourish**, inspired by Timo Rozendal's Filler, is a drummer for the drum machine. At the end of every few bars, each song section or on FILL it holds the beat back and plays a fill (roll, toms, flam, stutter, triplet, dropout, ghosts, build), then lands a kick or open-hat accent on the downbeat, never a cymbal or cowbell. It adds soft ghost snares and lets one part rest for a bar now and then, and its CV rises through each fill.
+- The AI adds Flourish with a fill style suited to the genre, changes the style and feel during a set, and can call a fill on demand.
+- **Draw your own wave** on Cubit by dragging across its display.
