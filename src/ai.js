@@ -1415,7 +1415,7 @@ const AI = (() => {
     const calm = p?.tr?.calm ?? 0.4, chaos = p?.tr?.chaos ?? 0.3;
     let d = pick([0, 2, 4, 7]);
     const st = Array.from({ length: 8 }, (_, i) => {
-      d = clamp(d + pick([-2, -1, 1, 2, 3, -3, 0]), 0, 11);
+      d += pick([-2, -1, 1, 2, 3, -3, -1, 1]); if (d < 0) d = -d; if (d > 11) d = 22 - d; // bounce off the ends, so the line never sits flat on one note
       const pul = wpick([[1, 3], [2, 2 + calm * 2], [3, 0.6], [4, 0.4 + calm]]), gate = wpick([['MULTI', 2], ['SINGLE', 1.5 + calm], ['HOLD', 0.8], ['REST', 0.5]]);
       return { deg: d, pul, gate: i === 0 && gate === 'REST' ? 'SINGLE' : gate, rat: rnd() < 0.12 + chaos * 0.15 ? pick([2, 3]) : 1, slide: rnd() < 0.15, acc: false, prob: rnd() < 0.15 ? 0.6 : 1, skip: false };
     });
