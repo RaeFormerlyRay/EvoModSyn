@@ -14,7 +14,9 @@ const Flourish = (() => {
   const E = Engine, ctx = E.ctx, { clamp } = DSP, M = E.Module;
   const now = () => ctx.currentTime;
   const pct = v => Math.round(v * 100) + '%';
-  const STYLES = ['ROLL', 'TOMS', 'FLAM', 'STUTTER', 'TRIPLET', 'DROPOUT', 'GHOSTS', 'BUILD', 'MIX'];
+  const STYLES = ['ROLL', 'TOMS', 'FLAM', 'STUTTER', 'TRIPLET', 'DROPOUT', 'GHOSTS', 'BUILD', 'MIX', 'SECTION'];
+  // SECTION: the fill suits the part it leads into (into a chorus: a roll or build; into a verse: flams or ghosts; into a break: toms or a dropout)
+  const forRole = role => { const r = Math.random(), pk = a => a[Math.floor(r * a.length)]; return /chorus|drop|peak|final/.test(role) ? pk(['ROLL', 'BUILD']) : /verse|intro/.test(role) ? pk(['FLAM', 'GHOSTS', 'TRIPLET']) : /break|bridge/.test(role) ? pk(['TOMS', 'DROPOUT']) : /outro/.test(role) ? 'DROPOUT' : pk(['ROLL', 'TOMS', 'STUTTER']); };
   const LENS = ['1 BEAT', '2 BEATS', '1 BAR'], L16 = [4, 8, 16], WHEN = ['FILL IN', 'BARS', 'SONG'], EVERY = ['4', '8', '16'], ACC = ['OFF', 'BD', 'OH', 'BD+OH'];
   const ALL = ['BD', 'SD', 'CP', 'CH', 'OH', 'LT', 'HT', 'RS'];
   // a fill over L sixteenths: hits as [position in 16ths (fractions allowed), drum, velocity]; keep = parts that play on
@@ -29,7 +31,7 @@ const Flourish = (() => {
       case 'DROPOUT': h.push([L - 1, 'SD', 0.35], [L - 0.5, 'SD', 0.5]); return { h, keep: [] };
       case 'GHOSTS': for (let i = 0; i < L; i++) if (i % 4 === 2 || rnd() < 0.4) h.push([i, 'SD', i % 4 === 2 ? 0.8 : 0.25 + rnd() * 0.15]); return { h, keep: ['BD', 'CH'] };
       case 'BUILD': for (let i = 0; i < L; i++) { const d = i < L / 2 ? (i % 2 ? null : 'SD') : 'SD'; if (d) h.push([i, d, ramp(i)]); if (i % 4 === 0) h.push([i, 'BD', 0.7]); } return { h, keep: [] };
-      default: return fill(STYLES[Math.floor(rnd() * (STYLES.length - 1))], L, rnd);
+      default: return fill(STYLES[Math.floor(rnd() * (STYLES.length - 2))], L, rnd);
     }
   }
 
@@ -49,7 +51,9 @@ const Flourish = (() => {
     m.target = function () { const c = E.cablesFrom(this.id, 'HIT').find(c => E.mods[c.to.mod]); return c ? E.mods[c.to.mod] : null; };
     const send = (t, inst, vel) => { m.emit('HIT', { kind: 'trig', time: t, vel: clamp(vel, 0.05, 1), inst }); };
     m.play = function (t, sd, L) {
-      const st = this.params.style.choice, f = fill(st, L), dr = this.target(), k = this.v('vel');
+      let st = this.params.style.choice;
+      if (st === 'SECTION') { const S = typeof Song !== 'undefined' && Song.on ? Song : null, nx = S?.sections?.find(s => s.start === (S.bar ?? -9) + 1) || S?.sections?.[S.cur + 1]; st = forRole(nx?.role || ''); }
+      const f = fill(st, L), dr = this.target(), k = this.v('vel');
       if (dr?.pat) dr.duck = { from: t - 0.002, until: t + L * sd - 0.004, drop: new Set(ALL.filter(x => !f.keep.includes(x))) };
       f.h.forEach(([p, inst, v]) => send(t + Math.max(0, p) * sd, inst, v * k));
       const down = t + L * sd, ac = this.params.acc.choice;
@@ -90,7 +94,7 @@ const Flourish = (() => {
     m.layout = [{ custom: 'flourish' }, { k: ['when', 'every', 'style', 'len', 'acc', 'ghost', 'vary', 'vel'], cls: 'kgrid five' }];
     return m;
   }
-  Mods.TYPES.Flourish = { label: 'Flourish drum fills', desc: 'a drummer for the drum machine: patch CLK from the clock and HIT into the drums\' TRIG2. Fill on BARS (every 4/8/16), SONG (end of each section) or FILL IN only; the FILL input asks for one at the end of the bar. For the last Length (1 BEAT, 2 BEATS, 1 BAR) it holds the pattern back and plays a Style from its bank (ROLL TOMS FLAM STUTTER TRIPLET DROPOUT GHOSTS BUILD, or MIX) at Fill level, then an Accent (BD or OH, never cymbal or cowbell) on the downbeat. Ghosts adds soft snares around the backbeat; Vary lets one part (never the kick) sit out a bar. Outs: HIT, FILL, ACC, CV (rises through the fill)', prefix: 'flo', make: id => FlourishMod(id) };
+  Mods.TYPES.Flourish = { label: 'Flourish drum fills', desc: 'a drummer for the drum machine: patch CLK from the clock and HIT into the drums\' TRIG2. Fill on BARS (every 4/8/16), SONG (end of each section) or FILL IN only; the FILL input asks for one at the end of the bar. For the last Length (1 BEAT, 2 BEATS, 1 BAR) it holds the pattern back and plays a Style from its bank (ROLL TOMS FLAM STUTTER TRIPLET DROPOUT GHOSTS BUILD, MIX, or SECTION: suited to the part it leads into) at Fill level, then an Accent (BD or OH, never cymbal or cowbell) on the downbeat. Ghosts adds soft snares around the backbeat; Vary lets one part (never the kick) sit out a bar. Outs: HIT, FILL, ACC, CV (rises through the fill)', prefix: 'flo', make: id => FlourishMod(id) };
 
   // panel: the current (or last) fill as a small drum grid, with the bar it lands on
   UI.customs.flourish = (m, el) => {
