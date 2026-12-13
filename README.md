@@ -311,3 +311,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Flourish**, inspired by Timo Rozendal's Filler, is a drummer for the drum machine. At the end of every few bars, each song section or on FILL it holds the beat back and plays a fill (roll, toms, flam, stutter, triplet, dropout, ghosts, build), then lands a kick or open-hat accent on the downbeat, never a cymbal or cowbell. It adds soft ghost snares and lets one part rest for a bar now and then, and its CV rises through each fill.
 - The AI adds Flourish with a fill style suited to the genre, changes the style and feel during a set, and can call a fill on demand.
 - **Draw your own wave** on Cubit by dragging across its display.
+
+## Stride stage sequencer and Flourish SECTION fills (daily run, 13 December 2026)
+
+- **Stride**, from a study of Intellijel's Metropolix manual, is an eight-stage performance sequencer. Each stage has a pitch, a pulse count (how long it lasts), a gate type (a note per pulse, one held note, a legato tie or a rest), ratchets, slide, an accumulator that climbs each time round, probability and skip. Two tracks read the same stages at their own speed, order and octave, for a lead and a counter-line. Edit the stages right on the panel.
+- The AI writes Stride lines, plays them on idle voices, and changes their order, pulses and ratchets during a set.
+- **Flourish SECTION** picks each fill to suit the part it leads into: rolls into choruses, ghosts into verses, toms into breaks.
