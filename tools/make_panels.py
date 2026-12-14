@@ -90,6 +90,8 @@ PANELS = {
     'rico':    (360, 'enamel',    (120, 84, 40),   0.62, 0.44, False),  # amber enamel, like an old pinball cabinet
     'flo':     (360, 'hammer',    (104, 52, 44),   0.60, 0.42, False),  # oxblood hammertone, like an old drum-machine case
     'stride':  (440, 'brushed',   (52, 78, 102),   0.58, 0.40, False),  # steel-blue brushed aluminium, like a modern sequencer
+    'treadle': (400, 'enamel',    (70, 96, 46),    0.62, 0.44, False),  # moss-green enamel, like an old sewing-machine treadle
+    'climb':   (280, 'hammer',    (112, 92, 38),   0.60, 0.42, False),  # brass hammertone
 }
 
 

@@ -319,3 +319,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Stride**, from a study of Intellijel's Metropolix manual, is an eight-stage performance sequencer. Each stage has a pitch, a pulse count (how long it lasts), a gate type (a note per pulse, one held note, a legato tie or a rest), ratchets, slide, an accumulator that climbs each time round, probability and skip. Two tracks read the same stages at their own speed, order and octave, for a lead and a counter-line. Edit the stages right on the panel.
 - The AI writes Stride lines, plays them on idle voices, and changes their order, pulses and ratchets during a set.
 - **Flourish SECTION** picks each fill to suit the part it leads into: rolls into choruses, ghosts into verses, toms into breaks.
+
+## Treadle pattern filter and Climb (daily run, 14 December 2026)
+
+- **Treadle**, inspired by ORB's PCF in the VCV Library, pumps a filter (and, in GATE mode, the volume) with clock-synced rhythm patterns: four-to-the-floor, off-beats, gallops, tresillos, a trance gate, dotted eighths and more, or a fresh random pattern each bar. It turns held pads and drones into rhythm.
+- **Climb** is a slow staircase: every few bars it takes one more step, so any knob it is patched to rises over a phrase and starts again.
+- The AI adds Treadle with a pattern for the genre and changes it during a set, and uses Climb to build phrases.
