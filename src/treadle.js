@@ -15,7 +15,7 @@ const Treadle = (() => {
   const PATS = {
     FOUR: 'x...x...x...x...', OFFBEAT: '..x...x...x...x.', EIGHTHS: 'x.x.x.x.x.x.x.x.', SIXTEENS: 'xxxxxxxxxxxxxxxx',
     GALLOP: 'x.xxx.xxx.xxx.xx', TRESILLO: 'x..x..x.x..x..x.', CLAVE: 'x..x..x...x.x...', TRANCE: 'x.xx.xx.x.xx.xx.',
-    DOTTED: 'x..x..x..x..x..x', SYNC: 'x..x..x...x..x..', BROKEN: 'x...x.x..x..x...', HALF: 'x.......x.......', RANDOM: ''
+    DOTTED: 'x..x..x..x..x..x', SYNC: 'x..x..x...x..x..', BROKEN: 'x...x.x..x..x...', HALF: 'x.......x.......', RANDOM: '', KICK: ''
   };
   const NAMES = Object.keys(PATS);
 
@@ -26,14 +26,17 @@ const Treadle = (() => {
     f.type = 'lowpass'; vca.gain.value = 1; tap.fftSize = 512;
     inp.connect(f); f.connect(vca); vca.connect(wet); inp.connect(dry); wet.connect(out); dry.connect(out); out.connect(tap);
     m.tap = tap; m.pos = -1; m.cur = -1; m.rnd = ''; m.hits = 0;
-    const pattern = () => { const n = m.params.pat?.choice || 'FOUR'; return n === 'RANDOM' ? m.rnd : PATS[n]; };
+    // KICK reads the drum machine's own kick row: the sound ducks under every kick and swells back (sidechain pumping)
+    const kickRow = () => { const r = E.mods.drums?.pat?.[0]; return r && r.some(v => v) ? r.map(v => v ? 'x' : '.').join('') : PATS.FOUR; };
+    const pattern = () => { const n = m.params.pat?.choice || 'FOUR'; return n === 'RANDOM' ? m.rnd : n === 'KICK' ? kickRow() : PATS[n]; };
+    const duck = () => m.params.pat?.choice === 'KICK';
     const mode = () => m.params.mode?.choice || 'FILTER';
     const rest = t => { // where the filter and gate sit between hits
-      const T = t ?? now(), md = mode();
-      f.frequency.cancelScheduledValues(T); f.frequency.setTargetAtTime(md === 'GATE' ? 16000 : m.v('base'), T, 0.03);
-      vca.gain.cancelScheduledValues(T); vca.gain.setTargetAtTime(md === 'FILTER' ? 1 : m.v('floor'), T, 0.03);
+      const T = t ?? now(), md = mode(), dk = duck(), open = clamp(m.v('base') * Math.pow(2, m.v('depth')), 40, 16000);
+      f.frequency.cancelScheduledValues(T); f.frequency.setTargetAtTime(md === 'GATE' ? 16000 : dk ? open : m.v('base'), T, 0.03);
+      vca.gain.cancelScheduledValues(T); vca.gain.setTargetAtTime(md === 'FILTER' || dk ? 1 : m.v('floor'), T, 0.03);
     };
-    m.p('pat', { label: 'Pattern', steps: NAMES, def: 1 / (NAMES.length - 1) });
+    m.p('pat', { label: 'Pattern', steps: NAMES, def: 1 / (NAMES.length - 1), apply: () => rest() });
     m.p('shift', { label: 'Shift', steps: [...Array(16).keys()], def: 0 });
     m.p('mode', { label: 'Mode', steps: ['FILTER', 'GATE', 'BOTH'], def: 0, apply: () => rest() });
     m.p('type', { label: 'Type', steps: ['LP', 'BP'], def: 0, apply: v => { f.type = v ? 'bandpass' : 'lowpass'; } });
@@ -50,8 +53,9 @@ const Treadle = (() => {
     m.fire = function (t, vel = 1) {
       const T = Math.max(t, now() + 0.002), a = this.v('attack'), d = this.v('decay'), md = mode(), b = this.v('base');
       const top = clamp(b * Math.pow(2, this.v('depth') * vel), 40, 16000);
-      if (md !== 'GATE') { f.frequency.cancelScheduledValues(T); f.frequency.setTargetAtTime(top, T, a / 3); f.frequency.setTargetAtTime(b, T + a, d / 3); }
-      if (md !== 'FILTER') { const fl = this.v('floor'); vca.gain.cancelScheduledValues(T); vca.gain.setTargetAtTime(1, T, Math.max(0.002, a / 3)); vca.gain.setTargetAtTime(fl, T + a, d / 3); }
+      const [lo, hi] = duck() ? [top, b] : [b, top], fl = this.v('floor'), [g0, g1] = duck() ? [fl, 1] : [1, fl]; // KICK: dip on the hit, swell back
+      if (md !== 'GATE') { f.frequency.cancelScheduledValues(T); f.frequency.setTargetAtTime(hi, T, a / 3); f.frequency.setTargetAtTime(lo, T + a, d / 3); }
+      if (md !== 'FILTER') { vca.gain.cancelScheduledValues(T); vca.gain.setTargetAtTime(g0, T, Math.max(0.002, a / 3)); vca.gain.setTargetAtTime(g1, T + a, d / 3); }
       env.offset.cancelScheduledValues(T); env.offset.setTargetAtTime(vel, T, a / 3); env.offset.setTargetAtTime(0, T + a, d / 3);
       this.emit('TRIG', { kind: 'trig', time: T, vel }); this.hits++;
     };
@@ -72,7 +76,7 @@ const Treadle = (() => {
     rest();
     return m;
   }
-  Mods.TYPES.Treadle = { label: 'Treadle pattern filter', desc: 'a filter (and gate) pumped by a clock-synced Pattern: FOUR OFFBEAT EIGHTHS SIXTEENS GALLOP TRESILLO CLAVE TRANCE DOTTED SYNC BROKEN HALF or RANDOM (new each bar), rotated by Shift. Every hit opens an envelope (Attack, Decay): FILTER mode lifts the cutoff from Base by Depth octaves (LP or BP, Resonance capped), GATE opens the volume from Floor (a trance gate), BOTH does both; Accent opens downbeats further. In: IN audio, CLK, TRIG. Out: OUT, ENV (CV), TRIG', prefix: 'treadle', make: id => TreadleMod(id) };
+  Mods.TYPES.Treadle = { label: 'Treadle pattern filter', desc: 'a filter (and gate) pumped by a clock-synced Pattern: FOUR OFFBEAT EIGHTHS SIXTEENS GALLOP TRESILLO CLAVE TRANCE DOTTED SYNC BROKEN HALF, RANDOM (new each bar) or KICK (the drum machine\'s kick row, inverted: the sound ducks on each kick and swells back, like sidechain pumping), rotated by Shift. Every hit opens an envelope (Attack, Decay): FILTER mode lifts the cutoff from Base by Depth octaves (LP or BP, Resonance capped), GATE opens the volume from Floor (a trance gate), BOTH does both; Accent opens downbeats further. In: IN audio, CLK, TRIG. Out: OUT, ENV (CV), TRIG', prefix: 'treadle', make: id => TreadleMod(id) };
 
   // panel: the 16 steps of the pattern (shifted), the playing step lit, and the envelope shape
   UI.customs.treadle = (m, el) => {
