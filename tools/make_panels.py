@@ -91,6 +91,7 @@ PANELS = {
     'stride':  (440, 'brushed',   (52, 78, 102),   0.58, 0.40, False),  # steel-blue brushed aluminium, like a modern sequencer
     'treadle': (400, 'enamel',    (70, 96, 46),    0.62, 0.44, False),  # moss-green enamel, like an old sewing-machine treadle
     'climb':   (280, 'hammer',    (112, 92, 38),   0.60, 0.42, False),  # brass hammertone
+    'lens':    (400, 'brushed',   (40, 70, 66),    0.56, 0.38, False),  # dark teal brushed aluminium, like a bench oscilloscope
     'cdj':     (1000, 'hammer',    (38, 38, 42),    0.70, 0.40, False),  # charcoal hammertone, like a club CDJ that has done a thousand gigs
 }
 
