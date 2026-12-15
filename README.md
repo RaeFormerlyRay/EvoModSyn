@@ -314,3 +314,8 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Treadle**, inspired by ORB's PCF in the VCV Library, pumps a filter (and, in GATE mode, the volume) with clock-synced rhythm patterns: four-to-the-floor, off-beats, gallops, tresillos, a trance gate, dotted eighths and more, or a fresh random pattern each bar. It turns held pads and drones into rhythm.
 - **Climb** is a slow staircase: every few bars it takes one more step, so any knob it is patched to rises over a phrase and starts again.
 - The AI adds Treadle with a pattern for the genre and changes it during a set, and uses Climb to build phrases.
+
+## Lens scope and Treadle KICK (daily run, 15 December 2026)
+
+- **Lens**, inspired by r/modular praise for the Mordax DATA, is a two-channel scope: waveforms, an XY Lissajous view, a spectrum and a meter with a tuner. Its inputs pass straight through, so it can sit anywhere in a patch. The AI uses it to show a voice and the LFO moving it.
+- **Treadle KICK** reads the drum machine's kick row and ducks the sound under every kick, then swells back, like sidechain pumping.
