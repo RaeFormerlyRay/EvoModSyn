@@ -330,3 +330,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 
 - **Lens**, inspired by r/modular praise for the Mordax DATA, is a two-channel scope: waveforms, an XY Lissajous view, a spectrum and a meter with a tuner. Its inputs pass straight through, so it can sit anywhere in a patch. The AI uses it to show a voice and the LFO moving it.
 - **Treadle KICK** reads the drum machine's kick row and ducks the sound under every kick, then swells back, like sidechain pumping.
+
+## Tangle chaos synth and Climb Restart (daily run, 16 December 2026)
+
+- **Tangle**, inspired by a Benjolin-style "rungler" script in the lines Library, is a chaotic two-oscillator synth: one oscillator clocks a shift register that samples the other, and the register's top bits bend the oscillators and the filter, so the sound falls into looping, half-repeating patterns. Loop moves it between pure chaos and a locked pattern. The filter stays below the shrill range. Its RUNG output is stepped CV for other modules.
+- The AI adds Tangle as a murmuring or stuttering chaos voice, changes its rates, loop and filter during a set, and uses its steps as modulation.
+- **Climb Restart SECTION** starts Climb's staircase again at every song section.

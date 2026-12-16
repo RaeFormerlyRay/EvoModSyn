@@ -15,24 +15,29 @@ const Climb = (() => {
     m.p('steps', { label: 'Steps', steps: [2, 3, 4, 5, 6, 8], def: 0.4 });
     m.p('shape', { label: 'Shape', steps: ['UP', 'UPDOWN', 'DOWN'], def: 0 });
     m.p('glide', { label: 'Glide', def: 0.3, fmt: v => Math.round(v * 100) + '%' });
+    m.p('reset', { label: 'Restart', steps: ['FREE', 'SECTION'], def: 0 });
     const level = () => { const n = m.params.steps.choice, s = m.params.shape.choice; const x = m.k / (n - 1); return s === 'DOWN' ? 1 - x : x; };
     m.advance = function (t) {
       const n = this.params.steps.choice, s = this.params.shape.choice;
       if (s === 'UPDOWN') { if (this.k + this.dir > n - 1 || this.k + this.dir < 0) this.dir = -this.dir; this.k = clamp(this.k + this.dir, 0, n - 1); }
       else this.k = (this.k + 1) % n;
+      if (this.k < 0) this.k = 0;
       this.val = level(); const gl = this.v('glide') * 60 / E.bpm * 4 * +this.params.every.choice * 0.25;
       cv.offset.cancelScheduledValues(t); cv.offset.setTargetAtTime(this.val, t, Math.max(0.005, gl / 3));
       this.emit('STEP', { kind: 'trig', time: t, vel: 0.8 }); if (this.k === 0) this.emit('TOP', { kind: 'trig', time: t, vel: 0.9 });
       E.at(t, () => this.ui?.hit?.());
     };
-    m.inEvent('CLK', function (e) { this.pos = e.step ?? (this.pos + 1); const per = 16 * +this.params.every.choice; if (this.pos > 0 && this.pos % per === 0) this.advance(e.time); }, 'clock in (16ths)');
+    m.inEvent('CLK', function (e) {
+      // Restart SECTION: every new song section climbs again from the first step
+      if (this.params.reset.choice === 'SECTION' && typeof Song !== 'undefined' && Song.on && Song.cur !== this.sec) { const first = this.sec === undefined; this.sec = Song.cur; if (!first) { this.k = -1; this.dir = 1; } }
+      this.pos = e.step ?? (this.pos + 1); const per = 16 * +this.params.every.choice; if ((this.pos > 0 && this.pos % per === 0) || this.k < 0) this.advance(e.time); }, 'clock in (16ths)');
     m.inEvent('RST', function (e) { this.k = 0; this.dir = 1; this.val = level(); cv.offset.setTargetAtTime(this.val, Math.max(e?.time ?? now(), now()), 0.01); }, 'back to the first step');
     m.outAudio('CV', cv, 'the staircase (0..1): patch into a knob\'s modulation input', true);
     m.outEvent('STEP', 'a trigger on every step'); m.outEvent('TOP', 'a trigger when the climb starts again');
-    m.layout = [{ custom: 'climb' }, { k: ['every', 'steps', 'shape', 'glide'], cls: 'kgrid five' }];
+    m.layout = [{ custom: 'climb' }, { k: ['every', 'steps', 'shape', 'glide', 'reset'], cls: 'kgrid five' }];
     return m;
   }
-  Mods.TYPES.Climb = { label: 'Climb staircase CV', desc: 'a slow staircase: every 1/2/4/8 bars (Every) the CV takes one of Steps steps, then starts again (UP), turns round (UPDOWN) or falls (DOWN); Glide smooths it. Patch CV into any knob\'s modulation input so it climbs over a phrase. Outs CV, STEP, TOP', prefix: 'climb', make: id => ClimbMod(id) };
+  Mods.TYPES.Climb = { label: 'Climb staircase CV', desc: 'a slow staircase: every 1/2/4/8 bars (Every) the CV takes one of Steps steps, then starts again (UP), turns round (UPDOWN) or falls (DOWN); Glide smooths it; Restart SECTION starts the climb again at each song section. Patch CV into any knob\'s modulation input so it climbs over a phrase. Outs CV, STEP, TOP', prefix: 'climb', make: id => ClimbMod(id) };
   UI.customs.climb = (m, el) => {
     const c = UI.h('canvas', 'scr'); el.append(c);
     let cx = null, glow = 0; m.ui = Object.assign(m.ui || {}, { hit: () => { glow = 1; } });
