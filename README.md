@@ -336,3 +336,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Tangle**, inspired by a Benjolin-style "rungler" script in the lines Library, is a chaotic two-oscillator synth: one oscillator clocks a shift register that samples the other, and the register's top bits bend the oscillators and the filter, so the sound falls into looping, half-repeating patterns. Loop moves it between pure chaos and a locked pattern. The filter stays below the shrill range. Its RUNG output is stepped CV for other modules.
 - The AI adds Tangle as a murmuring or stuttering chaos voice, changes its rates, loop and filter during a set, and uses its steps as modulation.
 - **Climb Restart SECTION** starts Climb's staircase again at every song section.
+
+## Kiln warm filter and Follow SONG (daily run, 17 December 2026)
+
+- **Kiln**, inspired by u-he's MELT, is a warm cascade filter you can put on any sound. It has a 12, 18 or 24 dB slope with saturation inside every stage. **Heat** takes it from clean to thick and growly while keeping the level steady. **Body** brings back the bass that resonance eats. You can take LP, BP or both, plus a separate BP output, and an AUX input skips the filter.
+- **Follow SONG** warms Kiln up in choruses and drops and cools it in breaks.
+- The AI adds Kiln as a warm filter on a voice, sweeps it and turns its Heat up or down during a set. It can also choose Kiln as the effect a sound goes through.
