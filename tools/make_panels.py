@@ -93,6 +93,7 @@ PANELS = {
     'climb':   (280, 'hammer',    (112, 92, 38),   0.60, 0.42, False),  # brass hammertone
     'lens':    (400, 'brushed',   (40, 70, 66),    0.56, 0.38, False),  # dark teal brushed aluminium, like a bench oscilloscope
     'tangle':  (400, 'enamel',    (96, 60, 52),    0.64, 0.46, False),  # rust enamel, like a hand-built noise box
+    'kiln':    (360, 'hammer',    (118, 58, 36),   0.62, 0.44, False),  # scorched terracotta hammertone, like a kiln door
     'cdj':     (1000, 'hammer',    (38, 38, 42),    0.70, 0.40, False),  # charcoal hammertone, like a club CDJ that has done a thousand gigs
 }
 
