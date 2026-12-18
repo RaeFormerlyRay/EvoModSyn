@@ -95,6 +95,7 @@ PANELS = {
     'lens':    (400, 'brushed',   (40, 70, 66),    0.56, 0.38, False),  # dark teal brushed aluminium, like a bench oscilloscope
     'tangle':  (400, 'enamel',    (96, 60, 52),    0.64, 0.46, False),  # rust enamel, like a hand-built noise box
     'kiln':    (360, 'hammer',    (118, 58, 36),   0.62, 0.44, False),  # scorched terracotta hammertone, like a kiln door
+    'scrawl':  (400, 'enamel',    (88, 80, 58),    0.62, 0.44, False),  # khaki enamel, like an old typewriter
 }
 
 

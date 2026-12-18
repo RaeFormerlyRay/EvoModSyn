@@ -29,6 +29,8 @@ const Stride = (() => {
     m.p('order2', { label: 'Order 2', steps: ORDERS, def: 0.5 });
     m.p('oct2', { label: 'Octave 2', steps: [-2, -1, 0, 1, 2], def: 0.25 });
     m.p('follow', { label: 'Chords', steps: ['OFF', 'ON'], def: 1, small: true });
+    m.getData = () => ({ stages: m.st.map(s => ({ ...s })) });
+    m.setData = d => { if (d?.stages) m.setStages(d.stages); };
     m.setStages = function (arr) { (arr || []).slice(0, 8).forEach((s, i) => { this.st[i] = { ...blank(i), ...this.st[i], ...s, deg: clamp(Math.round(s.deg ?? this.st[i].deg), -7, 14), pul: clamp(Math.round(s.pul ?? 1), 1, 8), rat: clamp(Math.round(s.rat ?? 1), 1, 4) }; }); this.ui?.redraw?.(); };
     // the next stage for a track, by its order, skipping SKIP stages
     const next = (T, ord, L, tr) => {
