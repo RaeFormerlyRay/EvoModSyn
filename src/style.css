@@ -462,6 +462,14 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .btn.loadm .segs i{font-style:normal;color:#ffffff1f}
 .btn.loadm.warm .segs{color:#e3c26a}
 .btn.loadm.hot .segs{color:#e07a5f}
+/* Scrawl: typed rhythm lanes */
+.scrawl{background:#0b1210;border:1px solid #000;border-radius:2px;box-shadow:0 0 0 1px #2c323b;padding:4px 6px;display:flex;flex-direction:column;gap:3px}
+.scrawl-row{display:grid;grid-template-columns:12px 1fr;grid-template-rows:auto 8px;column-gap:6px;align-items:center}
+.scrawl-n{grid-row:1/3;color:#d8c690;font:10px "JetBrains Mono",monospace;opacity:.7}
+.scrawl-in{background:transparent;border:0;border-bottom:1px solid #d8c69033;color:#f3ead0;font:12px "JetBrains Mono",monospace;letter-spacing:1px;padding:1px 0;outline:none;width:100%;transition:color .3s,text-shadow .3s}
+.scrawl-in:focus{border-bottom-color:#d8c690aa}
+.scrawl-in.typed{color:#fff3c4;text-shadow:0 0 6px #ffe9a0}
+canvas.scrawl-c{grid-column:2;width:100%;display:block}
 /* Duet: connect row, read-out, reaction toggles (LED push buttons the AI's hands can press) */
 .duet-row{display:flex;gap:6px;align-items:center;font-size:10px}
 .duet-btn{flex:none;background:#2a1714;border:1px solid #6a3a2c;color:#f4dcb8;border-radius:3px;padding:3px 8px;font-size:10px;letter-spacing:.06em;cursor:pointer}

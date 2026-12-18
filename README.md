@@ -340,3 +340,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Kiln**, inspired by u-he's MELT, is a warm cascade filter you can put on any sound. It has a 12, 18 or 24 dB slope with saturation inside every stage. **Heat** takes it from clean to thick and growly while keeping the level steady. **Body** brings back the bass that resonance eats. You can take LP, BP or both, plus a separate BP output, and an AUX input skips the filter.
 - **Follow SONG** warms Kiln up in choruses and drops and cools it in breaks.
 - The AI adds Kiln as a warm filter on a voice, sweeps it and turns its Heat up or down during a set. It can also choose Kiln as the effect a sound goes through.
+
+## Scrawl typed rhythms and timeline data (daily run, 18 December 2026)
+
+- **Scrawl**, inspired by the text-based trigger sequencers in the VCV Library, is a rhythm sequencer you type into. It has four lanes, each a line such as `X...x...X...x...`, where `o` is a ghost note, `?` is a maybe, `r` is a ratchet, and `e(3,8)` writes a Euclidean rhythm. Lanes can be different lengths, so they drift against each other. Each lane plays a drum of the drum machine.
+- The AI types grooves into Scrawl that suit the genre, then edits them one character at a time while it plays. It also adds lanes of odd lengths and moves lanes to other drums.
+- The timeline now records Scrawl's lines and Stride's stages, so your edits play back.
