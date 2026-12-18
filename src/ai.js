@@ -284,6 +284,14 @@ const AI = (() => {
           for (const k of Object.keys(a.set || {}).slice(0, 2)) await run(K(id, k, a.set[k]), h); // show the two settings that matter most
           break;
         }
+        case 'type': { // type a line into Scrawl, a few characters at a time, so you can watch it being written
+          const m = E.mods[a.mod]; if (!m?.setLine) break;
+          await HU.aiPoint(UI.modEls[a.mod]?.querySelectorAll('.scrawl-in')[a.lane] || UI.modEls[a.mod]?.querySelector('.nm'), a.mod, `type lane ${a.lane + 1} of ${m.name}`);
+          const txt = String(a.text || ''), n = Math.min(6, Math.max(1, Math.ceil(txt.length / 4)));
+          for (let k = 1; k <= n; k++) { m.setLine(a.lane, txt.slice(0, Math.ceil(txt.length * k / n)) + (k < n ? m.lines[a.lane].slice(Math.ceil(txt.length * k / n)) : '')); if (k < n) await new Promise(z => setTimeout(z, 60 * (UI.speed || 1))); }
+          A.log('act', `<b>type</b> ${esc(m.name)} lane ${a.lane + 1}: <code>${esc(txt)}</code>${a.why ? ' · ' + esc(a.why) : ''}`);
+          break;
+        }
         case 'stages': {
           const m = E.mods[a.mod]; if (!m?.setStages) break;
           await HU.aiPoint(UI.modEls[a.mod].querySelector('.nm'), a.mod, `program ${m.name}'s stages`);
@@ -1196,7 +1204,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'cdj'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'cdj'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1251,12 +1259,27 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add cdj decks', 'CDJ']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add cdj decks', 'CDJ']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
   const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Glacier', 'Cipher', 'Strata', 'Treadle', 'Kiln', 'CDJ']);
   // a "fullness" effect for one source, picked for its role, weighted by the genre and away from types the rack already has
+  // Scrawl: four typed drum lanes. A back beat or clave up front, ghost notes, and one Euclidean lane of another length
+  // that drifts against the bar. No hats by default (the drum machine has its own, and Rae keeps the highs down).
+  function scrawlOn(p) {
+    const g = p.genre || '', calm = (p.tr?.calm ?? 0.4) > 0.55, P5 = Scrawl.PRESETS;
+    const one = /house|disco|techno/.test(g) ? P5.back : /dnb|jungle|break|trap|hiphop/.test(g) ? P5.break : /dub|reggae/.test(g) ? P5.dub : calm ? P5.sparse : pick([P5.back, P5.clave, P5.tresillo + P5.tresillo]);
+    const two = pick([P5.ghosts, P5.shuffle, P5.offhat.replace(/x/g, 'o')]), three = pick(['e(3,8)', 'e(5,16,2)', 'e(3,7)', 'e(5,12,1)', P5.clave]), four = calm ? '' : pick(['e(2,5)', 'e(3,10,3)', P5.roll, '']);
+    const port = freeIn('drums.TRIG') ? 'TRIG' : 'TRIG2';
+    const lanes = [one, two, three, four];
+    const kit = [/house|disco/.test(g) ? 'CP' : 'SD', 'SD', pick(['RS', 'LT', 'RS']), pick(['LT', 'HT'])];
+    return [{ do: 'say', text: `Adding Scrawl and typing a rhythm into it: ${kit[0] === 'CP' ? 'claps' : 'snares'} on the back beat, ghost notes, and ${/e\(3,7\)|e\(5,12/.test(three) ? 'a lane of a different length that drifts against the bar' : 'a Euclidean rim pattern'}.` },
+      { do: 'add', type: 'Scrawl', id: 'scrawl', why: 'a rhythm written as text' },
+      ...kit.map((d, i) => K('scrawl', 'd' + (i + 1), d)), K('scrawl', 'ghost', calm ? 0.35 : 0.55), K('scrawl', 'chance', calm ? 0.8 : 0.95),
+      ...lanes.map((t, i) => ({ do: 'type', mod: 'scrawl', lane: i, text: t, why: ['the main hits', 'ghost notes in between', 'a pattern that cuts across', 'the odd one out'][i] })),
+      P('clock.CLK', 'scrawl.CLK', 'follows the master clock'), P('scrawl.ALL', 'drums.' + port, 'all four lanes play the drum machine')];
+  }
   function fullFx(id, p, port, tally = {}) {
     const m = E.mods[id], kd = m?.kind, fam = kd === 'Sampler' ? Samples.INFO[m.params.bank?.choice]?.family : null;
     const drums = kd === 'Drums' || kd === 'SC808' || fam === 'breaks', bass = !drums && (kd === 'Titan' || fam === 'bass' || /bass|titan|acid/.test(id));
@@ -1800,6 +1823,17 @@ const AI = (() => {
     'kiln heat': { fx: { energy: 0.3, chaos: 0.1 }, ok: () => E.mods.kiln && E.cablesFrom('kiln').length, make: () => [nudge('kiln', 'heat', (rnd() - 0.55) * 0.25, 'the filter runs hotter or cools: more or less saturation', 3000)] },
     'kiln sweep': { fx: { motion: 0.5, bright: 0.1 }, ok: () => E.mods.kiln && E.cablesFrom('kiln').length, make: () => [nudge('kiln', 'cut', (rnd() - 0.55) * 0.25, 'the warm filter opens or closes slowly', 4000), nudge('kiln', 'res', (rnd() - 0.5) * 0.15, null, 4000)] },
     'kiln slope': { fx: { novelty: 0.4 }, ok: () => E.mods.kiln && E.cablesFrom('kiln').length, make: () => { const v = pick(['12dB', '18dB', '24dB'].filter(x => x !== E.mods.kiln.params.slope.choice)); return [K('kiln', 'slope', v, v === '12dB' ? 'a gentler, brighter slope that saturates most' : v === '24dB' ? 'the steepest slope: darker and rounder' : 'a middle slope')]; } },
+    'add typed rhythm': { fx: { novelty: 1.1, motion: 0.6, energy: 0.3 }, ok: () => canAdd() && !E.mods.scrawl && drumsOn() && E.mods.clock && (freeIn('drums.TRIG') || freeIn('drums.TRIG2')), make: () => {
+      A.lastAdd = performance.now(); return scrawlOn(A.prof || {}); } },
+    'retype a lane': { fx: { novelty: 0.6, motion: 0.4 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => {
+      const m = E.mods.scrawl, lanes = [0, 1, 2, 3].filter(i => m.steps[i].length && !/e\(/.test(m.lines[i])); if (!lanes.length) return [];
+      const i = pick(lanes), t = m.lines[i].split(''), idx = t.map((c, j) => j).filter(j => j % 4 !== 0 && /[.xo?r-]/.test(t[j])); if (!idx.length) return [];
+      const j = pick(idx), was = t[j]; t[j] = was === '.' || was === '-' ? pick(['o', 'x', '?', 'o']) : rnd() < 0.3 ? 'r' : '.';
+      return [{ do: 'type', mod: 'scrawl', lane: i, text: t.join(''), why: t[j] === '.' ? 'one hit taken out' : t[j] === 'r' ? 'a quick double hit' : t[j] === 'o' ? 'a ghost note added' : 'one hit added' }]; } },
+    'polymeter lane': { fx: { novelty: 0.7, chaos: 0.3, motion: 0.4 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => {
+      const m = E.mods.scrawl, i = pick([1, 2, 3]), [k, n] = pick([[3, 7], [2, 5], [5, 12], [4, 9], [3, 10], [5, 13]]);
+      return [{ do: 'type', mod: 'scrawl', lane: i, text: `e(${k},${n},${Math.floor(rnd() * n)})`, why: `${k} hits over ${n} steps: this lane drifts against the bar and only lines up with it again now and then` }]; } },
+    'scrawl drums': { fx: { novelty: 0.5 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => { const i = 1 + Math.floor(rnd() * 4), cur = E.mods.scrawl.params['d' + i].choice; return [K('scrawl', 'd' + i, pick(['SD', 'CP', 'RS', 'LT', 'HT'].filter(d => d !== cur)), 'the same typed rhythm on another drum')]; } },
     'add slow climb': { fx: { motion: 0.6, novelty: 0.6 }, ok: () => canAdd() && !E.mods.climb && E.mods.clock && modTargets().length, make: () => {
       A.lastAdd = performance.now(); const [mm, kk, sb] = pick(modTargets()), name = E.mods[mm]?.name, lab = E.mods[mm]?.params[kk]?.label || kk;
       return [{ do: 'say', text: `Adding Climb, a slow staircase: ${name} ${lab} will step up every few bars over a phrase, then start again.` },
