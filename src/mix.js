@@ -31,6 +31,7 @@ const Mix = (() => {
     if (k === 'Geiger') return 'fx';
     if (k === 'Grains') return 'texture';
     if (k === 'Titan') return 'bass';
+    if (k === 'CDJ') return m.decks?.some(d => d.playing && d.track?.user) ? 'lead' : 'texture'; // your own track sits up front; a rack sample sits behind
     if (k === 'Sampler') { const fam = Samples.INFO[m.params.bank.choice]?.family; if (fam === 'texture') return 'texture'; if (fam === 'fx') return 'fx'; if (fam === 'breaks') return 'arp'; }
     if (m.ins.NOTE) {
       const c = E.findCable(id, 'NOTE'), src = c && E.mods[c.from.mod];

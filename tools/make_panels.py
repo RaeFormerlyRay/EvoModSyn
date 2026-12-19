@@ -96,6 +96,7 @@ PANELS = {
     'kiln':    (360, 'hammer',    (118, 58, 36),   0.62, 0.44, False),  # scorched terracotta hammertone, like a kiln door
     'scrawl':  (400, 'enamel',    (88, 80, 58),    0.62, 0.44, False),  # khaki enamel, like an old typewriter
     'dial':    (400, 'brushed',   (96, 78, 52),    0.58, 0.40, False),  # bronze brushed metal, like an old clock face
+    'cdj':     (1000, 'hammer',    (38, 38, 42),    0.70, 0.40, False),  # charcoal hammertone, like a club CDJ that has done a thousand gigs
 }
 
 
