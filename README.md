@@ -337,3 +337,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Scrawl**, inspired by the text-based trigger sequencers in the VCV Library, is a rhythm sequencer you type into. It has four lanes, each a line such as `X...x...X...x...`, where `o` is a ghost note, `?` is a maybe, `r` is a ratchet, and `e(3,8)` writes a Euclidean rhythm. Lanes can be different lengths, so they drift against each other. Each lane plays a drum of the drum machine.
 - The AI types grooves into Scrawl that suit the genre, then edits them one character at a time while it plays. It also adds lanes of odd lengths and moves lanes to other drums.
 - The timeline now records Scrawl's lines and Stride's stages, so your edits play back.
+
+## Dial chord clock and rhythms from words (daily run, 19 December 2026)
+
+- **Dial**, inspired by Elektrofon's KLANG, is a chord progression drawn as a clock. Four coloured hands point at the notes of the current chord. Up to eight chords, each a scale degree and a shape (triad, 7th, sus2, sus4, add9, 6th), step every 1, 2 or 4 bars, forward, backward, ping-pong or at random. The voices move as little as they can. In LEAD mode the rest of the rack follows Dial's chords.
+- The AI writes progressions into Dial that suit the genre, gives it an electric piano or organ if nothing else plays chords, and rewrites single chords as it plays.
+- **Rhythm from a word**: type `"a word"` in quotes into a Scrawl lane and its vowels become the hits.
