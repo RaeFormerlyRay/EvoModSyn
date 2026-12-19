@@ -293,6 +293,12 @@ const AI = (() => {
           A.log('act', `<b>type</b> ${esc(m.name)} lane ${a.lane + 1}: <code>${esc(txt)}</code>${a.why ? ' · ' + esc(a.why) : ''}`);
           break;
         }
+        case 'chords': { // write a progression into Dial
+          const m = E.mods[a.mod]; if (!m?.setProg) break;
+          await HU.aiPoint(UI.modEls[a.mod]?.querySelector('canvas') || UI.modEls[a.mod]?.querySelector('.nm'), a.mod, `write chords into ${m.name}`);
+          m.setProg(a.prog); A.log('act', `<b>chords</b> ${esc(m.name)}: ${esc(a.prog.map((c, i) => m.chordLabel(i)).join(' → '))}${a.why ? ' · ' + esc(a.why) : ''}`);
+          break;
+        }
         case 'stages': {
           const m = E.mods[a.mod]; if (!m?.setStages) break;
           await HU.aiPoint(UI.modEls[a.mod].querySelector('.nm'), a.mod, `program ${m.name}'s stages`);
@@ -1216,7 +1222,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1271,7 +1277,7 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -1291,6 +1297,26 @@ const AI = (() => {
       ...kit.map((d, i) => K('scrawl', 'd' + (i + 1), d)), K('scrawl', 'ghost', calm ? 0.35 : 0.55), K('scrawl', 'chance', calm ? 0.8 : 0.95),
       ...lanes.map((t, i) => ({ do: 'type', mod: 'scrawl', lane: i, text: t, why: ['the main hits', 'ghost notes in between', 'a pattern that cuts across', 'the odd one out'][i] })),
       P('clock.CLK', 'scrawl.CLK', 'follows the master clock'), P('scrawl.ALL', 'drums.' + port, 'all four lanes play the drum machine')];
+  }
+  // Dial: a chord clock that leads the rack's harmony. A progression in the key, shapes that suit the genre; if nothing
+  // plays chords yet, an electric piano or organ (through an effect) plays Dial's chords; Comper and sequencers that
+  // follow the song follow Dial.
+  function dialOn(p) {
+    const g = p.genre || '', calm = (p.tr?.calm ?? 0.4) > 0.55, sc = keyScale(p), degs = Theory.progressionFor('verse', sc).slice(0, 8);
+    const jazzy = /jazz|lofi|hiphop|soul|neo|house|boc/.test(g), airy = /ambient|saw2|hecker|drone/.test(g) || calm;
+    const shape = i => airy ? pick(['SUS2', 'ADD9', 'TRIAD', 'SUS2']) : jazzy ? pick(['7TH', '7TH', 'ADD9', '6TH']) : i === degs.length - 1 && rnd() < 0.5 ? 'SUS4' : pick(['TRIAD', 'TRIAD', '7TH', 'ADD9']);
+    const prog = degs.map((d, i) => ({ deg: d, shape: shape(i) }));
+    const acts = [{ do: 'say', text: `Adding Dial, a chord clock: a ${prog.length}-chord progression in the key, voiced on four voices that move as little as they can. It leads the harmony, so the parts that follow the song follow it.` },
+      { do: 'add', type: 'Dial', id: 'dial', why: 'a chord progression you can see' },
+      K('dial', 'root', keyRoot(p)), K('dial', 'scale', sc), K('dial', 'oct', '3'), K('dial', 'every', calm ? '2 BARS' : pick(['1 BAR', '2 BARS'])), K('dial', 'mode', 'LEAD'), K('dial', 'lead', 'ON'),
+      { do: 'chords', mod: 'dial', prog, why: 'a progression from the composer' }, P('clock.CLK', 'dial.CLK', 'the chords change on the bar')];
+    if (!E.mods.comp) {
+      const bank = airy ? pick(['ORGAN', 'EPIANO']) : jazzy ? 'EPIANO' : pick(['EPIANO', 'PIANO', 'ORGAN']), id = E.newId('dkeys');
+      acts.push({ do: 'add', type: 'Sampler', id, model: bank, why: 'something to play the chords' }, K(id, 'bank', bank), K(id, 'hold', 'GATE'), K(id, 'att', airy ? 0.15 : 0.03), K(id, 'rel', 0.45), K(id, 'tone', 0.7, 'kept warm'),
+        P('dial.NOTE', id + '.NOTE', 'Dial plays its chords'), { do: 'route', mod: id, level: 0.36, send: 0.3 },
+        { do: 'insert', into: id, type: 'Ensemble', set: { mode: 'ENSEMBLE', depth: 0.45, mix: 0.4 }, why: 'a little width on the chords' });
+    }
+    return acts;
   }
   function fullFx(id, p, port, tally = {}) {
     const m = E.mods[id], kd = m?.kind, fam = kd === 'Sampler' ? Samples.INFO[m.params.bank?.choice]?.family : null;
@@ -1825,7 +1851,18 @@ const AI = (() => {
     'polymeter lane': { fx: { novelty: 0.7, chaos: 0.3, motion: 0.4 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => {
       const m = E.mods.scrawl, i = pick([1, 2, 3]), [k, n] = pick([[3, 7], [2, 5], [5, 12], [4, 9], [3, 10], [5, 13]]);
       return [{ do: 'type', mod: 'scrawl', lane: i, text: `e(${k},${n},${Math.floor(rnd() * n)})`, why: `${k} hits over ${n} steps: this lane drifts against the bar and only lines up with it again now and then` }]; } },
+    'scrawl a word': { fx: { novelty: 0.8, chaos: 0.2 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => {
+      const w = pick(['patchmind', 'Tangle', 'oscillator', 'a boa constrictor', 'Ouagadougou', 'Kiln and Dial', 'sixteen', 'Eurorack', 'polymeter', 'the quiet hours', 'Aurora', 'rhythm', 'Analogue', 'idea']);
+      return [{ do: 'type', mod: 'scrawl', lane: pick([2, 3]), text: `"${w}"`, why: `the word "${w}" as a rhythm: its vowels are the hits` }]; } },
     'scrawl drums': { fx: { novelty: 0.5 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => { const i = 1 + Math.floor(rnd() * 4), cur = E.mods.scrawl.params['d' + i].choice; return [K('scrawl', 'd' + i, pick(['SD', 'CP', 'RS', 'LT', 'HT'].filter(d => d !== cur)), 'the same typed rhythm on another drum')]; } },
+    'add chord clock': { fx: { novelty: 1, motion: 0.4, energy: 0.1 }, ok: () => canAdd() && !E.mods.dial && E.mods.clock && !(typeof Song !== 'undefined' && Song.on), make: () => {
+      A.lastAdd = performance.now(); return dialOn(A.prof || {}); } },
+    'rewrite a chord': { fx: { novelty: 0.6 }, ok: () => E.mods.dial && E.cablesFrom('dial').length + (E.mods.dial.params.mode.choice === 'LEAD' ? 1 : 0) > 0, make: () => {
+      const m = E.mods.dial, n = m.params.len.choice, i = n > 1 ? 1 + Math.floor(rnd() * (n - 1)) : 0, c = m.prog[i];
+      const deg = rnd() < 0.5 ? c.deg % 7 : pick([0, 1, 2, 3, 4, 5].filter(d => d !== c.deg % 7)), shape = pick(['TRIAD', '7TH', 'SUS2', 'SUS4', 'ADD9', '6TH'].filter(x => x !== c.shape));
+      return [K('dial', 'slot', String(i + 1), `chord ${i + 1} of the progression`), K('dial', 'deg', ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][deg]), K('dial', 'shape', shape, `now a ${shape.toLowerCase()} chord`)]; } },
+    'chord clock direction': { fx: { novelty: 0.5, chaos: 0.2 }, ok: () => E.mods.dial, make: () => [K('dial', 'dir', pick(['FWD', 'REV', 'PING', 'RANDOM'].filter(x => x !== E.mods.dial.params.dir.choice)), 'the progression runs another way round the clock')] },
+    'chord clock pace': { fx: { motion: 0.3, energy: -0.1 }, ok: () => E.mods.dial && E.mods.dial.params.every.choice !== 'ADV', make: () => [K('dial', 'every', E.mods.dial.params.every.choice === '1 BAR' ? '2 BARS' : '1 BAR', 'the chords change faster or linger')] },
     'add slow climb': { fx: { motion: 0.6, novelty: 0.6 }, ok: () => canAdd() && !E.mods.climb && E.mods.clock && modTargets().length, make: () => {
       A.lastAdd = performance.now(); const [mm, kk, sb] = pick(modTargets()), name = E.mods[mm]?.name, lab = E.mods[mm]?.params[kk]?.label || kk;
       return [{ do: 'say', text: `Adding Climb, a slow staircase: ${name} ${lab} will step up every few bars over a phrase, then start again.` },
