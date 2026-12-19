@@ -4,6 +4,7 @@
 // text with its own length, so lanes of 16, 12 and 7 steps drift against each other (polymeter):
 //   x hit · X accent · o ghost (soft) · ? maybe (half the time) · r ratchet (two quick hits) · . or - rest
 //   e(k,n) or e(k,n,r) writes a Euclidean rhythm (k hits spread over n steps, rotated r); | and spaces are ignored.
+//   "a word" in quotes turns into a rhythm: vowels hit (capitals accent), y is a ghost, other letters rest.
 // Each lane plays a drum of the drum machine through ALL (or its own T output). The AI writes and edits the lines,
 // one character at a time, and you can type into them while it plays. Light on CPU: events only, no audio nodes.
 'use strict';
@@ -14,7 +15,9 @@ const Scrawl = (() => {
     s = s.slice(-1) + s.slice(0, -1); const rr = ((r | 0) % n + n) % n; return s.slice(n - rr) + s.slice(0, n - rr); };
   // parse a line into steps: {vel, chance, rat}
   function parse(txt) {
-    const src = String(txt || '').replace(/e\((\d+)\s*,\s*(\d+)(?:\s*,\s*(-?\d+))?\)/gi, (_, k, n, r) => euclid(+k, +n, +(r || 0)));
+    // "a word" in quotes becomes a rhythm: vowels hit (capital vowels accent), y is a ghost, other letters and spaces rest
+    const words = String(txt || '').replace(/"([^"]*)"?/g, (_, w) => [...w].map(c => /[AEIOU]/.test(c) ? 'X' : /[aeiou]/.test(c) ? 'x' : /[yY]/.test(c) ? 'o' : /[a-zA-Z ]/.test(c) ? '.' : '').join(''));
+    const src = words.replace(/e\((\d+)\s*,\s*(\d+)(?:\s*,\s*(-?\d+))?\)/gi, (_, k, n, r) => euclid(+k, +n, +(r || 0)));
     const out = [];
     for (const ch of src) {
       if (out.length >= 64) break;
@@ -68,7 +71,7 @@ const Scrawl = (() => {
     m.layout = [{ custom: 'scrawl' }, { k: ['rate', 'd1', 'd2', 'd3', 'd4', 'chance', 'ghost', 'mute'], cls: 'kgrid five' }];
     return m;
   }
-  Mods.TYPES.Scrawl = { label: 'Scrawl typed rhythms', desc: 'a rhythm sequencer you type: four lanes, each a line of text with its own length (lanes of different lengths drift against each other). x hit, X accent, o ghost, ? maybe, r ratchet (two quick hits), . or - rest, e(k,n) or e(k,n,r) writes a Euclidean rhythm. Rate 1/16, 1/8 or 1/4; Drum 1-4 picks each lane\'s drum (no cowbell); Chance thins the hits (accents always play); Ghosts sets how loud o is; Mute silences one lane. In: CLK, RST. Out: T1-T4 and ALL (for drums.TRIG or TRIG2)', prefix: 'scrawl', make: id => ScrawlMod(id) };
+  Mods.TYPES.Scrawl = { label: 'Scrawl typed rhythms', desc: 'a rhythm sequencer you type: four lanes, each a line of text with its own length (lanes of different lengths drift against each other). x hit, X accent, o ghost, ? maybe, r ratchet (two quick hits), . or - rest, e(k,n) or e(k,n,r) writes a Euclidean rhythm, and "a word" in quotes becomes a rhythm (vowels hit, capitals accent, y ghost). Rate 1/16, 1/8 or 1/4; Drum 1-4 picks each lane\'s drum (no cowbell); Chance thins the hits (accents always play); Ghosts sets how loud o is; Mute silences one lane. In: CLK, RST. Out: T1-T4 and ALL (for drums.TRIG or TRIG2)', prefix: 'scrawl', make: id => ScrawlMod(id) };
 
   // panel: four editable lines with the playing step lit under each
   UI.customs.scrawl = (m, el) => {
