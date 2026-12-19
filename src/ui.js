@@ -248,6 +248,35 @@ const UI = (() => {
       let cur = -1;
       m.ui = { renderGrid: render, cells, labels, pbs, songBtn, cursor: p => { if (cur >= 0) cells.forEach(row => row[cur].classList.remove('cur')); cells.forEach(row => row[p].classList.add('cur')); cur = p; } };
     },
+    // Mix Desk level meters: one bar per channel (post-fader peak, with a falling peak-hold line) and the master
+    // along the bottom. Green to -12 dB, amber to -3 dB, red above. Draws only while the desk is on screen.
+    mixmeters(m, el) {
+      const c = h('canvas', 'scr mixmeters'); el.append(c); let cx = null;
+      const buf = new Float32Array(2048), lv = new Float32Array(9), hold = new Float32Array(9), held = new Float32Array(9);
+      const db = x => x > 1e-5 ? 20 * Math.log10(x) : -100, pos = d => Math.max(0, Math.min(1, (d + 48) / 51)); // -48..+3 dB
+      const peak = an => { const n = Math.min(an.fftSize, buf.length), b = buf.subarray(0, n); an.getFloatTimeDomainData(b); let p = 0; for (let i = 0; i < n; i++) { const a = Math.abs(b[i]); if (a > p) p = a; } return p; };
+      const col = d => d > -3 ? '#ff4b3a' : d > -12 ? '#ffc246' : '#7be07b';
+      const draw = () => {
+        if (!cx) cx = fitCanvas(c, 34);
+        const { g, w, h: H } = cx, now = performance.now(); g.clearRect(0, 0, w, H);
+        const cw = w / 8, mh = H - 7;
+        for (let i = 0; i < 9; i++) {
+          const an = i < 8 ? m.ch[i].an : m.masterAn, d = db(peak(an));
+          lv[i] = Math.max(d, lv[i] - 1.2); // fall about 36 dB a second
+          if (lv[i] >= hold[i] || now - held[i] > 1200) { hold[i] = lv[i]; held[i] = now; }
+        }
+        for (let i = 0; i < 8; i++) {
+          const x = i * cw + cw * 0.3, bw = cw * 0.4, f = pos(lv[i]);
+          g.fillStyle = '#ffffff10'; g.fillRect(x, 0, bw, mh);
+          for (const [lo, hi] of [[-48, -12], [-12, -3], [-3, 3]]) { const a = pos(lo), b = Math.min(f, pos(hi)); if (b > a) { g.fillStyle = col(hi - 0.1); g.fillRect(x, mh - b * mh, bw, (b - a) * mh); } }
+          if (hold[i] > -48) { g.fillStyle = col(hold[i]); g.fillRect(x, mh - pos(hold[i]) * mh - 1, bw, 2); }
+        }
+        const fm = pos(lv[8]); g.fillStyle = '#ffffff10'; g.fillRect(0, H - 4, w, 4); g.fillStyle = col(lv[8]); g.fillRect(0, H - 4, fm * w, 4);
+        if (hold[8] > -48) g.fillRect(pos(hold[8]) * w - 1, H - 5, 2, 5);
+      };
+      c.title = 'Channel levels (post-fader peak, -48 to +3 dB; red above -3 dB). The bar along the bottom is the master.';
+      U.anim(draw);
+    },
     modelinfo(m, el) {
       const row = h('div', 'row'), lcd = h('div', 'lcd grow'), led = h('span', 'led'); row.append(lcd, led); el.append(row);
       const upd = () => { lcd.textContent = m.MODEL_INFO[m.params.model.choice]; };

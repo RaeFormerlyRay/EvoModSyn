@@ -79,7 +79,7 @@ const TL = (() => {
   E.on('layerfade', f => { if (T.recording && !T.applying) { T.events.push({ id: uid(), t: T.pos, kind: 'layerfade', L: f.L, to: f.to, sec: f.sec, src: srcNow() }); dirty(); } });
   E.on('transport', r => { if (T.recording && !T.applying) { T.events.push({ id: uid(), t: T.pos, kind: 'transport', run: r, src: srcNow() }); dirty(); } });
   // patterns, drum grids and song chains: compare snapshots a few times a second
-  const dataOf = m => m.kind === 'StepSeq' ? { pats: m.pats, cur: m.cur, song: m.song, songOn: m.songOn } : m.kind === 'Drums' ? { pats: m.pats, cur: m.cur, song: m.song, songOn: m.songOn, mute: m.mute } : m.getData ? m.getData() : null; // any module with getData/setData (Scrawl lines, Stride stages) is recorded too
+  const dataOf = m => m.kind === 'StepSeq' ? { pats: m.pats, cur: m.cur, song: m.song, songOn: m.songOn } : m.kind === 'Drums' || m.kind === 'SC808' ? { pats: m.pats, cur: m.cur, song: m.song, songOn: m.songOn, mute: m.mute } : m.getData ? m.getData() : null; // any module with getData/setData (Scrawl lines, Stride stages) is recorded too
   const lastData = {}, lastDataEv = {};
   setInterval(() => {
     if (!T.recording) return;
@@ -114,7 +114,7 @@ const TL = (() => {
     const c = JSON.parse(JSON.stringify(d));
     if (m.setData && m.kind !== 'StepSeq' && m.kind !== 'Drums') { m.setData(c); return; }
     if (m.kind === 'StepSeq') { m.pats = c.pats; m.cur = c.cur; m.song = c.song; m.songOn = c.songOn; m.next = null; m.ui?.renderAll(); }
-    if (m.kind === 'Drums') { if (c.pats) { m.pats = c.pats; m.cur = c.cur ?? 0; m.song = c.song || m.song; m.songOn = !!c.songOn; } else if (c.pat) m.pat = c.pat; m.mute = c.mute; m.ui?.renderGrid(); }
+    if (m.kind === 'Drums' || m.kind === 'SC808') { if (c.pats) { m.pats = c.pats; m.cur = c.cur ?? 0; m.song = c.song || m.song; m.songOn = !!c.songOn; } else if (c.pat) m.pat = c.pat; m.mute = c.mute; m.ui?.renderGrid(); }
     lastData[keyOf(E.L, id)] = JSON.stringify(dataOf(m));
   }
   function addMod(id, type, opts = {}) { if (E.mods[id] || !Mods.TYPES[type]) return; UI.createModule(type, { id, ...opts }); }

@@ -219,7 +219,10 @@ const Engine = (() => {
     return h.chords[((i % n) + n) % n];
   };
   // ---------- Scheduler ----------
-  const LOOK = 0.14;
+  // how far ahead events are scheduled. The page's own work (AI moves, animations, canvases) can stall the 25 ms
+  // timer for 200 ms or more on a busy machine; events scheduled after their time play late and the groove drags,
+  // so the scheduler looks 0.3 s ahead and rides over stalls that long.
+  const LOOK = 0.3;
   function pass() {
     const now = ctx.currentTime;
     const horizon = now + LOOK;
