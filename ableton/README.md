@@ -36,20 +36,58 @@ self-contained.
 The rack is saved with your Live set. **SAVE** and **LOAD** in the rack
 toolbar write and read `.json` patch files.
 
+### Audio files
+
+SAMPLER, CDJ DECKS and TAPE play audio files. Click the module's screen (on
+CDJ DECKS, the left screen is deck A and the right one deck B; once a track is
+loaded, clicking its waveform moves the playhead there, and LOAD picks another) to pick a file,
+or drop a file on the rack window or on the drop area of the device: it goes
+to the file module you last pointed at. The rack window measures the file and
+finds its BPM and first beat, which SYNC and FIT use. The files are saved with
+the Live set by their path; a TAPE recording lives only in memory.
+
+Each MIDI-CV has a **VOICE** setting: set up to four MIDI-CV modules to VOICE
+1-4 on the same port and each plays one note of a chord.
+
+### Factory presets
+
+**PRESETS** in the toolbar opens 34 ready-made patches: bass, leads, keys,
+arps, pads, ambient, generative, rhythm and live-input processing. Picking one
+replaces the current rack (save first if you want to keep it). Keyboard
+patches play from MIDI on the rack's own track; LIVE IN patches process audio
+sent from another track with **PatchMind Audio Send**; generative and rhythm
+patches play as soon as Live's transport runs. The same patches are written to
+`dist/presets/*.pmrack` by the build, and LOAD opens them. They are defined in
+`tools/presets.py`; the test suite loads every one and checks it makes sound.
+
 ### Rack window controls
 
 * Drag a knob up or down (hold Shift for fine control). Double-click it to
   reset.
 * Drag from an output jack to an input jack to patch. Drag a plugged input
   away to move or remove its cable. Double-click an input to unplug it.
-  Alt-click an output to pull every cable from it.
+  Right-click (or Ctrl-click) a jack to remove the cable placed on it most
+  recently. Alt-click an output to pull every cable from it.
 * Drag a module's header to move it, and click its red × to remove it.
 * **CABLES** cycles cable transparency.
 * Drag empty space or the scrollbar to scroll.
 * Jack rings show the signal type: red is audio, amber is CV, green is
-  gate/clock/trigger. The LED next to each output shows activity.
+  gate/clock/trigger. The LED next to each output shows activity, and
+  cables glow with pulses running along them while signal flows.
+* **Modulate any knob:** drag a cable from an output and drop it on a knob.
+  The cable plugs into the knob's centre (the knob still turns), an arc
+  around it shows the range and a dot shows the live value. Hold Ctrl (or
+  Alt) and drag the knob to set the range (negative inverts, zero removes
+  the cable); right-click the knob to remove its newest cable.
+* **Gates flip switches:** drop a gate output on a two-way switch (the lit
+  push buttons) and every gate flips it. On a multi-choice knob each gate
+  steps to the next choice, and on a sequencer step or accent button each
+  gate toggles that step.
+* Every module has a screen that shows what it is doing: scopes, envelopes
+  with a glowing head that follows the real timing, LFO traces, meters,
+  pads and piano rolls.
 
-## Modules in this first release
+## Modules
 
 | Module | Slots | Notes |
 |---|---|---|
@@ -68,6 +106,59 @@ toolbar write and read `.json` patch files.
 | WAVEFOLD | 2 | Serge-style sine folder |
 | MIX DESK | 1 | 6 channels with level, pan, tempo-synced tape echo and plate sends |
 | MONITOR | 1 | Master out to Live with a limiter and meters |
+| ORBIT | 2 | Four morphing LFOs (11 shapes), free or synced 8 bars–1/32, cross-mod, fade-in, phase spread; O1–O4 and SUM |
+| ATTRACTOR | 2 | Lorenz, Rössler, Thomas and logistic chaos: X, Y, Z and a CROSS trigger; the screen draws the attractor |
+| PERFORMER | 2 | Two lanes of 16 drawn curve steps (click a step for its shape, drag for level), presets, bar-locked |
+| FOLLOWER | 2 | Envelope follower: ENV, INV (ducking) and TRIG on transients |
+| BUILD | 1 | Riser over 1–16 bars from the next bar, DROP trigger at the end |
+| SLOPE | 4 | Serge-style rise/fall function, log/lin/exp, cycle, EOR and EOC |
+| WORKOUT | 2 | Eight clock outputs: rates 4 bars–1/32, Euclid fills, probability, shift |
+| MARBLES | 2 | Random gates (T1–T3) and voltages (X1–X3) with déjà vu loop, spread, bias, scale quantizer (QIN→QOUT) |
+| ENTROPY | 2 | Noise shift-register sequencer: density, lock, loop, noise colour, scale |
+| LOGIC | 4 | AND, OR, XOR, one-hot of A/B/C: OUT/INV triggers, GATE/NGATE levels |
+| COMPARE | 2 | A against B or a threshold: GT, LT, WIN, Schmitt UP/DOWN |
+| EDGE | 2 | RISE, FALL, BOTH triggers of a set width, GATE |
+| FLIP | 2 | Two flip-flops: toggle, D, T, JK, SR latch |
+| COUNT | 2 | Counter/divider modulo 2–16: DIV, CARRY, bits 1/2/4/8, STEP staircase |
+| TIMING | 2 | Delay, stretch, one-shot, ratchet, mask (11 patterns, clocked) |
+| TITAN | 2 | Dual wavetable bass (6 morphing tables, 3-voice unison, sub), LP24/BP/HP/notch, tempo-locked wobble to cutoff and table position; the screen stacks the table frames |
+| BODIES | 2 | Modal physical resonator: string, marimba, membrane, glass, tube; strike position, structure, damping; EXC input to excite it with audio |
+| GEIGER | 2 | Radioactive random triggers from 8 sources, bursts, click audio, count-rate CV; needle meter in CPM |
+| VCF-Q | 4 | Variable-Q state-variable filter: LP, BP, HP, notch, CV on frequency and Q |
+| LPG DUO | 2 | Two vactrol low-pass gates (LP, combo, VCA); with nothing in IN a trigger pings a built-in bongo tone |
+| MANTLE | 2 | Four-voice drone chord in a scale and voicing, beating, drift, breathing, air; NEXT steps I–vi–IV–V; stereo L/R |
+| FACET | 2 | 4-operator FM voice, 8 algorithms drawn live on the screen, op 4 feedback, separate modulator decay |
+| HELIX | 2 | Complex oscillator: FM from a ratio-locked modulator, wavefolder, symmetry, a per-note timbre sequence (NEW reseeds it) |
+| REEL | 2 | Tape-replay keyboard: strings, cello, flute, choir, brass, organ, chords, a tape that runs out, wow, flutter, age |
+| HALLS | 2 | Algorithmic reverb: room, hall, plate, chamber, cathedral, cloud; pre-delay, damping, motion, shimmer, width |
+| ECHOES | 2 | Tape, digital, ping-pong, multi-head and cloud delay, synced or free, wow, saturation, ducking, freeze |
+| ENSEMBLE | 2 | Chorus, string ensemble, dimension, flanger, through-zero flanger |
+| PHASE 12 | 2 | 4–12 stage stereo phaser, LFO or envelope sweep, regeneration |
+| HEAT | 2 | Tube, tape, fuzz, wavefolder, rectifier, bitcrusher with sample-rate reduction |
+| BODE | 2 | Frequency shifter (single, stereo up/down, ring) with spiral feedback |
+| SYMPATHY | 2 | Six sympathetic strings tuned to a chord (or the PITCH input): harp, sitar, drone |
+| VOWEL | 2 | Formant filter morphing A-E-I-O-U, formant shift, drive |
+| PUMP | 2 | Glue compressor, 3-band squash, sidechain pump on Live's grid or a trigger |
+| STUTTER | 1 | Beat repeat, reverse, tape stop, backspin on bar lines (chance) or a trigger |
+| PRISM | 1 | Two pitch-shifting echo voices that cascade |
+| CASSETTE | 2 | Wow, flutter, warp, hiss, dropouts, age |
+| HORIZON | 1 | Chaotic four-line feedback network that self-oscillates past 100% gravity, freeze |
+| TWIN | 2 | Stereo dual filter with spread, motion LFO and envelope |
+| PRIME | 2 | Four-channel rhythm generator: Euclid, numeric, world timelines, breakbeat ghosts; per-channel faders, accents (A1–A4) |
+| TERRAIN | 2 | Topographic drum map (kick, snare, hats) with fills, chaos and accent; or Euclid mode |
+| TUMBLER | 2 | Bit-counter melodies from three dividers, scale and root; INH holds it |
+| WEAVE | 2 | Two arpeggiators over one chord: six patterns, ranges, voice 2 on a slower clock, TRANSP and DEG inputs |
+| GRAINS | 2 | Granular texture from IN: size, density, position, spray, pitch and its randomness, freeze, feedback |
+| GLACIER | 1 | Grabs 2–8 s of IN (on GRAB, every few bars, or the first sound) and stretches it 2–40x |
+| LATTICE | 1 | 4x4 matrix mixer (–1…+1 per cross point) with a short feedback loop, drive and tone |
+| CIPHER | 1 | 12-band vocoder: MOD is the voice, CAR the carrier, or a built-in saw/pulse/buzz voice on PITCH/GATE |
+| SAMPLER | 2 | your own audio file: KEYS (pitch from ROOT), CHOP (equal slices picked by note or SLICE CV), ONE-SHOT; start/end, loop, reverse, FIT to tempo, tone, drive |
+| CDJ DECKS | 1 | the web CDJ Deck's two decks and DJ mixer: click a waveform to move the playhead, PLAY, CUE, SYNC (to Live or to the other deck), key lock, quantize, reverse, vinyl brake (Shift-click: backspin), HP cue, 8 hot cues (Shift- or right-click clears), auto loop, 1/2, X2, loop in/out, loop roll, beat jumps, nudge, REC of the rack or IN A/B onto a deck; per deck pitch (8/16/50 %), key shift, SPEED with its own smooth SPD RNG (up to x17, below centre slows, stops, then plays backwards), trim, 3-band kill EQ, filter, beat-synced FX (echo, reverb, flanger, phaser, gate, lo-fi) with beats and wet, loop size, wow, sample rate, bits, drive, fader; crossfader with curve, master, tame, cue mix; CLK/BEAT/BAR from the master deck |
+| TAPE | 1 | records and overdubs its input in time with Live (1/2-32 bars) or plays a loaded file; varispeed, wow, age |
+| SPOOLS | 1 | six tape loops grabbed from IN on the bar, each with its own length and speed, drifting and refreshing |
+| SCRIBE | 2 | draw a gesture on its screen: it loops over 1-8 bars as X/Y CV and plays notes in a scale |
+
+Effects take L and R (R uses L when nothing is patched) and give L and R.
 
 ## Roadmap
 
