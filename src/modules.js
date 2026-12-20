@@ -298,10 +298,13 @@ const Mods = (() => {
       // a drummer module (flourish.js) can hold some of the pattern back for a fill or a one-bar variation
       const dk = this.duck && t >= this.duck.from && t < this.duck.until ? this.duck.drop : null;
       INST.forEach((ins, i) => { const v = this.pat[i][p]; if (v && !this.mute[i] && !(dk && dk.has(ins))) this.hit(ins, t, v === 2 ? 1 : 0.7); });
+      // HITS: every pattern hit as a trigger naming its drum, muted drums included, so another voice can play (or replace) one
+      if (E.cablesFrom(this.id, 'HITS').length) INST.forEach((ins, i) => { const v = this.pat[i][p]; if (v && !(dk && dk.has(ins))) this.emit('HITS', { kind: 'trig', time: t, vel: v === 2 ? 1 : 0.7, inst: ins }); });
     }, 'clock in');
     m.inEvent('TRIG', function (e) { this.hit(e.inst && INST.includes(e.inst) ? e.inst : this.params.trigv.choice, e.time, e.vel ?? 0.8); }, 'trigger one voice (or the instrument a rhythm generator names)');
     m.inEvent('TRIG2', function (e) { this.hit(e.inst && INST.includes(e.inst) ? e.inst : this.params.trigv.choice, e.time, e.vel ?? 0.8); }, 'a second trigger input, so two rhythm sources can play the drums at once');
     m.outAudio('OUT', out, 'drum mix (minus any drum patched on its own)');
+    m.outEvent('HITS', 'every pattern hit as a trigger that names its drum (muted drums too), for another drum voice to follow');
     const NAMES = { BD: 'bass drum', SD: 'snare', CP: 'clap', CH: 'closed hat', OH: 'open hat', LT: 'low tom', HT: 'high tom', RS: 'rimshot', CB: 'cowbell', CY: 'cymbal' };
     INST.forEach((ins, i) => m.outAudio(ins, indiv[i], NAMES[ins] + ' only'));
     let openHat = null;
