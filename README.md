@@ -354,3 +354,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Dial**, inspired by Elektrofon's KLANG, is a chord progression drawn as a clock. Four coloured hands point at the notes of the current chord. Up to eight chords, each a scale degree and a shape (triad, 7th, sus2, sus4, add9, 6th), step every 1, 2 or 4 bars, forward, backward, ping-pong or at random. The voices move as little as they can. In LEAD mode the rest of the rack follows Dial's chords.
 - The AI writes progressions into Dial that suit the genre, gives it an electric piano or organ if nothing else plays chords, and rewrites single chords as it plays.
 - **Rhythm from a word**: type `"a word"` in quotes into a Scrawl lane and its vowels become the hits.
+
+## Vellum snare voice and drum HITS (daily run, 20 December 2026)
+
+- **Vellum**, inspired by Shakmat's Lancer's Lash, is a snare drum with four engines (analogue, a modelled drumhead with buzzing wires, a scatter of grains, and FM) played with Pitch, Decay, Timbre and Color. Random makes every hit a little different. The wires stay warm, never fizzy.
+- The drum machine has a new **HITS** output: every pattern hit as a trigger that names its drum. Vellum listens for its drum there, so it can take over the snare or clap part.
+- The AI picks an engine that suits the genre, mutes the drum machine's own snare, and later retunes or loosens it. Removing Vellum gives the drum back.
