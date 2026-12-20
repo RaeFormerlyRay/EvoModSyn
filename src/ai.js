@@ -298,6 +298,11 @@ const AI = (() => {
           m.setProg(a.prog); A.log('act', `<b>chords</b> ${esc(m.name)}: ${esc(a.prog.map((c, i) => m.chordLabel(i)).join(' → '))}${a.why ? ' · ' + esc(a.why) : ''}`);
           break;
         }
+        case 'drummute': { // mute or unmute one drum of the drum machine (for a voice that replaces it)
+          const d = E.mods[a.mod || 'drums'], I = ['BD', 'SD', 'CP', 'CH', 'OH', 'LT', 'HT', 'RS', 'CB', 'CY'].indexOf(a.inst); if (!d?.mute || I < 0) break;
+          d.mute[I] = !!a.on; if (a.by && E.mods[a.by]) E.mods[a.by].took = !!a.on; d.ui?.renderGrid?.(); A.log('act', `<b>${a.on ? 'mute' : 'unmute'}</b> ${esc(d.name)} ${esc(a.inst)}${a.why ? ' · ' + esc(a.why) : ''}`);
+          break;
+        }
         case 'stages': {
           const m = E.mods[a.mod]; if (!m?.setStages) break;
           await HU.aiPoint(UI.modEls[a.mod].querySelector('.nm'), a.mod, `program ${m.name}'s stages`);
@@ -1232,7 +1237,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon'];
-  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1287,7 +1292,7 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -1587,7 +1592,7 @@ const AI = (() => {
   const MODT = {
     Analog: [['cutoff', 0.12, 0.3], ['res', 0.1, 0.25], ['detune', 0.15, 0.4], ['drive', 0.12, 0.35]],
     Titan: [['p1', 0.18, 0.45], ['p2', 0.18, 0.45], ['cut', 0.12, 0.3], ['drive', 0.12, 0.3], ['uni', 0.15, 0.4]],
-    Chip: [['vib', 0.15, 0.4]], Strata: [['scan', 0.2, 0.45], ['freq', 0.1, 0.25]], Ricochet: [['bounce', 0.1, 0.25]], Flourish: [['ghost', 0.1, 0.25]], Stride: [['gate', 0.1, 0.3]], Treadle: [['depth', 0.12, 0.3], ['decay', 0.1, 0.25]], Tangle: [['cut', 0.1, 0.25], ['loop', 0.15, 0.35]], Kiln: [['cut', 0.1, 0.25], ['heat', 0.08, 0.2]], Chameleon: [['timbre', 0.12, 0.3], ['morph', 0.15, 0.4], ['harm', 0.1, 0.25]], Mantle: [['tone', 0.1, 0.22], ['color', 0.12, 0.3], ['breath', 0.15, 0.35]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Facet: [['bright', 0.1, 0.25], ['tone', 0.1, 0.2], ['fb', 0.15, 0.3]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
+    Chip: [['vib', 0.15, 0.4]], Strata: [['scan', 0.2, 0.45], ['freq', 0.1, 0.25]], Ricochet: [['bounce', 0.1, 0.25]], Flourish: [['ghost', 0.1, 0.25]], Stride: [['gate', 0.1, 0.3]], Treadle: [['depth', 0.12, 0.3], ['decay', 0.1, 0.25]], Tangle: [['cut', 0.1, 0.25], ['loop', 0.15, 0.35]], Kiln: [['cut', 0.1, 0.25], ['heat', 0.08, 0.2]], Vellum: [['timbre', 0.1, 0.25], ['decay', 0.08, 0.2]], Chameleon: [['timbre', 0.12, 0.3], ['morph', 0.15, 0.4], ['harm', 0.1, 0.25]], Mantle: [['tone', 0.1, 0.22], ['color', 0.12, 0.3], ['breath', 0.15, 0.35]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Facet: [['bright', 0.1, 0.25], ['tone', 0.1, 0.2], ['fb', 0.15, 0.3]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
     Heat: [['drive', 0.15, 0.4], ['bias', 0.2, 0.5], ['rate', -0.1, -0.35]], Bode: [['shift', 0.015, 0.06], ['fb', 0.15, 0.35]], Vowel: [['vowel', 0.25, 0.6], ['shift', 0.15, 0.35]],
     Echoes: [['fb', 0.12, 0.3], ['time', 0.02, 0.06], ['tone', 0.15, 0.3]], Halls: [['mix', 0.12, 0.3], ['shim', 0.15, 0.35], ['tone', 0.12, 0.25]],
     Ensemble: [['depth', 0.2, 0.4], ['rate', 0.15, 0.35]], Phaser: [['center', 0.2, 0.45], ['regen', 0.15, 0.3]], Prism: [['fb', 0.15, 0.3], ['mix', 0.15, 0.35]],
@@ -1870,6 +1875,20 @@ const AI = (() => {
       return [K('dial', 'slot', String(i + 1), `chord ${i + 1} of the progression`), K('dial', 'deg', ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][deg]), K('dial', 'shape', shape, `now a ${shape.toLowerCase()} chord`)]; } },
     'chord clock direction': { fx: { novelty: 0.5, chaos: 0.2 }, ok: () => E.mods.dial, make: () => [K('dial', 'dir', pick(['FWD', 'REV', 'PING', 'RANDOM'].filter(x => x !== E.mods.dial.params.dir.choice)), 'the progression runs another way round the clock')] },
     'chord clock pace': { fx: { motion: 0.3, energy: -0.1 }, ok: () => E.mods.dial && E.mods.dial.params.every.choice !== 'ADV', make: () => [K('dial', 'every', E.mods.dial.params.every.choice === '1 BAR' ? '2 BARS' : '1 BAR', 'the chords change faster or linger')] },
+    'add snare voice': { fx: { novelty: 1, energy: 0.3, motion: 0.2 }, ok: () => canAdd() && !E.mods.vellum && drumsOn() && E.mods.drums?.pat, make: () => {
+      A.lastAdd = performance.now(); const p = A.prof || {}, g = p.genre || '', D = E.mods.drums, cnt = i => (D.pat[i] || []).filter(Boolean).length;
+      const inst = cnt(2) > cnt(1) ? 'CP' : 'SD', soft = /ambient|boc|saw2|lofi|jazz|dub/.test(g);
+      const eng = /dnb|jungle|break|funk|hiphop/.test(g) ? pick(['ANALOG', 'MODEL']) : /lofi|jazz|ambient|boc|dub/.test(g) ? pick(['GRAIN', 'MODEL']) : /techno|industrial|acid|experimental/.test(g) ? pick(['FM', 'ANALOG', 'MODEL']) : pick(Vellum.ENGINES);
+      const what = { ANALOG: 'a classic analogue snare', MODEL: 'a modelled drumhead with buzzing wires', GRAIN: 'a soft, brushy scatter of grains', FM: 'a tight FM snare' }[eng];
+      return [{ do: 'say', text: `Adding Vellum, a snare voice: ${what} takes over the ${inst === 'CP' ? 'clap' : 'snare'} part of the drum machine, a little different on every hit.` },
+        { do: 'add', type: 'Vellum', id: 'vellum', why: 'a snare with its own engines' },
+        K('vellum', 'engine', eng), K('vellum', 'from', inst), K('vellum', 'pitch', soft ? 0.35 + rnd() * 0.15 : 0.4 + rnd() * 0.25), K('vellum', 'decay', soft ? 0.45 + rnd() * 0.15 : 0.3 + rnd() * 0.2),
+        K('vellum', 'timbre', 0.3 + rnd() * 0.4), K('vellum', 'color', soft ? 0.2 + rnd() * 0.15 : 0.3 + rnd() * 0.25, 'the wires kept warm, never fizzy'), K('vellum', 'random', 0.2 + rnd() * 0.15, 'every hit a little different'),
+        P('drums.HITS', 'vellum.TRIG', 'Vellum follows the drum pattern'), { do: 'drummute', inst, on: true, by: 'vellum', why: 'Vellum replaces it' },
+        { do: 'route', mod: 'vellum', level: soft ? 0.42 : 0.5, send: 0.15 }, { do: 'insert', into: 'vellum', type: 'Halls', set: { type: 'ROOM', decay: 0.25, shim: 0, mix: 0.16 }, why: 'a little room on the snare' }]; } },
+    'snare engine': { fx: { novelty: 0.6 }, ok: () => routed('vellum'), make: () => [K('vellum', 'engine', pick(Vellum.ENGINES.filter(x => x !== E.mods.vellum.params.engine.choice)), 'the snare changes engine')] },
+    'snare tune': { fx: { motion: 0.3, bright: 0.1 }, ok: () => routed('vellum'), make: () => [nudge('vellum', 'pitch', (rnd() - 0.5) * 0.2, 'the snare retuned', 1500), nudge('vellum', 'timbre', (rnd() - 0.5) * 0.3, null, 1500)] },
+    'snare loosen': { fx: { chaos: 0.2, motion: 0.2 }, ok: () => routed('vellum'), make: () => [nudge('vellum', 'random', (rnd() - 0.4) * 0.2, 'more or less variation from hit to hit'), nudge('vellum', 'decay', (rnd() - 0.5) * 0.15, null, 1500)] },
     'add slow climb': { fx: { motion: 0.6, novelty: 0.6 }, ok: () => canAdd() && !E.mods.climb && E.mods.clock && modTargets().length, make: () => {
       A.lastAdd = performance.now(); const [mm, kk, sb] = pick(modTargets()), name = E.mods[mm]?.name, lab = E.mods[mm]?.params[kk]?.label || kk;
       return [{ do: 'say', text: `Adding Climb, a slow staircase: ${name} ${lab} will step up every few bars over a phrase, then start again.` },

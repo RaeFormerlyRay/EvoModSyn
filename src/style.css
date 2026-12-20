@@ -470,6 +470,7 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .scrawl-in:focus{border-bottom-color:#d8c690aa}
 .scrawl-in.typed{color:#fff3c4;text-shadow:0 0 6px #ffe9a0}
 canvas.scrawl-c{grid-column:2;width:100%;display:block}
+.kgrid.four{display:grid;grid-template-columns:repeat(4,1fr);justify-items:center}
 /* Duet: connect row, read-out, reaction toggles (LED push buttons the AI's hands can press) */
 .duet-row{display:flex;gap:6px;align-items:center;font-size:10px}
 .duet-btn{flex:none;background:#2a1714;border:1px solid #6a3a2c;color:#f4dcb8;border-radius:3px;padding:3px 8px;font-size:10px;letter-spacing:.06em;cursor:pointer}
