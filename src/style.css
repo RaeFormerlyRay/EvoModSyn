@@ -476,3 +476,12 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .scrawl-in.typed{color:#fff3c4;text-shadow:0 0 6px #ffe9a0}
 canvas.scrawl-c{grid-column:2;width:100%;display:block}
 .kgrid.four{display:grid;grid-template-columns:repeat(4,1fr);justify-items:center}
+/* Bounce: four tape lanes */
+.bounce{background:#0b1210;border:1px solid #000;border-radius:2px;box-shadow:0 0 0 1px #2c323b;padding:4px 6px;display:flex;flex-direction:column;gap:3px}
+.bounce-row{display:grid;grid-template-columns:12px 58px 1fr 18px;gap:6px;align-items:center}
+.bounce-n{color:#c7a46a;font:10px "JetBrains Mono",monospace;opacity:.7}
+.bounce-rec,.bounce-clr{background:#1a1712;border:1px solid #c7a46a55;color:#f0e3c8;font:9px "JetBrains Mono",monospace;border-radius:2px;padding:2px 0;cursor:pointer}
+.bounce-rec.armed{border-color:#ffb36a;color:#ffd2a0}
+.bounce-rec.rec{background:#5a1f1a;border-color:#ff6b5a;color:#ffd6cf}
+.bounce-rec.loop{border-color:#c7a46a;color:#fff3d6}
+canvas.bounce-c{width:100%;display:block}
