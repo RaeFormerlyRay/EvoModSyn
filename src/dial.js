@@ -22,7 +22,7 @@ const Dial = (() => {
     // the four notes of chord i, voice-led toward the last chord when Lead is on
     m.voice = function (i) {
       const c = this.prog[i] || this.prog[0], sc = this.params.scale.choice, base = 12 * (this.params.oct.choice + 1) + this.v('root');
-      const raw = SHAPES[c.shape].map(k => base + DSP.degreeToSemi(sc, c.deg + k));
+      const tr = this.params.trans ? Number(this.params.trans.choice) : 0, raw = SHAPES[c.shape].map(k => base + DSP.degreeToSemi(sc, c.deg + tr + k));
       if (this.params.lead.choice !== 'ON' || !this.prev) return raw;
       // try the inversions (lowest note up an octave, one by one) and both octaves; keep the one that moves least
       let best = raw, bd = 1e9;
@@ -43,9 +43,9 @@ const Dial = (() => {
       const notes = this.voice(this.cur); this.prev = notes.slice().sort((a, b) => a - b); this.notes = this.prev;
       const bars = { '1 BAR': 1, '2 BARS': 2, '4 BARS': 4, ADV: 2 }[this.params.every.choice] || 1, dur = E.sixteenth() * 16 * bars * this.v('gate');
       this.prev.forEach((n, k) => { this.emit('NOTE', { kind: 'note', time: t + k * 0.004, midi: n, dur, vel: 0.7 - k * 0.03 }); this.emit('N' + (k + 1), { kind: 'note', time: t, midi: n, dur, vel: 0.72 }); });
-      const c = this.prog[this.cur]; this.emit('ROOT', { kind: 'note', time: t, midi: 12 * this.params.oct.choice + this.v('root') + DSP.degreeToSemi(this.params.scale.choice, c.deg), dur, vel: 0.75 });
+      const c = this.prog[this.cur]; this.emit('ROOT', { kind: 'note', time: t, midi: 12 * this.params.oct.choice + this.v('root') + DSP.degreeToSemi(this.params.scale.choice, c.deg + Number(this.params.trans.choice)), dur, vel: 0.75 });
       this.emit('STEP', { kind: 'trig', time: t, vel: 1 });
-      if (lead()) E.setHarmony(step ?? E.step, [this.prog[this.cur].deg], 999);
+      if (lead()) E.setHarmony(step ?? E.step, [this.prog[this.cur].deg + Number(this.params.trans.choice)], 999);
       E.at(t, () => this.ui?.flash?.());
     };
     m.advance = function () {
@@ -60,6 +60,7 @@ const Dial = (() => {
     m.p('len', { label: 'Chords', steps: [1, 2, 3, 4, 5, 6, 7, 8], def: 3 / 7 });
     m.p('every', { label: 'Every', steps: ['1 BAR', '2 BARS', '4 BARS', 'ADV'], def: 0 });
     m.p('dir', { label: 'Direction', steps: ['FWD', 'REV', 'PING', 'RANDOM'], def: 0 });
+    m.p('trans', { label: 'Transpose', steps: ['-7', '-6', '-5', '-4', '-3', '-2', '-1', '0', '+1', '+2', '+3', '+4', '+5', '+6', '+7'], def: 0.5, small: true });
     m.p('mode', { label: 'Harmony', steps: ['LEAD', 'OWN'], def: 0, small: true });
     m.p('lead', { label: 'Voice lead', steps: ['ON', 'OFF'], def: 0, small: true });
     m.p('gate', { label: 'Gate', min: 0.2, max: 1, def: 0.95, fmt: v => Math.round(v * 100) + '%', small: true });
@@ -80,10 +81,10 @@ const Dial = (() => {
     m.outEvent('ROOT', 'the chord\'s lowest note an octave down (for a bass)');
     m.outEvent('STEP', 'a trigger on every chord change');
     m.chordLabel = i => { const c = m.prog[i]; return Theory.chordName(m.params.scale.choice, c.deg) + (c.shape === 'TRIAD' ? '' : ' ' + c.shape.toLowerCase()); };
-    m.layout = [{ custom: 'dial' }, { k: ['len', 'every', 'dir', 'root', 'scale', 'oct', 'mode', 'lead', 'gate', 'slot', 'deg', 'shape'], cls: 'kgrid six' }];
+    m.layout = [{ custom: 'dial' }, { k: ['len', 'every', 'dir', 'root', 'scale', 'oct', 'trans', 'mode', 'lead', 'gate', 'slot', 'deg', 'shape'], cls: 'kgrid six' }];
     return m;
   }
-  Mods.TYPES.Dial = { label: 'Dial chord clock', desc: 'a chord sequencer drawn as a clock: up to eight chords (Chords), each a scale Degree and a Shape (TRIAD, 7TH, SUS2, SUS4, ADD9, 6TH) in Root and Scale, voiced on four voices and voice-led (Voice lead). Steps Every 1, 2 or 4 bars, or on ADV; Direction FWD, REV, PING or RANDOM. Harmony LEAD sets the rack\'s chords so sequencers and Comper follow Dial (when no AI song is running). Edit slot + Degree + Shape change one chord. Outs: NOTE (all four notes), N1-N4 (one voice each), ROOT (bass note), STEP. Ins: CLK, ADV, RST', prefix: 'dial', make: id => DialMod(id) };
+  Mods.TYPES.Dial = { label: 'Dial chord clock', desc: 'a chord sequencer drawn as a clock: up to eight chords (Chords), each a scale Degree and a Shape (TRIAD, 7TH, SUS2, SUS4, ADD9, 6TH) in Root and Scale, voiced on four voices and voice-led (Voice lead). Steps Every 1, 2 or 4 bars, or on ADV; Direction FWD, REV, PING or RANDOM. Transpose shifts the whole progression by -7 to +7 scale degrees (patch an LFO, Climb or Stride into @trans to modulate the harmony). Harmony LEAD sets the rack\'s chords so sequencers and Comper follow Dial (when no AI song is running). Edit slot + Degree + Shape change one chord. Outs: NOTE (all four notes), N1-N4 (one voice each), ROOT (bass note), STEP. Ins: CLK, ADV, RST', prefix: 'dial', make: id => DialMod(id) };
 
   // panel: the clock face (twelve notes, four hands) and the progression strip
   UI.customs.dial = (m, el) => {

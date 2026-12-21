@@ -349,3 +349,9 @@ Tests: `npm test` runs 48 tests. They cover every FLIP mode's transition table, 
 - **Vellum**, inspired by Shakmat's Lancer's Lash, is a snare drum with four engines (analogue, a modelled drumhead with buzzing wires, a scatter of grains, and FM) played with Pitch, Decay, Timbre and Color. Random makes every hit a little different. The wires stay warm, never fizzy.
 - The drum machine has a new **HITS** output: every pattern hit as a trigger that names its drum. Vellum listens for its drum there, so it can take over the snare or clap part.
 - The AI picks an engine that suits the genre, mutes the drum machine's own snare, and later retunes or loosens it. Removing Vellum gives the drum back.
+
+## Bounce four-track recorder and Dial Transpose (daily run, 21 December 2026)
+
+- **Bounce**, inspired by Templo Devices' 4 Track, is a four-track loop recorder. REC records 1, 2, 4 or 8 bars from the next bar line, and the track then loops in time, forwards or backwards, through a little tape colour.
+- When the rack is working hard, the AI **bounces** a looping part to tape and removes the original voice and its effects. The music stays the same and the CPU load drops.
+- **Dial Transpose** shifts the whole chord progression up or down the scale. Everything that follows Dial's harmony moves with it, and the AI can do it as a key change.
