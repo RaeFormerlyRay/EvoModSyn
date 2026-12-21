@@ -184,7 +184,7 @@ const AI = (() => {
         case 'add': {
           if (a.id && E.mods[a.id]) break;
           if (!Mods.TYPES[a.type]) { A.log('err', `skipped adding unknown module type "${esc(a.type)}"`); break; }
-          if (E.order.length >= 32) { A.log('err', 'the rack is full (32 modules), skipped adding'); break; }
+          if (E.order.length >= (a.over ? 33 : 32)) { A.log('err', 'the rack is full (32 modules), skipped adding'); break; } // a.over: Bounce may take one slot more, since it frees slots
           const id = UI.createModule(a.type, { id: a.id, model: a.model, name: a.name, stripe: a.stripe });
           const el = UI.modEls[id]; U_scroll(el);
           await UI.sleep(350 * UI.speed);
@@ -301,6 +301,14 @@ const AI = (() => {
         case 'drummute': { // mute or unmute one drum of the drum machine (for a voice that replaces it)
           const d = E.mods[a.mod || 'drums'], I = ['BD', 'SD', 'CP', 'CH', 'OH', 'LT', 'HT', 'RS', 'CB', 'CY'].indexOf(a.inst); if (!d?.mute || I < 0) break;
           d.mute[I] = !!a.on; if (a.by && E.mods[a.by]) E.mods[a.by].took = !!a.on; d.ui?.renderGrid?.(); A.log('act', `<b>${a.on ? 'mute' : 'unmute'}</b> ${esc(d.name)} ${esc(a.inst)}${a.why ? ' · ' + esc(a.why) : ''}`);
+          break;
+        }
+        case 'bounce': { // record a part onto a Bounce track; when the loop is on tape, run a.then (remove the original)
+          const B = E.mods[a.mod], k = a.track; if (!B?.record || !E.mods[a.from.split('.')[0]]) break;
+          await run({ do: 'patch', from: a.from, to: `${a.mod}.IN${k + 1}`, why: 'the part goes to tape as well' }, h);
+          if (a.gain != null) B.params['t' + (k + 1)].setNorm(clamp(a.gain));
+          if (a.then?.length) B.after[k] = () => { if (E.mods[a.mod]) runAll(a.then); };
+          B.record(k, a.bars); A.log('act', `<b>bounce</b> ${esc(E.mods[a.from.split('.')[0]].name)} → ${esc(B.name)} track ${k + 1}, ${a.bars} bar${a.bars > 1 ? 's' : ''}${a.why ? ' · ' + esc(a.why) : ''}`);
           break;
         }
         case 'stages': {
@@ -1190,7 +1198,7 @@ const AI = (() => {
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon'];
-  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum'];
+  const CORE_IDS = ['seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -1245,7 +1253,7 @@ const AI = (() => {
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum'], ['bounce a part', 'Bounce']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -1284,6 +1292,21 @@ const AI = (() => {
         P('dial.NOTE', id + '.NOTE', 'Dial plays its chords'), { do: 'route', mod: id, level: 0.36, send: 0.3 },
         { do: 'insert', into: id, type: 'Ensemble', set: { mode: 'ENSEMBLE', depth: 0.45, mix: 0.4 }, why: 'a little width on the chords' });
     }
+    return acts;
+  }
+  // Bounce: record a looping voice (its whole effect chain) onto tape, then remove the voice and its effects to free CPU.
+  // Only voices played by a sequencer qualify, so the loop is a real part, and never the drums (they carry the song).
+  const bounceSources = () => spoolsSources().filter(id => E.findCable(id, 'NOTE') && mixEnd(id) && !['drums', 'bounce'].includes(id) && !E.cables.some(c => c.to.mod === 'bounce' && (c.from.mod === id || c.from.mod === mixEnd(id).cur.mod)));
+  function bounceOn(id) {
+    const me = mixEnd(id), chain = [id]; let cur = { mod: id, port: 'OUT' };
+    for (let k = 0; k < 6; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && isFx(c.to.mod)); if (!c) break; chain.push(c.to.mod); cur = { mod: c.to.mod, port: 'OUT' }; }
+    const mix = E.mods[me.dest.to.mod], ch = me.dest.to.port.slice(2), vo = mix?.params['l' + ch]?.value ?? 0.6, Lb = 0.6, bars = typeof Song !== 'undefined' && Song.on ? 4 : pick([2, 4, 4]);
+    const has = !!E.mods.bounce, k = has ? E.mods.bounce.freeTrack() : 0, gain = clamp((vo * vo) / (0.8 * Lb * Lb), 0.2, 1);
+    const name = E.mods[id]?.name || id, heavy = typeof LoadMeter !== 'undefined' && LoadMeter.heavy();
+    const acts = [{ do: 'say', text: `${heavy ? 'The rack is working hard, so I' : 'I'}'ll bounce ${name} to tape: ${bars} bars recorded from the next bar line, then the loop plays on and ${name}${chain.length > 1 ? ' and its effects' : ''} can go, freeing CPU.` }];
+    if (!has) acts.push({ do: 'add', type: 'Bounce', id: 'bounce', over: true, why: 'a four-track tape recorder' }, K('bounce', 'tape', 0.3), K('bounce', 'level', 0.8), { do: 'route', mod: 'bounce', level: Lb, send: 0.12 });
+    acts.push({ do: 'bounce', mod: 'bounce', track: k, from: `${me.cur.mod}.${me.cur.port}`, bars, gain, why: `${name} at the same level as its channel`,
+      then: [{ do: 'say', text: `${name} is on tape now, so it comes out of the rack.` }, ...chain.map(m => ({ do: 'remove', mod: m, why: 'bounced to tape' }))] });
     return acts;
   }
   function fullFx(id, p, port, tally = {}) {
@@ -1823,6 +1846,7 @@ const AI = (() => {
       const deg = rnd() < 0.5 ? c.deg % 7 : pick([0, 1, 2, 3, 4, 5].filter(d => d !== c.deg % 7)), shape = pick(['TRIAD', '7TH', 'SUS2', 'SUS4', 'ADD9', '6TH'].filter(x => x !== c.shape));
       return [K('dial', 'slot', String(i + 1), `chord ${i + 1} of the progression`), K('dial', 'deg', ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][deg]), K('dial', 'shape', shape, `now a ${shape.toLowerCase()} chord`)]; } },
     'chord clock direction': { fx: { novelty: 0.5, chaos: 0.2 }, ok: () => E.mods.dial, make: () => [K('dial', 'dir', pick(['FWD', 'REV', 'PING', 'RANDOM'].filter(x => x !== E.mods.dial.params.dir.choice)), 'the progression runs another way round the clock')] },
+    'shift the chords': { fx: { novelty: 0.7, energy: 0.2 }, ok: () => E.mods.dial && E.mods.dial.params.mode.choice === 'LEAD', make: () => { const cur = Number(E.mods.dial.params.trans.choice), to = cur !== 0 && rnd() < 0.5 ? 0 : pick([-2, 2, 3, -3, 1, 4].filter(x => x !== cur)); return [K('dial', 'trans', (to > 0 ? '+' : '') + to, to === 0 ? 'the progression comes home to its key' : `the whole progression moves ${Math.abs(to)} step${Math.abs(to) > 1 ? 's' : ''} ${to > 0 ? 'up' : 'down'} the scale, and everything following it moves too`)]; } },
     'chord clock pace': { fx: { motion: 0.3, energy: -0.1 }, ok: () => E.mods.dial && E.mods.dial.params.every.choice !== 'ADV', make: () => [K('dial', 'every', E.mods.dial.params.every.choice === '1 BAR' ? '2 BARS' : '1 BAR', 'the chords change faster or linger')] },
     'add snare voice': { fx: { novelty: 1, energy: 0.3, motion: 0.2 }, ok: () => canAdd() && !E.mods.vellum && drumsOn() && E.mods.drums?.pat, make: () => {
       A.lastAdd = performance.now(); const p = A.prof || {}, g = p.genre || '', D = E.mods.drums, cnt = i => (D.pat[i] || []).filter(Boolean).length;
@@ -1838,6 +1862,9 @@ const AI = (() => {
     'snare engine': { fx: { novelty: 0.6 }, ok: () => routed('vellum'), make: () => [K('vellum', 'engine', pick(Vellum.ENGINES.filter(x => x !== E.mods.vellum.params.engine.choice)), 'the snare changes engine')] },
     'snare tune': { fx: { motion: 0.3, bright: 0.1 }, ok: () => routed('vellum'), make: () => [nudge('vellum', 'pitch', (rnd() - 0.5) * 0.2, 'the snare retuned', 1500), nudge('vellum', 'timbre', (rnd() - 0.5) * 0.3, null, 1500)] },
     'snare loosen': { fx: { chaos: 0.2, motion: 0.2 }, ok: () => routed('vellum'), make: () => [nudge('vellum', 'random', (rnd() - 0.4) * 0.2, 'more or less variation from hit to hit'), nudge('vellum', 'decay', (rnd() - 0.5) * 0.15, null, 1500)] },
+    'bounce a part': { fx: { novelty: 0.6, energy: -0.05 }, ok: () => bounceSources().length && (E.mods.bounce ? E.mods.bounce.freeTrack() >= 0 : E.order.length < 33) && ((typeof LoadMeter !== 'undefined' && LoadMeter.heavy()) || E.order.length >= 24 || rnd() < 0.15), make: () => bounceOn(pick(bounceSources())) },
+    'flip a tape track': { fx: { novelty: 0.6, chaos: 0.2 }, ok: () => E.mods.bounce && E.mods.bounce.state.includes('loop'), make: () => { const B = E.mods.bounce, ks = [0, 1, 2, 3].filter(k => B.state[k] === 'loop'), k = pick(ks) + 1, rev = B.params['r' + k].choice === 'FWD'; return [K('bounce', 'r' + k, rev ? 'REV' : 'FWD', rev ? 'the tape loop plays backwards' : 'the tape loop plays forwards again')]; } },
+    'tape colour': { fx: { bright: -0.1, motion: 0.2 }, ok: () => E.mods.bounce && E.mods.bounce.state.includes('loop'), make: () => [nudge('bounce', 'tape', (rnd() - 0.45) * 0.3, 'more or less tape warmth on the bounced loops', 3000)] },
     'add slow climb': { fx: { motion: 0.6, novelty: 0.6 }, ok: () => canAdd() && !E.mods.climb && E.mods.clock && modTargets().length, make: () => {
       A.lastAdd = performance.now(); const [mm, kk, sb] = pick(modTargets()), name = E.mods[mm]?.name, lab = E.mods[mm]?.params[kk]?.label || kk;
       return [{ do: 'say', text: `Adding Climb, a slow staircase: ${name} ${lab} will step up every few bars over a phrase, then start again.` },
