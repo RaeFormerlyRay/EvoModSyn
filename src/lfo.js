@@ -206,7 +206,7 @@ const LFO = (() => {
   function Macros(id) {
     const m = new M(id, { name: 'Macros', sub: '4 macro knobs · build riser · drop trigger', width: 360, stripe: '#ff5fa2', family: 'mod' });
     const outs = [1, 2, 3, 4].map(() => constSrc(0)), rise = constSrc(0);
-    for (let i = 1; i <= 4; i++) m.p('m' + i, { label: 'Macro ' + i, def: 0, fmt: pct, apply: v => smooth(outs[i - 1].offset, v, 0.03) });
+    for (let i = 1; i <= 4; i++) m.p('m' + i, { label: 'Macro ' + i, def: 0, fmt: pct, ar: v => [[outs[i - 1].offset, v, 0.03]] });
     m.p('bars', { label: 'Build', steps: BARS.map(b => b + (b > 1 ? ' bars' : ' bar')), def: 0.5 });
     m.p('curve', { label: 'Curve', def: 0.6, fmt: v => v < 0.3 ? 'LIN' : v < 0.7 ? 'SOFT' : 'STEEP' });
     m.build = null;
@@ -234,8 +234,8 @@ const LFO = (() => {
     inp.connect(pre); pre.connect(r); r.connect(lp); lp.connect(env); env.connect(inv); inv.connect(invOut); one.connect(invOut);
     const an = ctx.createAnalyser(); an.fftSize = 32; env.connect(an);
     const buf = new Float32Array(32); m.read = () => { an.getFloatTimeDomainData(buf); return buf[31]; };
-    m.p('gain', { label: 'Gain', min: 0.5, max: 12, curve: 'exp', def: 0.35, fmt: v => v.toFixed(1) + '×', apply: v => smooth(pre.gain, v) });
-    m.p('speed', { label: 'Speed', min: 2, max: 40, curve: 'exp', def: 0.45, fmt: v => Math.round(v) + 'Hz', apply: v => smooth(lp.frequency, v) });
+    m.p('gain', { label: 'Gain', min: 0.5, max: 12, curve: 'exp', def: 0.35, fmt: v => v.toFixed(1) + '×', ar: v => [[pre.gain, v, 0.02]] });
+    m.p('speed', { label: 'Speed', min: 2, max: 40, curve: 'exp', def: 0.45, fmt: v => Math.round(v) + 'Hz', ar: v => [[lp.frequency, v, 0.02]] });
     m.p('thr', { label: 'Threshold', def: 0.5, fmt: pct });
     m.armed = true; m.level = 0;
     m.tick = function (t0) { const v = this.read(); this.level = v; const th = this.v('thr'); if (this.armed && v > th) { this.armed = false; this.emit('TRIG', { kind: 'trig', time: t0 + 0.005 }); E.at(t0, () => this.ui?.hit?.()); } else if (v < th * 0.6) this.armed = true; };

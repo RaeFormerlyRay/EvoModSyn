@@ -1,0 +1,34 @@
+# Runs the PatchMind tests on every pull request and on main: the logic core, the performer's musical brain, the app in a
+# real browser, every genre recipe against the sound rules, and recordings checked for silence, clipping, treble and pitch.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: core, files: 'tests/brain.test.js tests/logic.test.js tests/logic2.test.js tests/cdj.test.js tests/duet.test.js' }
+          - { name: browser, files: 'tests/browser.test.js' }
+          - { name: app, files: 'tests/app.test.js' }
+          - { name: genres, files: 'tests/designs1.test.js tests/designs2.test.js tests/designs3.test.js' }
+          - { name: sound, files: 'tests/tune.test.js tests/sound.test.js' }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: The page builds from its sources
+        run: python3 build.py
+      - run: node --test --test-concurrency=1 ${{ matrix.files }}

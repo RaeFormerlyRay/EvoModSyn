@@ -11,11 +11,9 @@ const Critic = (() => {
   function record(sec = 6) {
     const ctx = E.ctx, an = E.outAn, n = Math.floor(ctx.sampleRate * sec);
     const buf = new Float32Array(n); let w = 0;
-    const sp = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain(); mute.gain.value = 0;
-    an.connect(sp); sp.connect(mute); mute.connect(ctx.destination);
     return new Promise(res => {
-      const stop = () => { try { an.disconnect(sp); } catch (e) { /* gone */ } sp.disconnect(); mute.disconnect(); res(buf.subarray(0, w)); };
-      sp.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0), k = Math.min(d.length, n - w); buf.set(d.subarray(0, k), w); w += k; if (w >= n) stop(); };
+      let over = false; const stop = () => { if (over) return; over = true; end(); res(buf.subarray(0, w)); };
+      const end = AudioThread.tap(an, ([d]) => { const k = Math.min(d.length, n - w); if (k > 0) buf.set(d.subarray(0, k), w); w += Math.max(0, k); if (w >= n) stop(); }, { size: 4096 });
       setTimeout(stop, sec * 1000 + 1500); // safety if the context stalls
     });
   }
@@ -28,56 +26,71 @@ const Critic = (() => {
   }
 
   // ======================= MEASURE =======================
-  function fft(re, im) {
-    const n = re.length;
-    for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
-    for (let len = 2; len <= n; len <<= 1) {
-      const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
-      for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const p = i + k, q = p + len / 2, tr = re[q] * cr - im[q] * ci, ti = re[q] * ci + im[q] * cr; re[q] = re[p] - tr; im[q] = im[p] - ti; re[p] += tr; im[p] += ti; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } }
-    }
-  }
-  const MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
-  const corr = (a, b) => { const ma = a.reduce((s, x) => s + x, 0) / 12, mb = b.reduce((s, x) => s + x, 0) / 12; let n = 0, da = 0, db = 0; for (let i = 0; i < 12; i++) { n += (a[i] - ma) * (b[i] - mb); da += (a[i] - ma) ** 2; db += (b[i] - mb) ** 2; } return n / Math.sqrt(da * db + 1e-12); };
-  // Plomp-Levelt roughness between two partials (Sethares' fit)
-  const pl = (f1, f2) => { const s = 0.24 / (0.0207 * Math.min(f1, f2) + 18.96), d = Math.abs(f2 - f1); return Math.exp(-3.51 * s * d) - Math.exp(-5.75 * s * d); };
-
-  function measure(pcm, sr) {
-    const N = 4096, hop = 2048, frames = [], win = new Float32Array(N).map((_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)));
-    let sq = 0, pk = 0, clip = 0; for (const x of pcm) { sq += x * x; const a = Math.abs(x); if (a > pk) pk = a; if (a > 0.985) clip++; }
-    const chroma = new Float64Array(12), band = [0, 0, 0, 0]; let lowmid = 0; let rough = 0, roughW = 0, flat = 0, cent = 0, flux = 0, prev = null, silent = 0, onsets = 0, fluxes = [];
-    for (let o = 0; o + N <= pcm.length; o += hop) {
-      const re = new Float64Array(N), im = new Float64Array(N); let fe = 0;
-      for (let i = 0; i < N; i++) { re[i] = pcm[o + i] * win[i]; fe += pcm[o + i] ** 2; }
-      if (fe / N < 1e-7) { silent++; continue; }
-      fft(re, im);
-      const mag = new Float32Array(N / 2); let num = 0, den = 0, lsum = 0, asum = 0, fx = 0;
-      for (let k = 1; k < N / 2; k++) {
-        const m = Math.hypot(re[k], im[k]); mag[k] = m; const f = k * sr / N, p = m * m;
-        num += f * p; den += p; band[f < 90 ? 0 : f < 300 ? 1 : f < 2500 ? 2 : 3] += p; if (f >= 120 && f < 450) lowmid += p;
-        if (k > 2) { lsum += Math.log(m + 1e-9); asum += m; }
-        if (prev) fx += Math.max(0, m - prev[k]);
+  // The arithmetic behind a critique takes a few hundred milliseconds, so it runs in its own worker thread.
+  const measurer = () => {
+    function fft(re, im) {
+      const n = re.length;
+      for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+      for (let len = 2; len <= n; len <<= 1) {
+        const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+        for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const p = i + k, q = p + len / 2, tr = re[q] * cr - im[q] * ci, ti = re[q] * ci + im[q] * cr; re[q] = re[p] - tr; im[q] = im[p] - ti; re[p] += tr; im[p] += ti; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } }
       }
-      flat += Math.exp(lsum / (N / 2 - 3)) / (asum / (N / 2 - 3) + 1e-12); cent += num / (den + 1e-12);
-      fluxes.push(fx); prev = mag;
-      // spectral peaks for roughness
-      let peaks = []; for (let k = 3; k < N / 2 - 1; k++) { const f = k * sr / N; if (f > 40 && f < 6000 && mag[k] > mag[k - 1] && mag[k] >= mag[k + 1]) peaks.push([f, mag[k]]); }
-      for (const [f, m] of peaks) { if (f < 110 || f > 4000) continue; const k = Math.round(f * N / sr); let loc = 0; for (let j = k - 12; j <= k + 12; j++) if (j !== k) loc += mag[j] || 0; if (m > 5 * loc / 24) { const pc = ((Math.round(12 * Math.log2(f / 440)) % 12) + 12 + 9) % 12; chroma[pc] += m * m; } }
-      peaks.sort((a, b) => b[1] - a[1]); peaks = peaks.slice(0, 14);
-      const top = peaks[0]?.[1] || 1; peaks = peaks.filter(q => q[1] > top * 0.06);
-      let r = 0, w = 0; for (let i = 0; i < peaks.length; i++) { w += peaks[i][1] ** 2; for (let j = i + 1; j < peaks.length; j++) r += peaks[i][1] * peaks[j][1] * pl(peaks[i][0], peaks[j][0]); }
-      if (w > 0) { rough += r / w; roughW++; }
-      frames.push(mag);
     }
-    const nf = Math.max(1, frames.length), tot = band.reduce((a, b) => a + b, 1e-12);
-    if (fluxes.length > 2) { const mean = fluxes.reduce((a, b) => a + b, 0) / fluxes.length; for (let i = 1; i < fluxes.length - 1; i++) if (fluxes[i] > mean * 1.5 && fluxes[i] > fluxes[i - 1] && fluxes[i] >= fluxes[i + 1]) onsets++; flux = Math.min(1, fluxes.reduce((a, b) => a + Math.abs(b - mean), 0) / fluxes.length / (mean + 1e-9)); }
-    const cs = chroma.reduce((a, b) => a + b, 1e-12), chromaN = [...chroma].map(v => v / cs);
-    let key = null, best = -2; for (let r = 0; r < 12; r++) for (const [prof, q] of [[MAJ, 'major'], [MIN, 'minor']]) { const c = corr(chromaN, prof.map((_, i) => prof[(i - r + 12) % 12])); if (c > best) { best = c; key = `${DSP.NOTE_NAMES[r]} ${q}`; } }
-    return {
-      sec: +(pcm.length / sr).toFixed(1), rmsDb: +(10 * Math.log10(sq / Math.max(1, pcm.length) + 1e-12)).toFixed(1), peakDb: +(20 * Math.log10(pk + 1e-9)).toFixed(1), clipPct: +(clip / Math.max(1, pcm.length) * 100).toFixed(2),
-      lowMid: +(lowmid / tot).toFixed(2), sub: +(band[0] / tot).toFixed(2), low: +(band[1] / tot).toFixed(2), mid: +(band[2] / tot).toFixed(2), high: +(band[3] / tot).toFixed(2),
-      centroidHz: Math.round(cent / nf), noisiness: +(flat / nf).toFixed(2), roughness: +(roughW ? rough / roughW : 0).toFixed(3), motion: +flux.toFixed(2), onsetsPerSec: +(onsets / (pcm.length / sr)).toFixed(1), silentPct: Math.round(silent / (nf + silent) * 100),
-      heardKey: key, keyConfidence: +best.toFixed(2), chroma: chromaN.map(v => +v.toFixed(3)), frames, sr, N
-    };
+    const MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+    const corr = (a, b) => { const ma = a.reduce((s, x) => s + x, 0) / 12, mb = b.reduce((s, x) => s + x, 0) / 12; let n = 0, da = 0, db = 0; for (let i = 0; i < 12; i++) { n += (a[i] - ma) * (b[i] - mb); da += (a[i] - ma) ** 2; db += (b[i] - mb) ** 2; } return n / Math.sqrt(da * db + 1e-12); };
+    // Plomp-Levelt roughness between two partials (Sethares' fit)
+    const pl = (f1, f2) => { const s = 0.24 / (0.0207 * Math.min(f1, f2) + 18.96), d = Math.abs(f2 - f1); return Math.exp(-3.51 * s * d) - Math.exp(-5.75 * s * d); };
+
+    function measure(pcm, sr) {
+      const N = 4096, hop = 2048, frames = [], win = new Float32Array(N).map((_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)));
+      let sq = 0, pk = 0, clip = 0; for (const x of pcm) { sq += x * x; const a = Math.abs(x); if (a > pk) pk = a; if (a > 0.985) clip++; }
+      const chroma = new Float64Array(12), band = [0, 0, 0, 0]; let lowmid = 0; let rough = 0, roughW = 0, flat = 0, cent = 0, flux = 0, prev = null, silent = 0, onsets = 0, fluxes = [];
+      for (let o = 0; o + N <= pcm.length; o += hop) {
+        const re = new Float64Array(N), im = new Float64Array(N); let fe = 0;
+        for (let i = 0; i < N; i++) { re[i] = pcm[o + i] * win[i]; fe += pcm[o + i] ** 2; }
+        if (fe / N < 1e-7) { silent++; continue; }
+        fft(re, im);
+        const mag = new Float32Array(N / 2); let num = 0, den = 0, lsum = 0, asum = 0, fx = 0;
+        for (let k = 1; k < N / 2; k++) {
+          const m = Math.hypot(re[k], im[k]); mag[k] = m; const f = k * sr / N, p = m * m;
+          num += f * p; den += p; band[f < 90 ? 0 : f < 300 ? 1 : f < 2500 ? 2 : 3] += p; if (f >= 120 && f < 450) lowmid += p;
+          if (k > 2) { lsum += Math.log(m + 1e-9); asum += m; }
+          if (prev) fx += Math.max(0, m - prev[k]);
+        }
+        flat += Math.exp(lsum / (N / 2 - 3)) / (asum / (N / 2 - 3) + 1e-12); cent += num / (den + 1e-12);
+        fluxes.push(fx); prev = mag;
+        // spectral peaks for roughness
+        let peaks = []; for (let k = 3; k < N / 2 - 1; k++) { const f = k * sr / N; if (f > 40 && f < 6000 && mag[k] > mag[k - 1] && mag[k] >= mag[k + 1]) peaks.push([f, mag[k]]); }
+        for (const [f, m] of peaks) { if (f < 110 || f > 4000) continue; const k = Math.round(f * N / sr); let loc = 0; for (let j = k - 12; j <= k + 12; j++) if (j !== k) loc += mag[j] || 0; if (m > 5 * loc / 24) { const pc = ((Math.round(12 * Math.log2(f / 440)) % 12) + 12 + 9) % 12; chroma[pc] += m * m; } }
+        peaks.sort((a, b) => b[1] - a[1]); peaks = peaks.slice(0, 14);
+        const top = peaks[0]?.[1] || 1; peaks = peaks.filter(q => q[1] > top * 0.06);
+        let r = 0, w = 0; for (let i = 0; i < peaks.length; i++) { w += peaks[i][1] ** 2; for (let j = i + 1; j < peaks.length; j++) r += peaks[i][1] * peaks[j][1] * pl(peaks[i][0], peaks[j][0]); }
+        if (w > 0) { rough += r / w; roughW++; }
+        frames.push(mag);
+      }
+      const nf = Math.max(1, frames.length), tot = band.reduce((a, b) => a + b, 1e-12);
+      if (fluxes.length > 2) { const mean = fluxes.reduce((a, b) => a + b, 0) / fluxes.length; for (let i = 1; i < fluxes.length - 1; i++) if (fluxes[i] > mean * 1.5 && fluxes[i] > fluxes[i - 1] && fluxes[i] >= fluxes[i + 1]) onsets++; flux = Math.min(1, fluxes.reduce((a, b) => a + Math.abs(b - mean), 0) / fluxes.length / (mean + 1e-9)); }
+      const cs = chroma.reduce((a, b) => a + b, 1e-12), chromaN = [...chroma].map(v => v / cs);
+      let key = null, best = -2; for (let r = 0; r < 12; r++) for (const [prof, q] of [[MAJ, 'major'], [MIN, 'minor']]) { const c = corr(chromaN, prof.map((_, i) => prof[(i - r + 12) % 12])); if (c > best) { best = c; key = `${NOTES[r]} ${q}`; } }
+      return {
+        sec: +(pcm.length / sr).toFixed(1), rmsDb: +(10 * Math.log10(sq / Math.max(1, pcm.length) + 1e-12)).toFixed(1), peakDb: +(20 * Math.log10(pk + 1e-9)).toFixed(1), clipPct: +(clip / Math.max(1, pcm.length) * 100).toFixed(2),
+        lowMid: +(lowmid / tot).toFixed(2), sub: +(band[0] / tot).toFixed(2), low: +(band[1] / tot).toFixed(2), mid: +(band[2] / tot).toFixed(2), high: +(band[3] / tot).toFixed(2),
+        centroidHz: Math.round(cent / nf), noisiness: +(flat / nf).toFixed(2), roughness: +(roughW ? rough / roughW : 0).toFixed(3), motion: +flux.toFixed(2), onsetsPerSec: +(onsets / (pcm.length / sr)).toFixed(1), silentPct: Math.round(silent / (nf + silent) * 100),
+        heardKey: key, keyConfidence: +best.toFixed(2), chroma: chromaN.map(v => +v.toFixed(3)), frames, sr, N
+      };
+    }
+    return measure;
+  };
+  const NOTES = DSP.NOTE_NAMES, measureHere = measurer();
+  let worker = null, jobs = new Map(), jobN = 0;
+  try {
+    worker = new Worker(URL.createObjectURL(new Blob([`const NOTES = ${JSON.stringify(NOTES)}, measure = (${measurer})(); onmessage = e => { const m = measure(e.data.pcm, e.data.sr); postMessage({ id: e.data.id, m }, m.frames.map(f => f.buffer)); };`], { type: 'text/javascript' })));
+    worker.onmessage = e => { jobs.get(e.data.id)?.(e.data.m); jobs.delete(e.data.id); };
+    worker.onerror = e => { e.preventDefault?.(); worker = null; for (const r of jobs.values()) r(null); jobs.clear(); };
+  } catch (e) { worker = null; }
+  async function measure(pcm, sr) {
+    if (worker) { const m = await new Promise(res => { const id = ++jobN; jobs.set(id, res); worker.postMessage({ id, pcm, sr }); setTimeout(() => { if (jobs.delete(id)) res(null); }, 8000); }); if (m) return m; }
+    return measureHere(pcm, sr);
   }
 
   // what the patch says it is playing
@@ -209,7 +222,7 @@ Keep what works. Be specific (name the module and why). Use only module ids and 
       const pcm = await record(6), sr = E.ctx.sampleRate;
       C.clip = URL.createObjectURL(wav(pcm, sr)); $('#critclip').src = C.clip; $('#critclip').hidden = false;
       setStatus('Measuring the clip…');
-      const M = measure(pcm, sr), P = patchKeys();
+      const M = await measure(pcm, sr), P = patchKeys();
       const cv = spectrogram(M); const img = $('#critimg'); img.src = cv.toDataURL('image/png'); img.hidden = false;
       const local = localJudge(M, P); // also fills M.outOfKey
       let J = null;

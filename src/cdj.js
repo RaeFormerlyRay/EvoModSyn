@@ -346,21 +346,21 @@ const CDJ = (() => {
     m.record = function (d, bars) {
       if (d.rec) return false;
       bars = bars || +m.params.recb.choice; const bpm = E.bpm, secs = (bars * 4 + 1) * 60 / bpm + 0.1; // a beat extra, so a whole-bar loop fits after the first beat
-      const src = E.findCable(m.id, 'IN' + d.L) ? d.recIn : E.out, sp = ctx.createScriptProcessor(4096, 2, 2), n = Math.ceil(secs * sr), L = new Float32Array(n), R = new Float32Array(n);
+      const src = E.findCable(m.id, 'IN' + d.L) ? d.recIn : E.out, n = Math.ceil(secs * sr), L = new Float32Array(n), R = new Float32Array(n);
       let w = 0; d.rec = { t0: now(), secs };
-      src.connect(sp); sp.connect(zero);
-      sp.onaudioprocess = ev => {
-        const a = ev.inputBuffer.getChannelData(0), b = ev.inputBuffer.numberOfChannels > 1 ? ev.inputBuffer.getChannelData(1) : a, k = Math.min(a.length, n - w);
+      let done = false;
+      const end = AudioThread.tap(src, ([a, b]) => {
+        if (done) return; const k = Math.min(a.length, n - w);
         L.set(a.subarray(0, k), w); R.set(b.subarray(0, k), w); w += k;
         if (w >= n || m.disposed) {
-          sp.onaudioprocess = null; try { src.disconnect(sp); sp.disconnect(); } catch (e) { /* gone */ }
+          done = true; end();
           if (m.disposed) return;
           const buf = ctx.createBuffer(2, n, sr); buf.getChannelData(0).set(L); buf.getChannelData(1).set(R);
           let pk = 0; for (let i = 0; i < n; i += 32) pk = Math.max(pk, Math.abs(L[i]));
           d.rec = null; if (pk < 0.002) { UI.flashMsg?.('The deck recorded silence: start the clock or patch something into IN ' + d.L); return; }
           addBuffer(buf, `Rack take ${++m.takes} · ${Math.round(bpm)} BPM`, { bpm }).then(tr => { if (!m.disposed) { const f0 = tr.fb % (60 / bpm); tr.fb = f0; tr.cue = f0; tr.cues = Array(8).fill(null); tr.cues[0] = f0; m.load(d, tr); m.setLoop(d, f0, f0 + bars * 4 * 60 / bpm); } });
         }
-      };
+      }, { channels: 2, size: 4096, sink: zero });
       return true;
     };
     // what the deck is playing, for Duet and other listeners: the master deck (or deck i)
@@ -395,14 +395,14 @@ const CDJ = (() => {
       const L = d.L;
       m.p('pitch' + L, { label: 'Pitch', min: -1, max: 1, def: 0.5, small: true, fmt: v => (v >= 0 ? '+' : '') + (v * RV[m.params.range?.value ?? 0] * 100).toFixed(1) + '%', apply: v => { if (!d.sync) setRatio(d, 1 + v * RV[m.params.range?.value ?? 0]); } });
       m.p('key' + L, { label: 'Key', steps: [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6], def: 0.5, small: true, apply: () => applyShift(d) });
-      m.p('trim' + L, { label: 'Trim', def: 0.5, small: true, fmt: v => ((v - 0.5) * 24 > 0 ? '+' : '') + ((v - 0.5) * 24).toFixed(0) + 'dB', apply: v => smooth(d.trim.gain, Math.pow(10, (v - 0.5) * 24 / 20) * 0.8) });
-      m.p('hi' + L, { label: 'High', def: 0.5, small: true, fmt: fmtDb, apply: v => smooth(d.high.gain, eqDb(v)) });
-      m.p('mid' + L, { label: 'Mid', def: 0.5, small: true, fmt: fmtDb, apply: v => smooth(d.mid.gain, eqDb(v)) });
-      m.p('low' + L, { label: 'Low', def: 0.5, small: true, fmt: fmtDb, apply: v => smooth(d.low.gain, eqDb(v)) });
+      m.p('trim' + L, { label: 'Trim', def: 0.5, small: true, fmt: v => ((v - 0.5) * 24 > 0 ? '+' : '') + ((v - 0.5) * 24).toFixed(0) + 'dB', ar: v => [[d.trim.gain, Math.pow(10, (v - 0.5) * 24 / 20) * 0.8, 0.02]] });
+      m.p('hi' + L, { label: 'High', def: 0.5, small: true, fmt: fmtDb, ar: v => [[d.high.gain, eqDb(v), 0.02]] });
+      m.p('mid' + L, { label: 'Mid', def: 0.5, small: true, fmt: fmtDb, ar: v => [[d.mid.gain, eqDb(v), 0.02]] });
+      m.p('low' + L, { label: 'Low', def: 0.5, small: true, fmt: fmtDb, ar: v => [[d.low.gain, eqDb(v), 0.02]] });
       m.p('filt' + L, { label: 'Filter', def: 0.5, small: true, fmt: v => Math.abs(v - 0.5) < 0.02 ? 'OFF' : v < 0.5 ? 'LP' : 'HP', apply: v => {
         const c = Math.abs(v - 0.5) < 0.02 ? 0 : (v - 0.5) * 2; smooth(d.lp.frequency, c < 0 ? 20000 * Math.pow(150 / 20000, -c) : 20000, 0.03); smooth(d.hp.frequency, c > 0 ? 10 * Math.pow(6000 / 10, c) : 10, 0.03); smooth(d.lp.Q, c < 0 ? 0.8 + -c * 3 : 0.7); smooth(d.hp.Q, c > 0 ? 0.8 + c * 3 : 0.7);
       } });
-      m.p('vol' + L, { label: 'Fader', def: 0.8, small: true, fmt: pct, apply: v => smooth(d.fader.gain, Math.pow(v, 1.6)) });
+      m.p('vol' + L, { label: 'Fader', def: 0.8, small: true, fmt: pct, ar: v => [[d.fader.gain, Math.pow(v, 1.6), 0.02]] });
       const fxMix = () => { const w = m.v('fxw' + L), ty = m.params['fx' + L].choice; if (w > 0.01 && (!d.fx || d.fx.type !== ty)) { if (d.fx) d.fx.stop(); d.fx = makeFx(ty); d.lp.connect(d.fx.inp); d.fx.out.connect(d.fxWet); d.fx.upd(60 / Math.max(40, bpmNow(d) || E.bpm) * BV[m.v('fxb' + L)]); } smooth(d.fxWet.gain, w * (ty === 'REVERB' ? 0.9 : 1), 0.03); smooth(d.fxDry.gain, 1 - w * FXDRY[ty], 0.03); };
       d.fxMix = fxMix;
       m.p('fx' + L, { label: 'FX', steps: FXT, def: 0, small: true, apply: fxMix });
@@ -412,17 +412,17 @@ const CDJ = (() => {
       // modular knobs: every one takes a modulation cable
       m.p('spd' + L, { label: 'Speed', min: -1, max: 1, def: 0.5, small: true, fmt: v => { const s = spdOf(v, m.params['spr' + L] ? m.v('spr' + L) : 2); return Math.abs(s) < 0.005 ? 'STOP' : (s < 0 ? '◀' : '') + '×' + Math.abs(s).toFixed(2); }, apply: () => setSpeed(d) });
       m.p('spr' + L, { label: 'Spd rng', min: 0.05, max: 16, curve: 'exp', def: Math.log(2 / 0.05) / Math.log(16 / 0.05), small: true, fmt: v => 'max ×' + (1 + v).toFixed(v < 9 ? 1 : 0), apply: () => { setSpeed(d); m.params['spd' + L]?.listeners.forEach(f => f(m.params['spd' + L])); } });
-      m.p('wow' + L, { label: 'Wow', def: 0, small: true, fmt: pct, apply: v => smooth(d.wowG.gain, v * v * 70, 0.05) });
+      m.p('wow' + L, { label: 'Wow', def: 0, small: true, fmt: pct, ar: v => [[d.wowG.gain, v * v * 70, 0.05]] });
       const crush = () => { const n = m.params['srate' + L] ? m.params['srate' + L].nm : 1, st = Math.pow(2, (1 - n) * 6.5), b = m.params['bits' + L] ? m.v('bits' + L) : 16; d.cr.set(st, b); smooth(d.crLp.frequency, st > 1.01 ? Math.min(20000, sr / st * 0.8) : 20000, 0.02); };
       d.crush = crush;
       m.p('srate' + L, { label: 'S.rate', def: 1, small: true, fmt: v => { const r = sr / Math.pow(2, (1 - v) * 6.5); return r >= 1000 ? (r / 1000).toFixed(1) + 'k' : Math.round(r) + ''; }, apply: crush });
       m.p('bits' + L, { label: 'Bits', min: 2, max: 16, def: 1, small: true, fmt: v => v > 15.9 ? 'OFF' : v.toFixed(1), apply: crush });
-      m.p('drive' + L, { label: 'Drive', def: 0, small: true, fmt: pct, apply: v => { smooth(d.drvPre.gain, 1 + v * 9); smooth(d.drvWet.gain, Math.min(1, v * 4) / (1 + v * 2.5)); smooth(d.drvDry.gain, 1 - Math.min(1, v * 4)); } });
+      m.p('drive' + L, { label: 'Drive', def: 0, small: true, fmt: pct, ar: v => [[d.drvPre.gain, 1 + v * 9, 0.02], [d.drvWet.gain, Math.min(1, v * 4) / (1 + v * 2.5), 0.02], [d.drvDry.gain, 1 - Math.min(1, v * 4), 0.02]] });
     }
     m.p('xf', { label: 'Crossfader', def: 0.5, fmt: v => v < 0.03 ? 'A' : v > 0.97 ? 'B' : Math.round(v * 100) + '', apply: setXf });
     m.p('curve', { label: 'Curve', steps: ['SMOOTH', 'MIX', 'CUT'], def: 0, small: true, apply: setXf });
-    m.p('master', { label: 'Master', def: 0.75, small: true, fmt: pct, apply: v => smooth(mvol.gain, v * 1.1) });
-    m.p('tame', { label: 'Tame', def: 0.35, small: true, fmt: v => '-' + (v * 9).toFixed(1) + 'dB', apply: v => smooth(tame.gain, -v * 9) });
+    m.p('master', { label: 'Master', def: 0.75, small: true, fmt: pct, ar: v => [[mvol.gain, v * 1.1, 0.02]] });
+    m.p('tame', { label: 'Tame', def: 0.35, small: true, fmt: v => '-' + (v * 9).toFixed(1) + 'dB', ar: v => [[tame.gain, -v * 9, 0.02]] });
     m.p('range', { label: 'Pitch rng', steps: RANGES, def: 0, small: true, apply: () => D.forEach(d => { if (!d.sync) setRatio(d, 1 + m.v('pitch' + d.L) * RV[m.params.range.value]); m.params['pitch' + d.L]?.listeners.forEach(f => f(m.params['pitch' + d.L])); }) });
     m.p('clock', { label: 'Sync to', steps: ['DECKS', 'RACK', 'LEAD'], def: 0, small: true });
     m.p('recb', { label: 'Rec bars', steps: [1, 2, 4, 8, 16], def: 0.5, small: true });

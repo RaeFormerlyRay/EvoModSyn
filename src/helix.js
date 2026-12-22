@@ -56,7 +56,7 @@ const Helix = (() => {
     m.p('mwave', { label: 'Mod Wave', steps: MWAVES, def: 0, apply: v => { mod.type = ['sine', 'triangle', 'sawtooth'][v]; } });
     m.p('fm', { label: 'FM Index', def: 0.25, fmt: pct, apply: () => shape(now(), m.seq[m.step]) });
     m.p('timbre', { label: 'Timbre', def: 0.25, fmt: pct, apply: () => shape(now(), m.seq[m.step]) });
-    m.p('sym', { label: 'Symmetry', min: -1, max: 1, def: 0.5, fmt: v => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%', apply: v => smooth(biasG.gain, v * 0.3) });
+    m.p('sym', { label: 'Symmetry', min: -1, max: 1, def: 0.5, fmt: v => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%', ar: v => [[biasG.gain, v * 0.3, 0.02]] });
     m.p('seqamt', { label: 'Seq Depth', def: 0.45, fmt: pct, apply: () => shape(now(), m.seq[m.step]) });
     m.p('seqlen', { label: 'Seq Len', steps: [4, 8, 12, 16], def: 1 });
     m.p('tone', { label: 'Tone', min: 300, max: 7000, curve: 'exp', def: 0.55, fmt: hz, apply: setTone });
@@ -64,7 +64,7 @@ const Helix = (() => {
     m.p('decay', { label: 'Decay', min: 0.05, max: 2.5, curve: 'exp', def: 0.35, fmt: secs });
     m.p('glide', { label: 'Glide', min: 0, max: 0.4, def: 0, fmt: secs });
     m.p('oct', { label: 'Octave', steps: [-2, -1, 0, 1], def: 2 / 3 });
-    m.p('level', { label: 'Level', def: 0.65, fmt: pct, apply: v => smooth(out.gain, v * 0.9) });
+    m.p('level', { label: 'Level', def: 0.65, fmt: pct, ar: v => [[out.gain, v * 0.9, 0.02]] });
     m.note = function (e) {
       const t = Math.max(e.time, now() + 0.003); this.last = e.midi;
       const f = mtof(e.midi + 12 * this.params.oct.choice), gl = this.v('glide');

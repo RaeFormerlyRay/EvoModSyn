@@ -7,23 +7,32 @@
 <body>
 <!--BODY-START-->
 <title>PatchMind Modular</title>
+<meta name="claude:search" content="PatchMind Modular is a browser modular synthesizer: a rack of about eighty modules joined by patch cables, with sequencers, drum machines, synth voices, effects, samplers and a mixer. An AI performer designs patches in many genres, writes songs, listens to the result and trades phrases with you. Dark studio look with worn metal panels. Also known as a virtual Eurorack, groovebox or AI music maker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Pixelify+Sans:wght@400;500&display=swap">
 <link rel="stylesheet" href="src/style.css">
 
 <header class="top">
-  <div class="brand">Patch<b>Mind</b><small>AI-performed modular</small></div>
+  <div class="brand">Patch<b>Mind</b></div>
   <button class="btn power" id="power">Power on</button>
   <span class="pill"><span class="led" id="runled"></span><span id="bpmread">126.0 BPM</span></span>
   <button class="btn tap" id="tapbpm" title="Tap four or more times in time to set the tempo">Tap</button>
-  <span class="pill" id="cpu">16 modules · 0 cables</span>
   <span class="sp"></span>
-  <select id="addmod" class="addsel" aria-label="Add a module"><option value="">+ Add module…</option></select>
+  <button class="btn ico" id="undo" aria-label="Undo" disabled>↶</button>
+  <button class="btn ico" id="redo" aria-label="Redo" disabled>↷</button>
+  <button class="btn" id="patches" data-pop>Patches</button>
+  <button class="btn rec" id="rec" data-pop title="Record the music to a WAV file"><i class="rdot"></i>Record</button>
+  <button class="btn" id="scenesbtn" data-pop title="Eight snapshots of the whole rack, and a morph between them">Scenes</button>
+  <button class="btn" id="keysbtn" data-pop title="Play with a MIDI keyboard or the computer keyboard">Keys</button>
+  <button class="btn primary" id="browse" title="Browse every module">+ Add module</button>
+  <select id="addmod" class="addsel" aria-label="Add a module" hidden><option value="">+ Add module…</option></select>
+  <details class="more" id="moremenu"><summary class="btn">More</summary><div class="morebox">
   <button class="btn" id="cabview" title="Change cable visibility">Cables 100%</button>
   <button class="btn" id="resetpatch" title="Load the starter patch">Starter patch</button>
   <button class="btn" id="clearpatch" title="Remove every cable">Clear cables</button>
   <button class="btn" id="resetknobs" title="Wipe the rack: stop the AI, remove added modules, clear every pattern, cable and Layer B, and turn every knob down">Reset all</button>
+  </div></details>
 </header>
 
 <main class="app">
@@ -59,12 +68,18 @@
       <select id="layermode" aria-label="Which layers the AI may use" title="Which layers the AI may use"><option value="a" selected>AI uses Layer A only</option><option value="ab">AI uses Layers A + B</option></select>
       <label class="check"><input type="checkbox" id="automix" checked> Auto-mix</label>
       <button class="btn" type="button" id="mixnow">Mix now</button>
-      <button class="btn" type="button" id="likeai" title="Tell the AI its last move was good; it will make moves like it more often">Good move</button>
-      <button class="btn" type="button" id="undoai" title="Put back the AI's last move; it learns you did not like it">Undo AI move</button>
     </div>
     <div class="row">
       <button class="btn primary grow" id="run">Perform</button>
       <button class="btn stop" id="stop" disabled>Stop AI</button>
+    </div>
+    <div class="duo">
+      <h2>Work on it together</h2>
+      <div class="row"><button class="btn grow" type="button" id="morelike" title="This passage is good: the AI remembers its sounds and moves for this genre and section">More like this</button><button class="btn grow" type="button" id="lesslike" title="This passage is not good: the AI steers away from it">Less like this</button></div>
+      <div class="row"><button class="btn grow" type="button" id="ideas" title="Two or three directions, each with a four-bar preview">Give me ideas</button><button class="btn" type="button" id="abtest" title="The AI makes a second version; you say which is better">A or B</button><button class="btn" type="button" id="fours" title="You play four bars, the AI answers with four">Trade fours</button></div>
+      <div class="foursay" id="foursay" role="status" hidden></div>
+      <div class="row"><button class="btn" type="button" id="likeai" title="Tell the AI its last move was good; it will make moves like it more often">Good move</button><button class="btn" type="button" id="undoai" title="Put back the AI's last move; it learns you did not like it">Undo AI move</button><label class="check" title="Before a big change, the AI shows two or three directions and plays on while you choose"><input type="checkbox" id="askfirst" checked> Ask first</label></div>
+      <p class="hint" id="taste"></p>
     </div>
     <div class="row">
       <label class="check"><input type="checkbox" id="twohands" checked> Two hands</label>
@@ -98,12 +113,6 @@
     </div>
 
     <div>
-      <h2>Song map</h2>
-      <div class="timeline" id="timeline"><div class="sec">No performance running</div></div>
-      <div class="tl-meta"><span id="tlnow">0:00</span><span id="tlsec">—</span><span id="tlend">0:00</span></div>
-    </div>
-
-    <div>
       <h2>What the AI hears</h2>
       <div class="ears" id="ears"></div>
     </div>
@@ -117,6 +126,7 @@
       <h2>Performance log</h2>
       <div class="log" id="log" aria-live="polite"></div>
     </div>
+    <div class="choice" id="choice" role="group" aria-label="Your choice" hidden></div>
   </aside>
 
   <div class="stage">
@@ -126,6 +136,7 @@
     <span class="lmeters" aria-hidden="true"><i id="lma"></i><i id="lmb"></i></span>
     <button class="btn" type="button" id="splitab" aria-pressed="false" title="Show Layer A and Layer B side by side">Split A | B</button>
     <button class="btn" type="button" id="dupab" title="Duplicate the whole Layer A rack into Layer B">Copy A → B</button>
+    <span class="lnote" id="cpu">16 modules · 0 cables</span>
     <span class="lnote" id="lnote">Layer B is empty</span>
   </div>
   <div class="rackrow" id="rackrow">
@@ -143,6 +154,10 @@
   </section>
   <section class="handcam" id="handcam" aria-label="Split screen: hand 2"><canvas id="camcv"></canvas><div class="camlbl" id="camlbl">② Hand 2</div></section>
   </div>
+  <div class="songbar" id="songbar" hidden aria-label="Song map">
+    <div class="timeline" id="timeline"></div>
+    <div class="tl-meta"><span id="tlnow">0:00</span><span id="tlsec">—</span><span id="tlend">0:00</span></div>
+  </div>
   <section class="tl" id="tl" aria-label="Timeline"></section>
   </div>
 </main>
@@ -151,6 +166,7 @@
 <script src="src/dsp.js"></script>
 <script src="src/logic.js"></script>
 <script src="src/engine.js"></script>
+<script src="src/worklets.js"></script>
 <script src="src/modules.js"></script>
 <script src="src/modx.js"></script>
 <script src="src/fx.js"></script>
@@ -193,16 +209,36 @@
 <script src="src/dial.js"></script>
 <script src="src/vellum.js"></script>
 <script src="src/bounce.js"></script>
+<script src="src/catalog.js"></script>
 <script src="src/loadmeter.js"></script>
 <script src="src/cdj.js"></script>
 <script src="src/duet.js"></script>
 <script src="src/theory.js"></script>
+<script src="src/rules.js"></script>
+<script src="src/motif.js"></script>
+<script src="src/taste.js"></script>
+<script src="src/judge.js"></script>
 <script src="src/ai.js"></script>
+<script src="src/ailisten.js"></script>
+<script src="src/aihands.js"></script>
+<script src="src/aiplan.js"></script>
+<script src="src/aicompose.js"></script>
+<script src="src/airecipes.js"></script>
+<script src="src/aimoves.js"></script>
+<script src="src/aisections.js"></script>
+<script src="src/aiperform.js"></script>
 <script src="src/song.js"></script>
 <script src="src/critic.js"></script>
 <script src="src/timeline.js"></script>
 <script src="src/mix.js"></script>
 <script src="src/layers.js"></script>
+<script src="src/session.js"></script>
+<script src="src/play.js"></script>
+<script src="src/scenes.js"></script>
+<script src="src/copilot.js"></script>
+<script src="src/browse.js"></script>
+<script src="src/rackview.js"></script>
+<script src="src/patedit.js"></script>
 <script src="src/tutor.js"></script>
 <script src="src/nextstep.js"></script>
 <script src="src/main.js"></script>

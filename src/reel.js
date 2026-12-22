@@ -47,12 +47,12 @@ const Reel = (() => {
     m.p('rel', { label: 'Release', min: 0.05, max: 3, curve: 'exp', def: 0.45, fmt: secs });
     m.p('sus', { label: 'Sustain', min: 0.1, max: 6, curve: 'exp', def: 0.45, fmt: secs });
     m.p('len', { label: 'Tape Len', min: 2, max: 12, def: 0.6, fmt: v => v.toFixed(1) + 's' });
-    m.p('wow', { label: 'Wow', def: 0.25, fmt: pct, apply: v => smooth(wowG.gain, v * v * 28) });
-    m.p('flut', { label: 'Flutter', def: 0.15, fmt: pct, apply: v => smooth(flutG.gain, v * v * 9) });
+    m.p('wow', { label: 'Wow', def: 0.25, fmt: pct, ar: v => [[wowG.gain, v * v * 28, 0.03]] });
+    m.p('flut', { label: 'Flutter', def: 0.15, fmt: pct, ar: v => [[flutG.gain, v * v * 9, 0.03]] });
     m.p('age', { label: 'Age', def: 0.3, fmt: pct, apply: v => { smooth(hissG.gain, v * v * 0.018); const c = DSP.curveTanh(v * 0.7); sat.curve = c; applyTone(); } });
     m.p('tone', { label: 'Tone', def: 0.7, fmt: v => Math.round(400 * Math.pow(2, v * 5)) + 'Hz', apply: applyTone });
     m.p('oct', { label: 'Octave', steps: [-2, -1, 0, 1], def: 2 / 3 });
-    m.p('level', { label: 'Level', def: 0.65, fmt: pct, apply: v => smooth(out.gain, v * 0.9) });
+    m.p('level', { label: 'Level', def: 0.65, fmt: pct, ar: v => [[out.gain, v * 0.9, 0.03]] });
     m.voices = [];
     m.inEvent('NOTE', function (e) { if (e.kind === 'note') this.note(e); else this.note({ ...e, midi: this.last || 60, dur: 0.3 }); }, 'note in');
     m.inAudio('WOW', wowCV, 'pitch wobble CV'); m.ins.WOW.jt = 'cv';
@@ -109,7 +109,7 @@ const Reel = (() => {
       m.p('s' + k, { label: 'Strike ' + k, def: 0.8, fmt: pct });
       m.p('m' + k, { label: 'Mode ' + k, steps: MODES, def: 0.5, apply: () => settle(k) });
     }
-    m.p('level', { label: 'Level', def: 0.8, fmt: pct, apply: v => smooth(sum.gain, v * 1.2) });
+    m.p('level', { label: 'Level', def: 0.8, fmt: pct, ar: v => [[sum.gain, v * 1.2, 0.03]] });
     m.ping = function (k, t, vel = 1) {
       const c = this.ch[k - 1], o0 = rest(k), peak = clamp(o0 + (1 - o0) * this.v('s' + k) * vel), dec = this.v('d' + k);
       t = Math.max(t, now() + 0.002);

@@ -164,8 +164,8 @@ test('browser', { skip: !chromium && 'playwright is not installed' }, async t =>
       assert.equal(r.copied, 'RATCHET/4', 'the layer copy kept the settings');
     });
 
-    await t.test('AI: a song design always patches all six logic modules, and every section sets them', async () => {
-      await page.evaluate(() => { UI.speed = 0.02; window.__run = AI.perform('Make a techno song', 'a curious producer', 'local'); });
+    await t.test('AI: asked for logic, a song patches all six logic modules and every section sets them (otherwise it picks one or two ideas: designs.js)', async () => {
+      await page.evaluate(() => { UI.speed = 0.02; window.__run = AI.perform('Make a techno song built on logic modules', 'a curious producer', 'local'); });
       await page.waitForFunction(() => /logic for /.test(document.querySelector('#log').innerText), null, { timeout: 180000 });
       const r = await page.evaluate(() => {
         const E = Engine, by = k => E.order.filter(id => E.mods[id].kind === k && E.cablesFrom(id).length);

@@ -16,7 +16,7 @@ const LogicMods = (() => {
   const nodes = [];
   let dirty = true;
   const succ = n => {
-    const m = n.mod; if (!m || m.disposed) return [];
+    const m = n.mod; if (!m || m.disposed || !E.layers[m.layer]) return []; // not in a rack
     const Ly = E.layers[m.layer], out = [];
     for (const c of Ly.cables) if (c.from.mod === m.id) { const t = Ly.mods[c.to.mod]; if (isLogic(t) && t.logic.node) out.push(t.logic.node); }
     return out;

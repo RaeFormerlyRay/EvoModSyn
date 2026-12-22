@@ -73,9 +73,9 @@ const Facet = (() => {
     m.p('atk', { label: 'Attack', min: 0.001, max: 1.5, curve: 'exp', def: 0.1, fmt: secs });
     m.p('sus', { label: 'Sustain', def: 0.5, fmt: pct });
     m.p('rel', { label: 'Release', min: 0.02, max: 3, curve: 'exp', def: 0.3, fmt: secs });
-    m.p('tone', { label: 'Tone', min: 300, max: 7000, curve: 'exp', def: 0.6, fmt: hz, apply: v => smooth(tone.frequency, v) });
+    m.p('tone', { label: 'Tone', min: 300, max: 7000, curve: 'exp', def: 0.6, fmt: hz, ar: v => [[tone.frequency, v, 0.03]] });
     m.p('oct', { label: 'Octave', steps: [-2, -1, 0, 1], def: 1 / 3 });
-    m.p('level', { label: 'Level', def: 0.65, fmt: pct, apply: v => smooth(out.gain, v * 0.9) });
+    m.p('level', { label: 'Level', def: 0.65, fmt: pct, ar: v => [[out.gain, v * 0.9, 0.03]] });
     m.alg = () => ALGS.find(a => a.name === m.params.alg.choice) || ALGS[0];
     // drop a voice quickly (stealing) or at its release time
     const kill = (v, t, tc) => { for (const o of v.ops) { o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, tc); try { o.osc.stop(t + tc * 6 + 0.02); } catch (e) { } } v.end = t + tc * 6; };
@@ -101,7 +101,10 @@ const Facet = (() => {
           // modulation depth in Hz: index × the modulator frequency; high ratios are short and quiet (no bells)
           const hi = o.r >= 3; if (hi) { d = Math.min(d, 0.5); s *= 0.25; }
           pk = lv * br * (hi ? 2.2 : 5) * o.f;
-          for (const x of tgt) o.g.connect(x.osc.frequency);
+          // an operator that is itself modulated leans to one side (it has a constant part), and that would pull the pitch of
+          // the next one flat, by up to a quarter tone: only its movement is passed on
+          let send = o.g; if (A.e.some(x => x[1] === o.i)) { send = o.hp = ctx.createBiquadFilter(); send.type = 'highpass'; send.frequency.value = 6; send.Q.value = -3; o.g.connect(send); }
+          for (const x of tgt) send.connect(x.osc.frequency);
         }
         o.osc.connect(o.g);
         const G = o.g.gain; G.setValueAtTime(0, t); G.linearRampToValueAtTime(pk, t + atk);
@@ -110,7 +113,7 @@ const Facet = (() => {
         o.osc.start(t); o.osc.stop(t + Math.max(atk, dur) + rel * 1.6 + 0.05);
       }
       const v = { ops, end: t + Math.max(atk, dur) + rel * 1.6 + 0.05 };
-      ops[0].osc.onended = () => { for (const o of ops) { try { o.g.disconnect(); o.osc.disconnect(); } catch (e) { } } };
+      ops[0].osc.onended = () => { for (const o of ops) { try { o.g.disconnect(); o.hp?.disconnect(); o.osc.disconnect(); } catch (e) { } } };
       this.voices.push(v);
       E.at(t, () => { this.lit = performance.now(); });
     };

@@ -62,11 +62,11 @@ const Twin = (() => {
     m.p('hp', { label: 'Low cut', min: 20, max: 2000, curve: 'exp', def: 0.25, fmt: hz, apply: set });
     m.p('res', { label: 'Reso', def: 0.25, fmt: pct, apply: set });
     m.p('spread', { label: 'Spread', def: 0.3, fmt: v => '±' + (v * 0.75).toFixed(2) + ' oct', apply: set });
-    m.p('motion', { label: 'Motion', def: 0.2, fmt: pct, apply: v => { smooth(lfoL.gain, v * 900); smooth(lfoR.gain, -v * 900); } });
-    m.p('rate', { label: 'Rate', min: 0.02, max: 2, curve: 'exp', def: 0.3, fmt: v => v.toFixed(2) + 'Hz', apply: v => smooth(lfo.frequency, v) });
-    m.p('env', { label: 'Env', min: -1, max: 1, def: 0.5, fmt: v => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%', apply: v => smooth(envG.gain, v * 2400) });
-    m.p('drive', { label: 'Drive', min: 0.5, max: 3, curve: 'exp', def: 0.3, fmt: v => v.toFixed(1) + '×', apply: v => { smooth(pre.gain, v); } });
-    m.p('mix', { label: 'Mix', def: 1, fmt: pct, apply: v => { smooth(dry.gain, Math.cos(v * PI / 2)); smooth(wet.gain, Math.sin(v * PI / 2)); } });
+    m.p('motion', { label: 'Motion', def: 0.2, fmt: pct, ar: v => [[lfoL.gain, v * 900, 0.03], [lfoR.gain, -v * 900, 0.03]] });
+    m.p('rate', { label: 'Rate', min: 0.02, max: 2, curve: 'exp', def: 0.3, fmt: v => v.toFixed(2) + 'Hz', ar: v => [[lfo.frequency, v, 0.03]] });
+    m.p('env', { label: 'Env', min: -1, max: 1, def: 0.5, fmt: v => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%', ar: v => [[envG.gain, v * 2400, 0.03]] });
+    m.p('drive', { label: 'Drive', min: 0.5, max: 3, curve: 'exp', def: 0.3, fmt: v => v.toFixed(1) + '×', ar: v => [[pre.gain, v, 0.03]] });
+    m.p('mix', { label: 'Mix', def: 1, fmt: pct, ar: v => [[dry.gain, Math.cos(v * PI / 2), 0.03], [wet.gain, Math.sin(v * PI / 2), 0.03]] });
     m.inAudio('IN', inp, 'audio in (mono or stereo)');
     m.outAudio('OUT', out, 'stereo filtered out');
     m.layout = [{ custom: 'twin' }, { k: ['mode', 'poles', 'cutoff', 'hp', 'res', 'spread', 'motion', 'rate', 'env', 'drive', 'mix'], cls: 'kgrid' }];

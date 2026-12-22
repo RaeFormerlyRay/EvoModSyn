@@ -99,9 +99,9 @@ const SC808 = (() => {
     m.p('cydecay', { label: 'CY Decay', min: 0.5, max: 4, curve: 'exp', def: 0.65, fmt: secs });
     m.p('cytone', { label: 'CY Tone', min: 0.0002, max: 0.005, curve: 'exp', def: 0.65, fmt: v => pct(Math.log(v / 0.0002) / Math.log(25)) });
     m.p('accent', { label: 'Accent', def: 0.55, fmt: pct });
-    m.p('hicut', { label: 'Hi Cut', min: 3000, max: 18000, curve: 'exp', def: 0.75, fmt: hz, apply: v => smooth(hicut.frequency, v) });
+    m.p('hicut', { label: 'Hi Cut', min: 3000, max: 18000, curve: 'exp', def: 0.75, fmt: hz, ar: v => [[hicut.frequency, v, 0.02]] });
     m.p('trigv', { label: 'Trig→', steps: INST, def: INST.indexOf('LC') / (INST.length - 1) });
-    m.p('level', { label: 'Level', def: 0.75, fmt: pct, apply: v => smooth(out.gain, v * 1.1) });
+    m.p('level', { label: 'Level', def: 0.75, fmt: pct, ar: v => [[out.gain, v * 1.1, 0.02]] });
 
     // ---- 8 pattern banks (A–H), bar-line switching and a song chain, the same as the Rhythm Composer
     m.INST = INST; m.NAMES = NAMES;

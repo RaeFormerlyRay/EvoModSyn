@@ -28,8 +28,8 @@ const Lattice = (() => {
     m.taps = outs.map(o => o.tap);
     const X = ins.map(({ d }) => outs.map(o => { const g = gain(0); d.connect(g); g.connect(o.sum); return g; }));
     for (let i = 1; i <= 4; i++) for (let o = 1; o <= 4; o++)
-      m.p(`x${i}${o}`, { label: `${i}→${o}`, min: -1, max: 1, def: i === o ? 1 : 0.5, fmt: pm, small: true, apply: v => smooth(X[i - 1][o - 1].gain, v) });
-    m.p('loop', { label: 'Loop', min: 0.003, max: 0.3, curve: 'exp', def: 0.25, fmt: v => v < 0.1 ? (v * 1000).toFixed(1) + 'ms' : Math.round(v * 1000) + 'ms', apply: v => { smooth(ins[2].d.delayTime, v, 0.05); smooth(ins[3].d.delayTime, v * 1.37 % 0.3 + 0.003, 0.05); } });
+      m.p(`x${i}${o}`, { label: `${i}→${o}`, min: -1, max: 1, def: i === o ? 1 : 0.5, fmt: pm, small: true, ar: v => [[X[i - 1][o - 1].gain, v, 0.03]] });
+    m.p('loop', { label: 'Loop', min: 0.003, max: 0.3, curve: 'exp', def: 0.25, fmt: v => v < 0.1 ? (v * 1000).toFixed(1) + 'ms' : Math.round(v * 1000) + 'ms', ar: v => [[ins[2].d.delayTime, v, 0.05], [ins[3].d.delayTime, v * 1.37 % 0.3 + 0.003, 0.05]] });
     m.p('drive', { label: 'Drive', min: 0.5, max: 3, curve: 'exp', def: 0.3, fmt: v => v.toFixed(1) + '×', apply: v => outs.forEach(o => smooth(o.drv.gain, v)) });
     m.p('tone', { label: 'Tone', min: 500, max: 9000, curve: 'exp', def: 0.8, fmt: hz, apply: v => outs.forEach(o => smooth(o.lp.frequency, v)) });
     m.p('level', { label: 'Level', def: 0.75, fmt: v => Math.round(v * 100) + '%', apply: v => outs.forEach(o => smooth(o.lv.gain, v * 0.95 / Math.max(0.6, m.v('drive') ** 0.5))) });

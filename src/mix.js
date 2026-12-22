@@ -106,6 +106,18 @@ const Mix = (() => {
   }
 
   // ---------- balancing ----------
+  // a place for every part: the low end stays centred, the lead sits a touch to one side, supporting parts spread out, and
+  // everything that is not bass or drums loses its rumble. Only channels still at their starting setting are moved.
+  const WIDE = { arp: 0.24, other: 0.18, texture: 0.32, fx: 0.38, perc: 0.14, lead: 0.05 };
+  function place(meas) {
+    const acts = [], mid = (c, k) => { const p = E.mods[c.mix]?.params[k + c.ch]; return p && Math.abs(p.n - p.defN) < 0.01 ? p : null; }; let side = 1;
+    for (const c of meas.chs) {
+      if (!c.active) continue; const w = WIDE[c.role];
+      if (w && mid(c, 'p')) { acts.push({ do: 'knob', mod: c.mix, key: 'p' + c.ch, to: 0.5 + side * w, why: `${c.name} a little to the ${side > 0 ? 'right' : 'left'}, so the parts have room` }); side = -side; }
+      if (w && c.role !== 'perc' && mid(c, 'b')) acts.push({ do: 'knob', mod: c.mix, key: 'b' + c.ch, to: 0.42, why: `less low end in ${c.name}, to leave it to the kick and bass` });
+    }
+    return acts.slice(0, 6);
+  }
   function plan(meas, max = 5) {
     const moves = [];
     for (const c of meas.chs) {
@@ -123,7 +135,7 @@ const Mix = (() => {
       if (c.role === 'bass' && c.send.n > 0.2) acts.push({ do: 'knob', mod: c.mix, key: 's' + c.ch, to: 0.06, why: `keep the bass dry and centred` });
       else if ((c.role === 'texture' || c.role === 'fx') && c.send.n < 0.28) acts.push({ do: 'knob', mod: c.mix, key: 's' + c.ch, to: 0.35, why: `push ${c.name} back with reverb and delay` });
     }
-    return acts;
+    return acts.concat(place(meas));
   }
   const rel = c => { const d = c.db - c.want; return Math.abs(d) < 2 ? 'sits right' : `${Math.abs(d).toFixed(0)} dB too ${d > 0 ? 'loud' : 'quiet'}`; };
   function summary(meas) {

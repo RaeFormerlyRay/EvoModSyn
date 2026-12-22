@@ -1,0 +1,154 @@
+// catalog.js: what every module is, as data. One entry per kind, read by the module browser, the CPU meter, the AI
+// performer and the tests: its category, one line of plain English, rough CPU cost (1 = an average module), what it
+// pairs well with, the moods it suits, and factory presets.
+// Preset values are knob positions from 0 to 1, or the name of a switch position.
+'use strict';
+const Catalog = (() => {
+  const CATS = ['Sequencers & clocks', 'Drums', 'Voices', 'Filters', 'Effects', 'Modulation', 'Logic', 'Mixing & utility'];
+  const [SEQ, DRUM, VOICE, FILT, FX_, MODU, LOGIC, MIX] = CATS;
+  const D = (cat, desc, cost, goes, tags = '', presets = {}) => ({ cat, desc, cost, goes, tags: tags.split(' ').filter(Boolean), presets });
+  const KINDS = {
+    // ---- sequencers and clocks
+    StepSeq: D(SEQ, 'Sixteen steps of notes with slides, accents and ratchets, eight patterns and a song chain', 0.2, ['Analog', 'Titan', 'Helix'], 'melody bass lead core', {
+      'Rolling sixteenths': { div: '1/16', gate: 0.35, dir: 'FWD' }, 'Slow and long': { div: '1/4', gate: 0.95, dir: 'FWD' }, 'Loose and random': { dir: 'DRUNK', prob: 0.75, ratch: 0.15 } }),
+    Entropy: D(SEQ, 'Turns noise into melodies that hold to a scale; lock it when you like what you hear', 0.2, ['Bodies', 'Chip', 'Reel'], 'random melody ambient', {
+      'Wandering tune': { dens: 0.4, lock: 0.7, color: 'BROWN' }, 'Restless': { dens: 0.8, lock: 0.2, color: 'WHITE' }, 'Almost still': { dens: 0.18, lock: 0.9, color: 'PINK' } }),
+    Marbles: D(SEQ, 'Three random gates and three random voltages that can remember and repeat themselves', 0.3, ['Bodies', 'LPG', 'Drums'], 'random generative ambient', {
+      'Loop it': { deja: 0.9, steps: 'QUANT', tbias: 0.5 }, 'Free fall': { deja: 0.1, steps: 'SMOOTH', spread: 0.8 }, 'Gentle scale': { deja: 0.65, steps: 'QUANT', spread: 0.35 } }),
+    Workout: D(SEQ, 'Eight clocks at different speeds, each with its own Euclidean pattern', 0.3, ['Drums', 'Logic', 'SC808'], 'clock rhythm polyrhythm'),
+    Comper: D(SEQ, 'Plays chords in a style: pads, stabs, house organ, strums', 0.3, ['Sampler', 'Reel', 'Analog'], 'chords house soul harmony', {
+      'Held pad': { style: 'PAD', gate: 1, strum: 0.2, human: 0.2 }, 'Loose strum': { strum: 0.8, human: 0.6, gate: 0.7 }, 'Tight stabs': { gate: 0.15, strum: 0, human: 0.1 } }),
+    Weave: D(SEQ, 'Two arpeggiators that share one chord and run at their own speeds', 0.3, ['Analog', 'Facet', 'Echoes'], 'arp trance techno melody', {
+      'Two against three': { modea: 'UP', ratea: '1/8', modeb: 'DOWN', rateb: '1/8T' }, 'Slow weave': { modea: 'CONVERGE', ratea: '1/4', modeb: 'WALK', rateb: '1/8', proba: 0.8, probb: 0.7 }, 'Busy': { modea: 'UPDN', ratea: '1/16', modeb: 'RANDOM', rateb: '1/8' } }),
+    Terrain: D(SEQ, 'Drum rhythms read off a map: move X and Y to change style, Fill to thicken', 0.2, ['Drums', 'SC808', 'Flourish'], 'drums rhythm techno', {
+      'Straight': { x: 0.2, y: 0.2, chaos: 0, fill1: 0.5, fill2: 0.35, fill3: 0.5 }, 'Broken': { x: 0.8, y: 0.65, chaos: 0.25, fill1: 0.45, fill2: 0.5, fill3: 0.6 }, 'Sparse': { chaos: 0.1, fill1: 0.3, fill2: 0.2, fill3: 0.3 } }),
+    Prime: D(SEQ, 'Four drum lines from maths: Euclid, number patterns, timelines and breaks', 0.2, ['Drums', 'SC808', 'Vellum'], 'drums rhythm polyrhythm', {
+      'Euclid groove': { bank: 'EUCLID', f1: 0.4, f2: 0.3, f3: 0.6, f4: 0.3, prob: 1 }, 'Breakbeat': { bank: 'BREAK', f1: 0.6, f2: 0.5, f3: 0.7, f4: 0.4 } }),
+    Tumbler: D(SEQ, 'A melody that comes from counting in binary; three dividers set how it turns', 0.2, ['Analog', 'Chip', 'Chameleon'], 'melody generative techno'),
+    Scribe: D(SEQ, 'Draw a shape on a pad and it plays back as modulation and as notes', 0.4, ['Helix', 'Strata', 'Kiln'], 'gesture melody modulation'),
+    Ricochet: D(SEQ, 'A ball bouncing on a drum: hits that speed up as they fade', 0.2, ['Drums', 'Vellum', 'Halls'], 'fills drums'),
+    Flourish: D(SEQ, 'Plays drum fills at the end of a phrase', 0.2, ['Drums', 'Vellum'], 'fills drums song', {
+      'Every eight bars': { when: 'BARS', every: '8', len: '1 BAR' }, 'With the song': { when: 'SONG', len: '1 BAR' }, 'Small nudges': { when: 'BARS', every: '4', len: '1 BEAT', ghost: 0.6 } }),
+    Stride: D(SEQ, 'A melody built from stages that repeat, hold or rest, with a second line in canon', 0.2, ['Analog', 'Helix', 'Kiln'], 'melody bass techno'),
+    Scrawl: D(SEQ, 'Type a rhythm as text and it plays, four lines of it', 0.2, ['Drums', 'SC808', 'LPG'], 'rhythm text drums'),
+    Dial: D(SEQ, 'A clock face of up to eight chords that leads the harmony of the whole rack', 0.2, ['Mantle', 'Comper', 'Weave'], 'chords harmony'),
+    Keys: D(SEQ, 'Your own playing, from a MIDI keyboard or the computer keys', 0.1, ['Analog', 'Reel', 'Facet'], 'play live midi'),
+    // ---- drums
+    Drums: D(DRUM, 'Ten-piece drum machine with twelve kits, eight patterns and an output for each drum', 1, ['Heat', 'Pump', 'Flourish'], 'drums rhythm core', {
+      'Tight': { decay: 0.2, drive: 0.15, accent: 0.6 }, 'Long and heavy': { tune: 0.3, decay: 0.75, drive: 0.4, accent: 0.6 }, 'Crushed': { tune: 0.5, decay: 0.45, drive: 0.85 } }),
+    SC808: D(DRUM, 'The TR-808, circuit by circuit: long kicks, congas, claps and hats', 1.6, ['Heat', 'Kiln', 'Terrain'], 'drums house rap electro', {
+      'Long kick': { bddecay: 0.9, bdtone: 0.3, hicut: 0.6 }, 'Dry and short': { bddecay: 0.25, snappy: 0.35, ohdecay: 0.2, hicut: 0.7 }, 'Soft tops': { hicut: 0.35, cytone: 0.3 } }),
+    Vellum: D(DRUM, 'A snare in four ways: analog, drum-skin model, grains or FM', 0.6, ['Scrawl', 'Halls', 'Drums'], 'drums snare', {
+      'Fat backbeat': { engine: 'ANALOG', pitch: 0.25, decay: 0.55, timbre: 0.5 }, 'Brushed': { engine: 'GRAIN', decay: 0.4, color: 0.3 }, 'Cracked': { engine: 'FM', pitch: 0.5, decay: 0.3, timbre: 0.7 } }),
+    // ---- voices
+    Analog: D(VOICE, 'Classic subtractive synth with seven filter circuits; plays up to eight notes at once', 1, ['StepSeq', 'Ensemble', 'Echoes'], 'bass lead pad acid core', {
+      'Rubber bass': { model: 'LADDER', wave: 'SAW', sub: 0.6, cutoff: 0.32, res: 0.35, env: 0.45, decay: 0.4, drive: 0.35 },
+      'Acid line': { model: 'ACID', wave: 'SAW', sub: 0, cutoff: 0.35, res: 0.72, env: 0.7, decay: 0.35, accent: 0.8, drive: 0.5 },
+      'Warm poly pad': { model: 'JOVE', wave: 'SAW', detune: 0.45, sub: 0.25, cutoff: 0.5, res: 0.12, env: 0.2, decay: 0.9, drive: 0.1, voices: '6' },
+      'Hollow pluck': { model: 'SEM', wave: 'PULSE', cutoff: 0.42, res: 0.25, env: 0.5, decay: 0.28, sub: 0.15 },
+      'Dirty lead': { model: 'SCREAM', wave: 'SAW', detune: 0.3, cutoff: 0.58, res: 0.4, env: 0.35, decay: 0.55, drive: 0.7, glide: 0.25 } }),
+    Titan: D(VOICE, 'Two wavetables and a wobble: made for big, moving bass', 1.6, ['StepSeq', 'Heat', 'Pump'], 'bass dubstep heavy', {
+      'Talking wobble': { t1: 'YOI', p1: 0.5, flt: 'LP24', cut: 0.45, res: 0.35, wcut: 0.6, wrate: '1/8', wshape: 'SINE', drive: 0.4 },
+      'Steady sub': { sub: 0.9, uni: 0, mix2: 0, cut: 0.28, res: 0.05, wcut: 0, wpos: 0, drive: 0.15 }, 'Wide growl': { t1: 'GROWL', t2: 'SUPER', uni: 0.7, mix2: 0.45, cut: 0.6, wcut: 0.35, drive: 0.6 } }),
+    Chip: D(VOICE, 'Old game console sounds with built-in arpeggios', 0.6, ['StepSeq', 'Cassette', 'Entropy'], 'lofi arp game', {
+      'Round square': { wave: 'P50', arp: 'OFF', vib: 0.15, decay: 0.6, oct: '-1' }, 'Soft triangle': { wave: 'TRI', arp: 'OFF', vib: 0.1, decay: 0.7 }, 'Quick chord': { wave: 'P25', arp: 'MIN', decay: 0.5, oct: '-1' } }),
+    Bodies: D(VOICE, 'Models of struck and plucked things: strings, drums, wooden bars, tubes', 1.2, ['Marbles', 'Halls', 'Entropy'], 'plucked acoustic ambient', {
+      'Nylon string': { model: 'STRING', bright: 0.35, decay: 0.55, damp: 0.4 }, 'Wooden bar': { model: 'MARIMBA', bright: 0.3, decay: 0.35, damp: 0.5, oct: '-1' }, 'Low tube': { model: 'TUBE', bright: 0.3, decay: 0.6, oct: '-1' }, 'Hand drum': { model: 'MEMBRANE', bright: 0.35, decay: 0.4, oct: '-1' } }),
+    Reel: D(VOICE, 'Tape-replay keyboard: strings, cello, flute, choir, brass and organ', 1, ['Comper', 'Halls', 'Phaser'], 'pad strings ambient lofi', {
+      'Worn strings': { tape: 'STRINGS', wow: 0.45, flut: 0.35, age: 0.6, tone: 0.45 }, 'Close cello': { tape: 'CELLO', wow: 0.2, age: 0.25, oct: '-1' }, 'Far choir': { tape: 'CHOIR', wow: 0.35, age: 0.5, tone: 0.3, att: 0.7 } }),
+    Sampler: D(VOICE, 'Plays recorded instruments, breaks, vocals and textures across the keys', 1, ['Comper', 'StepSeq', 'Cassette'], 'samples keys breaks', {
+      'Clean': { drive: 0, dust: 0, tone: 0.9, att: 0 }, 'Old sampler': { drive: 0.35, dust: 0.5, tone: 0.5 }, 'Backwards and soft': { rev: 'ON', att: 0.6, rel: 0.7, tone: 0.45 } }),
+    Helix: D(VOICE, 'West Coast voice: one oscillator bends another, then a wavefolder', 1.2, ['StepSeq', 'LPG', 'Echoes'], 'lead pluck experimental', {
+      'Woody pluck': { env: 'PLUCK', fm: 0.2, timbre: 0.25, tone: 0.45, decay: 0.3 }, 'Slow drone': { env: 'DRONE', fm: 0.3, timbre: 0.35, tone: 0.3, oct: '-1' }, 'Snarl': { env: 'GATE', fm: 0.6, timbre: 0.6, sym: 0.7, tone: 0.55, oct: '-1' } }),
+    Facet: D(VOICE, 'Four-operator FM kept to whole-number ratios, so it is warm rather than metallic', 1.5, ['StepSeq', 'Comper', 'Ensemble'], 'bass pluck brass keys', {
+      'Solid bass': { patch: 'BASS', oct: '-1', bright: 0.4 }, 'Soft brass': { patch: 'BRASS', atk: 0.4, bright: 0.45, rel: 0.5 }, 'Drawbars': { patch: 'ORGAN', bright: 0.4, sus: 0.9 } }),
+    Mantle: D(VOICE, 'A slow drone of several detuned voices that follows the chords', 1.2, ['Dial', 'Halls', 'Kiln'], 'drone ambient pad', {
+      'Low bed': { voicing: 'OPEN', oct: '2', color: 0.3, beat: 0.35, tone: 0.3, air: 0.1, sub: 0.5 }, 'Breathing chord': { voicing: 'NINTH', oct: '3', breath: 0.7, drift: 0.4, tone: 0.5, spread: 0.8 } }),
+    Chameleon: D(VOICE, 'Eight synth engines in one voice, all shaped by the same three knobs', 1.1, ['StepSeq', 'Weave', 'Phaser'], 'lead chord versatile', {
+      'Wide saws': { engine: 'SUPER', harm: 0.4, timbre: 0.45, env: 'GATE', tone: 0.6 }, 'Vowel lead': { engine: 'FORMANT', harm: 0.4, timbre: 0.5, morph: 0.4, env: 'GATE', tone: 0.5 }, 'Folded pluck': { engine: 'FOLD', timbre: 0.35, env: 'PLUCK', decay: 0.35, tone: 0.45 } }),
+    Cubit: D(VOICE, 'A cube of 512 small 8-bit waves to move through', 0.8, ['StepSeq', 'Cassette', 'Orbit'], 'lofi digital lead', { 'Grainy bass': { mode: 'VOICE', sub: 0.6, tone: 0.3, oct: '-1', decay: 0.4 }, 'Slow scan': { mode: 'SLOW', rate: '1/2' } }),
+    Tangle: D(VOICE, 'Two oscillators and a shift register feeding each other: controlled chaos', 1, ['Kiln', 'Halls', 'Echoes'], 'noise drone experimental', { 'Low rumble': { f1: 0.25, f2: 0.35, r1: 0.4, r2: 0.3, cut: 0.35, res: 0.3 }, 'Chatter': { f1: 0.5, f2: 0.6, r1: 0.6, r2: 0.6, cut: 0.5, res: 0.35 } }),
+    Geiger: D(VOICE, 'Radioactive decay: random clicks that also work as triggers', 0.3, ['Bodies', 'Slope', 'Halls'], 'noise random texture'),
+    // ---- filters
+    VCFQ: D(FILT, 'Clean multimode filter with a resonance that can ring', 0.4, ['Slope', 'Orbit'], 'filter', { 'Warm low-pass': { mode: 'LP', freq: 0.5, q: 0.2 }, 'Thin it out': { mode: 'HP', freq: 0.4, q: 0.1 } }),
+    Twin: D(FILT, 'Two filters side by side for stereo sweeps', 0.8, ['Drums', 'Analog', 'Orbit'], 'filter stereo movement', { 'Slow stereo sweep': { mode: 'LP', cutoff: 0.55, spread: 0.6, motion: 0.4, rate: 0.2, res: 0.3 }, 'Band focus': { mode: 'BP', cutoff: 0.5, res: 0.35, spread: 0.3, mix: 0.7 } }),
+    Kiln: D(FILT, 'Warm low-pass that saturates inside each stage', 0.8, ['Analog', 'Facet', 'SC808'], 'filter warm', { 'Gentle warmth': { slope: '12dB', cut: 0.7, res: 0.1, heat: 0.4, mix: 1 }, 'Heavy and dark': { slope: '24dB', cut: 0.42, res: 0.3, heat: 0.7, body: 'ON' } }),
+    Strata: D(FILT, 'Four filters stacked across the spectrum, scanned or stepped in time', 0.9, ['Mantle', 'Drums', 'Climb'], 'filter movement', { 'Slow scan': { route: 'PARALLEL', type: 'BP', spread: 0.5, res: 0.25, motion: '4', depth: 0.5, mix: 0.7 } }),
+    Treadle: D(FILT, 'A filter pumped by a rhythm pattern, or by the kick', 0.6, ['Mantle', 'Reel', 'Drums'], 'filter rhythm pump', { 'Eighth-note pump': { mode: 'FILTER', type: 'LP', base: 0.3, depth: 0.6, attack: 0.1, decay: 0.4, mix: 1 } }),
+    Vowel: D(FILT, 'Makes any sound talk by moving between vowels', 0.5, ['Titan', 'Orbit'], 'filter voice', { 'Soft ah': { vowel: 0, res: 0.35, drive: 0.2, mix: 0.6 }, 'Talking bass': { vowel: 0.5, res: 0.6, drive: 0.5, mix: 0.85, shift: 0.4 } }),
+    // ---- effects
+    Halls: D(FX_, 'Reverb with eight spaces from a small room to a cathedral, plus shimmer', 2, ['Reel', 'Bodies', 'Mantle'], 'reverb space ambient', {
+      'Small room': { type: 'ROOM', mix: 0.25, decay: 0.3, damp: 0.5 }, 'Wide plate': { type: 'PLATE', mix: 0.3, decay: 0.5, damp: 0.4, width: 0.8 }, 'Slow bloom': { type: 'BLOOM', mix: 0.5, decay: 0.8, damp: 0.6, tone: 0.45, locut: 0.4 }, 'Gated': { type: 'GATED', mix: 0.4, decay: 0.35 } }),
+    Echoes: D(FX_, 'Delay: tape, digital, ping-pong, multi-tap or a cloud', 1, ['Analog', 'Weave', 'Helix'], 'delay space dub', {
+      'Dub tape': { mode: 'TAPE', mix: 0.4, fb: 0.6, wow: 0.35, drive: 0.4, tone: 0.35, locut: 0.35 }, 'Ping-pong': { mode: 'PINGPONG', mix: 0.3, fb: 0.4, tone: 0.55 }, 'Out of the way': { mode: 'DIGITAL', mix: 0.35, fb: 0.4, duck: 0.7 }, 'Cloud': { mode: 'CLOUD', mix: 0.45, fb: 0.55, tone: 0.45 } }),
+    Ensemble: D(FX_, 'Chorus, string ensemble, flanger and vibrato', 0.7, ['Analog', 'Reel', 'Facet'], 'chorus width', { 'Light chorus': { mode: 'CHORUS', mix: 0.4, rate: 0.35, depth: 0.35 }, 'String machine': { mode: 'ENSEMBLE', mix: 0.6, depth: 0.5, width: 0.9 }, 'Slow jet': { mode: 'TZF', mix: 0.5, rate: 0.12, depth: 0.7, fb: 0.65 } }),
+    Phaser: D(FX_, 'Four to twelve stage phaser that can follow the playing', 0.7, ['Reel', 'Chameleon', 'Sampler'], 'phaser movement', { 'Slow four-stage': { stages: '4', rate: 0.15, depth: 0.6, mix: 0.5 }, 'Deep twelve': { stages: '12', rate: 0.1, depth: 0.8, regen: 0.5, mix: 0.5 } }),
+    Heat: D(FX_, 'Drive in eight flavours, from tape to fuzz to bit crushing', 0.8, ['Drums', 'Titan', 'Analog'], 'distortion loud aggressive', { 'Tape glue': { model: 'TAPE', drive: 0.35, mix: 0.6, tone: 0.45 }, 'Tube push': { model: 'TUBE', drive: 0.55, mix: 0.7, tone: 0.45, level: 0.5 }, 'Wrecked': { model: 'FUZZ', drive: 0.8, mix: 0.8, tone: 0.35, level: 0.4 } }),
+    Fold: D(FX_, 'Folds the wave back on itself: from sine to rich harmonics', 0.4, ['Analog', 'Slope', 'Orbit'], 'harmonics west coast', { 'One fold': { fold: 0.35, mix: 0.6 }, 'Many folds': { fold: 0.75, mix: 0.7, sym: 0.6 } }),
+    Bode: D(FX_, 'Shifts every frequency by the same amount, for barber-pole and detuned sounds', 1, ['Drums', 'Mantle', 'Echoes'], 'strange detune', { 'Slow drift': { mode: 'STEREO', shift: 0.51, mix: 0.5 }, 'Falling echoes': { mode: 'SINGLE', shift: 0.47, fb: 0.6, dtime: 0.6, mix: 0.45, tone: 0.45 } }),
+    Sympathy: D(FX_, 'Tuned strings that ring along with whatever you feed them', 1.4, ['Drums', 'Geiger', 'Sampler'], 'resonance ambient', { 'Strings in the room': { mode: 'STRINGS', mix: 0.35, decay: 0.55, bright: 0.3, damp: 0.5 } }),
+    Pump: D(FX_, 'Compressor, multiband punch and sidechain ducking', 0.8, ['Drums', 'Mixer', 'Mantle'], 'loud compression edm', { 'Glue': { glue: 0.4, ott: 0.1, pump: 0, mix: 1 }, 'Quarter-note duck': { pump: 0.7, rate: '1/4', rel: 0.45, glue: 0.2, mix: 1 }, 'Squash': { glue: 0.7, ott: 0.5, pump: 0, mix: 0.8 } }),
+    Stutter: D(FX_, 'Repeats, reverses and stops the sound in time', 0.6, ['Drums', 'Sampler', 'Titan'], 'glitch rhythm', { 'Now and then': { type: 'REPEAT', chance: 0.2, size: '1/16' }, 'Tape stops': { type: 'STOP', chance: 0.25 }, 'Everything': { type: 'MIX', chance: 0.55 } }),
+    Prism: D(FX_, 'Adds two harmony voices', 1.2, ['Reel', 'Helix', 'Halls'], 'harmony pitch', {}),
+    Cassette: D(FX_, 'Cassette wear: wobble, hiss, dropouts and warm saturation', 0.7, ['Sampler', 'Chip', 'Reel'], 'lofi tape', { 'Slightly worn': { age: 0.3, wow: 0.25, flutter: 0.2, hiss: 0.1, drop: 0, mix: 0.8 }, 'Left in the sun': { age: 0.75, wow: 0.6, flutter: 0.45, warp: 0.4, hiss: 0.25, drop: 0.3, mix: 1 } }),
+    Horizon: D(FX_, 'A network of delays that swallows sound and turns it into a cloud', 2, ['Mantle', 'Reel', 'Tangle'], 'ambient texture chaos', { 'Gentle cloud': { mix: 0.4, size: 0.5, gravity: 0.6, damp: 0.5, chaos: 0.15, warp: 0.1 } }),
+    Grains: D(FX_, 'Chops the last few seconds into grains you can stretch, pitch and freeze', 3, ['Reel', 'Bodies', 'Orbit'], 'granular ambient texture', { 'Smear': { size: 0.75, dens: 0.6, spray: 0.4, mix: 0.5, fb: 0.3 }, 'Dust': { size: 0.15, dens: 0.35, spray: 0.7, mix: 0.45 } }),
+    Glacier: D(FX_, 'Stretches two seconds into a minute', 3, ['Reel', 'Sampler', 'Mantle'], 'ambient drone texture', { 'Bed under the dry sound': { win: 'SMOOTH', dry: 0.7, level: 0.45, tone: 0.45 } }),
+    Spools: D(FX_, 'Six tape loops of different lengths that drift against each other', 2.5, ['Reel', 'Bodies', 'Halls'], 'loop ambient tape', {}),
+    Cipher: D(FX_, 'A vocoder: the shape of one sound on the tone of another', 3, ['Sampler', 'Comper', 'Drums'], 'voice robot', { 'Clear': { q: 0.5, react: 0.6, hiss: 0.3, dry: 0.1 } }),
+    CDJ: D(FX_, 'Two DJ decks for your own tracks, with sync, scratching, hot cues and effects', 2.5, ['Duet', 'Heat'], 'dj sampler tracks'),
+    Duet: D(FX_, 'Listens to your instrument and plays along in your key and tempo', 2, ['Analog', 'Drums'], 'live guitar input'),
+    Bounce: D(FX_, 'Four-track loop recorder: record a part, then free the modules that played it', 0.8, ['Mixer', 'Cassette'], 'loop record cpu'),
+    // ---- modulation
+    Slope: D(MODU, 'One rise and fall: an envelope, a slow wave or a slew', 0.3, ['VCFQ', 'Fold'], 'envelope lfo', { 'Slow wave': { rise: 0.7, fall: 0.7, cycle: 'ON' }, 'Snappy envelope': { rise: 0.02, fall: 0.35, cycle: 'OFF' } }),
+    Contour: D(MODU, 'Two rise and fall generators with sums and end-of-stage triggers', 0.4, ['Kiln', 'Helix'], 'envelope lfo', { 'Two slow waves': { cy1: 'ON', cy2: 'ON', r1: 0.75, f1: 0.7, r2: 0.8, f2: 0.72 }, 'Quick envelopes': { cy1: 'OFF', cy2: 'OFF', r1: 0.05, f1: 0.45, r2: 0.1, f2: 0.55 } }),
+    Swarm: D(MODU, 'Eight related LFOs from one speed knob', 0.4, ['Mixer', 'Strata', 'Facet'], 'lfo movement', { 'Slow tide': { rate: 0.12, sync: 'FREE', spread: 0.4, phase: 0.6, shape: 'SINE', depth: 0.5 }, 'Bar wave': { sync: '1 BAR', shape: 'TRI', phase: 0.5, depth: 0.5 } }),
+    Orbit: D(MODU, 'Four LFOs that can change shape and push each other', 0.4, ['Analog', 'Kiln', 'Halls'], 'lfo movement', { 'Barely moving': { r1: 0.1, r2: 0.13, r3: 0.17, r4: 0.08, xmod: 0.1, sync: 'FREE' }, 'Tangled': { r1: 0.35, r2: 0.5, r3: 0.42, r4: 0.6, xmod: 0.6, sync: 'FREE' } }),
+    Performer: D(MODU, 'Two drawn curves that repeat in time with the music', 0.3, ['Titan', 'Twin'], 'curve rhythm movement'),
+    Attractor: D(MODU, 'Chaos from physics: slow, never-repeating movement', 0.3, ['Grains', 'Mantle', 'Strata'], 'chaos ambient movement', { 'Weather': { model: 'LORENZ', speed: 0.15, chaos: 0.5, smooth: 0.7, depth: 0.5 }, 'Nervous': { model: 'ROSSLER', speed: 0.6, chaos: 0.7, smooth: 0.2, depth: 0.5 } }),
+    Macros: D(MODU, 'Four big knobs that each turn many others, plus a riser button', 0.2, ['Scribe', 'Mixer'], 'performance build'),
+    Follower: D(MODU, 'Turns loudness into a control signal: let the drums open a filter', 0.3, ['Drums', 'Kiln', 'Duet'], 'envelope sidechain', { 'Quick': { speed: 0.8, gain: 0.5 }, 'Smooth': { speed: 0.2, gain: 0.5 } }),
+    LPG: D(MODU, 'Two low-pass gates: sounds that bloom and die like struck wood', 0.5, ['Marbles', 'Helix', 'Bodies'], 'pluck west coast', { 'Short and woody': { d1: 0.25, d2: 0.25, m1: 'COMBO', m2: 'COMBO' }, 'Long tails': { d1: 0.75, d2: 0.75, m1: 'LP', m2: 'LP' } }),
+    Climb: D(MODU, 'A staircase that takes a step every few bars: a slow build', 0.1, ['Strata', 'Kiln', 'Pump'], 'build slow song'),
+    // ---- logic
+    Logic: D(LOGIC, 'AND, OR, XOR: combine rhythms into new ones', 0.1, ['Workout', 'Drums'], 'logic rhythm'),
+    Compare: D(LOGIC, 'Turns a moving voltage into gates', 0.1, ['Orbit', 'Drums'], 'logic rhythm'),
+    Edge: D(LOGIC, 'Finds where a gate starts or ends and sets how long it lasts', 0.1, ['Logic', 'Drums'], 'logic rhythm'),
+    Flip: D(LOGIC, 'Switches that remember: every hit turns something on or off', 0.1, ['Count', 'Logic'], 'logic rhythm'),
+    Count: D(LOGIC, 'Counts hits: do this every third time', 0.1, ['Flip', 'Drums'], 'logic rhythm'),
+    Timing: D(LOGIC, 'Delays, stretches, ratchets or masks a stream of hits', 0.1, ['Drums', 'Workout'], 'logic rhythm'),
+    // ---- mixing and utility
+    Mixer: D(MIX, 'Eight channels with pan, EQ, mute, solo, groups, echo and reverb', 1, ['Pump', 'Monitor'], 'mix core'),
+    Lattice: D(MIX, 'Four in, four out, every crossing has a level: blends and feedback', 1.2, ['Echoes', 'Heat', 'Grains'], 'matrix feedback'),
+    Toolbox: D(MIX, 'Attenuators, sample and hold, logic and a crossfader in one strip', 0.4, ['Orbit', 'Marbles'], 'utility'),
+    Lens: D(MIX, 'A scope: waveform, stereo picture or spectrum', 0.4, ['Fold', 'Tangle'], 'scope'),
+    Tape: D(MIX, 'The timeline’s audio clips come out here', 0.3, ['Mixer'], 'clips')
+  };
+  const CORE = { Clock: D(SEQ, 'The master tempo', 0.1, ['StepSeq'], 'core'), Monitor: D(MIX, 'The speakers, with a scope and a spectrum', 0.3, ['Mixer'], 'core') };
+  const get = kind => KINDS[kind] || CORE[kind] || null;
+  const cost = kind => get(kind)?.cost ?? 0.5;
+  const kindsIn = cat => Object.keys(KINDS).filter(k => KINDS[k].cat === cat);
+  const names = m => Object.keys(get(m.kind)?.presets || {});
+  // the knob position a preset value means on this module (null when the knob or switch position does not exist)
+  const normFor = (p, v) => !p ? null : typeof v === 'string' ? p.normOf(v) : DSP.clamp(v);
+  // set every knob a preset names; locked knobs stay put. Returns how many knobs changed.
+  function applyPreset(m, preset) {
+    let n = 0;
+    for (const k of m.paramOrder) { if (!(k in preset)) continue; const p = m.params[k], v = normFor(p, preset[k]); if (v == null || p.locked) continue; if (Math.abs(v - p.n) > 1e-6) n++; p.setNorm(v); }
+    return n;
+  }
+  // everything on the panel except its level, so a preset never makes a module jump out of the mix
+  const read = m => Object.fromEntries(m.paramOrder.filter(k => k !== 'level').map(k => [k, m.params[k].steps ? String(m.params[k].choice) : +m.params[k].n.toFixed(4)]));
+  // the kinds that suit some words ("dark ambient pad"), best first: the AI and the browser's search share this
+  function match(text) {
+    const ws = String(text).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1); if (!ws.length) return [];
+    const out = [];
+    for (const [k, d] of Object.entries(KINDS)) {
+      const nm = (k + ' ' + (Mods.TYPES[k]?.label || '')).toLowerCase(), ds = d.desc.toLowerCase(), cat = d.cat.toLowerCase(); let s = 0, all = true;
+      for (const w of ws) { const x = (nm.startsWith(w) ? 8 : 0) + (nm.includes(w) ? 4 : 0) + (d.tags.some(t => t.startsWith(w)) ? 3 : 0) + (cat.includes(w) ? 2 : 0) + (ds.includes(w) ? 1 : 0); if (!x) all = false; s += x; }
+      if (s) out.push({ kind: k, s: s + (all ? 20 : 0), all });
+    }
+    return out.sort((a, b) => b.s - a.s);
+  }
+  return { CATS, KINDS, get, cost, kindsIn, names, applyPreset, read, normFor, match };
+})();

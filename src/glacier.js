@@ -77,11 +77,10 @@ const Glacier = (() => {
     const inp = gain(1), dry = gain(0), bus = gain(1), tone = ctx.createBiquadFilter(), hp = ctx.createBiquadFilter(), out = gain(0.8), tap = ctx.createAnalyser();
     tone.type = 'lowpass'; tone.Q.value = 0.3; hp.type = 'highpass'; hp.frequency.value = 50; tap.fftSize = 512;
     inp.connect(dry); dry.connect(out); bus.connect(hp); hp.connect(tone); tone.connect(out); out.connect(tap);
-    const sp = ctx.createScriptProcessor(2048, 1, 1), rec = gain(1); inp.connect(rec); rec.connect(sp); sp.connect(E.layers[E.L].sink);
-    sp.onaudioprocess = ev => {
-      if (m.disposed) { sp.onaudioprocess = null; try { sp.disconnect(); rec.disconnect(); } catch (e) { /* gone */ } return; }
-      const d = ev.inputBuffer.getChannelData(0); for (let i = 0; i < d.length; i++) { ring[w] = d[i]; w = (w + 1) % N; }
-    };
+    m.dispose = AudioThread.tap(inp, ([d]) => {
+      if (m.disposed) return;
+      for (let i = 0; i < d.length; i++) { ring[w] = d[i]; w = (w + 1) % N; }
+    }, { sink: E.layers[E.L].sink });
     m.tap = tap; m.cloud = null; m.peaks = new Float32Array(96); m.progress = 0; m.busy = false; m.players = []; m.bars = 0; m.pos = -1;
     // drift: a very slow wobble on the pitch of the cloud
     const drift = ctx.createOscillator(); drift.frequency.value = 0.07; drift.start(); const driftG = gain(0); drift.connect(driftG);
@@ -119,10 +118,10 @@ const Glacier = (() => {
     m.p('take', { label: 'Take', steps: TAKES, def: 0.67, fmt: v => v + 's' });
     m.p('auto', { label: 'Regrab', steps: AUTOS, def: 0.67 });
     m.p('fade', { label: 'Fade', min: 0.5, max: 12, curve: 'exp', def: 0.6, fmt: v => v.toFixed(1) + 's' });
-    m.p('drift', { label: 'Drift', def: 0.2, fmt: pct, apply: v => smooth(driftG.gain, v * 25) });
-    m.p('tone', { label: 'Tone', min: 400, max: 6000, curve: 'exp', def: 0.6, fmt: hz, apply: v => smooth(tone.frequency, v) });
-    m.p('dry', { label: 'Dry', def: 0, fmt: pct, apply: v => smooth(dry.gain, v) });
-    m.p('level', { label: 'Level', def: 0.7, fmt: pct, apply: v => smooth(out.gain, v * 2) });
+    m.p('drift', { label: 'Drift', def: 0.2, fmt: pct, ar: v => [[driftG.gain, v * 25, 0.05]] });
+    m.p('tone', { label: 'Tone', min: 400, max: 6000, curve: 'exp', def: 0.6, fmt: hz, ar: v => [[tone.frequency, v, 0.05]] });
+    m.p('dry', { label: 'Dry', def: 0, fmt: pct, ar: v => [[dry.gain, v, 0.05]] });
+    m.p('level', { label: 'Level', def: 0.7, fmt: pct, ar: v => [[out.gain, v * 2, 0.05]] });
     m.inAudio('IN', inp, 'audio to stretch (kept in an 8 s memory)');
     m.inEvent('CLK', function (e) {
       const step = e.step ?? (this.pos + 1); this.pos = step;

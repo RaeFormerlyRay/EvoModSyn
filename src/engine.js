@@ -64,15 +64,19 @@ const Engine = (() => {
   class Param {
     constructor(mod, key, o) {
       Object.assign(this, { mod, key, label: o.label || key.toUpperCase(), min: o.min ?? 0, max: o.max ?? 1, curve: o.curve || 'lin',
-        steps: o.steps || null, unit: o.unit || '', fmt: o.fmt || null, apply: o.apply || null, color: o.color || null, small: !!o.small });
+        steps: o.steps || null, unit: o.unit || '', fmt: o.fmt || null, apply: o.apply || null, ar: o.ar || null, color: o.color || null, small: !!o.small });
       this.n = 0; this.listeners = [];
       // modulation (a cable dropped on the knob): an offset in knob units added on top of where the knob sits
-      this.mod = 0; this.modDepth = 0.3; this.canMod = o.mod ?? (!o.nomod && !this.steps);
+      this.mv = 0; this.modDepth = 0.3; this.canMod = o.mod ?? (!o.nomod && !this.steps);
       let n = DSP.clamp(o.def != null ? o.def : 0.5);
       if (this.steps) n = Math.round(n * (this.steps.length - 1)) / Math.max(1, this.steps.length - 1);
       this.n = this.defN = n;
+      // o.ar(value) lists the [AudioParam, value, smoothing time] triples this knob drives. That is all the engine needs
+      // to turn the knob smoothly and, when a cable is dropped on it, to run the modulation at audio rate.
+      if (this.ar && !this.apply) this.apply = v => { for (const [prm, x, tc] of this.ar(v)) { const t = ctx.currentTime; prm.cancelScheduledValues(t); prm.setTargetAtTime(x, t, tc || 0.02); } };
     }
-    get nm() { return this.mod ? DSP.clamp(this.n + this.mod) : this.n; } // where the knob is, with modulation
+    at(n) { return this.curve === 'exp' ? this.min * Math.pow(this.max / this.min, n) : this.min + (this.max - this.min) * n; }
+    get nm() { return this.mv ? DSP.clamp(this.n + this.mv) : this.n; } // where the knob is, with modulation
     get value() {
       const n = this.nm;
       if (this.steps) return Math.round(n * (this.steps.length - 1));
@@ -96,7 +100,8 @@ const Engine = (() => {
       n = DSP.clamp(n);
       if (this.steps) n = Math.round(n * (this.steps.length - 1)) / Math.max(1, this.steps.length - 1);
       const changed = n !== this.n; this.n = n;
-      if (this.apply && (changed || silent)) { try { this.apply(this.value, this); } catch (e) { console.error(e); } }
+      if (this._ar) this._ar.set(n);
+      else if (this.apply && (changed || silent)) { try { this.apply(this.value, this); } catch (e) { console.error(e); } }
       if (!silent || changed) this.listeners.forEach(f => f(this));
     }
   }
@@ -119,7 +124,18 @@ const Engine = (() => {
       this.ins[name] = { kind: 'sig', jt: 'cv', node: g, desc };
       return g;
     }
-    inEvent(name, handler, desc) { this.ins[name] = { kind: 'ev', jt: 'ev', handler: handler.bind(this), desc }; }
+    // E.replaying: the page was stalled and is catching up on steps whose time has passed. Clocks still count them, but
+    // nothing may sound late, so notes and triggers from the past are dropped (the audio thread already played its share).
+    inEvent(name, handler, desc) {
+      const m = this, clock = name.startsWith('CLK') || name.startsWith('RST');
+      const h = ev => {
+        if (E.replaying && !clock && ev.time < ctx.currentTime - 0.04) return;
+        // a chord travels down one cable as ev.midis; modules that can play several notes at once get each of them
+        if (ev.midis && m.polyNotes) { const n = ev.midis.length; for (const midi of ev.midis) handler.call(m, { ...ev, midi, midis: null, vel: (ev.vel ?? 0.8) / Math.sqrt(1 + (n - 1) * 0.5) }); return; }
+        handler.call(m, ev);
+      };
+      this.ins[name] = { kind: 'ev', jt: 'ev', handler: h, mod: this, port: name, desc };
+    }
     outAudio(name, node, desc, cv) { this.outs[name] = { kind: 'sig', jt: cv ? 'cv' : 'audio', node, desc }; }
     outEvent(name, desc) { this.outs[name] = { kind: 'ev', jt: 'ev', targets: [], desc }; }
     emit(name, ev) { const o = this.outs[name]; if (o) for (const t of o.targets) t.handler(ev); }
@@ -176,10 +192,27 @@ const Engine = (() => {
       const m = Ly.mods[c.to.mod], i = m?.ins[c.to.port]; if (!i) continue;
       i.an.getFloatTimeDomainData(i.buf);
       let v = i.buf[31]; if (!(v === v)) v = 0; v = Math.max(-1.5, Math.min(1.5, v));
-      const p = m.params[i.key]; p.mod = v;
+      const p = m.params[i.key]; p.mv = v;
+      if (p._ar) continue; // already running at audio rate; the reading above only moves the ring on the knob
       if (Math.abs(v - (p._am ?? 0)) > 0.0015 && p.apply) { p._am = v; E.within(Ly.i, () => { try { p.apply(p.value, p); } catch (e) { /* ignore */ } }); }
     }
   }
+  // Audio-rate modulation. Knob position + cable are summed as signals and pass through a curve that turns "where the
+  // knob is" into the real value (Hz, gain, seconds), then straight into the AudioParam. No 40-times-a-second steps.
+  const CURVE_N = 4097;
+  E.arOn = p => {
+    if (!p.ar || p._ar) return; const i = p.mod.ins['@' + p.key]; if (!i) return;
+    const col = E._collect; E._collect = null; // these nodes belong to the cable, not to the module
+    const base = ctx.createConstantSource(), sum = ctx.createGain(); base.offset.value = p.n; base.start(); base.connect(sum); i.node.connect(sum); E._collect = col;
+    const lo = p.ar(p.at(0)), wires = lo.map(([prm], j) => {
+      const c = new Float32Array(CURVE_N), half = (CURVE_N - 1) / 2; for (let k = 0; k < CURVE_N; k++) c[k] = p.ar(p.at(Math.max(0, (k - half) / half)))[j][1];
+      const sh = ctx.createWaveShaper(); sh.curve = c; sum.connect(sh); const t = ctx.currentTime; prm.cancelScheduledValues(t); prm.setValueAtTime(0, t); sh.connect(prm); return { sh, prm };
+    });
+    p._ar = {
+      set: n => base.offset.setTargetAtTime(n, ctx.currentTime, 0.015),
+      off: () => { wires.forEach(w => { try { w.sh.disconnect(); } catch (e) { /* gone */ } }); try { i.node.disconnect(sum); base.stop(); base.disconnect(); } catch (e) { /* gone */ } p._ar = null; const v = p.ar(p.at(p.n)); wires.forEach((w, j) => w.prm.setValueAtTime(v[j][1], ctx.currentTime)); }
+    };
+  };
   E.findCable = (toMod, toPort) => E.cables.find(c => c.to.mod === toMod && c.to.port === toPort);
   E.canConnect = (from, to) => {
     const o = E.mods[from.mod]?.outs[from.port], i = E.mods[to.mod]?.ins[to.port] || (E.isModPort(to.port) && E.modIn(to.mod, to.port.slice(1)));
@@ -193,6 +226,7 @@ const Engine = (() => {
     const o = E.mods[from.mod].outs[from.port], i = E.mods[to.mod].ins[to.port];
     if (o.kind === 'ev') o.targets.push(i); else o.node.connect(i.node);
     const c = { id: 'c' + Math.random().toString(36).slice(2, 8), from: { ...from }, to: { ...to }, color: opt.color || COLORS[colorIx++ % COLORS.length], born: performance.now() };
+    if (i.knob) E.arOn(E.mods[to.mod].params[i.key]);
     E.cables.push(c);
     E.fire('change', { type: 'connect', cable: c, ai: opt.ai });
     return c;
@@ -201,7 +235,7 @@ const Engine = (() => {
     const o = E.mods[c.from.mod].outs[c.from.port], i = E.mods[c.to.mod].ins[c.to.port];
     if (o.kind === 'ev') o.targets = o.targets.filter(t => t !== i);
     else { try { o.node.disconnect(i.node); } catch (e) { /* already gone */ } }
-    if (i.knob) { const p = E.mods[c.to.mod].params[i.key]; p.mod = 0; p._am = 0; try { p.apply?.(p.value, p); } catch (e) { /* ignore */ } p.listeners.forEach(f => f(p)); }
+    if (i.knob) { const p = E.mods[c.to.mod].params[i.key]; p._ar?.off(); p.mv = 0; p._am = 0; try { p.apply?.(p.value, p); } catch (e) { /* ignore */ } p.listeners.forEach(f => f(p)); }
     E.cables = E.cables.filter(x => x !== c);
     E.fire('change', { type: 'disconnect', cable: c, ai: opt.ai });
   };
@@ -223,21 +257,38 @@ const Engine = (() => {
   // how far ahead events are scheduled. The page's own work (AI moves, animations, canvases) can stall the 25 ms
   // timer for 200 ms or more on a busy machine; events scheduled after their time play late and the groove drags,
   // so the scheduler looks 0.3 s ahead and rides over stalls that long.
-  const LOOK = 0.3;
+  // Stalls longer than that are covered by the audio thread (worklets.js): with every pass it gets the plan for the
+  // next PLAN steps of every sequencer and drum machine that is wired straight to the clock and plays a main voice.
+  const LOOK = 0.3, PLAN = 16;
+  const swingOf = (step, dur) => E.swingGrid === '8TH' ? [0, 0.6, 1.2, 0.6][((step % 4) + 4) % 4] * E.swing * dur : (step % 2 === 1) ? E.swing * dur * 0.5 : 0;
+  E.tickStep = -1; E.replaying = false; let epoch = 0, planT = 0;
+  function plan() {
+    const dur = E.sixteenth(), ticks = [], ev = [];
+    for (let i = 0; i < PLAN; i++) { const step = E.step + i; ticks.push({ step, dur, t: E.nextTime + i * dur + swingOf(step, dur) }); }
+    for (const Ly of E.layers) {
+      if (!Ly.awake || !Ly.mods.clock) continue;
+      E.within(Ly.i, () => { for (const t of Ly.mods.clock.outs.CLK.targets) if (t.mod?.dryRun && t.port === 'CLK') { try { t.mod.dryRun(ticks, (tk, x) => ev.push({ ...x, step: tk.step })); } catch (e) { console.error('plan', t.mod.id, e); } } });
+    }
+    return ev.sort((a, b) => a.t - b.t);
+  }
   function pass() {
     const now = ctx.currentTime;
-    const horizon = now + LOOK;
+    const horizon = now + LOOK, on = E.audio?.on;
+    let ticked = false;
     if (E.running) {
-      if (E.nextTime < now - 0.2) E.nextTime = now + 0.02;
+      if (E.nextTime < now - (on ? 8 : 0.2)) E.nextTime = now + 0.02;
+      E.replaying = on && E.nextTime < now - 0.04;
       while (E.nextTime < horizon) {
         const t = E.nextTime, dur = E.sixteenth();
         // swing: 16TH delays every other 16th; 8TH (jazz, hip hop shuffle) delays the off-beat 8th toward a triplet feel
-        const sw = E.swingGrid === '8TH' ? [0, 0.6, 1.2, 0.6][E.step % 4] * E.swing * dur : (E.step % 2 === 1) ? E.swing * dur * 0.5 : 0;
+        const sw = swingOf(E.step, dur);
         // both layers run on the same transport so they stay in time and can crossfade on the beat
+        E.tickStep = E.step; ticked = true;
         for (const Ly of E.layers) { const clock = Ly.mods.clock; if (clock) E.within(Ly.i, () => clock.emitTick(t + sw, E.step, dur)); }
-        E.step++;
+        E.tickStep = -1; E.step++;
         E.nextTime += dur;
       }
+      E.replaying = false;
     }
     for (const Ly of E.layers) {
       if (!Ly.order.length) continue;
@@ -245,11 +296,16 @@ const Engine = (() => {
     }
     // after every module has ticked: hooks such as the logic modules' settle loop (logicmods.js)
     for (const f of E.post) { try { f(now, horizon); } catch (e) { console.error(e); } }
+    if (on) {
+      const again = E.running && (ticked || now - planT > 0.1); // refresh the plan with every step, and after edits between steps
+      if (again) planT = now;
+      E.audio.flush(E.running ? { epoch, commit: E.step - 1, ...(again ? { plan: plan() } : {}) } : null);
+    }
   }
   // setInterval keeps running when the tab is hidden (throttled), rAF does not
   setInterval(() => { pass(); modPass(); }, 25);
-  E.start = () => { if (E.running) return; E.running = true; E.step = 0; E.layers.forEach(Ly => { Ly.harmony = []; }); E.nextTime = ctx.currentTime + 0.06; E.fire('transport', true); };
-  E.stop = () => { if (!E.running) return; E.running = false; E.fire('transport', false); };
+  E.start = () => { if (E.running) return; E.running = true; E.step = 0; epoch++; E.layers.forEach(Ly => { Ly.harmony = []; }); E.nextTime = ctx.currentTime + 0.06; E.fire('transport', true); };
+  E.stop = () => { if (!E.running) return; E.running = false; epoch++; E.audio?.flush({ epoch, plan: [] }); E.fire('transport', false); };
   E.setBpm = (b) => { E.bpm = DSP.clamp(b, 40, 220); E.fire('bpm', E.bpm); };
   return E;
 })();

@@ -38,7 +38,7 @@ const FX = (() => {
     const inp = stereo(), dry = gain(1), wet = gain(0), out = gain(1), tap = ctx.createAnalyser();
     tap.fftSize = 1024; tap.smoothingTimeConstant = 0.7;
     inp.connect(dry); dry.connect(out); wet.connect(out); out.connect(tap);
-    if (opts.mix !== false) m.p('mix', { label: 'Mix', def: mixDef, fmt: pct, apply: v => { smooth(dry.gain, Math.cos(v * PI / 2)); smooth(wet.gain, Math.sin(v * PI / 2)); } });
+    if (opts.mix !== false) m.p('mix', { label: 'Mix', def: mixDef, fmt: pct, ar: v => [[dry.gain, Math.cos(v * PI / 2), 0.02], [wet.gain, Math.sin(v * PI / 2), 0.02]] });
     else { dry.gain.value = 0; wet.gain.value = 1; }
     m.inAudio('IN', inp, 'audio in'); m.outAudio('OUT', out, 'effect out');
     m.tap = tap; m.family = 'fx';
@@ -148,11 +148,11 @@ const FX = (() => {
     m.p('decay', { label: 'Decay', min: 0.2, max: 16, curve: 'exp', def: 0.52, fmt: secs, nomod: true, apply: regen });
     m.p('size', { label: 'Size', def: 0.5, fmt: pct, nomod: true, apply: regen });
     m.p('damp', { label: 'Damping', def: 0.45, fmt: pct, nomod: true, apply: regen });
-    m.p('pre', { label: 'Pre-delay', min: 0, max: 0.25, def: 0.08, fmt: secs, apply: v => smooth(pre.delayTime, v, 0.05) });
-    m.p('tone', { label: 'Tone', min: 800, max: 18000, curve: 'exp', def: 0.62, fmt: hz, apply: v => smooth(tone.frequency, v) });
-    m.p('locut', { label: 'Low cut', min: 20, max: 1000, curve: 'exp', def: 0.35, fmt: hz, apply: v => smooth(hp.frequency, v) });
-    m.p('mod', { label: 'Motion', def: 0.25, fmt: pct, apply: v => { smooth(modG.gain, v * 0.004); smooth(choCS.offset, 0.15 + v * 0.6); } });
-    m.p('shim', { label: 'Shimmer', min: 0, max: 0.8, def: 0, fmt: pct, apply: v => smooth(shimG.gain, v) });
+    m.p('pre', { label: 'Pre-delay', min: 0, max: 0.25, def: 0.08, fmt: secs, ar: v => [[pre.delayTime, v, 0.05]] });
+    m.p('tone', { label: 'Tone', min: 800, max: 18000, curve: 'exp', def: 0.62, fmt: hz, ar: v => [[tone.frequency, v, 0.02]] });
+    m.p('locut', { label: 'Low cut', min: 20, max: 1000, curve: 'exp', def: 0.35, fmt: hz, ar: v => [[hp.frequency, v, 0.02]] });
+    m.p('mod', { label: 'Motion', def: 0.25, fmt: pct, ar: v => [[modG.gain, v * 0.004, 0.02], [choCS.offset, 0.15 + v * 0.6, 0.02]] });
+    m.p('shim', { label: 'Shimmer', min: 0, max: 0.8, def: 0, fmt: pct, ar: v => [[shimG.gain, v, 0.02]] });
     m.p('width', { label: 'Width', min: 0, max: 1.5, def: 0.7, fmt: pct, apply: v => W.set(v) });
     m.layout = [{ custom: 'fxview' }, { k: ['type', 'decay', 'size', 'damp', 'pre', 'tone', 'locut', 'mod', 'shim', 'width', 'mix'], cls: 'kgrid' }];
     return m;
@@ -200,11 +200,11 @@ const FX = (() => {
     m.p('sync', { label: 'Sync', steps: ['ON', 'OFF'], def: 0, apply: setTime });
     m.p('time', { label: 'Time', def: 0.57, fmt: () => m.v('sync') === 0 ? SYNC[syncIx(m.params.time.nm, 1, 15)][0] : secs(0.02 * Math.pow(100, m.params.time.nm)), apply: setTime });
     m.p('fb', { label: 'Feedback', min: 0, max: 1.1, def: 0.42, fmt: pct, apply: setFb });
-    m.p('wow', { label: 'Wow', def: 0.25, fmt: pct, apply: v => { smooth(wow.gain, v * 0.0035); smooth(flut.gain, v * 0.0004); } });
+    m.p('wow', { label: 'Wow', def: 0.25, fmt: pct, ar: v => [[wow.gain, v * 0.0035, 0.02], [flut.gain, v * 0.0004, 0.02]] });
     m.p('drive', { label: 'Saturate', def: 0.3, fmt: pct, apply: setDrive });
-    m.p('tone', { label: 'Tone', min: 600, max: 16000, curve: 'exp', def: 0.55, fmt: hz, apply: v => smooth(lp.frequency, v) });
-    m.p('locut', { label: 'Low cut', min: 20, max: 1500, curve: 'exp', def: 0.4, fmt: hz, apply: v => smooth(hp.frequency, v) });
-    m.p('duck', { label: 'Duck', def: 0.2, fmt: pct, apply: v => smooth(duckAmt.gain, -v * 0.95) });
+    m.p('tone', { label: 'Tone', min: 600, max: 16000, curve: 'exp', def: 0.55, fmt: hz, ar: v => [[lp.frequency, v, 0.02]] });
+    m.p('locut', { label: 'Low cut', min: 20, max: 1500, curve: 'exp', def: 0.4, fmt: hz, ar: v => [[hp.frequency, v, 0.02]] });
+    m.p('duck', { label: 'Duck', def: 0.2, fmt: pct, ar: v => [[duckAmt.gain, -v * 0.95, 0.02]] });
     m.p('freeze', { label: 'Freeze', steps: ['OFF', 'ON'], def: 0, apply: () => { setFb(); setMode(); } });
     E.on('bpm', () => { if (!m.disposed) setTime(); });
     void tcv;
@@ -270,7 +270,7 @@ const FX = (() => {
     const setWave = () => { const st = m.v('stereo') * PI, tri = m.v('shape') === 1; chains.forEach((ch, c) => { const ph = c ? st : 0; ch.o.setPeriodicWave(tri ? DSP.waveFromFn(ctx, p => DSP.shapes.tri((p + ph / (2 * PI)) % 1), 16, 256) : phaseWave(ph)); }); };
     const setSweep = () => { const envMode = m.v('src') === 1, d = m.v('depth'); chains.forEach(ch => smooth(ch.lg.gain, envMode ? 0 : d * 2400)); smooth(envG.gain, envMode ? d * 5000 : 0); };
     m.p('stages', { label: 'Stages', steps: [4, 6, 8, 12], def: 2 / 3, apply: v => wire([4, 6, 8, 12][v]) });
-    m.p('rate', { label: 'Rate', min: 0.02, max: 10, curve: 'exp', def: 0.35, fmt: v => v.toFixed(2) + 'Hz', apply: v => smooth(rateCS.offset, v) });
+    m.p('rate', { label: 'Rate', min: 0.02, max: 10, curve: 'exp', def: 0.35, fmt: v => v.toFixed(2) + 'Hz', ar: v => [[rateCS.offset, v, 0.02]] });
     m.p('depth', { label: 'Depth', def: 0.7, fmt: pct, apply: setSweep });
     m.p('center', { label: 'Center', min: 120, max: 4000, curve: 'exp', def: 0.45, fmt: hz, apply: v => chains.forEach(ch => ch.aps.forEach((a, k) => smooth(a.frequency, v * (1 + k * 0.11)))) });
     m.p('res', { label: 'Notch Q', min: 0.3, max: 6, curve: 'exp', def: 0.35, fmt: v => v.toFixed(1), apply: v => chains.forEach(ch => ch.aps.forEach(a => smooth(a.Q, v))) });
@@ -322,8 +322,8 @@ const FX = (() => {
     m.p('bias', { label: 'Bias', min: -1, max: 1, def: 0.5, fmt: bip, apply: setCurve });
     m.p('bits', { label: 'Bits', min: 1, max: 12, def: 0.55, fmt: v => v.toFixed(1), nomod: true, apply: setCurve });
     m.p('rate', { label: 'Sample rate', min: 300, max: 24000, curve: 'exp', def: 1, fmt: v => v >= 21600 ? 'FULL' : hz(v), apply: v => D.set(v >= 21600 ? 1e9 : v) });
-    m.p('tight', { label: 'Tight', min: 20, max: 800, curve: 'exp', def: 0.2, fmt: hz, apply: v => smooth(tight.frequency, v) });
-    m.p('tone', { label: 'Tone', min: -1, max: 1, def: 0.4, fmt: v => v < -0.1 ? 'DARK' : v > 0.1 ? 'BRIGHT' : 'FLAT', apply: v => { smooth(lo.gain, -v * 9); smooth(hi.gain, v * 7); smooth(cab.frequency, 7000 + (v + 1) * 4500); } });
+    m.p('tight', { label: 'Tight', min: 20, max: 800, curve: 'exp', def: 0.2, fmt: hz, ar: v => [[tight.frequency, v, 0.02]] });
+    m.p('tone', { label: 'Tone', min: -1, max: 1, def: 0.4, fmt: v => v < -0.1 ? 'DARK' : v > 0.1 ? 'BRIGHT' : 'FLAT', ar: v => [[lo.gain, -v * 9, 0.02], [hi.gain, v * 7, 0.02], [cab.frequency, 7000 + (v + 1) * 4500, 0.02]] });
     m.p('level', { label: 'Level', def: 0.6, fmt: pct, apply: setCurve });
     m.layout = [{ custom: 'fxview' }, { k: ['model', 'drive', 'bias', 'bits', 'rate', 'tight', 'tone', 'level', 'mix'], cls: 'kgrid' }];
     return m;
@@ -361,9 +361,9 @@ const FX = (() => {
     const setMode = () => { const md = m.params.mode.choice; smooth(uL.gain, md === 'RING' ? 0 : 1); smooth(uR.gain, md === 'SINGLE' ? 1 : 0); smooth(dR.gain, md === 'STEREO' ? 1 : 0); smooth(rL.gain, md === 'RING' ? 1 : 0); smooth(rR.gain, md === 'RING' ? 1 : 0); smooth(fbSel.gain, md === 'RING' ? 0 : 1); smooth(fbRing.gain, md === 'RING' ? 1 : 0); };
     m.p('shift', { label: 'Shift', def: 0.56, fmt: () => { const v = shiftHz(m.params.shift.nm); return (v >= 0 ? '+' : '') + (Math.abs(v) < 10 ? v.toFixed(1) : Math.round(v)) + 'Hz'; }, apply: () => smooth(fCS.offset, shiftHz(m.params.shift.nm), 0.03) });
     m.p('mode', { label: 'Mode', steps: ['SINGLE', 'STEREO', 'RING'], def: 0, apply: setMode });
-    m.p('fb', { label: 'Spiral', min: 0, max: 0.95, def: 0.3, fmt: pct, apply: v => smooth(fbG.gain, v) });
-    m.p('dtime', { label: 'Spiral time', min: 0.01, max: 1.5, curve: 'exp', def: 0.55, fmt: secs, apply: v => smooth(fbD.delayTime, v, 0.08) });
-    m.p('tone', { label: 'Tone', min: 500, max: 16000, curve: 'exp', def: 0.6, fmt: hz, apply: v => smooth(fbLp.frequency, v) });
+    m.p('fb', { label: 'Spiral', min: 0, max: 0.95, def: 0.3, fmt: pct, ar: v => [[fbG.gain, v, 0.02]] });
+    m.p('dtime', { label: 'Spiral time', min: 0.01, max: 1.5, curve: 'exp', def: 0.55, fmt: secs, ar: v => [[fbD.delayTime, v, 0.08]] });
+    m.p('tone', { label: 'Tone', min: 500, max: 16000, curve: 'exp', def: 0.6, fmt: hz, ar: v => [[fbLp.frequency, v, 0.02]] });
     m.layout = [{ custom: 'fxview' }, { k: ['shift', 'mode', 'fb', 'dtime', 'tone', 'mix'], cls: 'kgrid' }];
     return m;
   }
@@ -407,7 +407,7 @@ const FX = (() => {
     m.p('bright', { label: 'Bright', def: 0.45, fmt: pct, apply: setBands });
     m.p('damp', { label: 'Damp', def: 0.4, fmt: pct, apply: setBands });
     m.p('spread', { label: 'Spread', def: 0.7, fmt: pct, apply: setBands });
-    m.p('excite', { label: 'Excite', min: 0, max: 2, def: 0.5, fmt: pct, apply: v => smooth(ex.gain, v) });
+    m.p('excite', { label: 'Excite', min: 0, max: 2, def: 0.5, fmt: pct, ar: v => [[ex.gain, v, 0.02]] });
     m.tick = () => { if (m.v('follow') === 1 && (m._tk = (m._tk || 0) + 1) % 8 === 0) retune(); };
     m.layout = [{ custom: 'fxview' }, { k: ['root', 'chord', 'oct', 'follow', 'mode', 'decay', 'bright', 'damp', 'spread', 'excite', 'mix'], cls: 'kgrid' }];
     return m;
@@ -435,7 +435,7 @@ const FX = (() => {
     m.p('vowel', { label: 'Vowel', def: 0, fmt: () => { const x = clamp(m.params.vowel.nm) * 4, i = Math.round(x); return Math.abs(x - i) < 0.15 ? VKEYS[i] : VKEYS[Math.floor(x)] + '→' + VKEYS[Math.min(4, Math.floor(x) + 1)]; }, apply: set });
     m.p('shift', { label: 'Formant', min: -1, max: 1, def: 0.5, fmt: bip, apply: set });
     m.p('res', { label: 'Reso', min: 0.5, max: 4, curve: 'exp', def: 0.45, fmt: v => v.toFixed(1), apply: set });
-    m.p('drive', { label: 'Drive', min: 0.3, max: 4, curve: 'exp', def: 0.35, fmt: v => v.toFixed(1) + '×', apply: v => smooth(pre.gain, v) });
+    m.p('drive', { label: 'Drive', min: 0.3, max: 4, curve: 'exp', def: 0.35, fmt: v => v.toFixed(1) + '×', ar: v => [[pre.gain, v, 0.02]] });
     m.layout = [{ custom: 'fxview' }, { k: ['vowel', 'shift', 'res', 'drive', 'mix'], cls: 'kgrid' }];
     return m;
   }
@@ -469,7 +469,7 @@ const FX = (() => {
     m.p('rate', { label: 'Pump rate', steps: PUMP_RATE, def: 1 / 3 });
     m.p('rel', { label: 'Release', min: 0.04, max: 0.6, curve: 'exp', def: 0.5, fmt: secs });
     m.p('src', { label: 'Key', steps: ['CLOCK', 'TRIG'], def: 0 });
-    m.p('gain', { label: 'Output', def: 0.55, fmt: pct, apply: v => smooth(mk.gain, v * 1.6) });
+    m.p('gain', { label: 'Output', def: 0.55, fmt: pct, ar: v => [[mk.gain, v * 1.6, 0.02]] });
     const hit = t => {
       const d = m.v('pump'); if (d < 0.01) return;
       const g = duck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(1 - d * 0.92, t, 0.003); g.setTargetAtTime(1, t + 0.025, m.v('rel') / 3.2);
@@ -561,10 +561,10 @@ const FX = (() => {
     m.params.i1.steps = PR_IV; m.params.i2.steps = PR_IV; // choice returns the number of semitones
     m.params.i1.display = () => (m.params.i1.choice > 0 ? '+' : '') + m.params.i1.choice; m.params.i2.display = () => (m.params.i2.choice > 0 ? '+' : '') + m.params.i2.choice;
     m.p('detune', { label: 'Detune', def: 0.15, fmt: v => Math.round(v * 40) + 'c', apply: set });
-    m.p('lv', { label: 'Balance', def: 0.5, fmt: v => v < 0.45 ? '1 ' + Math.round((1 - v) * 100) : v > 0.55 ? '2 ' + Math.round(v * 100) : '1 = 2', apply: v => { smooth(g1.gain, Math.cos(v * PI / 2) * 1.1); smooth(g2.gain, Math.sin(v * PI / 2) * 1.1); } });
-    m.p('time', { label: 'Time', min: 0.02, max: 1.5, curve: 'exp', def: 0.6, fmt: secs, apply: v => smooth(dly.delayTime, v, 0.1) });
-    m.p('fb', { label: 'Cascade', min: 0, max: 0.9, def: 0.35, fmt: pct, apply: v => smooth(fbG.gain, v) });
-    m.p('tone', { label: 'Tone', min: 800, max: 16000, curve: 'exp', def: 0.55, fmt: hz, apply: v => smooth(tone.frequency, v) });
+    m.p('lv', { label: 'Balance', def: 0.5, fmt: v => v < 0.45 ? '1 ' + Math.round((1 - v) * 100) : v > 0.55 ? '2 ' + Math.round(v * 100) : '1 = 2', ar: v => [[g1.gain, Math.cos(v * PI / 2) * 1.1, 0.02], [g2.gain, Math.sin(v * PI / 2) * 1.1, 0.02]] });
+    m.p('time', { label: 'Time', min: 0.02, max: 1.5, curve: 'exp', def: 0.6, fmt: secs, ar: v => [[dly.delayTime, v, 0.1]] });
+    m.p('fb', { label: 'Cascade', min: 0, max: 0.9, def: 0.35, fmt: pct, ar: v => [[fbG.gain, v, 0.02]] });
+    m.p('tone', { label: 'Tone', min: 800, max: 16000, curve: 'exp', def: 0.55, fmt: hz, ar: v => [[tone.frequency, v, 0.02]] });
     m.layout = [{ custom: 'fxview' }, { k: ['i1', 'i2', 'detune', 'lv', 'time', 'fb', 'tone', 'mix'], cls: 'kgrid' }];
     return m;
   }
@@ -581,11 +581,11 @@ const FX = (() => {
     const wlp = filt('lowpass', 1.1, 0.5); nz.connect(wlp); wlp.connect(warp);
     [wow, flut, warp].forEach(g => g.connect(dl.delayTime));
     const hz2 = filt('bandpass', 5000, 0.4), hissG = gain(0); nz.connect(hz2); hz2.connect(hissG); hissG.connect(S.wet);
-    m.p('age', { label: 'Age', def: 0.4, fmt: pct, apply: v => { smooth(lp.frequency, 16000 * Math.pow(0.17, v)); smooth(hp.frequency, 30 + v * 140); smooth(pre.gain, 1 + v * 1.8); } });
-    m.p('wow', { label: 'Wow', def: 0.35, fmt: pct, apply: v => smooth(wow.gain, v * 0.004) });
-    m.p('flutter', { label: 'Flutter', def: 0.3, fmt: pct, apply: v => smooth(flut.gain, v * 0.00035) });
-    m.p('warp', { label: 'Warp', def: 0.2, fmt: pct, apply: v => smooth(warp.gain, v * 0.08) });
-    m.p('hiss', { label: 'Hiss', def: 0.15, fmt: pct, apply: v => smooth(hissG.gain, v * v * 0.05) });
+    m.p('age', { label: 'Age', def: 0.4, fmt: pct, ar: v => [[lp.frequency, 16000 * Math.pow(0.17, v), 0.02], [hp.frequency, 30 + v * 140, 0.02], [pre.gain, 1 + v * 1.8, 0.02]] });
+    m.p('wow', { label: 'Wow', def: 0.35, fmt: pct, ar: v => [[wow.gain, v * 0.004, 0.02]] });
+    m.p('flutter', { label: 'Flutter', def: 0.3, fmt: pct, ar: v => [[flut.gain, v * 0.00035, 0.02]] });
+    m.p('warp', { label: 'Warp', def: 0.2, fmt: pct, ar: v => [[warp.gain, v * 0.08, 0.02]] });
+    m.p('hiss', { label: 'Hiss', def: 0.15, fmt: pct, ar: v => [[hissG.gain, v * v * 0.05, 0.02]] });
     m.p('drop', { label: 'Dropouts', def: 0.15, fmt: pct });
     m.tick = function (t0) {
       if (rnd() < this.v('drop') * 0.025) { const t = t0 + 0.05, d = 0.04 + rnd() * 0.22, depth = 0.15 + rnd() * 0.5; drop.gain.setTargetAtTime(depth, t, 0.01); drop.gain.setTargetAtTime(1, t + d, 0.03); E.at(t, () => this.ui?.hit?.()); }

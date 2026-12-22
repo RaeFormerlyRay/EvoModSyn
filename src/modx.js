@@ -165,16 +165,12 @@ const ModX = (() => {
     const sat = ctx.createWaveShaper(); sat.curve = DSP.curveTanh(0.2);
     inp.connect(rec); inp.connect(dry); dry.connect(out);
     wetBus.connect(sat); sat.connect(wet); wet.connect(out); sat.connect(fb); fb.connect(rec);
-    const sp = ctx.createScriptProcessor(2048, 1, 1);
-    rec.connect(sp); sp.connect(sink());
     m.frozen = false;
-    sp.onaudioprocess = ev => {
-      if (m.disposed) { sp.onaudioprocess = null; try { sp.disconnect(); rec.disconnect(); } catch (e) { /* gone */ } return; }
-      if (m.frozen) return;
-      const d = ev.inputBuffer.getChannelData(0);
+    m.dispose = AudioThread.tap(rec, ([d], t) => {
+      if (m.disposed || m.frozen) return;
       for (let i = 0; i < d.length; i++) { ring[w] = d[i]; const b = Math.floor(w / N * PEAKS); if (w % Math.floor(N / PEAKS) === 0) peaks[b] = 0; peaks[b] = Math.max(peaks[b], Math.abs(d[i])); w = (w + 1) % N; }
-      m.wTime = ctx.currentTime; m.w = w;
-    };
+      m.wTime = t; m.w = w;
+    }, { sink: sink() });
     m.w = 0; m.wTime = 0; m.peaks = peaks; m.N = N; m.recent = [];
     m.p('pos', { label: 'Position', def: 0.15, fmt: v => (v * (SEC - 0.6)).toFixed(1) + 's ago' });
     m.p('size', { label: 'Size', min: 0.02, max: 0.6, curve: 'exp', def: 0.55, fmt: secs });
@@ -183,9 +179,9 @@ const ModX = (() => {
     m.p('spray', { label: 'Spray', def: 0.25, fmt: pct });
     m.p('rev', { label: 'Reverse', def: 0.1, fmt: pct });
     m.p('freeze', { label: 'Freeze', steps: ['OFF', 'ON'], def: 0, apply: v => { m.frozen = !!v; m.ui?.frz?.(!!v); } });
-    m.p('fb', { label: 'Feedback', min: 0, max: 0.65, def: 0, fmt: pct, apply: v => smooth(fb.gain, v) });
-    m.p('mix', { label: 'Mix', def: 0.7, fmt: pct, apply: v => { smooth(wet.gain, Math.sqrt(v) * 1.2); smooth(dry.gain, Math.sqrt(1 - v)); } });
-    m.p('level', { label: 'Level', def: 0.8, fmt: pct, apply: v => smooth(out.gain, v * 1.1) });
+    m.p('fb', { label: 'Feedback', min: 0, max: 0.65, def: 0, fmt: pct, ar: v => [[fb.gain, v, 0.02]] });
+    m.p('mix', { label: 'Mix', def: 0.7, fmt: pct, ar: v => [[wet.gain, Math.sqrt(v) * 1.2, 0.02], [dry.gain, Math.sqrt(1 - v), 0.02]] });
+    m.p('level', { label: 'Level', def: 0.8, fmt: pct, ar: v => [[out.gain, v * 1.1, 0.02]] });
     const posCV = gain(1), densCV = gain(1);
     const readPos = reader(posCV), readDens = reader(densCV);
     m.inAudio('IN', inp, 'audio to granulate');
@@ -305,7 +301,7 @@ const ModX = (() => {
     const mix = gain(1), off = constSrc(0); off.connect(mix);
     m.vca = [1, 2, 3, 4].map(i => { const g = gain(0.8); g.connect(mix); m.inAudio('IN' + i, g, 'VCA ' + i + ' in'); return g; });
     [1, 2, 3, 4].forEach(i => m.p('a' + i, { label: 'VCA ' + i, min: -1, max: 1, def: 0.9, fmt: bip, small: true, apply: v => smooth(m.vca[i - 1].gain, v) }));
-    m.p('off', { label: 'Offset', min: -1, max: 1, def: 0.5, fmt: bip, small: true, apply: v => smooth(off.offset, v) });
+    m.p('off', { label: 'Offset', min: -1, max: 1, def: 0.5, fmt: bip, small: true, ar: v => [[off.offset, v, 0.02]] });
     const shOut = constSrc(0), shIn = gain(1), readSH = reader(shIn);
     m.p('slew', { label: 'Slew', min: 0.001, max: 2, curve: 'exp', def: 0.1, fmt: secs, small: true });
     const xa = gain(1), xb = gain(1), xga = gain(1), xgb = gain(0), xout = gain(1), xsrc = constSrc(0.5), xinv = gain(-1), xcv = gain(1);
