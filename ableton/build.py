@@ -29,18 +29,117 @@ APPVERSION = {"major": 8, "minor": 6, "revision": 5, "architecture": "x64", "mod
 COMB_L = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617]
 ALLPASS_L = [556, 441, 341, 225]
 REVERB_MAX_SCALE = 2.2   # combs keep their 44.1 kHz tuning up to 97 kHz
-RACK_W, RACK_H = 1280, 824
+RACK_W, RACK_H = 1280, 940
+DSP_PARTS = ['batch2.genexpr', 'batch3.genexpr', 'batch4.genexpr', 'batch5.genexpr', 'batch6.genexpr']
 
 
 # ------------------------------------------------------------------ gen~ code
+def call_block(m, q0, q1, a):
+    out = ['for (q = %d; q < %d; q += 1) {' % (q0, q1)]
+    # gen~ cannot put a peek() in an else-if condition (its temp ends up out of scope:
+    # "variable peek_NNNN is not defined"), so both flags are read first
+    out.append('\tisact = peek(ctl, %d + q, 0);' % C.ACT)
+    out.append('\twasa = peek(wasact, q, 0);')
+    out.append('\tif (isact > 0.5) {')
+    out.append('\t\tchk = chk + m_%s(%s);' % (m['id'], a))
+    out.append('\t\tpoke(wasact, 1, q, 0);')
+    out.append('\t} else if (wasa > 0.5) {')
+    out.append('\t\t// removed: silence its outputs once, then skip it')
+    out.append('\t\tchk = chk + clearouts(bus, q);')
+    out.append('\t\tpoke(wasact, 0, q, 0);')
+    out.append('\t}')
+    out.append('}')
+    return out
+
+
 def gen_code():
     src = open(os.path.join(HERE, 'dsp', 'rack.genexpr')).read()
+    # module code from later batches goes in before the init function
+    extra = ''.join(open(os.path.join(HERE, 'dsp', f)).read() + '\n' for f in DSP_PARTS)
+    mark = '// ---------------------------------------------------------------- init'
+    assert mark in src
+    src = src.replace(mark, extra + mark)
     init = []
     for si, (_name, notes) in enumerate(C.SCALES):
         n = len(notes)
-        for deg in range(16):
+        for deg in range(48):
             semi = (deg // n) * 12 + notes[deg % n]
-            init.append('\tpoke(sc, %d, %d, 0);' % (semi, si * 16 + deg))
+            init.append('\tpoke(sc, %d, %d, 0);' % (semi, si * 48 + deg))
+        init.append('\tpoke(g, %d, %d, 0);' % (n, 160 + si))
+    # ORBIT sync lengths in beats, WORKOUT pulses per beat, ENTROPY loop lengths and dividers
+    for k, (_n, beats) in enumerate(C.ORBIT_SYNC):
+        init.append('\tpoke(g, %r, %d, 0);' % (beats, 130 + k))
+    for k, v in enumerate(C.WO_PPB):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 150 + k))
+    for k, v in enumerate([2, 3, 4, 5, 6, 7, 8, 10, 12, 16]):
+        init.append('\tpoke(g, %d, %d, 0);' % (v, 170 + k))
+    for k, v in enumerate([1, 2, 3, 4, 8]):
+        init.append('\tpoke(g, %d, %d, 0);' % (v, 180 + k))
+    # TIMING masks: length at 290 + p, steps at 300 + p*16
+    for p, pat in enumerate(C.MASKS):
+        init.append('\tpoke(g, %d, %d, 0);' % (len(pat), 290 + p))
+        for k, ch in enumerate(pat):
+            init.append('\tpoke(g, %d, %d, 0);' % (1 if ch == 'x' else 0, 300 + p * 16 + k))
+    # batch 3 tables
+    for mi, ratios in enumerate(C.BODY_RATIOS):
+        for n, r in enumerate(ratios):
+            init.append('\tpoke(g, %r, %d, 0);' % (r, 500 + mi * 8 + n))
+    for k, (_n, r) in enumerate(C.FM_RATIOS):
+        init.append('\tpoke(g, %r, %d, 0);' % (r, 540 + k))
+    for k, (_n, r) in enumerate(C.HELIX_RATIOS):
+        init.append('\tpoke(g, %r, %d, 0);' % (r, 550 + k))
+    for v, (_n, degs) in enumerate(C.MANTLE_VOICINGS):
+        for i, dg in enumerate(degs):
+            init.append('\tpoke(g, %d, %d, 0);' % (dg, 560 + v * 4 + i))
+    for k, cps in enumerate(C.GEIGER_CPS):
+        init.append('\tpoke(g, %r, %d, 0);' % (cps, 590 + k))
+    for k, (_n, notes) in enumerate(C.REEL_CHORDS):
+        init.append('\tpoke(g, %d, %d, 0);' % (len(notes), 630 + k))
+        for i, nt in enumerate(notes):
+            init.append('\tpoke(g, %d, %d, 0);' % (nt, 600 + k * 4 + i))
+    # batch 4 tables
+    for k in range(len(C.HALL_TYPES)):
+        init.append('\tpoke(g, %r, %d, 0);' % (C.HALL_SCALE[k], 640 + k))
+        init.append('\tpoke(g, %r, %d, 0);' % (C.HALL_DIFF[k], 650 + k))
+        init.append('\tpoke(g, %r, %d, 0);' % (C.HALL_MOD[k], 660 + k))
+    for tbl, at in ((C.ECHO_DIVS, 670), (C.PUMP_RATES, 760), (C.ST_SLICES, 770), (C.ST_LENS, 775)):
+        for k, (_n, v) in enumerate(tbl):
+            init.append('\tpoke(g, %r, %d, 0);' % (v, at + k))
+    for k, v in enumerate(C.PRISM_IV):
+        init.append('\tpoke(g, %d, %d, 0);' % (v, 780 + k))
+    for k, (_n, notes) in enumerate(C.SYM_CHORDS):
+        init.append('\tpoke(g, %d, %d, 0);' % (len(notes), 830 + k))
+        for i, nt in enumerate(notes):
+            init.append('\tpoke(g, %d, %d, 0);' % (nt, 800 + k * 4 + i))
+    for v, fs in enumerate(C.VOWELS):
+        for k, f in enumerate(fs):
+            init.append('\tpoke(g, %d, %d, 0);' % (f, 840 + v * 3 + k))
+    # batch 5 tables
+    for k, (_n, degs) in enumerate(C.WEAVE_CHORDS):
+        init.append('\tpoke(g, %d, %d, 0);' % (len(degs), 876 + k))
+        for i, dg in enumerate(degs):
+            init.append('\tpoke(g, %d, %d, 0);' % (dg, 850 + k * 5 + i))
+    for tbl, at in ((C.GLACIER_WINS, 880), (C.GLACIER_TAKES, 885), (C.GLACIER_REGRAB, 890)):
+        for k, (_n, v) in enumerate(tbl):
+            init.append('\tpoke(g, %r, %d, 0);' % (v, at + k))
+    # batch 6 tables
+    for k, v in enumerate([0.08, 0.16, 0.5]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 980 + k))
+    for tbl, at in (([b[1] for b in C.CDJ_BEATS], 1110), ([b[1] for b in C.CDJ_LOOPB], 1120),
+                    ([1116, 1188, 1277, 1356, 556, 441], 1130)):
+        for k, v in enumerate(tbl):
+            init.append('\tpoke(g, %r, %d, 0);' % (v, at + k))
+    for k, v in enumerate([0.5, 1, 2, 4, 8, 16, 32, 0]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 1040 + k))
+    for k, v in enumerate([1, 2, 3, 4, 5, 6, 7, 8, 12, 16]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 1050 + k))
+    for k, v in enumerate([-1, -0.5, 0.5, 1, 2]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 1060 + k))
+    for k, v in enumerate([-0.6, 0.6, -0.25, 0.25, -0.85, 0.85]):
+        init.append('\tpoke(g, %r, %d, 0);' % (v, 1070 + k))
+    for tbl, at in (([1, 2, 4, 8], 1080), ([0.5, 1, 2], 1084), ([0, 4, 8, 16, 32], 1088), ([4, 2, 1], 1094), ([5, 8, 12], 1098)):
+        for k, v in enumerate(tbl):
+            init.append('\tpoke(g, %r, %d, 0);' % (v, at + k))
     lens = COMB_L + [x + 23 for x in COMB_L]
     alens = ALLPASS_L + [x + 23 for x in ALLPASS_L]
     off = 0
@@ -59,30 +158,65 @@ def gen_code():
     sm = C.slot_map()
     calls = []
     args = {
-        'midicv': 'ctl, bus, st, mid, q', 'miditrig': 'ctl, bus, st, mid, q',
+        'midicv': 'ctl, bus, st, mid, glob, q', 'miditrig': 'ctl, bus, st, mid, q',
         'pulse': 'ctl, bus, st, glob, q', 'macros': 'ctl, bus, st, q',
         'seq': 'ctl, bus, st, scales, glob, q', 'audioin': 'ctl, bus, st, glob, q', 'voice': 'ctl, bus, st, q',
         'bitbox': 'ctl, bus, st, q', 'drums': 'ctl, bus, st, q',
         'contour': 'ctl, bus, st, q', 'swarm': 'ctl, bus, st, glob, q',
         'toolbox': 'ctl, bus, st, q', 'fold': 'ctl, bus, st, q',
         'mixdesk': 'ctl, bus, st, dly, rv, glob, q', 'monitor': 'ctl, bus, st, glob, mon, q',
+        'orbit': 'ctl, bus, st, glob, q', 'attract': 'ctl, bus, st, glob, q', 'perf': 'ctl, bus, st, glob, q',
+        'follow': 'ctl, bus, st, q', 'build': 'ctl, bus, st, glob, q', 'slope': 'ctl, bus, st, q',
+        'workout': 'ctl, bus, st, glob, q', 'marbles': 'ctl, bus, st, scales, glob, q',
+        'entropy': 'ctl, bus, st, scales, glob, q', 'logic': 'ctl, bus, st, q', 'compare': 'ctl, bus, st, q',
+        'edge': 'ctl, bus, st, q', 'flip': 'ctl, bus, st, q', 'count': 'ctl, bus, st, q',
+        'timing': 'ctl, bus, st, tdl, glob, q',
+        'titan': 'ctl, bus, st, glob, q', 'bodies': 'ctl, bus, st, glob, q', 'geiger': 'ctl, bus, st, glob, q',
+        'vcfq': 'ctl, bus, st, q', 'lpg': 'ctl, bus, st, q', 'mantle': 'ctl, bus, st, scales, glob, q',
+        'facet': 'ctl, bus, st, glob, q', 'helix': 'ctl, bus, st, glob, q', 'reel': 'ctl, bus, st, glob, q',
+        'halls': 'ctl, bus, st, glob, q', 'echoes': 'ctl, bus, st, glob, q', 'ensemble': 'ctl, bus, st, q',
+        'phaser': 'ctl, bus, st, q', 'heat': 'ctl, bus, st, q', 'bode': 'ctl, bus, st, q',
+        'sympathy': 'ctl, bus, st, glob, q', 'vowel': 'ctl, bus, st, glob, q', 'pump': 'ctl, bus, st, glob, q',
+        'stutter': 'ctl, bus, st, glob, q', 'prism': 'ctl, bus, st, glob, q', 'cassette': 'ctl, bus, st, q',
+        'horizon': 'ctl, bus, st, q', 'twin': 'ctl, bus, st, q',
+        'prime': 'ctl, bus, st, glob, q', 'terrain': 'ctl, bus, st, glob, q', 'tumbler': 'ctl, bus, st, scales, glob, q',
+        'weave': 'ctl, bus, st, scales, glob, q', 'grains': 'ctl, bus, st, glob, q', 'glacier': 'ctl, bus, st, glob, q',
+        'lattice': 'ctl, bus, st, q', 'cipher': 'ctl, bus, st, q',
+        'sampler': 'ctl, bus, st, @F0@, glob, q', 'cdj': 'ctl, bus, st, @F0@, @F1@, glob, q', 'tape': 'ctl, bus, st, @F0@, glob, q',
+        'spools': 'ctl, bus, st, glob, q', 'scribe': 'ctl, bus, st, scales, glob, q',
     }
+    fmap, _nf = C.file_map()
     for m in C.MODULES:
         base, count = sm[m['id']]
         calls.append('// %s' % m['name'])
-        calls.append('for (q = %d; q < %d; q += 1) {' % (base, base + count))
-        calls.append('\tif (peek(ctl, %d + q, 0) > 0.5) {' % C.ACT)
-        calls.append('\t\tchk = chk + m_%s(%s);' % (m['id'], args[m['id']]))
-        calls.append('\t} else {')
-        calls.append('\t\tchk = chk + clearouts(bus, q);')
-        calls.append('\t}')
-        calls.append('}')
+        # a module with files is called once per instance with its own buffers
+        groups = [(base, base + count, args[m['id']])]
+        if m.get('files'):
+            groups = []
+            for i in range(count):
+                a = args[m['id']]
+                for (mid, ii, f, k) in fmap:
+                    if mid == m['id'] and ii == i:
+                        a = a.replace('@F%d@' % f, 'f%d' % k)
+                groups.append((base + i, base + i + 1, a))
+        for (q0, q1, a) in groups:
+            calls += call_block(m, q0, q1, a)
     rep = {'NP': C.NP, 'CAB': C.CAB, 'MAC': C.MAC, 'RUN': C.RUN, 'FIFO': C.FIFO, 'FIFOWR': C.FIFO_WR,
-           'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls)}
+           'MOD': C.MOD, 'NMOD': C.NMOD, 'NS': C.NS, 'NSNO': C.NS * C.NO, 'NSNP': C.NS * C.NP, 'NS128': C.NS * C.ST,
+           'DISP': C.DISP, 'NSCALES': len(C.SCALES), 'MONCUR': C.MON_CUR, 'MONHOLD': C.MON_HOLD, 'MONG': C.MON_G,
+           'INIT': '\n'.join(init), 'CALLS': '\n'.join(calls), 'FILE_AT': C.FILE_AT, 'SCR': C.SCR, 'SCR_N': C.SCR_N, 'CDJC': C.CDJC, 'CDJ_DS': C.CDJ_DS,
+           'FBUFS': '\n'.join('Buffer f%d;' % k for k in range(_nf))}
+    for mid, (base, _n) in sm.items():
+        rep['BASE_' + mid] = base
+    fxm, fxtotal = C.fx_map()
+    rep['FXTOTAL'] = fxtotal
+    for mid, (base, size) in fxm.items():
+        rep['FXB_' + mid] = base
+        rep['FXS_' + mid] = size
     for k, v in rep.items():
         src = src.replace('@%s@' % k, str(v))
     import re
-    assert not re.search(r'@[A-Z]+@', src.split('\n', 3)[-1]), 'unfilled placeholder'
+    assert not re.search(r'@[A-Za-z_]+@', src.split('\n', 3)[-1]), 'unfilled placeholder'
     import geninline
     return geninline.flatten(src)
 
@@ -94,16 +228,23 @@ def ui_catalog():
     for m in C.MODULES:
         base, count = sm[m['id']]
         mods.append({k: m[k] for k in ('id', 'name', 'sub', 'color', 'count', 'w', 'knobs', 'ins', 'outs')}
-                    | {'ui': m.get('ui', ''), 'base': base})
+                    | {'ui': m.get('ui', ''), 'base': base, 'files': m.get('files', 0)})
     return {'modules': mods, 'NP': C.NP, 'NI': C.NI, 'NO': C.NO, 'CAB': C.CAB, 'ACT': C.ACT,
-            'MAC': C.MAC, 'NS': C.NS, 'scales': [s[0] for s in C.SCALES]}
+            'MAC': C.MAC, 'NS': C.NS, 'RUN': C.RUN, 'MOD': C.MOD, 'NMOD': C.NMOD, 'FIFO': C.FIFO,
+            'FIFO_WR': C.FIFO_WR, 'MON_CUR': C.MON_CUR, 'MON_HOLD': C.MON_HOLD, 'MON_G': C.MON_G,
+            'DISP': C.DISP, 'NSCALES': len(C.SCALES), 'CTL_SIZE': C.CTL_SIZE, 'MON_SIZE': C.MON_SIZE,
+            'scales': [s[0] for s in C.SCALES], 'PAT_AT': C.PAT_AT, 'FILE_AT': C.FILE_AT, 'SCR': C.SCR, 'SCR_N': C.SCR_N, 'CDJC': C.CDJC,
+            'files': [[mid, i, f, k] for (mid, i, f, k) in C.file_map()[0]], 'NF': C.file_map()[1]}
 
 
 def ui_code():
-    src = open(os.path.join(HERE, 'ui', 'rack_ui.js')).read()
+    src = '\n'.join(open(os.path.join(HERE, 'ui', f)).read() for f in ('rack_ui.js', 'displays.js', 'patterns.js', 'files.js', 'cdj.js'))
     cat = json.dumps(ui_catalog(), separators=(',', ':'))
-    assert '/*@CATALOG@*/null' in src
-    return src.replace('/*@CATALOG@*/null', cat)
+    assert '/*@CATALOG@*/null' in src and '/*@PRESETS@*/[]' in src
+    sys.path.insert(0, os.path.join(HERE, 'tools'))
+    import presets
+    pre = json.dumps(presets.build_presets(), separators=(',', ':'))
+    return src.replace('/*@CATALOG@*/null', cat).replace('/*@PRESETS@*/[]', pre)
 
 
 # ------------------------------------------------------------------ patchers
@@ -237,8 +378,17 @@ def rack_device(gcode, ujs):
     td = P.obj('live.thisdevice', 600, 300, 1, 3, ["bang", "int", "int"])
     dl = P.obj('deferlow', 600, 330, 1, 1)
     tb = P.obj('t b b', 600, 360, 1, 2, ["bang", "bang"])
-    rebind = P.msg('ctl ---pmctl, mon ---pmmon', 600, 390)
-    names = P.msg('set_buffers ---pmctl ---pmmon', 800, 390)
+    # file buffers for SAMPLER / CDJ / TAPE (replace resizes them to the file; TAPE records into 64 s)
+    fmap, nf = C.file_map()
+    fbufs = []
+    for (mid, i, f, k) in fmap:
+        ms = 64000 if mid == 'tape' else 1000
+        fb = P.obj('buffer~ ---pmf%d %d 2' % (k, ms), 380 + k * 130, 460, 1, 2, ["float", "bang"])
+        fr = P.msg('fileready %d' % k, 380 + k * 130, 490)
+        P.wire(fb, 1, fr, 0)
+        fbufs.append((fb, fr))
+    rebind = P.msg('ctl ---pmctl, mon ---pmmon' + ''.join(', f%d ---pmf%d' % (k, k) for k in range(nf)), 600, 390)
+    names = P.msg('set_buffers ---pmctl ---pmmon' + ''.join(' ---pmf%d' % k for k in range(nf)), 800, 390)
     P.wire(td, 0, dl, 0)
     P.wire(dl, 0, tb, 0)
     P.wire(tb, 1, rebind, 0)
@@ -324,9 +474,10 @@ def rack_device(gcode, ujs):
                         patching_rect=[400, 520, 10, 60], presentation=1, presentation_rect=[406, 60, 10, 98]))
     P.wire(gen, 0, meter, 0)
     P.wire(gen, 1, meter2, 0)
-    P.comment('Patch the rack in OPEN RACK. Send other tracks\' MIDI with PatchMind MIDI Send.',
-              [900, 420, 400, 18], [10, 118, 380, 30], fontsize=9.0, textcolor=[0.2, 0.22, 0.25, 1.0],
-              linecount=2)
+    P.comment('Drop an audio file on the left to load it into the SAMPLER, CDJ or TAPE you last pointed at. '
+              'Patch in OPEN RACK; send other tracks\' MIDI with MIDI Send.',
+              [900, 420, 400, 18], [206, 114, 180, 50], fontsize=8.5, textcolor=[0.2, 0.22, 0.25, 1.0],
+              linecount=4)
     # the rack window: a subpatcher holding the jsui, opened by pcontrol
     sub = Patch()
     sin_ = sub.obj('inlet', 20, 20, 0, 1)
@@ -334,6 +485,12 @@ def rack_device(gcode, ujs):
                     "filename": ujs, "border": 0, "patching_rect": [20, 60, RACK_W, RACK_H],
                     "presentation": 1, "presentation_rect": [0, 0, RACK_W, RACK_H]})
     sout = sub.obj('outlet', 20, 60 + RACK_H + 20, 1, 0)
+    # files dropped on the rack window (a transparent drop zone over the jsui)
+    dz = sub.box({"maxclass": "dropfile", "numinlets": 1, "numoutlets": 2, "outlettype": ["", ""], "ignoreclick": 1,
+                  "patching_rect": [20, 60, RACK_W, RACK_H], "presentation": 1, "presentation_rect": [0, 0, RACK_W, RACK_H]})
+    dzp = sub.obj('prepend filedropped', 20, 30, 1, 1)
+    sub.wire(dz, 0, dzp, 0)
+    sub.wire(dzp, 0, jsui, 0)
     sub.wire(sin_, 0, jsui, 0)
     sub.wire(jsui, 0, sout, 0)
     rack = P.box({"maxclass": "newobj", "text": "p PatchMind_Rack", "numinlets": 1, "numoutlets": 1,
@@ -350,6 +507,8 @@ def rack_device(gcode, ujs):
     P.wire(op, 0, pc, 0)
     P.wire(pc, 0, rack, 0)
     P.wire(names, 0, rack, 0)
+    for (fb, fr) in fbufs:
+        P.wire(fr, 0, rack, 0)
     # rack state: saved with the Live set as a hidden blob parameter
     pat = P.box({"maxclass": "newobj", "text": "pattr rackstate", "numinlets": 1, "numoutlets": 3,
                  "outlettype": ["", "", ""], "patching_rect": [700, 520, 100, 22], "parameter_enable": 1,
@@ -363,6 +522,19 @@ def rack_device(gcode, ujs):
     P.wire(pset, 0, pat, 0)
     P.wire(pat, 0, prs, 0)
     P.wire(prs, 0, rack, 0)
+    # audio files: the window asks for one (askfile), or a file is dropped on the device
+    rt3 = P.obj('route askfile', 1060, 580, 2, 2)
+    P.wire(rack, 0, rt3, 0)
+    odf = P.obj('opendialog sound', 1060, 610, 1, 2, ["", "bang"])
+    P.wire(rt3, 0, odf, 0)
+    pch = P.obj('prepend filechosen', 1060, 640, 1, 1)
+    P.wire(odf, 0, pch, 0)
+    P.wire(pch, 0, rack, 0)
+    ldrop = P.box(dict(maxclass="live.drop", numinlets=1, numoutlets=2, outlettype=["", ""], parameter_enable=0,
+                       patching_rect=[1200, 580, 120, 40], presentation=1, presentation_rect=[10, 114, 190, 48]))
+    pdr = P.obj('prepend filedropped', 1200, 640, 1, 1)
+    P.wire(ldrop, 0, pdr, 0)
+    P.wire(pdr, 0, rack, 0)
     # file save / load
     sd = P.obj('savedialog', 820, 580, 1, 3, ["", "", "bang"])
     od = P.obj('opendialog', 940, 580, 1, 2, ["", "bang"])
@@ -399,7 +571,8 @@ def send_device():
     P.wire(pset, 0, pp, 0)
     P.wire(mi, 0, pp, 0)
     P.wire(pp, 0, snd, 0)
-    lb = P.obj('loadbang', 300, 40, 1, 1, ["bang"])
+    # live.thisdevice fires once Live has restored the saved SEND choice (loadbang can fire before that)
+    lb = P.obj('live.thisdevice', 300, 40, 1, 3, ["bang", "int", "int"])
     P.wire(lb, 0, menu, 0)
     P.box(dict(maxclass="panel", numinlets=1, numoutlets=0, patching_rect=[400, 20, W, H], presentation=1,
                presentation_rect=[0, 0, W, H], bgfillcolor_type="gradient",
@@ -432,8 +605,9 @@ def audio_send_device():
     P.comment('THRU (keep the track audible)', [390, 40, 120, 18], [32, 84, 110, 30], fontsize=9.0,
               textcolor=[0.2, 0.22, 0.25, 1.0], linecount=2)
     add = P.obj('+ 1', 240, 70, 2, 1, ["int"])
-    lb = P.obj('loadbang', 240, 10, 1, 1, ["bang"])
+    lb = P.obj('live.thisdevice', 240, 10, 1, 3, ["bang", "int", "int"])
     P.wire(lb, 0, menu, 0)
+    P.wire(lb, 0, thru, 0)
     P.wire(menu, 0, add, 0)
     for ci, side in enumerate('lr'):
         sp = P.obj('sprintf symout pm_aud%%d%s' % side, 240 + ci * 160, 100, 1, 1)
@@ -517,6 +691,9 @@ def main():
     open(os.path.join(DIST, 'PatchMind MIDI Send.amxd'), 'wb').write(data2)
     data3 = plain_amxd(b'aaaa', audio_send_device())
     open(os.path.join(DIST, 'PatchMind Audio Send.amxd'), 'wb').write(data3)
+    import presets
+    npre = presets.write_files(os.path.join(DIST, 'presets'))
+    print('wrote %d presets' % npre)
     print('built PatchMind Rack.amxd (%d bytes), PatchMind MIDI Send.amxd (%d bytes)' % (len(data), len(data2)))
 
 

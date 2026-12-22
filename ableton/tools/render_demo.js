@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, '..');
 const code = execFileSync('python3', ['-c', 'import build; print(build.gen_code())'], { cwd: ROOT }).toString();
 const cat = JSON.parse(execFileSync('python3', ['-c', 'import build, json; print(json.dumps(build.ui_catalog()))'], { cwd: ROOT }).toString());
 const SR = 44100;
-const k = compile(code, { sr: SR, buffers: { ctl: 4096, mon: 512 } });
+const k = compile(code, { sr: SR, buffers: { ctl: cat.CTL_SIZE, mon: cat.MON_SIZE } });
 const ctl = k.buffers.ctl.ch[0];
 const T = {};
 cat.modules.forEach(m => { T[m.id] = m; });
@@ -20,7 +20,7 @@ function add(id, i) { const m = T[id], s = m.base + (i || 0); ctl[cat.ACT + s] =
 function knob(s, id, key, v) { ctl[s * 64 + T[id].knobs.findIndex(kn => kn.key === key)] = v; }
 function cable(a, o, b, i) { ctl[cat.CAB + b * 8 + i] = a * 8 + o + 1; }
 let fifo = 0;
-function midi(port, bytes) { bytes.forEach(b => { ctl[2400 + fifo] = (port * 256 + b + 1) / 4096; fifo = (fifo + 1) % 1024; }); }
+function midi(port, bytes) { bytes.forEach(b => { ctl[cat.FIFO + fifo] = (port * 256 + b + 1) / 4096; fifo = (fifo + 1) % 1024; ctl[cat.FIFO_WR] = (fifo || 1024) / 4096; }); }
 
 const cv = add('midicv'), vo = add('voice'), tr = add('miditrig'), dr = add('drums'), mx = add('mixdesk'), mo = add('monitor');
 const lf = add('swarm');
@@ -62,7 +62,7 @@ for (let b = 0; b < bars; b++) for (let s = 0; s < 16; s++) {
 }
 events.sort((a, b) => a[0] - b[0]);
 const total = Math.round((bars * 16 * sixteenth + 2) * SR);
-ctl[2344] = 1;
+ctl[cat.RUN] = 1;
 const L = new Float32Array(total), R = new Float32Array(total);
 let ev = 0, ph = 0;
 for (let i = 0; i < total; i++) {
