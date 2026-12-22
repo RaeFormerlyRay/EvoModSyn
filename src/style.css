@@ -451,6 +451,11 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .knob.locked::after{content:'LOCK';position:absolute;top:-2px;right:-2px;font:8px var(--f-mono);color:var(--warn);letter-spacing:.06em}
 .mod-h .modlock{margin-left:auto;border:1px solid #ffffff22;background:#00000055;color:var(--ink-dim);font:9px var(--f-mono);letter-spacing:.08em;padding:1px 5px;border-radius:3px;cursor:pointer}
 .mod-h .modlock.on{color:var(--warn);border-color:var(--warn)}
+/* SC-808: fifteen voices on a shorter grid, one row of knobs */
+.sc808g .dgrid .rl{line-height:9px;font-size:8px}
+.sc808g .dc{height:9px}
+.sc808g .dgrid .rl.hit{color:#ffb347;text-shadow:0 0 6px #ff8a2a}
+.kgrid.sc808k{flex-wrap:nowrap;gap:0 2px}
 /* Next step field: one change to the patch that is playing */
 .nextfield .hint{text-transform:none;letter-spacing:0;font-family:inherit;color:var(--ink-faint)}
 .nextrow{flex-wrap:nowrap;align-items:stretch}

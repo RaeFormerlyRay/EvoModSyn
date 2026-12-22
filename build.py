@@ -7,7 +7,7 @@ body = html.split('<!--BODY-START-->')[1].split('<!--BODY-END-->')[0]
 body = body.replace('<link rel="stylesheet" href="src/style.css">', '<style>\n' + (root / 'src/style.css').read_text() + '\n</style>')
 def js(m):
     return '<script>\n' + (root / m.group(1)).read_text() + '\n</script>'
-body = re.sub(r'<script src="(src/[a-z]+\.js)"></script>', js, body)
+body = re.sub(r'<script src="(src/[a-z0-9]+\.js)"></script>', js, body)
 # inline the worn panel textures as data URIs
 import base64
 panels = ','.join(f"'{f.stem}':'data:image/webp;base64,{base64.b64encode(f.read_bytes()).decode()}'" for f in sorted((root / 'assets/panels').glob('*.webp')))
