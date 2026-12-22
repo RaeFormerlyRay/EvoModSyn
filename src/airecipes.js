@@ -453,8 +453,8 @@
     },
     // ----- every sound through an effect (Rae 2026-11-28, directive 1B): any source still going straight into the mixer
     // gets a chorus, phaser, ensemble, echo, room or tape, chosen for its role and varied across the rack
-    fxEvery(p) {
-      const acts = [], room = 28 - E.order.length; // leave room for the logic ideas that follow
+    fxEvery(p, size = 28) {
+      const acts = [], room = size - E.order.length; // leave room for the logic ideas that follow
       const bare = E.cables.filter(c => E.mods[c.to.mod]?.kind === 'Mixer' && !ai.PROC.has(E.mods[c.from.mod]?.kind) && E.mods[c.from.mod]);
       const seen = new Set(); bare.sort((a, b) => (a.from.mod === 'drums') - (b.from.mod === 'drums'));
       for (const c of bare) {

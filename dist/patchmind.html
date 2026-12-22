@@ -13137,8 +13137,8 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
     },
     // ----- every sound through an effect (Rae 2026-11-28, directive 1B): any source still going straight into the mixer
     // gets a chorus, phaser, ensemble, echo, room or tape, chosen for its role and varied across the rack
-    fxEvery(p) {
-      const acts = [], room = 28 - E.order.length; // leave room for the logic ideas that follow
+    fxEvery(p, size = 28) {
+      const acts = [], room = size - E.order.length; // leave room for the logic ideas that follow
       const bare = E.cables.filter(c => E.mods[c.to.mod]?.kind === 'Mixer' && !ai.PROC.has(E.mods[c.from.mod]?.kind) && E.mods[c.from.mod]);
       const seen = new Set(); bare.sort((a, b) => (a.from.mod === 'drums') - (b.from.mod === 'drums'));
       for (const c of bare) {
@@ -14478,6 +14478,8 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
   // the standing sound rules, checked on the finished patch: no bells, no cowbell, nothing shrill
   async function soundCheck() {
     const bad = SoundRules.check(E, routed); if (bad.length) await runAll([{ do: 'say', text: `Sound check: ${bad.map(b => b.why).join('; ')}.` }, ...bad.map(b => b.fix)]);
+    // whatever came after the first round of effects (the SC-808, a wildcard) gets one too, now that the rack has been tidied
+    const fe = L.fxEvery(A.prof, 32); if (fe.length && !A.abort) await runAll(fe);
     const g = Mix.ungrate(); if (g.length && !A.abort) await runAll(g);
   }
   A.soundCheck = soundCheck;
@@ -14560,7 +14562,7 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
       // otherwise right after the logic (always when the brief asks for 808s, congas or toms); Claude's plan may already have it
       if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 32 && A._want808) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
       if (!A.abort && p.mode !== 'tweak') await clearIdle();
-      if (!A.abort) await soundCheck();
+      if (!A.abort) await soundCheck(); // the last word: nothing is added to the patch after this
       if (Mix.on && !A.abort) { A.stateName = 'Mixing'; await Mix.pass({ why: 'balance the new patch' }); }
     } else {
       // tweak: change targets from adjectives

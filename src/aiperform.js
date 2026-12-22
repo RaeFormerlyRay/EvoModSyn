@@ -137,6 +137,8 @@
   // the standing sound rules, checked on the finished patch: no bells, no cowbell, nothing shrill
   async function soundCheck() {
     const bad = SoundRules.check(E, routed); if (bad.length) await runAll([{ do: 'say', text: `Sound check: ${bad.map(b => b.why).join('; ')}.` }, ...bad.map(b => b.fix)]);
+    // whatever came after the first round of effects (the SC-808, a wildcard) gets one too, now that the rack has been tidied
+    const fe = L.fxEvery(A.prof, 32); if (fe.length && !A.abort) await runAll(fe);
     const g = Mix.ungrate(); if (g.length && !A.abort) await runAll(g);
   }
   A.soundCheck = soundCheck;
@@ -219,7 +221,7 @@
       // otherwise right after the logic (always when the brief asks for 808s, congas or toms); Claude's plan may already have it
       if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 32 && A._want808) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
       if (!A.abort && p.mode !== 'tweak') await clearIdle();
-      if (!A.abort) await soundCheck();
+      if (!A.abort) await soundCheck(); // the last word: nothing is added to the patch after this
       if (Mix.on && !A.abort) { A.stateName = 'Mixing'; await Mix.pass({ why: 'balance the new patch' }); }
     } else {
       // tweak: change targets from adjectives
