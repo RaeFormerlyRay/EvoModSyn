@@ -14,8 +14,11 @@ const LoadMeter = (() => {
     const frac = Math.min(1, (busy + lag) / TICK); busy = 0;
     load = load * 0.85 + frac * 0.15; // smoothed over about two seconds
     if (load > 0.7) { if (!heavySince) heavySince = t; } else heavySince = 0;
-    paint();
+    readGaps(); paint();
   }, TICK);
+  // the sound itself: gaps the sound card heard (where the browser reports them) and steps the audio thread had to cover
+  let gaps = 0, seen = null; const audio = () => ({ gaps, covered: AudioThread?.stats?.covered || 0 });
+  const readGaps = () => { const p = E.ctx.playbackStats, ev = p && (p.underrunEvents ?? p.fallbackFramesEvents); if (typeof ev !== 'number') return; if (seen != null && ev > seen) gaps += ev - seen; seen = ev; };
   const heavy = () => !!heavySince && performance.now() - heavySince > 10000;
   // the module that most likely costs the most: the highest cost, ties broken by the newest
   const suspect = () => {
@@ -29,17 +32,17 @@ const LoadMeter = (() => {
     const segs = Math.round(load * 5), lvl = load > 0.7 ? 'hot' : load > 0.4 ? 'warm' : '';
     el.className = 'btn loadm ' + lvl;
     el.innerHTML = `CPU <span class="segs">${'▮'.repeat(segs)}<i>${'▮'.repeat(5 - segs)}</i></span>`;
-    el.title = `Page load ${Math.round(load * 100)}% · ${count()} modules. Click for the heaviest module.`;
+    el.title = `Page load ${Math.round(load * 100)}% · ${count()} modules. ${gaps ? `${gaps} gap${gaps > 1 ? 's' : ''} in the sound so far. ` : ''}Click for the heaviest module.`;
   }
   const mount = () => {
     const ref = document.getElementById('undo'); if (!ref || document.getElementById('loadmeter')) return;
     el = document.createElement('button'); el.type = 'button'; el.id = 'loadmeter';
     el.onclick = () => {
-      const s = suspect(), pc = Math.round(load * 100);
-      UI.flashMsg?.(s ? `Load ${pc}%. Heaviest module: ${s.name}${s.layer ? ' (Layer B)' : ''}. Removing it frees the most CPU.` : `Load ${pc}%. Nothing heavy in the rack.`);
+      const s = suspect(), pc = Math.round(load * 100), a = audio(), g = (a.gaps ? ` ${a.gaps} gap${a.gaps > 1 ? 's' : ''} in the sound so far.` : '') + (a.covered ? ` The audio thread covered ${a.covered} step${a.covered > 1 ? 's' : ''} while the page was busy.` : '');
+      UI.flashMsg?.(s ? `Load ${pc}%. Heaviest module: ${s.name}${s.layer ? ' (Layer B)' : ''}. Removing it frees the most CPU.${g}` : `Load ${pc}%. Nothing heavy in the rack.${g}`);
     };
     ref.before(el); paint();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
-  return { get load() { return load; }, heavy, suspect };
+  return { get load() { return load; }, heavy, suspect, audio };
 })();

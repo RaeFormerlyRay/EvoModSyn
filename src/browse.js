@@ -60,6 +60,7 @@ const Browse = (() => {
     let id; const L = E.V;
     E.within(L, () => H.wrap('add ' + title(k), () => { id = UI.createModule(k); if (id && preset) Catalog.applyPreset(E.mods[id], Catalog.KINDS[k].presets[preset]); }));
     if (!id) { UI.flashMsg('That module could not be added.'); return null; }
+    E.layers[L].mods[id].mine = true; // the performer's tidying leaves modules you added alone
     recent = [k, ...recent.filter(x => x !== k)].slice(0, 8); close();
     const el = E.within(L, () => UI.modEls[id]); requestAnimationFrame(() => el?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
     AI.log('sys', `added ${E.layers[L].mods[id].name}${preset ? ` (${preset})` : ''}`); return id;

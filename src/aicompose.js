@@ -67,7 +67,10 @@
   };
   const recentLines = [];
   const same = (a, b) => a.reduce((s, v, i) => s + (v === b[i] ? 1 : 0), 0) / 16;
+  let turn = 0;
   function compose(kind, p) {
+    // the lead and the arps grow out of the song's motif most of the time, so the parts belong together
+    if (A.motif && (kind === 'lead' || kind === 'chip') && rnd() < 0.75) { const role = ['chorus', 'verse', 'chorus', 'bridge', 'solo'][turn++ % 5], d = Motif.develop(A.motif, role, { nth: Math.floor(turn / 5) }); return { notes: d.notes, accents: d.accents, slides: d.slides, probs: Array(16).fill(1), ratchets: Array(16).fill(1), len: 16, idea: d.idea }; }
     const K0 = KINDS[kind] || KINDS.lead, ch = p?.tr?.chaos ?? 0.2, ag = p?.tr?.aggression ?? 0.3;
     const d = clamp((K0.dens ?? 0.5) + (rnd() - 0.5) * 0.5 + ch * 0.2 - (p?.tr?.calm ?? 0) * 0.2);
     let best = null;

@@ -25,7 +25,7 @@ const Session = (() => {
   // ---------- one patch = both layers, patterns, the song and the timeline ----------
   const SONG = ['form', 'sections', 'total', 'loop', 'partsBy', 'two', 'hook', 'verse', 'progs', 'base', 'p', 'on'];
   function capture(name) {
-    const song = {}; try { for (const k of SONG) if (Song[k] !== undefined) song[k] = clone(Song[k]); } catch (e) { song.on = false; }
+    const song = {}; try { for (const k of SONG) if (Song[k] !== undefined) song[k] = clone(Song[k]); if (AI.motif) song.motif = clone(AI.motif); } catch (e) { song.on = false; }
     return {
       app: 'patchmind', v: FORMAT, name: name || S.name || 'Untitled', saved: new Date().toISOString(), bpm: E.bpm,
       layers: [Layers.snapshot(0), E.hasLayer(1) ? Layers.snapshot(1) : null], fade: Layers.xpos(), harmony: E.layers.map(Ly => clone(Ly.harmony)), song,
@@ -56,7 +56,7 @@ const Session = (() => {
     if (was || (d.song?.on && ctx.state === 'running')) E.start();
     (d.harmony || []).forEach((hh, L) => { if (hh?.length) E.layers[L].harmony = [{ ...hh[hh.length - 1], start: 0 }]; });
     if (d.song?.sections?.length) { // the song starts again from its first section on the next bar
-      for (const k of SONG) if (k !== 'on' && d.song[k] !== undefined) Song[k] = d.song[k];
+      for (const k of SONG) if (k !== 'on' && d.song[k] !== undefined) Song[k] = d.song[k]; if (d.song.motif) AI.motif = d.song.motif;
       Object.assign(Song, { cur: -1, done: false, planning: -1, autos: [], fresh: {}, live: 0 }); Song.sections.forEach((s, i) => { s.written = false; s.planned = i === 0 ? s.planned : false; });
       if (d.song.on) { Song.on = true; Song.startBar = Math.ceil(E.step / 16) + 1; } Song.render();
     }

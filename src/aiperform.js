@@ -120,6 +120,26 @@
       A.log('sys', 'accompaniment finished');
     }
   }
+  // a motif unlike the last few songs'
+  const oldMotifs = [];
+  function freshMotif(p) {
+    const bar = m => { const o = Array(16).fill(null); m.s.forEach((s, i) => { o[s] = m.n[i]; }); return o; }; let m, tries = 0;
+    do m = Motif.make({ dens: clamp(0.5 + p.tr.aggression * 0.3 - p.tr.calm * 0.4) }); while (++tries < 12 && oldMotifs.some(x => Motif.likeness(bar(x), bar(m)) > 0.7));
+    oldMotifs.push(m); if (oldMotifs.length > 8) oldMotifs.shift(); return m;
+  }
+  // modules nothing is plugged into leave the rack: they come back by themselves when a step needs them
+  const STAYS = new Set(['clock', 'mixer', 'monitor', 'seq1', 'drums']);
+  async function clearIdle(why = 'nothing is plugged into it') {
+    const idle = E.order.filter(id => !STAYS.has(id) && !E.mods[id].mine && E.mods[id].kind !== 'Keys' && !E.mods[id].paramOrder.some(k => E.mods[id].params[k].locked) && !E.cables.some(c => c.from.mod === id || c.to.mod === id)); if (!idle.length) return;
+    A.log('sys', `clearing ${idle.length} unused module${idle.length > 1 ? 's' : ''} out of the rack`); const sp = UI.speed; UI.speed = Math.min(sp, 0.25); try { for (const id of idle) { if (A.abort) break; await run({ do: 'remove', mod: id, why }); } } finally { UI.speed = sp; }
+  }
+  A.clearIdle = clearIdle;
+  // the standing sound rules, checked on the finished patch: no bells, no cowbell, nothing shrill
+  async function soundCheck() {
+    const bad = SoundRules.check(E, routed); if (bad.length) await runAll([{ do: 'say', text: `Sound check: ${bad.map(b => b.why).join('; ')}.` }, ...bad.map(b => b.fix)]);
+    const g = Mix.ungrate(); if (g.length && !A.abort) await runAll(g);
+  }
+  A.soundCheck = soundCheck;
   A.perform = async function (task, persona, brain) {
     if (A.busy) return;
     A.abort = false; setBusy(true);
@@ -143,6 +163,7 @@
     if (A.abort) return finish();
 
     A.stateName = p.mode === 'tweak' ? 'Adjusting' : 'Designing the patch';
+    if (p.mode !== 'tweak') { A.motif = freshMotif(p); A.log('sys', `starting from a motif: ${A.motif.n.map(v => v + 1).join(' ')} (scale steps), the seed for every melody in this song`); }
     if (p.mode !== 'tweak') {
       if (!E.findCable('monitor', 'IN')) await run(P('mixer.OUT', 'monitor.IN', 'connect the mixer to the speakers'));
       let acts, bpm;
@@ -191,12 +212,13 @@
       if (!A.abort) { const w = L.wildcards(p, 1 + (E.order.length < 22 && rnd() < 0.45 + p.tr.chaos * 0.3 ? 1 : 0)); if (w.length) { A.stateName = 'Wildcard modules'; await runAll(w); } }
       // every sound source through at least one effect: chorus, phaser, ensemble, echo, room or tape (directive 1B)
       if (!A.abort) { const fe = L.fxEvery(p); if (fe.length) { A.stateName = 'Effects on every sound'; await runAll(fe); } }
-      // logic on every design (and after Claude's plan if it left any of the three out): the song sections reshape it
-      if (!A.abort) { const lp = L.logicPack(p); if (lp.length) { A.stateName = 'Patching logic'; await runAll(lp); } }
-      // the SC-808 joins most designs, ahead of the effects while the rack has room for the six logic modules,
+      // one or two logic ideas when they suit the song (always when the brief asks for logic): the sections reshape them
+      if (!A.abort && !(plan && plan.logic === false)) { const lp = L.logicPack(p, { all: /\blogic\b|boolean/i.test(task) }); if (lp.length) { A.stateName = 'Patching logic'; await runAll(lp); } }
+      // the SC-808 joins most designs, ahead of the effects while the rack has room,
       // otherwise right after the logic (always when the brief asks for 808s, congas or toms); Claude's plan may already have it
       if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 32 && A._want808) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
-      { const g = Mix.ungrate(); if (g.length && !A.abort) await runAll(g); }
+      if (!A.abort && p.mode !== 'tweak') await clearIdle();
+      if (!A.abort) await soundCheck();
       if (Mix.on && !A.abort) { A.stateName = 'Mixing'; await Mix.pass({ why: 'balance the new patch' }); }
     } else {
       // tweak: change targets from adjectives
@@ -220,7 +242,7 @@
       if (/euclid|polyrhythm|workout|clock div/i.test(t) && !E.mods.work && drumsOn()) await runAll(L.workoutDrums('RS', '1/16', 5, 0.85));
       if (/sample.?(and|&|n).?hold|s&h|toolbox|utilit/i.test(t) && !E.mods.tools && freeCV().length) await runAll(L.shTo(pick(freeCV()), 'clock.BEAT'));
       if (/\bdj\b|\bcdj|\bdecks?\b|serato|turntabl|crossfad|beat.?match|my tracks?|my songs?/i.test(t)) { if (!E.mods.cdj) await runAll(L.cdjOn()); else { const mv = /crossfad|mix|blend|transition/i.test(t) ? (MOVES['dj crossfade'].ok() ? 'dj crossfade' : 'dj bring in deck') : /roll/i.test(t) ? 'dj loop roll' : /tape stop|slow (it )?down/i.test(t) ? 'dj tape stop' : /revers|backwards/i.test(t) ? 'dj reverse swell' : /lo-?fi|sample rate|bit ?crush|crunch/i.test(t) ? 'dj lofi' : /wow|flutter|warp/i.test(t) ? 'dj wow' : /drive|saturat/i.test(t) ? 'dj drive' : /echo/i.test(t) ? 'dj echo out' : /backspin|brake|spin/i.test(t) ? 'dj backspin' : /resampl|sample/i.test(t) ? 'dj resample' : 'dj bring in deck'; if (MOVES[mv]) { try { if (mv === 'dj backspin' || MOVES[mv].ok()) await runAll(MOVES[mv].make()); } catch (e) { console.error(e); } } } }
-      if (/logic|boolean|\bxor\b|\band gate|\bor gate|one.?hot|compar|threshold|edge|note.?off|gate|flip|toggle|latch|count|divid|ratchet|roll|mask|timing|one.?shot|delay the/i.test(t)) { const lp = L.logicPack(p, { fn: /\bxor\b/i.test(t) ? 'XOR' : /one.?hot/i.test(t) ? 'ONEHOT' : /\band\b/i.test(t) ? 'AND' : null }); if (lp.length) await runAll(lp); else await runAll(logicShift(/sparse|less|calm/i.test(t) ? 'break' : /busy|more|big|drop|chorus/i.test(t) ? 'drop' : 'verse', 'as asked')); }
+      if (/logic|boolean|\bxor\b|\band gate|\bor gate|one.?hot|compar|threshold|edge|note.?off|gate|flip|toggle|latch|count|divid|ratchet|roll|mask|timing|one.?shot|delay the/i.test(t)) { const lp = L.logicPack(p, { all: true, fn: /\bxor\b/i.test(t) ? 'XOR' : /one.?hot/i.test(t) ? 'ONEHOT' : /\band\b/i.test(t) ? 'AND' : null }); if (lp.length) await runAll(lp); else await runAll(logicShift(/sparse|less|calm/i.test(t) ? 'break' : /busy|more|big|drop|chorus/i.test(t) ? 'drop' : 'verse', 'as asked')); }
       if (!E.running) await run({ do: 'transport', run: true });
     }
     if (A.abort) return finish();
@@ -269,6 +291,7 @@
         }
         if (A.fixQueue.length) { await runAll(A.fixQueue.splice(0)); continue; }
         if (Mix.needs(E.L)) { await Mix.pass({ L: E.L, why: 'the balance drifted' }); continue; }
+        if (E.order.length > 26) await clearIdle('it has fallen silent');
         await shapeOnce();
         const pause = (2200 + rnd() * 3500) * (1 + p.tr.calm) * (1 - p.tr.chaos * 0.4);
         await UI.sleep(pause);
@@ -282,15 +305,16 @@
       }
     } else {
       A.stateName = 'Listening and tuning';
-      const n = p.mode === 'tweak' ? 6 : 5;
-      for (let i = 0; i < n && !A.abort; i++) { if (A.fixQueue.length) await runAll(A.fixQueue.splice(0)); if (Mix.needs(E.L)) await Mix.pass({ L: E.L, why: 'the balance drifted' }); await shapeOnce(i === 0 ? 'first listen' : null); await UI.sleep(800); }
+      // a few ideas, each judged over a phrase of four bars; what does not help is taken back
+      const n = p.mode === 'tweak' ? 3 : 2;
+      for (let i = 0; i < n && !A.abort; i++) { if (A.fixQueue.length) await runAll(A.fixQueue.splice(0)); if (Mix.needs(E.L)) await Mix.pass({ L: E.L, why: 'the balance drifted' }); await shapeOnce(i === 0 ? 'first listen' : 'second listen', { len: 4 }); await ai.settled(); }
       if (!A.abort) { A.think('Patch ready', A.songForm ? `Done. The ${p.genre} song keeps playing and I keep writing each next section while it loops. Ask for changes, or run a live set.` : `Done. The ${p.genre} patch keeps playing. Ask for changes like "make it darker" or "add the geiger counter", or run a live set.`); A.log('sys', 'patch ready'); }
     }
     finish();
   };
   function finish() {
     if (A.abort) { A.think('Stopped', 'You stopped the AI. The patch keeps playing as it is.'); A.log('sys', 'stopped by you'); }
-    A.sections = A.sections && !A.abort ? A.sections : A.sections; setBusy(false);
+    A.sections = A.sections && !A.abort ? A.sections : A.sections; A.trial = null; Copilot.withdraw(); setBusy(false);
   }
   A.stop = () => { A.abort = true; Song.stop(); };
   // ----- hooks for the self-critic (critic.js) -----

@@ -14,9 +14,8 @@
   };
   const MIXCH = { acid: 1, drums: 2, titan: 3, lead: 4, chip: 5, bodies: 6, vcfq: 7, fold: 7, geiger: 8 };
 
-  // Rae's rule: never any bell sounds. Bell-like settings the AI may not choose, from any source.
-  const BELLISH = { Bodies: { model: ['BELL', 'GLASS', 'TUBE'] }, Chip: { wave: ['METAL'] } };
-  const BANNED = (m, key, to) => !!BELLISH[m?.kind]?.[key]?.includes(String(to).toUpperCase());
+  // Rae's rule: never any bell sounds. rules.js names the settings the AI may not choose, from any source.
+  const BELLISH = SoundRules.NEVER, BANNED = (m, key, to) => SoundRules.banned(m?.kind, key, to);
   A.BELLISH = BELLISH;
   // the built-in modules: when a step needs one that was removed from the rack, it comes back first
   const CORE_MODS = { seq1: ['StepSeq', { name: 'Sequencer A', stripe: '#f2b632' }], seq2: ['StepSeq', { name: 'Sequencer B', stripe: '#3e8ef0' }], ent: ['Entropy'], drums: ['Drums'], acid: ['Analog', { model: 'ACID', name: 'Voice 303', stripe: '#f2b632' }], lead: ['Analog', { model: 'JOVE', name: 'Voice Poly', stripe: '#3e8ef0' }], geiger: ['Geiger'], titan: ['Titan'], chip: ['Chip'], bodies: ['Bodies'], slope: ['Slope'], fold: ['Fold'], vcfq: ['VCFQ'] };
@@ -35,7 +34,7 @@
           const m = E.mods[a.mod], p = m?.params[a.key];
           if (!p) { A.log('err', `skipped unknown knob ${esc(a.mod)}.${esc(a.key)}`); break; }
           if (p.locked) { A.log('sys', `left ${esc(m.name)} ${esc(p.label)} alone: you locked it`); break; }
-          if (BANNED(m, a.key, a.to)) { a = { ...a, to: m.kind === 'Chip' ? 'P25' : 'MARIMBA' }; A.log('sys', `no bells: ${esc(m.name)} gets ${a.to} instead`); }
+          if (BANNED(m, a.key, a.to)) { a = { ...a, to: SoundRules.instead(m.kind) }; A.log('sys', `no bells: ${esc(m.name)} gets ${a.to} instead`); }
           const n = normFor(p, a.to); if (n == null) { A.log('err', `skipped ${esc(a.mod)}.${esc(a.key)}: bad value`); break; }
           if (Math.abs(n - p.n) < 0.004) break;
           const before = p.display();
@@ -121,6 +120,7 @@
           const did = a.mod && E.mods[a.mod]?.INST ? a.mod : 'drums', m = E.mods[did]; if (!m) break;
           const bi = a.pat == null ? (m.view ?? m.cur) : patIx(a.pat); if (bi < 0) break;
           const rows = a.do === 'drumbank' ? Object.fromEntries(m.INST.map(ins => [ins, (a.rows || {})[ins] || ''])) : { [String(a.inst).toUpperCase()]: a.pattern };
+          if (/x/i.test(rows.CB || '') && SoundRules.cowbell(m)) { delete rows.CB; if (a.do === 'drums') break; } // never a cowbell
           const changed = [];
           for (const [ins, txt] of Object.entries(rows)) { const r = m.INST.indexOf(ins); if (r < 0) continue; const pat = String(txt || '').padEnd(16, '.').slice(0, 16); for (let s = 0; s < 16; s++) { const v = pat[s] === 'X' ? 2 : (pat[s] === 'x' || pat[s] === 'o') ? 1 : 0; if (v !== m.pats[bi][r][s]) changed.push([r, s, v]); } }
           if (!changed.length) break;
@@ -311,22 +311,42 @@
   function remember(x) { history.push({ ...x, g: group[x.h] || 0, name: groupName[x.h] || null, L: E.V, t: performance.now() }); if (history.length > 400) history.shift(); }
   // the opposite of undo: reward the AI's last move so it picks moves like it more often
   A.like = function () {
-    const last = [...history].reverse().find(x => x.name);
-    if (!last) { A.log('sys', 'the AI has not made a move yet to like'); return; }
-    const q = A.q[last.name] || { v: 0, n: 0 }; q.v += 0.35 * (1 - q.v); q.n++; A.q[last.name] = q; saveQ(); drawSkills();
-    A.log('sys', `you liked the AI's move "<b>${esc(last.name)}</b>": it will reach for it more often (value ${q.v.toFixed(2)})`);
+    const mv = A.moveLog[A.moveLog.length - 1]; if (!mv) { A.log('sys', 'the AI has not made a move yet to like'); return; }
+    const q = A.q[mv.name] || { v: 0, n: 0 }; q.v += 0.35 * (1 - q.v); q.n++; A.q[mv.name] = q; saveQ(); Taste.learn('move:' + mv.name, 1, mv.ctx, 0.45); drawSkills(); mv.liked = true;
+    A.log('sys', `you liked the AI's move "<b>${esc(mv.name)}</b>": it will reach for it more often in ${esc(ctxName(mv.ctx))}`);
   };
+  const ctxName = c => `${c.genre && c.genre !== '*' ? c.genre : 'any'} ${c.role && c.role !== '*' ? c.role + 's' : 'sections'}`;
+  A.ctxName = ctxName;
+  // ----- the move log: what each move changed, as a before and an after, so it can be heard both ways or put back -----
+  A.moveLog = [];
+  // runs a list as one named move and records exactly what it changed (what the song engine changed meanwhile is left out)
+  A.recordMove = async function (name, list, info = {}, h = 0) {
+    const H = Session.History, a = H.shot(); A.curMove = name; await runAll(list, h); const touched = new Set(), knobs = new Set(), data = new Set();
+    for (const x of list) { if (x.do === 'knob') knobs.add(x.mod + '.' + x.key); if (x.mod && !['knob', 'route'].includes(x.do)) data.add(x.mod); }
+    const ds = H.diff(a, H.shot()); for (const d of ds) { d.mods.forEach(m => touched.add(m.id)); d.params = d.params.filter(x => knobs.has(x.id + '.' + x.k) || touched.has(x.id) || (x.id.startsWith('mixer') && /^[ls]\d$/.test(x.k))); d.data = d.data.filter(x => data.has(x.id) || touched.has(x.id)); d.order = null; }
+    const keep = ds.filter(d => d.mods.length || d.params.length || d.data.length || d.cables.length);
+    const mv = { id: ++moveN, name, ds: keep, acts: list, ctx: A.context(), side: 'after', t: performance.now(), ...info }; if (!keep.length) return mv;
+    A.moveLog.push(mv); if (A.moveLog.length > 40) A.moveLog.shift(); return mv;
+  };
+  let moveN = 0;
+  // hear a recorded move without it ('before') or with it ('after')
+  A.moveSide = (mv, side) => { if (mv.side === side || mv.gone) return; Session.History.play(mv.ds, side === 'before' ? 'a' : 'b'); mv.side = side; };
+  A.takeBack = mv => { A.moveSide(mv, 'before'); mv.gone = true; A.moveLog = A.moveLog.filter(x => x !== mv); if (A.trial?.mv === mv) A.trial = null; };
   A.undo = function () {
-    const last = history[history.length - 1]; if (!last) { A.log('sys', 'nothing of the AI\'s to undo yet'); return; }
+    const mv = A.moveLog[A.moveLog.length - 1], last = history[history.length - 1];
+    if (mv && (!last || mv.t >= last.t - 1500 || last.name === mv.name)) {
+      A.takeBack(mv); while (history.length && history[history.length - 1].name === mv.name) history.pop();
+      const q = A.q[mv.name] || { v: 0, n: 0 }; q.v += 0.35 * (-1 - q.v); q.n++; A.q[mv.name] = q; saveQ(); Taste.learn('move:' + mv.name, -1, mv.ctx, 0.45); drawSkills();
+      A.log('sys', `you undid the AI's move "<b>${esc(mv.name)}</b>". It learned you did not like that here.`); return;
+    }
+    if (!last) { A.log('sys', 'nothing of the AI\'s to undo yet'); return; }
     const batch = []; while (history.length && history[history.length - 1].g === last.g) batch.push(history.pop());
     let n = 0;
     for (const x of batch) E.within(x.L, () => {
       if (x.kind === 'knob') { const p = E.mods[x.mod]?.params[x.key]; if (p) { p.setNorm(x.from); n++; } }
       else if (x.kind === 'patch') { const c = E.findCable(x.to.mod, x.to.port); if (c) E.disconnect(c); if (x.prev && E.mods[x.prev.from.mod]) E.connect(x.prev.from, x.prev.to); n++; }
     });
-    const name = batch.find(x => x.name)?.name;
-    if (name) { const q = A.q[name] || { v: 0, n: 0 }; q.v += 0.35 * (-1 - q.v); q.n++; A.q[name] = q; saveQ(); drawSkills(); }
-    A.log('sys', `you undid the AI's last move${name ? ` "<b>${esc(name)}</b>"` : ''}: ${n} change${n === 1 ? '' : 's'} put back${name ? '. It learned you did not like that move.' : ''}`);
+    A.log('sys', `you undid the AI's last step: ${n} change${n === 1 ? '' : 's'} put back`);
   };
   const isKnob = a => a && a.do === 'knob';
   function runAll(list, h = 0) {

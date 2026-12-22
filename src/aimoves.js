@@ -147,7 +147,7 @@
   // ----- variety: remember which instruments the AI has leaned on lately and favour the ones it has not -----
   const NEWER = { Chameleon: 1.7, Facet: 1.5, Helix: 1.4, Reel: 1.8, Titan: 1.3, Chip: 1.1, Bodies: 0.45 }; // Bodies is picked less on purpose (and never as a bell)
   let usage = {}; try { usage = JSON.parse(localStorage.getItem('patchmind.usage') || '{}'); } catch (e) { /* no storage */ }
-  const fresh = list => wpick(list.map(k => [k, (NEWER[k.split(':')[0]] ?? 1) / (1 + (usage[k] || 0) * 0.9)]));
+  const fresh = list => wpick(list.map(k => [k, (NEWER[k.split(':')[0]] ?? 1) / (1 + (usage[k] || 0) * 0.9) * Taste.weight('inst:' + k.split(':')[0], A.context())]));
   const used = k => { for (const x in usage) usage[x] *= 0.93; usage[k] = (usage[k] || 0) + 1; try { localStorage.setItem('patchmind.usage', JSON.stringify(usage)); } catch (e) { /* no storage */ } };
   A.usage = () => usage;
   // physical-model bodies: Rae never wants bell sounds, so the bell-like bodies (BELL, GLASS, TUBE) are banned outright
@@ -842,16 +842,15 @@
   };
 
   function score(name, mv, want) {
-    const fx = mv.fx, q = A.q[name]?.v || 0, p = A.prof;
+    const fx = mv.fx, p = A.prof, q = (A.q[name]?.v || 0) * 0.5 + Taste.value('move:' + name, A.context());
     let s = (fx.energy || 0) * want.energy * 2.4 + (fx.bright || 0) * want.bright * 2 + (fx.loud || 0) * want.loud * 1.6;
     s += (fx.chaos || 0) * (p.tr.chaos - 0.35) * 0.9 + (fx.novelty || 0) * want.bored + (fx.motion || 0) * (p.tr.chaos * 0.3 + want.energy * 0.6);
     s += q * 0.9 + rnd() * (0.35 + p.tr.chaos * 0.4);
     if (name === A.lastMove) s -= 0.6;
     return s;
   }
-  function errNow() { return Math.abs(target.energy - ears.energy) * 1.2 + Math.abs(target.bright - ears.bright) + Math.max(0, ears.rms - target.loud - 4) / 10 + (ears.rms < -55 && E.running ? 1 : 0); }
 
-  async function shapeOnce(reason) {
+  async function shapeOnce(reason, o = {}) {
     // modulation keeps the parts moving: every so often vary it, big when the energy is high, small when it is low
     const gap = (30000 - A.prof.tr.chaos * 12000 - A.prof.tr.aggression * 6000) * (0.8 + rnd() * 0.4);
     if (performance.now() - (A.lastModVar || 0) > gap) {
@@ -861,27 +860,44 @@
       if (!acts.length && modTargets().length >= 2 && E.order.length <= 28 && rnd() < 0.7) acts = L.modPack(A.prof);
       if (acts.length) { A.log('ear', `time for movement: a ${drama ? 'dramatic' : 'subtle'} modulation change`); A.curMove = drama ? 'lfo variation' : 'mod subtler'; await runAll(acts); return; }
     }
-    const want = { energy: target.energy - ears.energy, bright: target.bright - ears.bright, loud: (target.loud - ears.rms) / 12, bored: Math.min(1.2, (performance.now() - (A.lastNovel || 0)) / 40000) };
-    const cands = Object.entries(MOVES).filter(([name, mv]) => { if (A.blocked.has(name)) return false; try { return mv.ok(); } catch (e) { return false; } });
-    if (!cands.length) return;
-    cands.sort((a, b) => score(b[0], b[1], want) - score(a[0], a[1], want));
-    const [name, mv] = cands[0];
-    const e0 = errNow();
+    // one idea per phrase: while the last one is still being judged, only small gestures that come back by themselves
+    if (A.trial) {
+      const half = Judge.now() - A.trial.bar >= A.trial.len / 2 && !A.trial.gesture, g = half && rnd() < 0.5 && Object.keys(MOVES).filter(n => GESTURE.has(n) && !A.blocked.has(n) && ok(n)); if (g?.length) { A.trial.gesture = true; const n = wpick(g.map(x => [x, Taste.weight('move:' + x, A.context())])); A.log('ear', `a passing gesture: <b>${n}</b>`); await runAll(MOVES[n].make()); }
+      return;
+    }
+    const want = o.want || { energy: target.energy - ears.energy, bright: target.bright - ears.bright, loud: (target.loud - ears.rms) / 12, bored: Math.min(1.2, (performance.now() - (A.lastNovel || 0)) / 40000) };
+    const [name] = best(want, 1); if (!name) return;
+    const mv = MOVES[name];
+    // a change this big is yours to pick, if you asked for that: the performer offers directions and plays on
+    if (mv.fx.novelty >= 1 && !reason && Copilot.askFirst() && Copilot.offer()) return;
+    const goal = Math.abs(want.energy) > 0.12 ? (want.energy > 0 ? 'more energy' : 'less energy') : Math.abs(want.bright) > 0.12 ? (want.bright > 0 ? 'a brighter sound' : 'a darker sound') : want.bored > 0.7 ? 'something new, it has been the same for a while' : 'keep it moving';
     A.log('ear', `hears energy ${Math.round(ears.energy * 100)}% (want ${Math.round(target.energy * 100)}), brightness ${Math.round(ears.cent)}Hz → chooses <b>${name}</b>${reason ? ' · ' + esc(reason) : ''}`);
-    A.think(A.stateName || 'Performing', `Energy ${Math.round(ears.energy * 100)}% vs target ${Math.round(target.energy * 100)}%. Brightness ${Math.round(ears.bright * 100)}% vs ${Math.round(target.bright * 100)}%. Trying "${name}".`);
-    A.curMove = name;
-    await runAll(mv.make());
+    A.think(A.stateName || 'Performing', `Wants ${goal}. Trying "${name}" and listening to the next ${o.len || 8} bars before deciding whether it stays.`);
+    const before = Judge.last(8), rec = await A.recordMove(name, mv.make(), { goal, heard: { energy: ears.energy, bright: ears.bright }, want: { energy: target.energy, bright: target.bright } });
     if (mv.fx.novelty) A.lastNovel = performance.now();
-    A.lastMove = name; (A.movesSince = A.movesSince || []).push(name);
-    await UI.sleep(2600);
-    if (A.abort) return;
-    const e1 = errNow();
-    const r = clamp((e0 - e1) * 2 + (mv.fx.novelty ? 0.1 * A.prof.tr.chaos : 0) - (ears.clip ? 0.3 : 0), -1, 1);
-    const q = A.q[name] || { v: 0, n: 0 }; q.v += 0.25 * (r - q.v); q.n++; A.q[name] = q; saveQ(); drawSkills();
-    A.log('learn', `learned: "${name}" scored ${r >= 0 ? '+' : ''}${r.toFixed(2)} → value ${q.v.toFixed(2)}`);
+    A.lastMove = name; (A.movesSince = A.movesSince || []).push(name); Copilot.logMove(rec);
+    if (GESTURE.has(name) || !E.running) return;
+    A.trial = { mv: rec, name, before, bar: Judge.now(), len: o.len || 8, ctx: rec.ctx };
   }
+  const ok = n => { try { return MOVES[n].ok(); } catch (e) { return false; } };
+  // moves that undo themselves: heard as a moment, not judged as a phrase
+  const GESTURE = new Set(['delay throw', 'macro sweep', 'stutter fill', 'echo throw', 'space freeze', 'crush moment', 'spiral shift', 'dj scratch', 'dj loop roll', 'dj tape stop', 'dj reverse swell']);
+  // the moves that suit what is wanted, best first
+  function best(want, n = 1, not = () => false) { return Object.keys(MOVES).filter(k => !A.blocked.has(k) && !not(k) && ok(k)).map(k => [k, score(k, MOVES[k], want)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]); }
+  // when the phrase after a move is complete: score it against the phrase before, learn from it, and take back what hurt
+  Judge.onbar = () => {
+    const t = A.trial; if (!t) return; const after = Judge.bars.filter(b => b.n > t.bar); const changed = A.context().role !== t.ctx.role;
+    if (after.length < t.len && !(changed && after.length >= 3)) { if (changed) A.trial = null; return; }
+    A.trial = null; const r = Judge.verdict(t.before, after); t.mv.verdict = r; if (r == null) return;
+    const q = A.q[t.name] || { v: 0, n: 0 }; q.v += 0.25 * (r - q.v); q.n++; A.q[t.name] = q; saveQ(); Taste.learn('move:' + t.name, r, t.ctx, 0.2); drawSkills();
+    A.log('learn', `"${t.name}" over ${after.length} bars: ${Judge.words(r)} (${r >= 0 ? '+' : ''}${r.toFixed(2)}), filed under ${esc(A.ctxName(t.ctx))}`); Copilot.logMove(t.mv);
+    if (r < -0.3 && !t.mv.liked && !t.mv.gone && A.busy && !t.mv.ds.some(d => d.mods.length > 3)) { A.takeBack(t.mv); A.log('ear', `the phrase got worse with "<b>${t.name}</b>", so it is out again`); }
+  };
+  // wait until the phrase being judged is over (a finished design, not a performance)
+  const settled = async () => { while (A.trial && !A.abort && E.running) await UI.sleep(300); };
 
   Object.assign(ai, {
+    settled, best, score, GESTURE,
     routed, voiceCut, activeSeqs, CORE_IDS, variation, songify, WILD, PROC, fullFx, withFx, bodyModel, newLayer,
     helixPatch, chamPatch, facetPatch, weaveLayer, tumblerLayer, scribeLayer, nudge, drumsOn, freeIn, envTargets,
     freeCV, cvSources, grainSources, idleVoices, mixEnd, vocoderMods, vocoderNotes, duetId, routedSeq, leadOf, chanOf,

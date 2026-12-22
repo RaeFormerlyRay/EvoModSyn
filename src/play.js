@@ -128,6 +128,7 @@ const Play = (() => {
     if (P.midiState === 'on') { const n = Object.keys(P.map).length, r2 = h('div', 'poprow'); r2.append(B(P.learn ? 'Done learning' : 'Learn a knob', () => P.setLearnMode(!P.learn), P.learn ? 'primary' : ''), B('Forget all', () => { P.map = {}; saveMap(); redraw(); }), h('span', 'hint', `${n} knob${n === 1 ? '' : 's'} learned`)); p.append(r2); }
   }
   const btn = () => $('#keysbtn').classList.toggle('lit', P.on);
+  P.setKeys = on => { P.on = !!on; btn(); };
   Session.PANELS.keys = p => { box = p; draw(); };
   $('#keysbtn').onclick = e => { if (!P.on) { P.on = true; btn(); } Session.openPanel('keys', e.currentTarget); };
   return Object.assign(P, { noteOn, noteOff, keyOf, getTarget: target, voicing });

@@ -77,8 +77,11 @@ const Song = (() => {
     const half = !!G?.half || ['dubstep'].includes(S.p?.genre);
     for (const [id, part] of Object.entries(S.parts)) {
       let line;
+      const gst = G?.lead?.mel?.[role] || (role === 'drop' ? G?.lead?.mel?.chorus : null), nth = S.sections.slice(0, S.sections.indexOf(s)).filter(x => x.role === role).length;
       if (part === 'bass') line = T.bassLine(role, half, G);
       else if (part === 'arp') line = T.arpLine(role);
+      // the motif comes first; each section develops it (a genre whose lead is an arpeggio or a drone keeps that)
+      else if (AI.motif && !['arp16', 'long'].includes(gst)) { line = Motif.develop(AI.motif, role, { nth, final: s.final }); if (!S.hook && (role === 'chorus' || role === 'drop')) S.hook = line.notes; if (role === 'verse' && !S.verse) S.verse = line.notes; }
       else if (role === 'chorus' || role === 'drop') { line = T.melodyLine(role, { hook: S.hook, chaos: S.p?.tr.chaos, G }); if (!S.hook) S.hook = line.notes; line.idea = S.hook === line.notes ? 'the hook' : 'the hook, varied'; }
       else if (role === 'verse' && S.verse) { line = T.melodyLine(role, { hook: AI.variation(S.verse, 'B').notes, chaos: S.p?.tr.chaos, G }); line.idea = 'verse melody developed from verse 1'; }
       else if ((role === 'intro' || role === 'outro') && S.hook && R.lead === 'hint') { const n = S.hook.map((v, i) => i < 8 && v != null && rnd() < 0.6 ? v : null); line = { notes: n, accents: [], slides: [], idea: 'a fragment of the hook' }; }
@@ -121,6 +124,7 @@ SECTION: ${s.name} (role ${s.role}), ${s.bars} bars, energy ${Math.round(s.energ
 PARTS: ${partsTxt}. Drums are 16-step strings per instrument (x hit, X accent, . rest) from BD SD CP CH OH LT HT RS CB CY.
 EARLIER SECTIONS:
 ${prevTxt || 'none yet'}
+${AI.motif ? `THE MOTIF (the seed of every melody in this song; develop it here, do not replace it): steps ${AI.motif.s.join(',')} notes ${AI.motif.n.join(',')}` : ''}
 ${S.hook ? `THE HOOK (chorus lead, chord-relative): ${S.hook.map(v => v == null ? '.' : v).join(' ')}` : ''}
 Avoid sameness: do not copy earlier sections note for note unless it is the hook returning; vary rhythm and register.
 Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|4,"parts":{"<seqId>":{"notes":[16 chord-relative degrees or null],"accents":[],"slides":[]}},"drums":{"BD":"x...x...x...x...",...},"idea":"one sentence"}`;
@@ -412,6 +416,7 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
     while (!AI.abort && S.on && !S.done) {
       if (AI.fixQueue.length) { await AI.runAll(AI.fixQueue.splice(0)); continue; }
       if (Mix.needs(AI.viewTarget())) { await AI.toLayer(S.live); await Mix.pass({ L: E.L, why: 'new section, new balance' }); continue; }
+      if (E.order.length > 26) await AI.clearIdle('it has fallen silent');
       await AI.shapeOnce();
       await UI.sleep((2600 + rnd() * 3200) * (1 + p.tr.calm) * (1 - p.tr.chaos * 0.35));
     }

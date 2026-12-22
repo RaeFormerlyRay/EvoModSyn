@@ -435,13 +435,15 @@
     // rotating through the least-used ones so every design hears something different. Reuses the performer's own
     // "add ..." moves, so the new module is patched in properly and the performance keeps playing it.
     wildcards(p, n = 1) {
+      // modules whose catalogue tags match the brief's words come up a little more often
+      const words = new Set(`${p.task} ${p.persona} ${p.genre}`.toLowerCase().split(/[^a-z0-9]+/)), suits = kd => (Catalog.get(kd)?.tags || []).filter(t => words.has(t)).length * 0.6;
       const out = [], have = new Set(E.order.filter(id => E.cablesFrom(id).length || E.cables.some(c => c.to.mod === id)).map(id => E.mods[id].kind));
       for (let k = 0; k < n; k++) {
         const saved = A.lastAdd; A.lastAdd = 0; // the design is allowed to add straight away
         const cands = ai.WILD.filter(([mv, kd]) => !have.has(kd) && ai.MOVES[mv] && (() => { try { return ai.MOVES[mv].ok(); } catch (e) { return false; } })());
         A.lastAdd = saved;
         if (!cands.length) break;
-        const [mv, kd] = wpick(cands.map(x => [x, 1 / (1 + (ai.wildUse[x[1]] || 0))]));
+        const [mv, kd] = wpick(cands.map(x => [x, (1 + suits(x[1])) * Taste.weight('inst:' + x[1], { genre: p.genre, role: '*' }) / (1 + (ai.wildUse[x[1]] || 0))]));
         A.lastAdd = 0; let acts = []; try { acts = ai.MOVES[mv].make(); } catch (e) { console.error(e); } A.lastAdd = performance.now();
         if (!acts.length) continue;
         have.add(kd); for (const x in ai.wildUse) ai.wildUse[x] *= 0.85; ai.wildUse[kd] = (ai.wildUse[kd] || 0) + 1; try { localStorage.setItem('patchmind.wild', JSON.stringify(ai.wildUse)); } catch (e) { /* no storage */ }
@@ -452,7 +454,7 @@
     // ----- every sound through an effect (Rae 2026-11-28, directive 1B): any source still going straight into the mixer
     // gets a chorus, phaser, ensemble, echo, room or tape, chosen for its role and varied across the rack
     fxEvery(p) {
-      const acts = [], room = 25 - E.order.length; // leave room for the logic pack that follows (it adds 7 modules, the rack holds 32)
+      const acts = [], room = 28 - E.order.length; // leave room for the logic ideas that follow
       const bare = E.cables.filter(c => E.mods[c.to.mod]?.kind === 'Mixer' && !ai.PROC.has(E.mods[c.from.mod]?.kind) && E.mods[c.from.mod]);
       const seen = new Set(); bare.sort((a, b) => (a.from.mod === 'drums') - (b.from.mod === 'drums'));
       for (const c of bare) {
@@ -539,8 +541,22 @@
     // Logic makes a new drum line out of two rhythms (cutting in front of whatever already plays the drums' TRIG),
     // Edge turns a bass or lead line's note-offs into hits on Logic's third input, and Compare turns a slow LFO
     // into hits and a 0/1 switch. The song engine changes all three per section (see LOGIC_ROLE).
+    // One or two ideas per song, chosen for the genre, the personality and your taste, and only when they suit: each is
+    // something you can hear, not a module for its own sake. o.all patches every idea (when the brief asks for logic).
+    logicIdeas(p, o = {}) {
+      const g = p.genre || '', calm = p.tr.calm, ch = cha(p), ctx = { genre: g, role: '*' }, club = /techno|house|acid|dnb|jungle|dubstep|garage|trance|noise|experimental|trap/.test(g);
+      const I = [['third rhythm', ['Logic'], club ? 1.2 : 0.5, 'two rhythms combine into a third on the drums'], ['opening mask', ['Logic', 'Timing'], club ? 1.1 : 0.35, 'a step mask that opens as the song grows'], ['staircase', ['Count'], 0.9, 'a knob that climbs one step a bar through each phrase'],
+        ['every other bar', ['Count', 'Flip'], 0.8, 'something that switches on one bar and off the next'], ['note ends', ['Logic', 'Edge'], club ? 0.8 : 0.35, 'hits where the bass notes end'], ['crossing the line', ['Compare'], 0.5 + ch * 0.6, 'a slow wave that fires something as it crosses a line']];
+      if (o.all) return I;
+      // how many: calm or acoustic songs often need none
+      const n = /ambient|drone|jazz|gospel|classical|cinematic|folk|soul/.test(g) || calm > 0.6 ? (rnd() < 0.55 ? 0 : 1) : (rnd() < 0.12 ? 0 : 1) + (rnd() < 0.2 + ch * 0.45 ? 1 : 0), out = [], left = I.slice();
+      while (out.length < n && left.length) { const x = wpick(left.map(i => [i, i[2] * Taste.weight('logic:' + i[0], ctx) / (1 + (A.lastLogic || []).filter(k => k === i[0]).length)])); out.push(x); left.splice(left.indexOf(x), 1); }
+      return out;
+    },
     logicPack(p, o = {}) {
-      const acts = [], used = k => E.order.find(id => E.mods[id].kind === k && E.cablesFrom(id).length);
+      const ideas = L.logicIdeas(p, o), want = new Set(ideas.flatMap(i => i[1])); A.logicNow = ideas.map(i => i[0]); A.lastLogic = [...A.logicNow, ...(A.lastLogic || [])].slice(0, 6);
+      if (!ideas.length) { A.log('sys', 'no logic modules in this one: the song does not need them'); return []; }
+      const acts = [{ do: 'say', text: `Logic idea${ideas.length > 1 ? 's' : ''} for this song: ${ideas.map(i => i[3]).join('; ')}.` }], used = k => E.order.find(id => E.mods[id].kind === k && E.cablesFrom(id).length);
       const room = () => 32 - E.order.length - acts.filter(a => a.do === 'add').length;
       const seqs = ai.activeSeqs(), bassSeq = seqs.find(id => E.cablesFrom(id, 'NOTE').some(c => ['Titan', 'Analog'].includes(E.mods[c.to.mod]?.kind) && /titan|acid|bass/.test(c.to.mod))) || seqs[0];
       const calm = p.tr.calm, ag = agg(p);
@@ -548,7 +564,7 @@
       // knobs this pack drops a 0/1 or stepped level on, one each (modTargets() does not know about this plan yet)
       const taken = new Set(), knobFor = (not) => { const k = ai.modTargets().filter(([m, kk]) => !taken.has(m + '.' + kk) && !(not && not.test(m))).sort(() => rnd() - 0.5)[0]; if (k) taken.add(k[0] + '.' + k[1]); return k; };
       // 1. LOGIC: two rhythms in, a third out
-      if (!lg && ai.drumsOn() && room() >= 1) {
+      if (want.has('Logic') && !lg && ai.drumsOn() && room() >= 1) {
         lg = E.newId('logic');
         const ex = E.findCable('drums', 'TRIG'), exSrc = ex ? `${ex.from.mod}.${ex.from.port}` : null;
         const gates = seqs.filter(id => id !== bassSeq || seqs.length === 1).map(id => id + '.GATE');
@@ -567,7 +583,7 @@
       } else if (lg && !E.findCable(lg, 'C')) lgC = true;
       // 1b. TIMING: between Logic and the drums, a step mask that each section changes (and ratchet rolls for fills)
       let tm = used('Timing');
-      if (!tm && lgDrums && room() >= 1) {
+      if (want.has('Timing') && !tm && lgDrums && room() >= 1) {
         tm = E.newId('timing');
         acts.push({ do: 'say', text: 'Timing: the logic rhythm goes through a step mask on the 16ths before it reaches the drums. Verses thin it, choruses open it, fills turn it into ratchet rolls.' },
           { do: 'add', type: 'Timing', id: tm, why: 'a clock-controlled gate: only chosen steps pass' },
@@ -576,7 +592,7 @@
       } else if (tm && !E.findCable(tm, 'CLK')) tm = null;
       // 1c. COUNT: counts bars into phrases; STEP climbs across the phrase on a knob, DIV realigns the mask
       let cnt = used('Count');
-      if (!cnt && room() >= 1) {
+      if (want.has('Count') && !cnt && room() >= 1) {
         cnt = E.newId('count'); const k = knobFor(/^cmp|^count|^flip/);
         acts.push({ do: 'say', text: `Count: it counts bars into 4-bar phrases${k ? `, and its staircase raises ${E.mods[k[0]].name} ${E.mods[k[0]].params[k[1]].label} one step per bar` : ''}. Each section sets the phrase length.` },
           { do: 'add', type: 'Count', id: cnt, why: 'a bar counter: phrases, steps and divisions' }, P('clock.BAR', `${cnt}.CLK`, 'one count per bar'), K(cnt, 'n', '4', 'four-bar phrases'));
@@ -584,7 +600,7 @@
         if (tm) acts.push(P(`${cnt}.DIV`, `${tm}.RST`, 'the mask starts over on every phrase'));
       }
       // 1d. FLIP: one channel alternates every bar, the other every phrase; each flips a knob
-      if (!used('Flip') && room() >= 1) {
+      if (want.has('Flip') && !used('Flip') && room() >= 1) {
         const fl = E.newId('flip'), k1 = knobFor(/^cmp|^count|^flip/), k2 = cnt ? knobFor(/^cmp|^count|^flip/) : null;
         if (k1 || k2) {
           acts.push({ do: 'say', text: `Flip: a toggle that alternates every bar${cnt ? ' and another that alternates every phrase' : ''}, each switching a knob back and forth${k1 ? ` (${E.mods[k1[0]].name} ${E.mods[k1[0]].params[k1[1]].label})` : ''}.` },
@@ -595,7 +611,7 @@
         }
       }
       // 2. EDGE: the bass or lead line's note-offs (and onsets) become hits
-      if (!used('Edge') && bassSeq && room() >= 1) {
+      if (want.has('Edge') && !used('Edge') && bassSeq && room() >= 1) {
         const ed = E.newId('edge'), tgt = [lgC && `${lg}.C`, ai.freeIn('slope.TRIG') && E.mods.slope && 'slope.TRIG', E.mods.grains && ai.freeIn('grains.TRIG') && 'grains.TRIG'].filter(Boolean);
         if (tgt.length) {
           const to = tgt[0], port = to.endsWith('.C') ? 'FALL' : 'BOTH';
@@ -606,7 +622,7 @@
         }
       }
       // 3. COMPARE: a slow LFO crossing a line becomes hits and a 0/1 switch
-      if (!used('Compare') && room() >= 1) {
+      if (want.has('Compare') && !used('Compare') && room() >= 1) {
         let src = ai.cvSources().find(s => /^orbit|^attr|^swarm/.test(s)) || ai.cvSources()[0];
         if (!src && room() >= 2) {
           const ob = E.newId('orbit');
@@ -626,7 +642,7 @@
           if (knob) acts.push({ do: 'mod', from: `${cmp}.GT`, to: `${knob[0]}.${knob[1]}`, depth: ai.safeDepth(knob[0], knob[1], knob[2]), why: 'a 0/1 switch: up while the LFO is above the line' });
         }
       }
-      return acts;
+      return acts.length > 1 ? acts : [];
     }
   };
 

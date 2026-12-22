@@ -6,18 +6,25 @@ const AI = (() => {
   const A = { busy: false, abort: false, q: {}, prof: null, sections: null, startT: 0, endT: 0, claude: null };
 
   // ======================= LOGGING / CONSOLE UI =======================
-  const logEl = $('#log');
+  const logEl = $('#log'); let scrolling = false;
   const fmtT = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   A.log = (cls, html) => {
     const el = document.createElement('div'); el.className = cls;
     const t = A.startT ? fmtT((performance.now() - A.startT) / 1000) : '--:--';
     el.innerHTML = `<span class="t">${t}</span>${html}`; logEl.append(el);
     while (logEl.children.length > 300) logEl.firstChild.remove();
-    logEl.scrollTop = logEl.scrollHeight;
+    if (!scrolling) { scrolling = true; requestAnimationFrame(() => { scrolling = false; logEl.scrollTop = logEl.scrollHeight; }); } // once per frame: reading the height lays the whole page out
   };
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   A.think = (state, text) => { $('#aistate').textContent = state; if (text != null) $('#aitext').textContent = text; };
   const setBusy = b => { A.busy = b; if (!b) { UI.pinView = false; E.L = E.V; } $('#thought').classList.toggle('busy', b); $('#run').disabled = b; $('#stop').disabled = !b; if (!b) UI.handOff(); };
+
+  // where the music is right now: what taste and learning are filed under
+  A.context = () => {
+    const s = Song.on && Song.sections[Song.cur]; let role = s ? s.role : '*';
+    if (!s && A.sections && A.startT) { const f = (performance.now() - A.startT) / (A.endT - A.startT), c = A.sections.find(x => f >= x.start && f < x.start + x.frac); if (c) role = c.name.toLowerCase().replace(/[^a-z]/g, '') || '*'; }
+    return { genre: A.prof?.genre || '*', role };
+  };
 
   // ======================= LEARNED VALUES =======================
   try { A.q = JSON.parse(localStorage.getItem('patchmind.q') || '{}'); } catch (e) { A.q = {}; }

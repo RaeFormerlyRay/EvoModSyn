@@ -1,0 +1,47 @@
+// rules.js: Rae's sound rules, as code. The performer checks every design against them and the tests check every recipe.
+//   no bells, from any module · no cowbell · no shrill sounds that repeat · every sound source through an effect
+'use strict';
+const SoundRules = (() => {
+  // switch positions that ring like a bell, whatever the other knobs say
+  const NEVER = { Bodies: { model: ['BELL', 'GLASS', 'TUBE'] }, Chip: { wave: ['METAL'] }, Sympathy: { mode: ['METAL', 'GLASS'] } };
+  const INSTEAD = { Bodies: 'MARIMBA', Chip: 'P25', Sympathy: 'STRINGS' };
+  const banned = (kind, key, v) => !!NEVER[kind]?.[key]?.includes(String(v).toUpperCase());
+  const instead = kind => INSTEAD[kind];
+  // Settings that only ring together with others. Each test reads a module and returns a fix, [knob, position, why], or null.
+  const n = (m, k) => m.params[k]?.n ?? 0, c = (m, k) => String(m.params[k]?.choice);
+  const RINGS = {
+    // a plucked, strongly modulated sine at an odd ratio is what an FM bell is
+    Helix: m => c(m, 'env') === 'PLUCK' && n(m, 'fm') > 0.5 && n(m, 'decay') > 0.45 && !/^(1|2|1\/2|1:1|2:1)$/.test(c(m, 'ratio')) ? ['fm', 0.35, 'less FM: a long pluck at that ratio rings like a bell'] : null,
+    Chameleon: m => c(m, 'engine') === 'FM' && c(m, 'env') === 'PLUCK' && n(m, 'harm') > 0.55 && n(m, 'timbre') > 0.35 && n(m, 'decay') > 0.4 ? ['timbre', 0.25, 'less FM: it was turning into a bell'] : null,
+    Facet: m => n(m, 'bright') > 0.7 && n(m, 'sus') < 0.3 && n(m, 'd1') > 0.55 && m.params.oct.value >= 3 ? ['bright', 0.45, 'a bright, high FM pluck rings like a bell'] : null,
+    Vellum: m => c(m, 'engine') === 'FM' && n(m, 'pitch') > 0.7 && n(m, 'decay') > 0.6 ? ['decay', 0.4, 'a short snare, not a bell'] : null,
+    VCFQ: m => n(m, 'q') > 0.88 && n(m, 'freq') > 0.55 ? ['q', 0.6, 'a resonance that high whistles'] : null,
+    Analog: m => n(m, 'res') > 0.85 && n(m, 'cutoff') > 0.7 ? ['res', 0.5, 'a resonant peak this high screams'] : null,
+    Bode: m => c(m, 'mode') === 'RING' && n(m, 'mix') > 0.5 && Math.abs(n(m, 'shift') - 0.5) > 0.2 ? ['mix', 0.3, 'ring modulation this strong turns notes into bells'] : null
+  };
+  const cowbell = m => m?.kind === 'Drums' && !(typeof Samples !== 'undefined' && Samples.isKit(m.params.kit.choice));
+  // everything in a rack that breaks a rule: [{ mod, rule, why, fix }]; a fix is a performer action. `heard(id)` says
+  // whether a module can be heard, `E` is the engine (its current layer is checked).
+  function check(E, heard = id => E.cables.some(x => x.from.mod === id)) {
+    const out = [], add = (mod, rule, why, fix) => out.push({ mod, rule, why, fix });
+    for (const id of E.order) {
+      const m = E.mods[id]; if (!heard(id)) continue;
+      for (const [k, bad] of Object.entries(NEVER[m.kind] || {})) if (bad.includes(c(m, k))) add(id, 'bell', `${m.name} is set to ${c(m, k)}`, { do: 'knob', mod: id, key: k, to: INSTEAD[m.kind], why: 'no bells' });
+      const r = RINGS[m.kind]?.(m); if (r) add(id, 'ring', `${m.name}: ${r[2]}`, { do: 'knob', mod: id, key: r[0], to: r[1], why: r[2] });
+      if (m.kind === 'Drums') {
+        // the sampled kits have a shaker or a tambourine in the cowbell's lane: only the synthesised kits ring there
+        const cb = cowbell(m) ? m.INST.indexOf('CB') : -1;
+        if (cb >= 0) m.pats.forEach((p, i) => { if (p[cb].some(Boolean)) add(id, 'cowbell', `${m.name} plays the cowbell in pattern ${'ABCDEFGH'[i]}`, { do: 'drums', mod: id, inst: 'CB', pat: 'ABCDEFGH'[i], pattern: '................', why: 'no cowbell' }); });
+        if (cb >= 0) for (const k of ['trigv']) if (c(m, k) === 'CB' && E.findCable(id, 'TRIG')) add(id, 'cowbell', `${m.name}'s trigger input plays the cowbell`, { do: 'knob', mod: id, key: k, to: 'RS', why: 'no cowbell' });
+      }
+      if (m.kind === 'StepSeq' && +m.params.oct.choice >= 6 && E.cablesFrom(id, 'NOTE').length) add(id, 'shrill', `${m.name} plays in the top octave`, { do: 'knob', mod: id, key: 'oct', to: '5', why: 'out of the piercing top octave' });
+      if ((m.kind === 'Chip' || m.kind === 'Bodies') && m.params.oct.value >= m.params.oct.steps.length - 1) add(id, 'shrill', `${m.name} is two octaves up`, { do: 'knob', mod: id, key: 'oct', to: '1', why: 'too high, it would whistle' });
+    }
+    return out;
+  }
+  // sources that reach a mixer without passing through any effect
+  const SOURCES = new Set(['Analog', 'Titan', 'Chip', 'Bodies', 'Reel', 'Sampler', 'Helix', 'Facet', 'Mantle', 'Chameleon', 'Cubit', 'Tangle', 'Drums', 'SC808', 'Vellum']);
+  const dry = E => E.cables.filter(x => E.mods[x.to.mod]?.kind === 'Mixer' && SOURCES.has(E.mods[x.from.mod]?.kind)).map(x => x.from.mod);
+  return { NEVER, cowbell, banned, instead, check, dry, SOURCES };
+})();
+if (typeof module !== 'undefined') module.exports = SoundRules;

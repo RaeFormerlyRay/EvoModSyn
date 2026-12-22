@@ -67,12 +67,18 @@
       <select id="layermode" aria-label="Which layers the AI may use" title="Which layers the AI may use"><option value="a" selected>AI uses Layer A only</option><option value="ab">AI uses Layers A + B</option></select>
       <label class="check"><input type="checkbox" id="automix" checked> Auto-mix</label>
       <button class="btn" type="button" id="mixnow">Mix now</button>
-      <button class="btn" type="button" id="likeai" title="Tell the AI its last move was good; it will make moves like it more often">Good move</button>
-      <button class="btn" type="button" id="undoai" title="Put back the AI's last move; it learns you did not like it">Undo AI move</button>
     </div>
     <div class="row">
       <button class="btn primary grow" id="run">Perform</button>
       <button class="btn stop" id="stop" disabled>Stop AI</button>
+    </div>
+    <div class="duo">
+      <h2>Work on it together</h2>
+      <div class="row"><button class="btn grow" type="button" id="morelike" title="This passage is good: the AI remembers its sounds and moves for this genre and section">More like this</button><button class="btn grow" type="button" id="lesslike" title="This passage is not good: the AI steers away from it">Less like this</button></div>
+      <div class="row"><button class="btn grow" type="button" id="ideas" title="Two or three directions, each with a four-bar preview">Give me ideas</button><button class="btn" type="button" id="abtest" title="The AI makes a second version; you say which is better">A or B</button><button class="btn" type="button" id="fours" title="You play four bars, the AI answers with four">Trade fours</button></div>
+      <div class="foursay" id="foursay" role="status" hidden></div>
+      <div class="row"><button class="btn" type="button" id="likeai" title="Tell the AI its last move was good; it will make moves like it more often">Good move</button><button class="btn" type="button" id="undoai" title="Put back the AI's last move; it learns you did not like it">Undo AI move</button><label class="check" title="Before a big change, the AI shows two or three directions and plays on while you choose"><input type="checkbox" id="askfirst" checked> Ask first</label></div>
+      <p class="hint" id="taste"></p>
     </div>
     <div class="row">
       <label class="check"><input type="checkbox" id="twohands" checked> Two hands</label>
@@ -119,6 +125,7 @@
       <h2>Performance log</h2>
       <div class="log" id="log" aria-live="polite"></div>
     </div>
+    <div class="choice" id="choice" role="group" aria-label="Your choice" hidden></div>
   </aside>
 
   <div class="stage">
@@ -206,6 +213,10 @@
 <script src="src/cdj.js"></script>
 <script src="src/duet.js"></script>
 <script src="src/theory.js"></script>
+<script src="src/rules.js"></script>
+<script src="src/motif.js"></script>
+<script src="src/taste.js"></script>
+<script src="src/judge.js"></script>
 <script src="src/ai.js"></script>
 <script src="src/ailisten.js"></script>
 <script src="src/aihands.js"></script>
@@ -223,6 +234,7 @@
 <script src="src/session.js"></script>
 <script src="src/play.js"></script>
 <script src="src/scenes.js"></script>
+<script src="src/copilot.js"></script>
 <script src="src/browse.js"></script>
 <script src="src/rackview.js"></script>
 <script src="src/patedit.js"></script>

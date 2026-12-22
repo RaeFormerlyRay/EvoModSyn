@@ -56,6 +56,8 @@
     });
   }
   setInterval(listen, 200);
+  // the phrase judge (judge.js) hears the same thing; a bar's signature is what its patterns hold, so it can tell a loop from a change
+  setTimeout(() => Judge.start(E, ears, target, () => E.order.map(id => { const m = E.mods[id]; return m.pats?.[m.cur] ? m.cur + JSON.stringify(m.pats[m.cur]) : ''; }).join() + E.cables.length + E.order.reduce((s, id) => s + E.mods[id].paramOrder.reduce((t, k) => t + (E.mods[id].params[k].n * 20 | 0), 0), 0)), 0);
 
   Object.assign(ai, { ears, target });
 })();
