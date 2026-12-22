@@ -224,6 +224,24 @@ class Inliner:
         tag = '_%s%d' % (name[:6], self.n)
         pre = []
         mp = {}
+        # a function that is only 'return expr;' becomes that expression in place
+        # (fewer lines and locals for gen~ to compile). A parameter used more than
+        # once gets a temporary unless its argument is a plain name or number.
+        if len(body) == 1 and body[0][0] == 'return' and not self.has_call(body[0][1]):
+            expr = body[0][1]
+            uses = {}
+            for mm in IDENT.finditer(expr):
+                uses[mm.group(0)] = uses.get(mm.group(0), 0) + 1
+            for p, a in zip(params, args):
+                if IDENT.fullmatch(a) or NUMBER.match(a):
+                    mp[p] = a
+                elif uses.get(p, 0) <= 1 and 'noise' not in a:
+                    mp[p] = '(' + a + ')'
+                else:
+                    t = p + tag
+                    pre.append(('simple', '%s = %s' % (t, a)))
+                    mp[p] = t
+            return pre, '(' + rename(expr, mp) + ')'
         for p, a in zip(params, args):
             if IDENT.fullmatch(a) or NUMBER.match(a):
                 mp[p] = a
