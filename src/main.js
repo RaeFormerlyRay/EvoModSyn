@@ -17,7 +17,7 @@
   // wipe everything back to a blank rack: Layer B emptied, every added module removed, every core module rebuilt
   // with empty patterns, no cables, no song or harmony. zero: also turn every knob all the way down (bipolar knobs
   // to centre). Selector switches and the tempo stay at their defaults, since "down" has no meaning for them.
-  function wipe(zero) {
+  function wipe(zero, keep) { // keep: module kinds that stay (accompaniment keeps your Duet and decks)
     Song.stop?.();
     E.layers.forEach(Ly => { Ly.harmony = []; });
     if (E.hasLayer(1)) Layers.clear(1);
@@ -26,13 +26,13 @@
     if (E.V !== 0 || E.L !== 0) UI.showLayer(0);
     E.within(0, () => {
       E.clearCables();
-      for (const id of [...E.order]) if (E.mods[id].kind !== 'Tape') UI.removeModule(id, true);
+      for (const id of [...E.order]) if (E.mods[id].kind !== 'Tape' && !keep?.has(E.mods[id].kind)) UI.removeModule(id, true);
     });
     Layers.load(0, PRISTINE);
     let n = 0;
     if (zero) E.within(0, () => {
       for (const id of E.order) {
-        const m = E.mods[id]; if (m.kind === 'Tape') continue;
+        const m = E.mods[id]; if (m.kind === 'Tape' || keep?.has(m.kind)) continue;
         for (const k of m.paramOrder) {
           const p = m.params[k];
           if (p.steps || (m.kind === 'Clock' && k === 'bpm')) continue; // switches and tempo stay at their defaults
