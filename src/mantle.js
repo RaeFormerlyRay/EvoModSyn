@@ -70,12 +70,12 @@ const Mantle = (() => {
     m.p('drift', { label: 'Drift', def: 0.3, fmt: pct });
     m.p('breath', { label: 'Breathe', def: 0.45, fmt: pct });
     m.p('rate', { label: 'Breath Rate', min: 0.01, max: 0.4, curve: 'exp', def: 0.35, fmt: v => (1 / v).toFixed(1) + 's' });
-    m.p('tone', { label: 'Tone', min: 150, max: 4000, curve: 'exp', def: 0.45, fmt: hz, apply: v => { smooth(lpf.frequency, v, 0.2); smooth(airBP.frequency, v * 0.8, 0.2); } });
-    m.p('air', { label: 'Air', def: 0.12, fmt: pct, apply: v => smooth(airG.gain, v * v * 0.25, 0.2) });
-    m.p('sub', { label: 'Sub', def: 0.25, fmt: pct, apply: v => smooth(subG.gain, v * 0.28, 0.2) });
+    m.p('tone', { label: 'Tone', min: 150, max: 4000, curve: 'exp', def: 0.45, fmt: hz, ar: v => [[lpf.frequency, v, 0.2], [airBP.frequency, v * 0.8, 0.2]] });
+    m.p('air', { label: 'Air', def: 0.12, fmt: pct, ar: v => [[airG.gain, v * v * 0.25, 0.2]] });
+    m.p('sub', { label: 'Sub', def: 0.25, fmt: pct, ar: v => [[subG.gain, v * 0.28, 0.2]] });
     m.p('glide', { label: 'Glide', min: 0.1, max: 8, curve: 'exp', def: 0.5, fmt: secs });
     m.p('spread', { label: 'Width', def: 0.6, fmt: pct, apply: panAll });
-    m.p('level', { label: 'Level', def: 0.6, fmt: pct, apply: v => smooth(out.gain, v * 0.75, 0.1) });
+    m.p('level', { label: 'Level', def: 0.6, fmt: pct, ar: v => [[out.gain, v * 0.75, 0.1]] });
 
     // control rate: follow the song's chord, breathe each voice, wander the tuning (about ten times a second)
     m.tick = function (t0, horizon) {

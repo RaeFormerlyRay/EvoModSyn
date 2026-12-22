@@ -650,14 +650,20 @@ const UI = (() => {
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { const k = e.target.dataset.layer + ':' + e.target.dataset.mod; if (e.isIntersecting) onScreen.add(k); else onScreen.delete(k); }), { rootMargin: '120px' }) : null;
   U.watchModule = el => { if (io) io.observe(el); else onScreen.add(el.dataset.layer + ':' + el.dataset.mod); };
   U.unwatchModule = el => { if (io) io.unobserve(el); onScreen.delete(el.dataset.layer + ':' + el.dataset.mod); };
-  let fn = 0, lastT = 0;
+  let fn = 0, lastT = 0, turn = 0;
   function frame(t) {
     requestAnimationFrame(frame);
     E.flushUI();
     drawAllCables(); drawModRings();
     const every = E.ctx.state === 'running' ? 30 : 120; // ms between display redraws
     if (t - lastT < every) return; lastT = t; fn++;
-    for (const f of U.animated) if (vis(f._layer) && onScreen.has(f._layer + ':' + f._mod)) { try { f(); } catch (e) { console.error(e); } }
+    // at most 7 ms of drawing per pass: when a rack has more displays than that, they take turns, so a busy screen
+    // slows its own pictures down and never the music
+    const t0 = performance.now(), A = U.animated; let n = A.length;
+    while (n-- > 0) {
+      const f = A[turn = (turn + 1) % A.length];
+      if (vis(f._layer) && onScreen.has(f._layer + ':' + f._mod)) { try { f(); } catch (e) { console.error(e); } if (performance.now() - t0 > 7) break; }
+    }
   }
 
   // cable visibility

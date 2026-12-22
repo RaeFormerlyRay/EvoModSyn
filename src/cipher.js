@@ -43,12 +43,12 @@ const Cipher = (() => {
     m.p('shift', { label: 'Shift', min: 0.5, max: 2, curve: 'exp', def: 0.5, fmt: v => '×' + v.toFixed(2), apply: setBands });
     m.p('q', { label: 'Sharp', min: 2, max: 14, curve: 'exp', def: 0.55, fmt: v => 'Q ' + v.toFixed(1), apply: setBands });
     m.p('react', { label: 'React', min: 4, max: 60, curve: 'exp', def: 0.55, fmt: v => Math.round(v) + 'Hz', apply: setBands });
-    m.p('hiss', { label: 'Hiss', def: 0.25, fmt: pct, apply: v => smooth(nAmt.gain, v * 6) });
-    m.p('int', { label: 'Voice', def: 0.7, fmt: pct, apply: v => smooth(intBus.gain, v * 0.8) });
+    m.p('hiss', { label: 'Hiss', def: 0.25, fmt: pct, ar: v => [[nAmt.gain, v * 6, 0.03]] });
+    m.p('int', { label: 'Voice', def: 0.7, fmt: pct, ar: v => [[intBus.gain, v * 0.8, 0.03]] });
     m.p('wave', { label: 'Wave', steps: ['SAW', 'PULSE', 'BUZZ'], def: 0 });
     m.p('oct', { label: 'Octave', steps: [-1, 0, 1], def: 0.5 });
-    m.p('tone', { label: 'Tone', min: 1500, max: 7000, curve: 'exp', def: 0.7, fmt: hz, apply: v => smooth(tone.frequency, v) });
-    m.p('dry', { label: 'Dry', def: 0, fmt: pct, apply: v => smooth(dry.gain, v * 0.8) });
+    m.p('tone', { label: 'Tone', min: 1500, max: 7000, curve: 'exp', def: 0.7, fmt: hz, ar: v => [[tone.frequency, v, 0.03]] });
+    m.p('dry', { label: 'Dry', def: 0, fmt: pct, ar: v => [[dry.gain, v * 0.8, 0.03]] });
     // Freeze: cut the bands loose from the talker and hold each at its current opening, so the voice sings one vowel
     const buf32 = new Float32Array(32);
     m.freeze = function (on) {
@@ -61,7 +61,7 @@ const Cipher = (() => {
       });
     };
     m.p('hold', { label: 'Freeze', steps: ['OFF', 'ON'], def: 0, apply: v => { if (m.bands && !!v !== !!m.frozen) m.freeze(!!v); } });
-    m.p('level', { label: 'Level', def: 0.7, fmt: pct, apply: v => smooth(out.gain, v * 1.3) });
+    m.p('level', { label: 'Level', def: 0.7, fmt: pct, ar: v => [[out.gain, v * 1.3, 0.03]] });
     // the built-in carrier: up to four saw (or pulse, or buzz) voices, each a slightly detuned pair
     const PW = ctx.createPeriodicWave(new Float32Array(32), Float32Array.from({ length: 32 }, (_, h) => h % 2 ? 1 / h : 0)); // square-ish
     const BZ = ctx.createPeriodicWave(new Float32Array(32), Float32Array.from({ length: 32 }, (_, h) => h ? 1 / Math.sqrt(h) : 0)); // bright buzz, rich in highs for the bands

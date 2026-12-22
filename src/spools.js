@@ -24,12 +24,11 @@ const Spools = (() => {
     const inp = gain(1), dry = gain(0), bus = gain(1), tone = ctx.createBiquadFilter(), hp = ctx.createBiquadFilter(), out = gain(0.8), tap = ctx.createAnalyser();
     tone.type = 'lowpass'; tone.Q.value = 0.3; hp.type = 'highpass'; hp.frequency.value = 60; tap.fftSize = 512;
     inp.connect(dry); dry.connect(out); bus.connect(hp); hp.connect(tone); tone.connect(out); out.connect(tap);
-    const sp = ctx.createScriptProcessor(2048, 1, 1), rec = gain(1); inp.connect(rec); rec.connect(sp); sp.connect(E.layers[E.L].sink);
-    sp.onaudioprocess = ev => {
-      if (m.disposed) { sp.onaudioprocess = null; try { sp.disconnect(); rec.disconnect(); } catch (e) { /* gone */ } return; }
-      const d = ev.inputBuffer.getChannelData(0); for (let i = 0; i < d.length; i++) { ring[w] = d[i]; w = (w + 1) % N; }
-      m.wTime = ctx.currentTime; m.w = w;
-    };
+    m.dispose = AudioThread.tap(inp, ([d], t) => {
+      if (m.disposed) return;
+      for (let i = 0; i < d.length; i++) { ring[w] = d[i]; w = (w + 1) % N; }
+      m.wTime = t; m.w = w;
+    }, { sink: E.layers[E.L].sink });
     m.w = 0; m.wTime = 0; m.tap = tap;
     // wow: one slow LFO bends the pitch of every loop a little (each loop gets it through its own depth)
     const wow = ctx.createOscillator(); wow.frequency.value = 0.35; wow.start(); const wowG = gain(0); wow.connect(wowG);
@@ -73,10 +72,10 @@ const Spools = (() => {
     m.p('refresh', { small: true, label: 'Refresh', def: 0.15, fmt: v => Math.round(v * 100) + '%/bar' });
     m.p('hold', { label: 'Hold', steps: ['NEVER', 'BREAKS'], def: 1, small: true }); // stop refreshing in the song's breaks
     m.p('degrade', { small: true, label: 'Degrade', def: 0, fmt: pct }); // how much of the old take each refresh keeps
-    m.p('wow', { small: true, label: 'Wow', def: 0.25, fmt: pct, apply: v => smooth(wowG.gain, v * 18) });
-    m.p('tone', { small: true, label: 'Tone', min: 400, max: 6000, curve: 'exp', def: 0.55, fmt: hz, apply: v => smooth(tone.frequency, v) });
-    m.p('dry', { small: true, label: 'Dry', def: 0, fmt: pct, apply: v => smooth(dry.gain, v) });
-    m.p('level', { small: true, label: 'Level', def: 0.75, fmt: pct, apply: v => smooth(out.gain, v * 1.5) });
+    m.p('wow', { small: true, label: 'Wow', def: 0.25, fmt: pct, ar: v => [[wowG.gain, v * 18, 0.05]] });
+    m.p('tone', { small: true, label: 'Tone', min: 400, max: 6000, curve: 'exp', def: 0.55, fmt: hz, ar: v => [[tone.frequency, v, 0.05]] });
+    m.p('dry', { small: true, label: 'Dry', def: 0, fmt: pct, ar: v => [[dry.gain, v, 0.05]] });
+    m.p('level', { small: true, label: 'Level', def: 0.75, fmt: pct, ar: v => [[out.gain, v * 1.5, 0.05]] });
     m.inAudio('IN', inp, 'audio to loop (every loop records from here)');
     m.pos = -1; m.bars = 0;
     m.inEvent('CLK', function (e) {

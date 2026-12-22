@@ -199,11 +199,11 @@ const Duet = (() => {
 
     m.p('src', { label: 'Source', steps: ['INTERFACE', 'PATCH', 'BOTH'], def: 0, apply: (v, p) => { const c = p.choice; smooth(micGate.gain, c !== 'PATCH' ? 1 : 0); smooth(patchGate.gain, c !== 'INTERFACE' ? 1 : 0); m.ui?.paint?.(); } });
     m.p('chan', { label: 'Input', steps: ['1', '2', '1+2'], def: 0, apply: (v, p) => { const c = p.choice; smooth(chSel[0].gain, c === '2' ? 0 : c === '1+2' ? 0.7 : 1); smooth(chSel[1].gain, c === '1' ? 0 : c === '1+2' ? 0.7 : 1); } });
-    m.p('gain', { label: 'Gain', min: 0.25, max: 8, curve: 'exp', def: 0.5, fmt: v => (20 * Math.log10(v) >= 0 ? '+' : '') + Math.round(20 * Math.log10(v)) + 'dB', apply: v => smooth(pre.gain, v) });
+    m.p('gain', { label: 'Gain', min: 0.25, max: 8, curve: 'exp', def: 0.5, fmt: v => (20 * Math.log10(v) >= 0 ? '+' : '') + Math.round(20 * Math.log10(v)) + 'dB', ar: v => [[pre.gain, v, 0.03]] });
     m.p('sens', { label: 'Sens', def: 0.55, fmt: pct });
     m.p('kind', { label: 'Listen to', steps: ['AUTO', 'GUITAR', 'SYNTH', 'TRACK'], def: 0, apply: (v, p) => { const K = C.KINDS[p.choice]; node?.port.postMessage({ w: [K.wl, K.wh] }); fbState?.weights(K.wl, K.wh); } });
     m.p('feel', { label: 'Feel', steps: ['HALF', 'AUTO', 'DOUBLE'], def: 0.5 });
-    m.p('thru', { label: 'Thru', def: 0, fmt: pct, apply: v => smooth(thru.gain, v * 0.9) });
+    m.p('thru', { label: 'Thru', def: 0, fmt: pct, ar: v => [[thru.gain, v * 0.9, 0.03]] });
     // the reaction toggles (the AI reads these; SYNC, CHORDS and START also act on their own)
     m.p('sync', { label: 'BPM sync', steps: OO, def: 1 });
     m.p('fkey', { label: 'Key', steps: OO, def: 1 });

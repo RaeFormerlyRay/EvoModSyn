@@ -73,9 +73,9 @@ const Facet = (() => {
     m.p('atk', { label: 'Attack', min: 0.001, max: 1.5, curve: 'exp', def: 0.1, fmt: secs });
     m.p('sus', { label: 'Sustain', def: 0.5, fmt: pct });
     m.p('rel', { label: 'Release', min: 0.02, max: 3, curve: 'exp', def: 0.3, fmt: secs });
-    m.p('tone', { label: 'Tone', min: 300, max: 7000, curve: 'exp', def: 0.6, fmt: hz, apply: v => smooth(tone.frequency, v) });
+    m.p('tone', { label: 'Tone', min: 300, max: 7000, curve: 'exp', def: 0.6, fmt: hz, ar: v => [[tone.frequency, v, 0.03]] });
     m.p('oct', { label: 'Octave', steps: [-2, -1, 0, 1], def: 1 / 3 });
-    m.p('level', { label: 'Level', def: 0.65, fmt: pct, apply: v => smooth(out.gain, v * 0.9) });
+    m.p('level', { label: 'Level', def: 0.65, fmt: pct, ar: v => [[out.gain, v * 0.9, 0.03]] });
     m.alg = () => ALGS.find(a => a.name === m.params.alg.choice) || ALGS[0];
     // drop a voice quickly (stealing) or at its release time
     const kill = (v, t, tc) => { for (const o of v.ops) { o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, tc); try { o.osc.stop(t + tc * 6 + 0.02); } catch (e) { } } v.end = t + tc * 6; };

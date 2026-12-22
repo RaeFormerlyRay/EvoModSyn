@@ -98,11 +98,11 @@ const Crate = (() => {
     m.p('chop', { label: 'Chop by', steps: ['STEP', 'NOTE'], def: 0 });
     m.p('fit', { label: 'Fit', steps: ['TEMPO', 'OFF'], def: 0 });
     m.p('rev', { label: 'Reverse', steps: ['OFF', 'ON'], def: 0 });
-    m.p('tone', { label: 'Tone', min: 150, max: 18000, curve: 'exp', def: 0.86, fmt: hz, apply: v => smooth(filt.frequency, v) });
+    m.p('tone', { label: 'Tone', min: 150, max: 18000, curve: 'exp', def: 0.86, fmt: hz, ar: v => [[filt.frequency, v, 0.02]] });
     const shape = () => { const dr = m.v('drive') || 0, du = m.v('dust') || 0; sh.curve = du > 0.02 ? dustCurve(Math.round(16 - du * 10), Math.round(dr * 20) / 20) : DSP.curveTanh(dr * 0.8); };
     m.p('drive', { label: 'Drive', def: 0, fmt: pct, apply: () => shape() });
     m.p('dust', { label: 'Dust', def: 0, fmt: pct, apply: v => { shape(); smooth(filt.Q, 0.5 + v * 2); } });
-    m.p('level', { label: 'Level', def: 0.7, fmt: pct, apply: v => smooth(out.gain, v) });
+    m.p('level', { label: 'Level', def: 0.7, fmt: pct, ar: v => [[out.gain, v, 0.02]] });
     m.inEvent('NOTE', function (e) { if (e.kind === 'note') this.play(e); else this.play({ ...e, midi: 60, deg: 0, dur: 0.25 }); }, 'notes (KEYS: pitch · CHOP: the slice · SHOTS: which one)');
     m.inEvent('TRIG', function (e) { this.play({ time: e.time, midi: 60, deg: 0, pos: e.step != null ? e.step % 16 : undefined, vel: e.vel ?? 0.85, dur: e.dur ?? 0.3 }); }, 'trigger (a clock here plays a break in order)');
     m.inAudio('TONE', toneCV, 'tone CV'); m.ins.TONE.jt = 'cv';
