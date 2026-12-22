@@ -395,3 +395,10 @@ Tests: `npm test`. The logic tests cover every FLIP mode's transition table, COU
 - **Bounce**, inspired by Templo Devices' 4 Track, is a four-track loop recorder. REC records 1, 2, 4 or 8 bars from the next bar line, and the track then loops in time, forwards or backwards, through a little tape colour.
 - When the rack is working hard, the AI **bounces** a looping part to tape and removes the original voice and its effects. The music stays the same and the CPU load drops.
 - **Dial Transpose** shifts the whole chord progression up or down the scale. Everything that follows Dial's harmony moves with it, and the AI can do it as a key change.
+
+## Palm touch pads (daily run, 22 December 2026)
+
+- **Palm**, inspired by a request on r/modular for touch pads that hold voltages (like cre8audio Cellz), is a 4×4 grid of pads. Drag up or down on a pad to set its height, click to press it, and right-click to skip it.
+- **SEQ** mode walks the pads on the clock along a path (rows, snake, spiral, diagonal or random). Each height is a note of the scale, and pressing a pad makes the walk jump there. **KEYS** mode plays each pad as a scale note. **CV** mode sends the pressed pad's height as an unquantized voltage, with slew.
+- **Song** set to SONG walks fewer pads in quiet sections and all of them in big ones, and starts over at each section.
+- The AI adds Palm with a drawn melody shape, presses pads to make the walk jump, reshapes a few pads, and changes the path.
