@@ -34,8 +34,9 @@ test('the performer does what is typed', { skip, timeout: 120000 }, async t => {
         const steps = [], real = Engine.start; Engine.start = () => { Engine.running = true; }; const p = Director.perform(task, who); const t0 = Date.now(); while (!Director.playing && Date.now() - t0 < 25000 && AI.busy) await new Promise(r => setTimeout(r, 10));
         const at = {}, f = Engine.mods.fathom, g = Engine.mods.fathom2, look = () => ({ sec: Director.now?.name, pat: f.next ?? f.cur, muted: g.tr[0].mute, bright: g.params.bright.n });
         const out = { playing: Director.playing, checks: Director.checks, asked, log: lines(), kinds: Engine.order.map(id => Engine.mods[id].kind), bpm: Engine.bpm, roots: [f.params.root.choice, g.params.root.choice], len: f.banks[1][0].len, brief: document.querySelector('#brief').textContent, bad: document.querySelectorAll('#brief a[href^="javascript"]').length };
-        for (let s = 0; s < 17 * 16; s++) { for (const h of Engine.onStep) h(s, Engine.ctx.currentTime); if ([2, 64, 97, 128, 170].includes(s)) { await new Promise(r => setTimeout(r, 5)); at[s] = look(); } }
-        AI.stop(); await p; Engine.running = false; Engine.start = real; return { ...out, at };
+        const hooks = Engine.onStep.splice(0); // the steps come from here, not from the engine's own clock
+        for (let s = 0; s < 17 * 16; s++) { for (const h of hooks) h(s, Engine.ctx.currentTime); if ([2, 64, 97, 128, 170].includes(s)) { await new Promise(r => setTimeout(r, 5)); at[s] = look(); } }
+        Engine.onStep.push(...hooks); AI.stop(); await p; Engine.running = false; Engine.start = real; return { ...out, at };
       }, [TASK, NOISE]);
       assert.ok(r.playing, r.log); assert.deepStrictEqual(r.checks, [true, true, true, null], r.log);
       assert.match(r.asked[0].prompt, /use Fathom 2 to make a song like it's from Druqs/); assert.ok(r.asked[0].web, 'it may search the web'); assert.match(r.asked[1].prompt, /MEASURED BY LISTENING[\s\S]*Drukqs/); assert.ok(!r.asked[1].web);

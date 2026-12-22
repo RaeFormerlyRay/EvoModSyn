@@ -109,7 +109,7 @@ Green Velvet - Whatever | 3 | techhouse
 Mr. G - Still Here (Get on Down) | 3 | techhouse
 Chris Lake - Chemistry | 3 | techhouse
 Model 500 - Deep Space | 3 | techno
-Jeff Mills - Waveform Transmission, Vol. 1 | 3 | techno
+Jeff Mills - Sequence - a Retrospective of Axis Records | 3 | techno
 Robert Hood - Minimal Nation | 3 | techno
 Plastikman - Sheet One | 3 | techno
 Paul van Dyk - 45 RPM | 3 | trance
@@ -122,7 +122,7 @@ Burial - Untrue | 4 | dubstep
 Skream - Skream! | 3 | dubstep
 Benga - Diary of an Afro Warrior | 3 | dubstep
 Skrillex - Scary Monsters and Nice Sprites | 3 | dubstep
-INFEKT - Unidentified | 3 | riddim
+INFEKT - Champion - EP | 3 | riddim
 Virtual Riot - Chemistry | 3 | riddim
 Roni Size & Reprazent - New Forms | 3 | dnb
 Goldie - Timeless | 4 | dnb
@@ -139,7 +139,7 @@ Rustie - Glass Swords | 3 | futurebass
 San Holo - album1 | 3 | futurebass
 Headhunterz - Sacrifice | 3 | hardstyle
 Showtek - Today Is Tomorrow | 3 | hardstyle
-Wildstylez - Lose My Mind | 2 | hardstyle
+Wildstylez - Lose Control | 2 | hardstyle
 Hardwell - United We Are | 3 | bigroom
 Martin Garrix - Animals | 2 | bigroom
 Swedish House Mafia - Until Now | 3 | bigroom
@@ -155,7 +155,6 @@ Fatboy Slim - You've Come a Long Way, Baby | 3 | breakbeat
 RP Boo - Legacy | 3 | footwork
 DJ Rashad - Rollin' | 3 | footwork
 Traxman - Da Mind of Traxman | 3 | footwork
-Dave Nada - Moombahton | 3 | moombahton
 Dillon Francis - Something, Something, Awesome | 3 | moombahton
 Major Lazer - Free the Universe | 3 | moombahton
 Portishead - Dummy | 4 | downtempo
@@ -164,7 +163,7 @@ Tricky - Maxinquaye | 3 | downtempo
 DJ Shadow - Endtroducing..... | 4 | downtempo
 Phuture - Acid Tracks | 2 | acid
 Hardfloor - TB Resuscitation | 3 | acid
-808 State - Newbuild | 3 | acid
+808 State - Utd. State 90 | 3 | acid
 Brian Eno - Ambient 1: Music for Airports | 3 | ambient
 Aphex Twin - Selected Ambient Works Volume II | 4 | ambient
 Stars of the Lid - And Their Refinement of the Decline | 3 | ambient
