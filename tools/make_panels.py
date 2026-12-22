@@ -100,6 +100,7 @@ PANELS = {
     'vellum':  (360, 'hammer',    (120, 104, 78),  0.60, 0.42, False),  # parchment hammertone, like an old calfskin snare
     'bounce':  (400, 'enamel',    (70, 62, 50),    0.64, 0.46, False),  # cassette-deck brown enamel
     'duet':    (470, 'enamel',    (104, 34, 30),   0.72, 0.50, False),  # oxblood enamel, like a gigged-to-death guitar amp
+    'cdj':     (1000, 'hammer',    (38, 38, 42),    0.70, 0.40, False),  # charcoal hammertone, like a club CDJ that has done a thousand gigs
 }
 
 
