@@ -32,6 +32,8 @@ const Catalog = (() => {
     Stride: D(SEQ, 'A melody built from stages that repeat, hold or rest, with a second line in canon', 0.2, ['Analog', 'Helix', 'Kiln'], 'melody bass techno'),
     Scrawl: D(SEQ, 'Type a rhythm as text and it plays, four lines of it', 0.2, ['Drums', 'SC808', 'LPG'], 'rhythm text drums'),
     Dial: D(SEQ, 'A clock face of up to eight chords that leads the harmony of the whole rack', 0.2, ['Mantle', 'Comper', 'Weave'], 'chords harmony'),
+    Palm: D(SEQ, 'Sixteen touch pads: their heights are a melody the clock walks, or notes and voltages you press', 0.1, ['Facet', 'Ensemble', 'Kiln'], 'melody performance cv', {
+      'Snake melody': { mode: 'SEQ', path: 'SNAKE', len: '16', div: '1/8' }, 'Spiral sixteenths': { mode: 'SEQ', path: 'SPIRAL', div: '1/16', gate: 0.35 }, 'Pressed voltages': { mode: 'CV', slew: 0.4 } }),
     Keys: D(SEQ, 'Your own playing, from a MIDI keyboard or the computer keys', 0.1, ['Analog', 'Reel', 'Facet'], 'play live midi'),
     // ---- drums
     Drums: D(DRUM, 'Ten-piece drum machine with twelve kits, eight patterns and an output for each drum', 1, ['Heat', 'Pump', 'Flourish'], 'drums rhythm core', {
