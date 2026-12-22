@@ -174,14 +174,13 @@ const Theory = (() => {
 
   // ======================= DRUM ARRANGEMENT =======================
   const P = s => s.padEnd(16, '.').slice(0, 16);
-  function drumsFor(role, base, variant, G) {
+  function drumsFor(role, base, variant, G, kit) {
     const g = k => base[k] || '';
     const out = {}, set = (k, v) => { out[k] = P(v); };
-    const mode = (ROLES[role] || ROLES.verse).drums;
+    const mode = kit || (ROLES[role] || ROLES.verse).drums; // kit: this song's own choice for the section (chance.js)
+    if (mode === 'none') return out;
     { const gd = G && Genres.drums(G, role, base, mode, variant); if (gd) return gd; }
-    if (variant === 'roll') { set('BD', 'x...x...x...x...'); set('SD', 'x.x.x.x.xxxxxxxx'); set('CH', 'xxxxxxxxxxxxxxxx'); return out; }
-    if (variant === 'pull') { set('SD', '....x...xxxxXXXX'); set('CH', 'x.x.x.x.x.x.xxxx'); return out; } // no kick: the pull before the push
-    if (variant === 'fill') { Object.keys(base).forEach(k => set(k, g(k).slice(0, 12))); set('SD', g('SD').slice(0, 12) + pick(['xxXX', 'x.xX', '.xxX'])); set('LT', '............' + pick(['..xx', 'x.x.'])); set('HT', '............' + pick(['xx..', '.x.x'])); return out; }
+    if (variant === 'roll') { set('BD', 'x...x...x...x...'); set('SD', '....x...x.x.x.xX'); set('CH', 'x.x.x.x.x.x.x.x.'); return out; }
     if (mode === 'intro') { ['CH', 'RS', 'OH', 'CB'].forEach(k => g(k) && set(k, g(k))); if (!Object.keys(out).length) set('CH', '..x...x...x...x.'); return out; }
     if (mode === 'verse') { Object.keys(base).forEach(k => k !== 'OH' && k !== 'CY' && set(k, g(k))); return out; }
     if (mode === 'build') { set('BD', 'x...x...x...x...'); set('SD', '....x.......x...'); set('CH', 'x.x.x.x.x.x.x.x.'); return out; }

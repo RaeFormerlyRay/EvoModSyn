@@ -102,6 +102,17 @@ PANELS = {
     'duet':    (470, 'enamel',    (104, 34, 30),   0.72, 0.50, False),  # oxblood enamel, like a gigged-to-death guitar amp
     'cdj':     (1000, 'hammer',    (38, 38, 42),    0.70, 0.40, False),  # charcoal hammertone, like a club CDJ that has done a thousand gigs
     'palm':    (330, 'enamel',    (122, 84, 58),   0.62, 0.44, False),  # sun-faded terracotta enamel, like a worn pad controller
+    'fathom':    (830, 'enamel', (44, 46, 50),    0.45, 0.25, False),  # graphite, a studio groovebox that has toured
+    'brick':     (900, 'enamel', (58, 50, 44),    0.50, 0.30, False),  # warm grey-brown
+    'knuckle':   (640, 'enamel', (26, 25, 24),    0.65, 0.55, False),  # black over steel, knocked about
+    'undertow':  (700, 'enamel', (70, 48, 30),    0.50, 0.40, False),  # dark walnut brown
+    'murmur':    (880, 'hammer', (70, 84, 72),    0.60, 0.45, False),  # green hammertone, laboratory style
+    'oddling':   (760, 'enamel', (38, 40, 52),    0.50, 0.25, False),  # blue-black
+    'marrow':    (860, 'enamel', (72, 26, 34),    0.45, 0.25, False),  # oxblood
+    'satchel':   (760, 'enamel', (208, 206, 198), 0.40, 0.15, True),   # pale grey, like a toy that works
+    'petri':     (460, 'enamel', (24, 78, 74),    0.50, 0.30, False),  # deep teal
+    'dusk':      (420, 'enamel', (66, 48, 92),    0.50, 0.30, False),  # violet at sundown
+    'smudge':    (620, 'hammer', (74, 60, 54),    0.65, 0.60, False),  # rust-brown hammertone
 }
 
 

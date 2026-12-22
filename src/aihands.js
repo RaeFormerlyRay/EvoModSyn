@@ -63,7 +63,7 @@
           const notes = fit(a.notes, null), probs = fit(a.probs, 1), rats = fit(a.ratchets, 1);
           const acc = new Set(a.accents || []), sl = new Set(a.slides || []);
           const L = 'ABCDEFGH'[pi];
-          if (pi !== m.cur) { await HU.aiPoint(m.ui.pbs[pi], a.mod, `edit ${m.name} pattern ${L}`); m.view = pi; m.ui.renderAll(); }
+          if (pi !== m.cur) { await HU.aiPoint(m.ui.pbs[pi], a.mod, `edit ${m.name} pattern ${L}`); if (!m.ui) break; m.view = pi; m.ui.renderAll(); } // removed while the hand was on its way
           await HU.aiCells(m.ui.cells, a.mod, `program ${m.name} pattern ${L}`, i => {
             const v = notes[i], cur = m.pats[pi][i];
             m.pats[pi][i] = { n: v == null ? cur.n : clamp(Math.round(v), -7, 14), g: v == null ? 0 : 1, a: acc.has(i) ? 1 : 0, s: sl.has(i) ? 1 : 0, p: clamp(+probs[i] || (probs[i] === 0 ? 0 : 1)), r: clamp(Math.round(+rats[i] || 1), 1, 4) };
@@ -199,6 +199,7 @@
           for (const [k, v] of Object.entries(a.set || {})) if (E.mods[id].params[k]) E.mods[id].params[k].setNorm(normFor(E.mods[id].params[k], v) ?? E.mods[id].params[k].n);
           if (dest) await run({ do: 'patch', from: `${id}.OUT`, to: `${dest.to.mod}.${dest.to.port}`, why: 'the effect takes over the old path' }, h);
           await run({ do: 'patch', from: `${cur.mod}.${cur.port}`, to: `${id}.IN`, why: `${E.mods[cur.mod].name} into ${E.mods[id].name}` }, h);
+          if (['Petri', 'Smudge'].includes(a.type)) await run({ do: 'patch', from: 'clock.CLK', to: `${id}.CLK`, why: 'its loops and repeats stay in time' }, h);
           if (!dest) await run({ do: 'route', mod: id, level: 0.5, send: 0.2 }, h);
           for (const k of Object.keys(a.set || {}).slice(0, 2)) await run(ai.K(id, k, a.set[k]), h); // show the two settings that matter most
           break;
@@ -240,6 +241,17 @@
           const m = E.mods[a.mod]; if (!m?.setStages) break;
           await HU.aiPoint(UI.modEls[a.mod].querySelector('.nm'), a.mod, `program ${m.name}'s stages`);
           m.setStages(a.stages); A.log('act', `<b>stages</b> ${esc(m.name)}: ${esc(a.stages.map(s => (s.gate === 'REST' ? '–' : s.deg) + (s.pul > 1 ? '×' + s.pul : '') + (s.rat > 1 ? 'r' : '')).join(' '))}${a.why ? ' · ' + esc(a.why) : ''}`);
+          break;
+        }
+        case 'program': { // program a hardware-style module's own data: { mod, call, args }
+          const m = E.mods[a.mod], args = Array.isArray(a.args) ? a.args : []; if (!m) break;
+          const DO = { write: 'writes a pattern', load: 'loads a sound', sound: 'shapes a sound', queue: 'lines up the next pattern', setSteps: 'sets the steps', setSeq: 'sets the sequences', setMatrix: 'patches the matrix', drop: 'drops a note in', record: 'records a loop', grab: 'grabs the last bar', press: 'presses a pad', speed: 'changes a loop\'s speed', mute: 'mutes or unmutes a track', line: 'writes a line' };
+          if (!DO[a.call]) { A.log('err', `skipped program ${esc(a.call)}: not something a module can be told`); break; }
+          if (a.why) await HU.aiPoint(UI.modEls[a.mod].querySelector('.nm'), a.mod, `${m.name}: ${DO[a.call]}`);
+          if (a.call === 'mute') { if (m.tr?.[args[0]]) { m.tr[args[0]].mute = !!args[1]; m.ui?.redraw?.(); } }
+          else if (a.call === 'line') m.setData?.({ line: args[0] });
+          else if (typeof m[a.call] === 'function') m[a.call](...args); else break;
+          if (a.why) A.log('act', `<b>program</b> ${esc(m.name)} ${DO[a.call]} · ${esc(a.why)}`);
           break;
         }
         case 'scribe': {
@@ -291,7 +303,7 @@
     if (el) setTimeout(() => el.classList.remove('ai'), 1200);
   }
   const FXK = new Set(Object.keys(FX.TYPES)), MODK = new Set(Object.keys(LFO.TYPES)), LOGK = new Set(['Logic', 'Edge', 'Compare', 'Flip', 'Count', 'Timing']);
-  const isFx = id => FXK.has(E.mods[id]?.kind) || E.mods[id]?.kind === 'Strata' || E.mods[id]?.kind === 'Treadle' || E.mods[id]?.kind === 'Kiln';
+  const isFx = id => FXK.has(E.mods[id]?.kind) || ['Strata', 'Treadle', 'Kiln', 'Petri', 'Dusk', 'Smudge'].includes(E.mods[id]?.kind);
   function freeChannel() { for (let i = 1; i <= 8; i++) if (!E.findCable('mixer', 'IN' + i)) return i; return 8; }
   const patIx = v => typeof v === 'number' ? (v >= 0 && v < 8 ? v | 0 : -1) : 'ABCDEFGH'.indexOf(String(v || '').toUpperCase().trim());
   const kindIs = (id, ...k) => k.includes(E.mods[id]?.kind);

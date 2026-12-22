@@ -26,12 +26,12 @@
   }, 250);
 
   // how each kind of section sets the logic: sparse and spacious for intros and breaks, syncopated for verses, busy for drops
-  // tm/mask/rc: the Timing module's mode, step mask and ratchet count; n: Count's phrase length in bars
+  // tm/mask: the Timing module's mode and step mask (never RATCHET: logic makes no drum rolls); n: Count's phrase length in bars
   const LOGIC_ROLE = {
     intro: { fn: 'AND', thr: 0.9, w: 0, inv: 'OFF', snap: '1/8', tm: 'MASK', mask: 'x...', n: '4' }, verse: { fn: 'ONEHOT', thr: 0.4, w: 0, inv: 'OFF', snap: '1/8', tm: 'MASK', mask: 'x.xx.x..', n: '4' },
     pre: { fn: 'XOR', thr: 0.15, w: 0.3, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xx.x', n: '2' }, build: { fn: 'XOR', thr: 0.1, w: 0.3, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xxxx', n: '8' },
     chorus: { fn: 'OR', thr: 0, w: 0.4, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xxxx', n: '2' }, drop: { fn: 'OR', thr: -0.2, w: 0.45, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xxxxxxxxxxxx.x.x', n: '2' },
-    post: { fn: 'XOR', thr: 0.1, w: 0.3, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xx.x', n: '4' }, peak: { fn: 'OR', thr: -0.25, w: 0.5, inv: 'OFF', snap: '1/16', tm: 'RATCHET', rc: '2', n: '2' },
+    post: { fn: 'XOR', thr: 0.1, w: 0.3, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xx.x', n: '4' }, peak: { fn: 'OR', thr: -0.25, w: 0.5, inv: 'OFF', snap: '1/16', tm: 'MASK', mask: 'xxx.xx.xxx.xx.x.', n: '2' },
     solo: { fn: 'XOR', thr: 0.2, w: 0.35, inv: 'ON', snap: '1/16', tm: 'MASK', mask: 'x..x..x.', n: '4' }, bridge: { fn: 'ONEHOT', thr: 0.5, w: 0.55, inv: 'ON', snap: '1/8', tm: 'MASK', mask: '.x.x', n: '8' },
     break: { fn: 'AND', thr: 0.95, w: 0.6, inv: 'ON', snap: '1/8', tm: 'MASK', mask: 'x.......', n: '8' }, outro: { fn: 'AND', thr: 0.9, w: 0, inv: 'OFF', snap: '1/8', tm: 'MASK', mask: 'x...', n: '8' }
   };
@@ -44,9 +44,9 @@
     for (const id of logicMods('Logic')) set(id, 'fn', R.fn, { AND: 'AND: only where the rhythms agree, sparse', OR: 'OR: every hit of both, busy', XOR: 'XOR: only where they disagree, syncopated', ONEHOT: 'ONEHOT: where exactly one is on' }[R.fn]);
     for (const id of logicMods('Compare')) { set(id, 'thr', (R.thr + 1) / 2, R.thr > 0.7 ? 'line raised high: hardly any crossings' : R.thr < 0 ? 'line lowered: long switch-ons' : 'line in the middle'); set(id, 'snap', R.snap, 'snap to ' + R.snap); }
     for (const id of logicMods('Edge')) { set(id, 'width', R.w, R.w ? 'longer gates from the edges' : 'short triggers'); set(id, 'inv', R.inv, R.inv === 'ON' ? 'flip it: the gaps become the hits' : 'edges the right way up'); }
-    for (const id of logicMods('Timing')) { set(id, 'mode', R.tm, R.tm === 'RATCHET' ? 'ratchet: every hit becomes a roll' : 'a step mask on the logic rhythm'); if (R.mask) set(id, 'mask', R.mask, `mask ${R.mask}`); if (R.rc) set(id, 'count', R.rc, `${R.rc} hits per step`); }
+    for (const id of logicMods('Timing')) { set(id, 'mode', R.tm, 'a step mask on the logic rhythm'); if (R.mask) set(id, 'mask', R.mask, `mask ${R.mask}`); }
     for (const id of logicMods('Count')) set(id, 'n', R.n, `${R.n}-bar phrases`);
-    if (acts.length) acts.unshift({ do: 'say', text: `Logic for the ${role}: ${R.fn}${logicMods('Timing').length ? `, Timing ${R.tm === 'RATCHET' ? 'ratchets' : 'mask ' + R.mask}` : ''}${logicMods('Compare').length ? `, comparator line at ${R.thr.toFixed(2)}` : ''}${logicMods('Edge').length && R.inv === 'ON' ? ', edges inverted' : ''}.` });
+    if (acts.length) acts.unshift({ do: 'say', text: `Logic for the ${role}: ${R.fn}${logicMods('Timing').length ? `, Timing mask ${R.mask}` : ''}${logicMods('Compare').length ? `, comparator line at ${R.thr.toFixed(2)}` : ''}${logicMods('Edge').length && R.inv === 'ON' ? ', edges inverted' : ''}.` });
     return acts;
   }
   A.logicShift = logicShift;

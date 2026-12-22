@@ -19,8 +19,12 @@ const Song = (() => {
   // ======================= SETUP =======================
   function choice(p) {
     const v = $('#form')?.value || 'auto';
-    if (v === 'off' || !p || p.mode === 'tweak') return null;
-    return T.formFor(p, v === 'auto' ? null : v);
+    if (!p || p.mode === 'tweak') return null;
+    // chance.js draws this song: its form, its groove, its band. A form picked in the menu or named in the brief stays as it is.
+    const form = T.formFor(p, v === 'auto' || v === 'off' ? null : v), t = `${p.task || ''} ${p.persona || ''}`;
+    Chance.begin({ genre: p.genre, genres: Genres.G, forms: T.FORMS, form, fixed: (v !== 'auto' && v !== 'off') || /aaba|32.?bar|jazz standard|pre.?chorus|\bverse|\bchorus(es)?\b/i.test(t) && !/(start|open)s?(ing)? .{0,20}chorus/i.test(t), want: p.mode === 'perform' && p.dur ? p.dur * (E.bpm || 120) / 240 : null, brief: p.task });
+    const w = Chance.words(); if (w) log(`this song drew ${esc(w)} (${Chance.level})`);
+    return v === 'off' ? null : form;
   }
   // who plays what: bass, lead or arp, from the voice each sequencer drives
   function assignParts() {
@@ -47,7 +51,7 @@ const Song = (() => {
     secs.forEach(s => { s.base = s.base || s.name; seen[s.role] = (seen[s.role] || 0) + 1; s.name = s.base + (seen[s.role] > 1 && !s.final && ['verse', 'chorus', 'build', 'drop', 'pre'].includes(s.role) ? ' ' + seen[s.role] : ''); });
   }
   function layout(formName, p) {
-    const F = T.FORMS[formName], bpm = E.bpm, want = p.mode === 'perform' && p.dur ? p.dur * bpm / 240 : null;
+    const F = Chance.plan?.form === formName && Chance.plan.parts.length ? { ...T.FORMS[formName], parts: Chance.plan.parts } : T.FORMS[formName], bpm = E.bpm, want = p.mode === 'perform' && p.dur ? p.dur * bpm / 240 : null;
     const nominal = F.parts.reduce((s, x) => s + x[1], 0), k = want ? want / nominal : 1;
     let bar = 0; const out = [];
     F.parts.forEach(([role, bars, tag], i) => {
@@ -89,7 +93,8 @@ const Song = (() => {
       if (s.final && part === 'arp') line = T.arpLine('chorus');
       s.parts[id] = line;
     }
-    s.drums = T.drumsFor(role, S.base, undefined, G);
+    for (const [id, part] of Object.entries(S.parts)) if (s.rest?.includes(part)) s.parts[id] = { notes: Array(16).fill(null), accents: [], slides: [], idea: 'rests, to leave room' };
+    s.drums = T.drumsFor(role, S.base, undefined, G, s.kit);
     s.planned = true;
   }
   // the actions that write a planned section into its pattern banks, done by the AI hand
@@ -214,7 +219,7 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
       if (nxt) planAhead(S.sections.indexOf(nxt));
     });
   }
-  // inside a section: fills on phrase ends, the build's roll and pull, small push-pull waves
+  // inside a section: the change before the next one, the build's rise and pull (chance.js picks them), small push-pull waves
   function inside(nextBar, t) {
     const s = S.sections.find(x => nextBar >= x.start && nextBar < x.start + x.bars); if (!s) return;
     const nx = S.sections[S.sections.indexOf(s) + 1], k = nextBar - s.start, barS = 16 * E.sixteenth();
@@ -230,18 +235,28 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
     const k = nextBar - s.start, left = s.bars - k, d = E.mods.drums;
     const isBuild = s.role === 'build' || s.role === 'pre';
     if (isBuild && d) {
-      if (left === 1) { // the pull: kick and bass drop out for the last bar, snare rolls, then everything pushes back in
-        d.pats[PULL] = bankFromRows(T.drumsFor(s.role, S.base, 'pull', Genres.get(S.p?.genre))); d.queue(PULL);
-        for (const [id, part] of Object.entries(S.parts)) { const m = E.mods[id]; if (!m) continue; if (part === 'bass') { m.pats[7] = m.pats[7].map(x => ({ ...x, g: 0 })); m.queue(7); } }
-        E.at(t, () => log('pull: kick and bass out for one bar'));
-        logicSet({ fn: 'AND', inv: 'ON', tm: 'MASK', mask: 'x.......' }, t, 'logic thins for the pull bar');
-      } else if (k === Math.floor(s.bars / 2)) { d.pats[ROLL] = bankFromRows(T.drumsFor(s.role, S.base, 'roll', Genres.get(S.p?.genre))); d.queue(ROLL); E.at(t, () => log('build: snare roll doubles up')); logicSet({ fn: 'OR', w: 0.5, thr: -0.3, tm: 'RATCHET', rc: '2' }, t, 'build: logic opens to OR and doubles into ratchets, edges stretch, comparator line drops'); }
+      const G = Genres.get(S.p?.genre), rows = T.drumsFor(s.role, S.base, undefined, G, s.kit), g = S.p?.genre;
+      if (left === 1) { // the pull: the last bar takes something away, then everything pushes back in
+        const w = Chance.pull(s, rows, g); d.pats[PULL] = bankFromRows(w.rows); d.queue(PULL);
+        if (w.bass) for (const [id, part] of Object.entries(S.parts)) { const m = E.mods[id]; if (!m) continue; if (part === 'bass') { m.pats[7] = m.pats[7].map(x => ({ ...x, g: 0 })); m.queue(7); } }
+        E.at(t, () => log(`last bar of the build: ${w.name}`));
+        logicSet({ fn: 'AND', inv: 'ON', tm: 'MASK', mask: 'x.......' }, t, 'logic thins for the last bar');
+      } else if (k === Math.floor(s.bars / 2)) {
+        const w = Chance.rise(s, rows, g); d.pats[ROLL] = bankFromRows(w.own ? T.drumsFor(s.role, S.base, 'roll', G) : w.rows); d.queue(ROLL); E.at(t, () => log(`build: ${w.name}`));
+        logicSet({ fn: 'XOR', w: 0.3, thr: 0, tm: 'MASK', mask: 'xx.x' }, t, 'build: logic gets busier');
+      }
       return;
     }
-    if (left === 1 && d && s.bars >= 4) { d.pats[FILL] = bankFromRows(T.drumsFor(s.role, d.INST.reduce((o, ins, r) => { const x = d.pats[s.dslot][r].map(v => v === 2 ? 'X' : v ? 'x' : '.').join(''); if (/[xX]/.test(x)) o[ins] = x; return o; }, {}), 'fill')); d.queue(FILL); E.at(t, () => log('fill into the next section')); logicSet({ fn: s.energy > 0.6 ? 'XOR' : 'OR', tm: 'RATCHET', rc: s.energy > 0.6 ? '4' : '3' }, t, 'fill: logic changes function and Timing rolls'); return; }
+    if (left === 1 && d && s.bars >= 4) {
+      const now = d.INST.reduce((o, ins, r) => { const x = d.pats[s.dslot][r].map(v => v === 2 ? 'X' : v ? 'x' : '.').join(''); if (/[xX]/.test(x)) o[ins] = x; return o; }, {});
+      const w = Object.keys(now).length ? Chance.fill(s, now, S.p?.genre) : null;
+      if (w?.rows) { d.pats[FILL] = bankFromRows(w.rows); d.queue(FILL); E.at(t, () => log(`into the next section: ${w.name}`)); }
+      logicSet({ fn: 'AND', tm: 'MASK', mask: 'x..x....' }, t, 'last bar: logic makes room'); // never a roll
+      return;
+    }
     if (d && d.cur === FILL) d.queue(s.dslot);
     // push-pull wave: halfway through an 8-bar phrase, dip the filters for a bar, then push them back
-    if (s.bars >= 8 && k % 8 === 4) { AI.voiceCut().forEach(([m, key]) => { const p = E.mods[m].params[key]; auto(p, clamp(p.n - 0.12), t, 16 * E.sixteenth() * 0.9); auto(p, p.n, t + 16 * E.sixteenth(), 16 * E.sixteenth() * 0.5); }); }
+    if (s.bars >= 8 && k % 8 === 4 && s.wave !== false) { AI.voiceCut().forEach(([m, key]) => { const p = E.mods[m].params[key]; auto(p, clamp(p.n - 0.12), t, 16 * E.sixteenth() * 0.9); auto(p, p.n, t + 16 * E.sixteenth(), 16 * E.sixteenth() * 0.5); }); }
   }
   // ======================= LOGIC PER SECTION =======================
   // each section puts Logic, Compare and Edge into its own setting on the downbeat (AI.LOGIC_ROLE): the song's structure
@@ -386,9 +401,11 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
     S.two = !!o.layers && Object.keys(S.partsBy[1]).length > 0; S.live = 0;
     S.base = E.within(0, drumBase);
     const L = layout(form, p); S.sections = L.sections; S.total = L.total;
+    const arc = Chance.plan && !Chance.plan.fixed ? Chance.cast(S.sections, S.parts, Chance.plan.d) : null;
+    if (arc) log(`energy across the song: ${arc}${S.sections.some(s => s.rest.length) ? '; ' + esc(S.sections.filter(s => s.rest.length).map(s => `${s.name} without ${s.rest.join(' and ')}`).join(', ')) : ''}`);
     AI.blocked = new Set(['switch pattern', 'write variation', 'transpose', 'add layer', 'layer in', 'layer out', 'drop kick', 'bring kick']);
     // every part follows the song's chords and switches on the bar line; song chains are off (the song engine drives)
-    const acts = [{ do: 'say', text: `Song form: ${T.FORMS[form].label}. ${S.sections.map(s => s.name).join(' → ')} (${S.total} bars). Parts: ${Object.entries(S.parts).map(([id, r]) => id + ' ' + r).join(', ')}.` }];
+    const acts = [{ do: 'say', text: `Song form: ${Chance.plan?.parts.length && !Chance.plan.fixed ? 'drawn for this song' : T.FORMS[form].label}. ${S.sections.map(s => s.name).join(' → ')} (${S.total} bars). Parts: ${Object.entries(S.parts).map(([id, r]) => id + ' ' + r).join(', ')}.` }];
     for (const id of Object.keys(S.parts)) { const m = E.mods[id]; m.setSong(null, false); acts.push({ do: 'knob', mod: id, key: 'follow', to: 'SONG', why: 'follow the song\'s chords' }, { do: 'knob', mod: id, key: 'len', to: 16 }, { do: 'knob', mod: id, key: 'trans', to: '0' }); }
     E.mods.drums?.setSong(null, false);
     // pull pattern slot for every part (silent bass, sparse others)

@@ -120,14 +120,14 @@
     house: { BD: 'x...x...x...x...', CP: '....x.......x...', CH: 'x.x.x.x.x.x.x.x.', OH: '..X...X...X...X.' }
   };
   // patch another module's rhythm into one of the SC-808's per-drum trigger inputs: a conga or tom that follows the
-  // bass line's gates, a rhythm generator channel, the Geiger counter or a logic output. chance: how likely to do it
+  // bass line's gates, a rhythm generator channel or the Geiger counter (never a logic output). chance: how likely to do it
   function sc808Follow(chance) {
     if (rnd() > chance) return [];
     const evOut = (id, port) => E.mods[id]?.outs[port]?.jt === 'ev';
-    const srcs = [['seq2', 'GATE', 'the low conga doubles the bass line'], ['seq1', 'GATE', 'a conga answers every lead note'], ['prime', 'T3', 'a rhythm generator channel plays a tom'], ['work', 'O3', 'a euclidean clock plays a conga'], ['geiger', 'TRIG', 'radioactive decays hit the rimshot'], ['marbles', 'TRIG', 'random gates play a conga'], ['timing', 'OUT', 'the logic rhythm plays a tom too']]
-      .filter(([id, port]) => evOut(id, port) && (id === 'prime' || id === 'work' || id === 'geiger' || id === 'timing' || E.cablesFrom(id, 'NOTE').length));
+    const srcs = [['seq2', 'GATE', 'the low conga doubles the bass line'], ['seq1', 'GATE', 'a conga answers every lead note'], ['prime', 'T3', 'a rhythm generator channel plays a tom'], ['work', 'O3', 'a euclidean clock plays a conga'], ['geiger', 'TRIG', 'radioactive decays hit the rimshot'], ['marbles', 'TRIG', 'random gates play a conga']]
+      .filter(([id, port]) => evOut(id, port) && (id === 'prime' || id === 'work' || id === 'geiger' || E.cablesFrom(id, 'NOTE').length));
     if (!srcs.length) return [];
-    const [id, port, why] = pick(srcs), drum = id === 'seq2' ? 'LC' : id === 'geiger' ? 'RS' : id === 'prime' || id === 'timing' ? pick(['LT', 'MT']) : pick(['MC', 'HC']);
+    const [id, port, why] = pick(srcs), drum = id === 'seq2' ? 'LC' : id === 'geiger' ? 'RS' : id === 'prime' ? pick(['LT', 'MT']) : pick(['MC', 'HC']);
     if (E.findCable('sc808', drum)) return [];
     return [{ do: 'say', text: `Patching ${E.mods[id].name} ${port} into the SC-808's ${drum} trigger: ${why}.` }, ai.P(`${id}.${port}`, `sc808.${drum}`, why)];
   }
@@ -142,7 +142,7 @@
   }
   const roughen = (pat, ch) => !pat ? pat : pat.split('').map(c => (c === '.' && rnd() < ch * 0.15) ? 'x' : c).join('');
   function drumActs(style, p) {
-    const pat = DR[style], acts = [];
+    const pat = style === 'noise' || typeof Chance === 'undefined' ? DR[style] : Chance.vary(DR[style], p.genre), acts = [];
     for (const ins of E.mods.drums.INST) acts.push({ do: 'drums', inst: ins, pattern: roughen(pat[ins], p.tr.chaos) || '................' });
     acts.push(...E.mods.drums.INST.map(ins => ({ do: 'mute', inst: ins, on: false })));
     return acts;

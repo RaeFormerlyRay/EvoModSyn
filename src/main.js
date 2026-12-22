@@ -92,6 +92,8 @@
   // remember which layers the AI may use
   // every start is "AI uses Layer A only" (Rae, 28 Nov 2026); switch to A + B in the console for a session
   $('#layermode').value = 'a';
+  // how far songs stray from the formula (chance.js), remembered
+  $('#variety').value = Chance.level; $('#variety').onchange = e => { Chance.setLevel(e.target.value); AI.log('sys', `variety: ${e.target.value}`); };
   $('#resetpatch').onclick = starter;
   const addSel = $('#addmod');
   Object.entries(Mods.TYPES).forEach(([k, t]) => { const o = document.createElement('option'); o.value = k; o.textContent = t.label; addSel.append(o); });

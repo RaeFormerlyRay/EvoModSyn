@@ -14,7 +14,11 @@ const Copilot = (() => {
   // what makes up the sound right now, by the names Taste files things under
   C.features = () => {
     const f = new Set(); for (const id of E.order) { const m = E.mods[id]; if (!AI.routed(id)) continue; const cat = Catalog.get(m.kind)?.cat; if (cat === 'Voices' || cat === 'Drums') f.add('inst:' + m.kind); else if (cat === 'Effects' || cat === 'Filters') f.add('fx:' + m.kind); }
-    for (const l of AI.logicNow || []) f.add('logic:' + l); return [...f];
+    for (const l of AI.logicNow || []) f.add('logic:' + l);
+    // how this song was drawn: its form, its groove, and the last fill, build and pull
+    for (const x of Chance.plan?.tags || []) f.add(x);
+    const s = Song.on && Song.sections[Song.cur], b = Song.on && Song.sections[Song.cur - 1]; if (b?.fill || s?.fill) f.add('fill:' + (b?.fill || s.fill)); if (b?.rise || s?.rise) f.add('build:' + (b?.rise || s.rise)); if (b?.pull) f.add('pull:' + b.pull);
+    return [...f];
   };
   C.rate = good => {
     const ctx = AI.context(), r = good ? 0.8 : -0.8, f = C.features(), recent = AI.moveLog.filter(m => performance.now() - m.t < 16 * 16 * E.sixteenth() * 1000);

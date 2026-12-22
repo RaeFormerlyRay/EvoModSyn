@@ -242,6 +242,7 @@ canvas.scr{display:block;width:100%;background:#0b1210;border:1px solid #000;bor
 .mod.worn .mod-h .nm{color:#f1ede2}
 .mod.light{--ink:#16140f;--ink-dim:#2e2a22;--ink-faint:#4a4538;color:var(--ink)}
 .mod.light .mod-h .nm{color:#16140f}
+:where(.mod.worn:not(.light)) .knob .val{color:var(--ink-dim)} /* readable on scratched panels */
 .mod.light .mod-h .nm,.mod.light .knob .lab,.mod.light .jack .jl,.mod.light .mod-h .sub,.mod.light .knob .val{text-shadow:0 1px 0 #fff8,0 0 3px #fff6;font-weight:500}
 .mod.light .knob .ring .bg{stroke:#0005}
 .mod.worn .jacks{border-top-color:#0000001f}
@@ -260,6 +261,8 @@ canvas.scr{display:block;width:100%;background:#0b1210;border:1px solid #000;bor
 .kgrid.six{display:grid;grid-template-columns:repeat(6,1fr);justify-items:center}
 .kgrid.grid8{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center;gap:2px 0}
 .kgrid.grid8 .knob{width:48px}
+/* the drum machine has twelve outputs: one row of them, so the inputs stay clear of the knobs */
+.mod:has(.drumk) .jacks{padding:2px 0 0}.mod:has(.drumk) .jacks .grp{gap:0}.mod:has(.drumk) .jacks .jack{width:34px;min-width:0}
 .ledrow{display:flex;justify-content:space-around;gap:4px;padding:3px 4px;background:#0b0c0ecc;border-radius:2px;box-shadow:0 0 0 1px #000}
 .ledrow.eight .ledcell{width:48px}
 .ledcell{display:flex;align-items:center;gap:4px;justify-content:center}
@@ -603,3 +606,33 @@ body.midilearn .knob{outline:1px dashed #52f2ff66;cursor:crosshair}.knob.learn{o
 .chrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.chrow span{font-size:12.5px;margin-right:4px}.chrow.way span{flex:1 1 110px}.choice .btn{padding:6px 9px}
 .foursay{font-family:var(--f-display);font-size:15px;padding:9px 11px;border-radius:5px;background:#1a1d24;font-variant-numeric:tabular-nums}.foursay.you{background:#3b2a08;color:#ffd68a}
 .linkb,.log .mvb{background:none;border:0;padding:0;color:var(--ai);text-align:left;cursor:pointer;border-bottom:1px dotted var(--ai);font:inherit}.mvr{color:var(--ink-dim)}
+/* hardware-inspired modules: the groovebox panel and small screens */
+.hwside{display:flex;gap:10px}.hwleft{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.hwknobs{display:grid;justify-items:center;align-content:space-between;gap:4px 0}
+.gbrow{display:flex;gap:4px}
+.gbb{flex:1;min-width:0;font:600 10px/1 var(--f-mono);letter-spacing:.03em;padding:6px 2px;color:#e9e5d8;background:linear-gradient(#2a2c30,#17181b);border:1px solid #000;border-radius:3px;box-shadow:inset 0 1px 0 #ffffff1c;cursor:pointer}
+.gbb:hover{background:linear-gradient(#36393e,#1f2124)}
+.gbb.on{background:#e9e5d8;color:#111}
+.gbb.gbmode{color:#ffb38a}.gbb.gbmode.on{background:#ff8a4a;color:#1a0d05}
+.gbb.mute{text-decoration:line-through;opacity:.5}
+.gbb.hit{box-shadow:inset 0 -3px 0 #ff5a3c}
+.gbb.off{opacity:.38}
+.gbb:disabled{opacity:.35;cursor:default}
+.gbb.gbkey{height:26px;padding:0}
+.gbb.gbkey.beat{border-left-color:#8a867a}
+.gbb.gbkey.trig{background:linear-gradient(#ff5a3c,#b9301a)}
+.gbb.gbkey.lock{background:linear-gradient(#ffc14a,#b97a12)}
+.gbb.gbkey.sel{outline:2px solid #fff;outline-offset:1px}
+.gbb.gbkey.now{box-shadow:inset 0 0 0 2px #fff}
+.gbb.gblen{flex:1.3}
+.hwscr{cursor:pointer}
+.kgrid.c9{display:grid;grid-template-columns:repeat(9,1fr);justify-items:center;gap:0}
+.kgrid.c10{display:grid;grid-template-columns:repeat(10,1fr);justify-items:center;gap:0}
+.kgrid.c11{display:grid;grid-template-columns:repeat(11,1fr);justify-items:center;gap:0}
+.kgrid.c12{display:grid;grid-template-columns:repeat(12,1fr);justify-items:center;gap:0}
+.kgrid.c13{display:grid;grid-template-columns:repeat(13,1fr);justify-items:center;gap:0}
+.kgrid.c14{display:grid;grid-template-columns:repeat(14,1fr);justify-items:center;gap:0}
+.smpads{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1}
+.smpads .gbb{min-height:42px;font-size:11px;background:linear-gradient(#3a3734,#23211f)}
+.smpads .gbb.full{background:linear-gradient(#8a4530,#5a2a1c)}
+.smpads .gbb.play{background:linear-gradient(#ff8a5c,#d9552b);color:#1c0a04;box-shadow:0 0 12px #ff7a4a88}
+.smpads .gbb.sel{outline:2px solid #ffe9d8;outline-offset:1px}
