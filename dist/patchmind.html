@@ -1,4 +1,5 @@
 <title>PatchMind Modular</title>
+<meta name="claude:search" content="PatchMind Modular is a browser modular synthesizer: a rack of about eighty modules joined by patch cables, with sequencers, drum machines, synth voices, effects, samplers and a mixer. An AI performer designs patches in many genres, writes songs, listens to the result and trades phrases with you. Dark studio look with worn metal panels. Also known as a virtual Eurorack, groovebox or AI music maker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Pixelify+Sans:wght@400;500&display=swap">
@@ -14552,6 +14553,7 @@ ${A.songForm ? 'A song engine will arrange the song form after your design (vers
       if (!A.abort) { const w = L.wildcards(p, 1 + (E.order.length < 22 && rnd() < 0.45 + p.tr.chaos * 0.3 ? 1 : 0)); if (w.length) { A.stateName = 'Wildcard modules'; await runAll(w); } }
       // every sound source through at least one effect: chorus, phaser, ensemble, echo, room or tape (directive 1B)
       if (!A.abort) { const fe = L.fxEvery(p); if (fe.length) { A.stateName = 'Effects on every sound'; await runAll(fe); } }
+      if (!A.abort && p.mode !== 'tweak') await clearIdle(); // what the recipe left unused makes room for the ideas that follow
       // one or two logic ideas when they suit the song (always when the brief asks for logic): the sections reshape them
       if (!A.abort && !(plan && plan.logic === false)) { const lp = L.logicPack(p, { all: /\blogic\b|boolean/i.test(task) }); if (lp.length) { A.stateName = 'Patching logic'; await runAll(lp); } }
       // the SC-808 joins most designs, ahead of the effects while the rack has room,

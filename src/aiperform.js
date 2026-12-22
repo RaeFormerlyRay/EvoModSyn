@@ -212,6 +212,7 @@
       if (!A.abort) { const w = L.wildcards(p, 1 + (E.order.length < 22 && rnd() < 0.45 + p.tr.chaos * 0.3 ? 1 : 0)); if (w.length) { A.stateName = 'Wildcard modules'; await runAll(w); } }
       // every sound source through at least one effect: chorus, phaser, ensemble, echo, room or tape (directive 1B)
       if (!A.abort) { const fe = L.fxEvery(p); if (fe.length) { A.stateName = 'Effects on every sound'; await runAll(fe); } }
+      if (!A.abort && p.mode !== 'tweak') await clearIdle(); // what the recipe left unused makes room for the ideas that follow
       // one or two logic ideas when they suit the song (always when the brief asks for logic): the sections reshape them
       if (!A.abort && !(plan && plan.logic === false)) { const lp = L.logicPack(p, { all: /\blogic\b|boolean/i.test(task) }); if (lp.length) { A.stateName = 'Patching logic'; await runAll(lp); } }
       // the SC-808 joins most designs, ahead of the effects while the rack has room,
