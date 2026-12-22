@@ -101,6 +101,7 @@ PANELS = {
     'bounce':  (400, 'enamel',    (70, 62, 50),    0.64, 0.46, False),  # cassette-deck brown enamel
     'duet':    (470, 'enamel',    (104, 34, 30),   0.72, 0.50, False),  # oxblood enamel, like a gigged-to-death guitar amp
     'cdj':     (1000, 'hammer',    (38, 38, 42),    0.70, 0.40, False),  # charcoal hammertone, like a club CDJ that has done a thousand gigs
+    'palm':    (330, 'enamel',    (122, 84, 58),   0.62, 0.44, False),  # sun-faded terracotta enamel, like a worn pad controller
     'fathom':    (830, 'enamel', (44, 46, 50),    0.45, 0.25, False),  # graphite, a studio groovebox that has toured
     'brick':     (900, 'enamel', (58, 50, 44),    0.50, 0.30, False),  # warm grey-brown
     'knuckle':   (640, 'enamel', (26, 25, 24),    0.65, 0.55, False),  # black over steel, knocked about

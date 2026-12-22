@@ -231,6 +231,12 @@
           B.record(k, a.bars); A.log('act', `<b>bounce</b> ${esc(E.mods[a.from.split('.')[0]].name)} → ${esc(B.name)} track ${k + 1}, ${a.bars} bar${a.bars > 1 ? 's' : ''}${a.why ? ' · ' + esc(a.why) : ''}`);
           break;
         }
+        case 'pads': { // Palm: set the pad heights, then press pads one by one (in SEQ the walk jumps to each)
+          const m = E.mods[a.mod]; if (!m?.setPads) break;
+          if (a.values) { await HU.aiPoint(UI.modEls[a.mod].querySelector('.nm'), a.mod, `shape ${m.name}'s pads`); m.setPads(a.values, a.skip); A.log('act', `<b>pads</b> ${esc(m.name)} reshaped${a.why ? ' · ' + esc(a.why) : ''}`); }
+          for (const [j, i] of (a.press || []).entries()) { if (AI.abort || !E.mods[a.mod]) break; if (j) await UI.sleep((a.gap || 0.8) * 1000 * UI.speed); m.press(i); A.log('act', `<b>press</b> ${esc(m.name)} pad ${i + 1}${a.why && !j ? ' · ' + esc(a.why) : ''}`); }
+          break;
+        }
         case 'stages': {
           const m = E.mods[a.mod]; if (!m?.setStages) break;
           await HU.aiPoint(UI.modEls[a.mod].querySelector('.nm'), a.mod, `program ${m.name}'s stages`);

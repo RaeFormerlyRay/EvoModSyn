@@ -15,7 +15,7 @@
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon', 'Oddling', 'Marrow', 'Satchel'];
-  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'fathom', 'brick', 'knuckle', 'undertow', 'murmur', 'oddling', 'marrow', 'satchel', 'petri', 'dusk', 'smudge', 'cdj'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'palm', 'fathom', 'brick', 'knuckle', 'undertow', 'murmur', 'oddling', 'marrow', 'satchel', 'petri', 'dusk', 'smudge', 'cdj'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -70,7 +70,7 @@
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum'], ['bounce a part', 'Bounce'], ['add cdj decks', 'CDJ']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum'], ['bounce a part', 'Bounce'], ['add touch pads', 'Palm'], ['add cdj decks', 'CDJ']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -335,6 +335,40 @@
     return acts;
   }
   const ORDER2 = ['FWD', 'REV', 'PING', 'BROWN'];
+  // Palm: sixteen touch pads whose heights are a melody; the AI draws a contour across them, walks them on the clock
+  // and, now and then, presses a pad so the walk jumps there (as a player would)
+  function palmPads(p) {
+    const calm = p?.tr?.calm ?? 0.4, shape = pick(['ARCH', 'WAVE', 'STEPS', 'SCATTER']);
+    let h = 0.2 + rnd() * 0.2;
+    const vals = Array.from({ length: 16 }, (_, i) => {
+      if (shape === 'ARCH') h = 0.15 + Math.sin(Math.PI * i / 15) * 0.6 + (rnd() - 0.5) * 0.15;
+      else if (shape === 'WAVE') h = 0.4 + Math.sin(i * 0.9 + rnd()) * 0.3;
+      else if (shape === 'STEPS') h = i % 4 === 0 ? 0.2 + rnd() * 0.5 : h + pick([0, 0.07, -0.07, 0.14]);
+      else h += (rnd() - 0.5) * (0.5 - calm * 0.3);
+      return clamp(h, 0, 1);
+    });
+    const skip = vals.map((_, i) => i > 0 && rnd() < 0.08 + calm * 0.08);
+    return { vals, skip, shape };
+  }
+  A.palmPads = palmPads;
+  function palmLayer(p) {
+    const taken = new Set([...CORE_IDS, ...E.order]), calm = p?.tr?.calm ?? 0.4, k = (key, v, why) => K('palm', key, v, why);
+    const path = wpick([['SNAKE', 1.5], ['ROWS', 1], ['SPIRAL', 1], ['DIAG', 0.8], ['RANDOM', 0.3 + (p?.tr?.chaos ?? 0.3)]]), pads = palmPads(p);
+    const acts = [{ do: 'say', text: `Adding Palm, sixteen touch pads: the height of each pad is a note, and the clock walks them in a ${path.toLowerCase()} path. I'll press a pad now and then to make it jump.` },
+      { do: 'add', type: 'Palm', id: 'palm', why: 'a melody you can see and play by hand' }, P('clock.CLK', 'palm.CLK'),
+      k('mode', 'SEQ'), k('root', keyRoot(p)), k('scale', keyScale(p)), k('path', path), k('len', pick(['8', '12', '16', '16'])), k('div', calm > 0.6 ? '1/8' : pick(['1/8', '1/8', '1/16'])),
+      k('range', pick(['7', '7', '10'])), ...(typeof Song !== 'undefined' && Song.on ? [k('song', 'SONG', 'fewer pads in quiet sections, all of them in big ones')] : []), k('gate', clamp(0.35 + calm * 0.35)), k('slew', 0.15 + rnd() * 0.25),
+      { do: 'pads', mod: 'palm', values: pads.vals, skip: pads.skip, why: `a ${pads.shape.toLowerCase()} shape across the pads` }];
+    let v = idleVoices()[0];
+    if (!v) { v = E.newId('palmv', taken); acts.push({ do: 'add', type: 'Facet', id: v, why: 'a voice for the pads' }, ...facetPatch(v, p, 'lead', pick(['PLUCK', 'WOOD', 'PLUCK']))); taken.add(v); }
+    acts.push(P('palm.NOTE', `${v}.NOTE`, 'the pads play this voice'), { do: 'route', mod: v, level: 0.34, send: 0.3 },
+      { do: 'insert', into: v, type: 'Ensemble', set: { mode: 'CHORUS', mix: 0.35 }, why: 'a little chorus for width' });
+    const tg = modTargets().filter(([mm]) => mm !== 'palm' && mm !== v);
+    if (tg.length && rnd() < 0.5) { const [mm, kk, sb] = pick(tg); acts.push({ do: 'mod', from: 'palm.CV', to: `${mm}.${kk}`, depth: safeDepth(mm, kk, sb) * 0.7, why: 'the pad heights also steer a knob' }); }
+    acts.push({ do: 'pads', mod: 'palm', press: [Math.floor(rnd() * 16)], why: 'a first press: the walk jumps' });
+    return acts;
+  }
+  A.palmLayer = palmLayer;
   A.strideLayer = strideLayer;
   // Scribe: a looping gesture on two knobs (X and Y), and sometimes a melody from the same gesture on an idle voice
   function scribeLayer(p) {
@@ -727,6 +761,15 @@
     'bounce a part': { fx: { novelty: 0.6, energy: -0.05 }, ok: () => bounceSources().length && (E.mods.bounce ? E.mods.bounce.freeTrack() >= 0 : E.order.length < 33) && ((typeof LoadMeter !== 'undefined' && LoadMeter.heavy()) || E.order.length >= 24 || rnd() < 0.15), make: () => bounceOn(pick(bounceSources())) },
     'flip a tape track': { fx: { novelty: 0.6, chaos: 0.2 }, ok: () => E.mods.bounce && E.mods.bounce.state.includes('loop'), make: () => { const B = E.mods.bounce, ks = [0, 1, 2, 3].filter(k => B.state[k] === 'loop'), k = pick(ks) + 1, rev = B.params['r' + k].choice === 'FWD'; return [K('bounce', 'r' + k, rev ? 'REV' : 'FWD', rev ? 'the tape loop plays backwards' : 'the tape loop plays forwards again')]; } },
     'tape colour': { fx: { bright: -0.1, motion: 0.2 }, ok: () => E.mods.bounce && E.mods.bounce.state.includes('loop'), make: () => [nudge('bounce', 'tape', (rnd() - 0.45) * 0.3, 'more or less tape warmth on the bounced loops', 3000)] },
+    'add touch pads': { fx: { novelty: 1, motion: 0.5 }, ok: () => canAdd() && !E.mods.palm && E.mods.clock, make: () => { A.lastAdd = performance.now(); return palmLayer(A.prof || {}); } },
+    'press a pad': { fx: { motion: 0.5, novelty: 0.4 }, ok: () => E.mods.palm && E.cablesFrom('palm').length, make: () => {
+      const n = pick([1, 2, 3]), pr = Array.from({ length: n }, () => Math.floor(rnd() * 16)).filter(i => !E.mods.palm.skip[i]);
+      return [{ do: 'pads', mod: 'palm', press: pr.length ? pr : [0], gap: 0.6 + rnd() * 1.2, why: n > 1 ? 'a few presses: the walk jumps around' : 'the walk jumps to another pad' }]; } },
+    'reshape the pads': { fx: { novelty: 0.7, motion: 0.3 }, ok: () => E.mods.palm && E.cablesFrom('palm').length, make: () => {
+      const cur = E.mods.palm.vals.slice(), n = 3 + Math.floor(rnd() * 4);
+      for (let j = 0; j < n; j++) { const i = Math.floor(rnd() * 16); cur[i] = clamp(cur[i] + (rnd() - 0.5) * 0.5); }
+      return [{ do: 'pads', mod: 'palm', values: cur, why: `${n} pads pushed up or down: the tune shifts a little` }]; } },
+    'palm path': { fx: { novelty: 0.5, chaos: 0.2 }, ok: () => E.mods.palm && E.mods.palm.params.mode.choice === 'SEQ' && E.cablesFrom('palm').length, make: () => [K('palm', 'path', pick(Palm.PATHS.filter(x => x !== E.mods.palm.params.path.choice && (x !== 'RANDOM' || rnd() < 0.4))), 'the same pads, walked another way')] },
     'add slow climb': { fx: { motion: 0.6, novelty: 0.6 }, ok: () => canAdd() && !E.mods.climb && E.mods.clock && modTargets().length, make: () => {
       A.lastAdd = performance.now(); const [mm, kk, sb] = pick(modTargets()), name = E.mods[mm]?.name, lab = E.mods[mm]?.params[kk]?.label || kk;
       return [{ do: 'say', text: `Adding Climb, a slow staircase: ${name} ${lab} will step up every few bars over a phrase, then start again.` },
