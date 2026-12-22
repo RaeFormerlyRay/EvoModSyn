@@ -23,6 +23,7 @@ jobs:
           - { name: app, files: 'tests/app.test.js' }
           - { name: genres, files: 'tests/designs1.test.js tests/designs2.test.js tests/designs3.test.js' }
           - { name: sound, files: 'tests/tune.test.js tests/sound.test.js' }
+          - { name: hardware, files: 'tests/hardware.test.js' }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
