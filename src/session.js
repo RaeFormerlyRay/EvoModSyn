@@ -115,7 +115,7 @@ const Session = (() => {
         for (const [id, m] of am) { const n = bm.get(id); if (!n || n.kind !== m.kind) d.mods.push({ id, a: m, b: n || null }); }
         for (const [id, n] of bm) { const m = am.get(id); if (!m) { d.mods.push({ id, a: null, b: n }); continue; } if (m.kind !== n.kind) continue;
           for (const k of Object.keys(n.params)) if (Math.abs((m.params[k] ?? n.params[k]) - n.params[k]) > 1e-6) d.params.push({ id, k, a: m.params[k], b: n.params[k] });
-          if (!same(m.data, n.data) || !same(m.extra, n.extra)) d.data.push({ id, a: { data: strip(m.data), extra: m.extra }, b: { data: strip(n.data), extra: n.extra } }); }
+          if (!same(m.data, n.data) || !same(m.extra, n.extra)) d.data.push({ id, a: { data: m.data, extra: m.extra }, b: { data: n.data, extra: n.extra } }); }
         const ac = new Map(a.cables.map(c => [ck(c), c])), bc = new Map(b.cables.map(c => [ck(c), c]));
         for (const [k, c] of ac) if (!bc.has(k)) d.cables.push({ a: c, b: null }); for (const [k, c] of bc) if (!ac.has(k)) d.cables.push({ a: null, b: c });
         const oa = a.mods.map(m => m.id), ob = b.mods.map(m => m.id); if (!same(oa, ob)) d.order = { a: oa, b: ob };
@@ -123,7 +123,6 @@ const Session = (() => {
       }
       return out;
     }
-    const strip = d => d; // pattern data is stored whole
     // playback moves cur / loops along by itself: only count a data change when the notes, chain or mutes changed
     const meaningful = d => d.mods.length || d.params.length || d.cables.length || d.order || d.data.some(x => { const f = y => JSON.stringify([y.data && { ...y.data, cur: 0 }, y.extra]); return f(x.a) !== f(x.b); });
     const nameOf = (Lr, id) => E.layers[Lr].mods[id]?.name || id;
@@ -156,7 +155,7 @@ const Session = (() => {
     let depth = 0;
     H.wrap = async (name, fn) => { const b = depth ? null : shot(); depth++; try { return await fn(); } finally { depth--; if (b) H.push(b, name); } };
     function paint() { const u = $('#undo'), r = $('#redo'); if (!u) return; const p = H.past[H.past.length - 1], f = H.future[H.future.length - 1]; u.disabled = !p; r.disabled = !f; u.title = p ? `Undo ${p.name} (Ctrl+Z)` : 'Nothing to undo'; r.title = f ? `Redo ${f.name} (Ctrl+Shift+Z)` : 'Nothing to redo'; }
-    H.paint = paint;
+    Object.assign(H, { paint, shot, diff, play });
     // gestures: anything you press, turn or type in the rack, the layer bar or the top bar's patch buttons
     let open = null, t = 0; const zone = e => e.target?.closest?.('#rackrow, .layerbar, #clearpatch, #resetpatch, .pianoroll, .mixstrip') && !e.target.closest('#undo, #redo');
     const begin = e => { if (H.busy || depth || !zone(e)) return; clearTimeout(t); if (!open) open = shot(); };

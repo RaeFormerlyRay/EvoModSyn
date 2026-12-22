@@ -62,6 +62,7 @@ const AudioThread = (() => {
       hush() { this.q.length = 0; this.st.length = 0; this.arp = null; this.steps = null; this.ampT = 0; this.ampA = this.co(0.02); }
       co(tc) { return tc > 0 ? 1 - Math.exp(-1 / (tc * sampleRate)) : 1; }
       start(e, now) {
+        if (e.off) { this.st = []; this.arp = null; this.steps = null; this.ampT = 0; this.ampA = this.co(e.off); return; } // a key was let go
         this.ft = e.f; this.fa = e.gl > 0.0007 ? this.co(e.gl) : 1; this.st = [];
         const at = (d, k, v, tc) => this.st.push({ t: now + d, k, v, a: this.co(tc) });
         this.arp = e.arp ? { iv: e.arp, fr: e.frame, f: e.f, i: 0, t: now, end: now + e.dur } : null;

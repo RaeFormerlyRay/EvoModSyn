@@ -544,6 +544,8 @@ const Mods = (() => {
       }
       E.at(t, () => this.ui?.gateLed());
     };
+    // let go of keys that were being held (playing by hand)
+    m.release = function (midis, t) { for (const c of chains) if (c.note != null && midis.includes(c.note) && c.until > t) { c.until = t; c.note = null; const rel = this.params.model.choice === 'JOVE' ? 0.12 : 0.02; if (c.key) AudioThread.send({ v: c.key, step: -1, t, off: rel }); else { c.vca.gain.cancelScheduledValues(t); c.vca.gain.setTargetAtTime(0, t, rel); } } };
     m.tick = function (t0) { for (let i = 1; i < chains.length; i++) { const c = chains[i]; if (c.plugged && c.until + 3 < t0) { c.vca.disconnect(); c.plugged = false; } } };
     m.dispose = () => { for (const c of chains) { if (c.key) AudioThread.set({ v: c.key, dispose: 1 }); c.node?.disconnect(); c.srcs.forEach(o => { try { o.stop(); } catch (e) { /* stopped */ } }); } };
     m.layout = [{ custom: 'modelinfo' }, { k: ['model', 'wave', 'detune', 'sub', 'cutoff', 'res', 'env', 'decay', 'accent', 'drive', 'glide', 'tune', 'level', 'voices'], cls: 'kgrid' }];
@@ -628,6 +630,7 @@ const Mods = (() => {
     m.inCV('WOB', [], 1, 'external wobble'); m.ins.WOB.node.connect(lfoBus);
     m.inCV('CUT', [f1.detune, f2.detune], 2400, 'cutoff CV');
     m.outAudio('OUT', out, 'bass out');
+    m.release = function (midis, t) { if (!midis.includes(this.last)) return; if (key) AudioThread.send({ v: key, step: -1, t, off: 0.03 }); else { vca.gain.cancelScheduledValues(t); vca.gain.setTargetAtTime(0, t, 0.03); } };
     m.voiceEvent = function (e) { const leg = !!e.slide, pk = 0.9 * (e.vel ?? 0.85); return { t: e.time, f: mtof(e.midi), gl: (leg ? 0.08 : this.v('glide')) / 3, leg, dur: e.dur, lfo: 1, e0: 1, ea: 0.002, ed: 0.008, etc: this.v('dec') / 3, pk, at: 0.003, rel: 0.025 }; };
     m.plan = function (e) { return key ? [{ v: key, ...this.voiceEvent(e) }] : []; };
     m.note = function (e) {
