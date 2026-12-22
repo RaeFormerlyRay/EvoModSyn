@@ -184,7 +184,7 @@ const Critic = (() => {
 
 TASK: ${AI.prof?.task || 'free play'}
 PERSONALITY: ${AI.prof?.persona || '-'}
-GENRE: ${AI.prof?.genre || '-'}; target energy ${Math.round(AI.target.energy * 100)}%, brightness ${Math.round(AI.target.bright * 100)}%
+${Director.context() || `GENRE: ${AI.prof?.genre || '-'}; target energy ${Math.round(AI.target.energy * 100)}%, brightness ${Math.round(AI.target.bright * 100)}%`}
 
 MEASUREMENTS (JSON): ${JSON.stringify(nums)}
 Notes: lowMid is the share of energy between 120 and 450 Hz; above 0.5 with a low centroid usually means a farty, honky low end. roughness is Plomp-Levelt sensory dissonance of the strongest partials (under 0.12 smooth, over 0.22 rough). noisiness is spectral flatness (0 tonal, 1 noise). chroma starts at C. outOfKey is the share of pitched energy outside the scales the sequencers use. Drums and noise sources raise noisiness and blur chroma.
@@ -226,8 +226,9 @@ Keep what works. Be specific (name the module and why). Use only module ids and 
       const cv = spectrogram(M); const img = $('#critimg'); img.src = cv.toDataURL('image/png'); img.hidden = false;
       const local = localJudge(M, P); // also fills M.outOfKey
       let J = null;
-      if ($('#brain').value === 'claude' && AI.claude) { setStatus('Asking Claude what works and what doesn\'t…'); const png = await new Promise(r => cv.toBlob(r, 'image/png')); J = await askClaude(M, P, png); }
+      if ($('#brain').value === 'claude' && AI.claude && (manual || AI.busy)) { setStatus('Asking Claude what works and what doesn\'t…'); const png = await new Promise(r => cv.toBlob(r, 'image/png')); J = await askClaude(M, P, png); }
       J = J || local;
+      if (Director.context() && J.by !== 'Claude') J.fixes = J.fixes.filter(f => f.mod === 'mixer' && f.key === 'master'); // the built-in critic knows genres, not what was asked for: it may only turn the volume
       const { frames, ...keep } = M;
       C.history.push({ t: Date.now(), metrics: keep, verdict: J }); if (C.history.length > 30) C.history.shift();
       const moves = AI.creditMoves((J.score - 5) / 5);

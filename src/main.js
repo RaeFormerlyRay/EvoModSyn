@@ -109,7 +109,7 @@
   };
 
   // ----- console -----
-  const TASKS = ['Make a dubstep song', 'Make a boom bap hip hop beat', 'Make a jazz tune', 'Make a pop song', 'Make a deep house track', 'Make a trap beat', 'Make a drum and bass track', 'Make a reggae song', 'Make a lofi beat', 'Make a trance anthem', 'Design an acid bass patch', 'Play a full 15 minute acid live performance', 'Design a dubstep wobble bass', 'Play a 5 minute noise set with the geiger counter', 'Make a chiptune groove', 'Design an ambient marimba soundscape', 'Make it darker', 'Add the geiger counter'];
+  const TASKS = ['Use Fathom to make a song like it\'s from Drukqs', 'Only Brick and Undertow, 87 BPM, make a beat like Madvillainy', 'Slow, warm and a little detuned, like Geogaddi, no drums', 'Footwork like Double Cup, but with Marrow as the bass', 'Make a dubstep song', 'Make a boom bap hip hop beat', 'Make a jazz tune', 'Make a pop song', 'Make a deep house track', 'Make a trap beat', 'Make a drum and bass track', 'Make a reggae song', 'Make a lofi beat', 'Make a trance anthem', 'Design an acid bass patch', 'Play a full 15 minute acid live performance', 'Design a dubstep wobble bass', 'Play a 5 minute noise set with the geiger counter', 'Make a chiptune groove', 'Design an ambient marimba soundscape', 'Make it darker', 'Add the geiger counter'];
   const PERSONAS = ['You are a hip hop producer who digs for dusty soul samples', 'You are a jazz pianist who loves rich chords and swing', 'You are a pop songwriter who writes big, catchy hooks', 'You are a noise musician who loves aggressive, hard hitting EDM', 'You are a patient minimal techno producer', 'You are a gentle ambient composer who loves soft, warm textures', 'You are a chaotic Serge-system experimentalist', 'You are a retro game composer who loves happy melodies'];
   const chipRow = (el, list, target) => list.forEach(t => { const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.textContent = t; b.onclick = () => { $(target).value = t; }; $(el).append(b); });
   chipRow('#taskchips', TASKS, '#task'); chipRow('#personachips', PERSONAS, '#persona');
@@ -118,6 +118,8 @@
 
   $('#run').onclick = async () => {
     if (E.ctx.state !== 'running' || !powered) await power();
+    if (!AI.busy && claudeOpt.disabled && $('#brain').value === 'claude') { AI.think('Getting ready', 'Looking for Claude…'); await AI.ready; } // pressed before the page knew whether Claude is there
+    if (Director.on()) return Director.perform($('#task').value.trim() || 'Surprise me', $('#persona').value.trim() || 'You are a versatile electronic musician');
     AI.perform($('#task').value.trim() || 'Design an acid bass patch', $('#persona').value.trim() || 'You are a versatile electronic musician', $('#brain').value);
   };
   $('#stop').onclick = () => AI.stop();
@@ -131,12 +133,12 @@
   // ----- optional Claude brain (only inside a Claude artifact viewer) -----
   const claudeOpt = $('#brain').querySelector('option[value="claude"]');
   claudeOpt.disabled = true; claudeOpt.textContent += ' (checking…)';
-  (async () => {
+  AI.ready = (async () => {
     let sample = null;
     try { sample = window.claude?.use ? await window.claude.use('sample') : null; } catch (e) { sample = null; }
     AI.claude = sample;
-    claudeOpt.textContent = 'Brain: Claude plans, built-in performer listens' + (sample ? '' : ' (open in Claude to use)');
-    claudeOpt.disabled = !sample;
+    claudeOpt.textContent = 'Brain: Claude, does what you type' + (sample ? '' : ' (open in Claude to use)');
+    claudeOpt.disabled = !sample; if (!sample) $('#brain').value = 'local'; // Claude whenever it is there: the built-in performer only knows genres
   })();
   Session.start();
   AI.log('sys', 'Rack loaded with a starter patch: Sequencer A → Voice 303, drums, mixer → monitor. Press Power on to hear it.');

@@ -5,7 +5,7 @@ const Engine = (() => {
   const ctx = new AC({ latencyHint: 'interactive' });
   const E = {
     ctx, bpm: 126, swing: 0, running: false,
-    noise: null, uiq: [], listeners: { change: [] }, step: 0, nextTime: 0, post: []
+    noise: null, uiq: [], listeners: { change: [] }, step: 0, nextTime: 0, post: [], onStep: []
   };
   // ---------- Layers ----------
   // Two independent modular systems (Layer A and Layer B), each with its own modules, cables, chords and master
@@ -283,6 +283,7 @@ const Engine = (() => {
         // swing: 16TH delays every other 16th; 8TH (jazz, hip hop shuffle) delays the off-beat 8th toward a triplet feel
         const sw = swingOf(E.step, dur);
         // both layers run on the same transport so they stay in time and can crossfade on the beat
+        for (const f of E.onStep) { try { f(E.step, t); } catch (e) { console.error(e); } } // a score's changes land here, before the step they belong to is played (director.js)
         E.tickStep = E.step; ticked = true;
         for (const Ly of E.layers) { const clock = Ly.mods.clock; if (clock) E.within(Ly.i, () => clock.emitTick(t + sw, E.step, dur)); }
         E.tickStep = -1; E.step++;

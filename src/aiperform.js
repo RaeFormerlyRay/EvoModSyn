@@ -7,7 +7,7 @@
     LOGK, runAll, toLayer, buildLayerB, parseBrief, keyOf, K, P, L, RECIPES, routed, voiceCut, activeSeqs, CORE_IDS,
     variation, songify, PROC, fullFx, bodyModel, newLayer, nudge, drumsOn, envTargets, freeCV, grainSources,
     idleVoices, duetId, routedSeq, leadOf, chanOf, MODT, safeDepth, fxWords, MOVES, shapeOnce, ARC, drawTimeline,
-    LOGIC_ROLE, logicShift, sc808Shift, SECTION_MOVES, catalog, askClaude
+    LOGIC_ROLE, logicShift, sc808Shift, SECTION_MOVES, catalog
   } = ai;
 
   // ======================= MAIN ENTRY =======================
@@ -142,7 +142,8 @@
     const g = Mix.ungrate(); if (g.length && !A.abort) await runAll(g);
   }
   A.soundCheck = soundCheck;
-  A.perform = async function (task, persona, brain) {
+  // the built-in performer, for when Claude is not there: it maps the request to a genre and builds that genre's recipe
+  A.perform = async function (task, persona) {
     if (A.busy) return;
     A.abort = false; setBusy(true);
     const p = parseBrief(task, persona); A.prof = p;
@@ -154,14 +155,13 @@
     A.log('sys', `<b>${esc(task)}</b> — as: ${esc(persona)}`);
     const traits = Object.entries(p.tr).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(', ');
     A.think('Reading the brief', `Heard: ${p.genre} · ${p.mode}${p.dur ? ' · ' + fmtT(p.dur) : ''}. Personality: ${traits}.`);
+    if (p.mode !== 'tweak' && !Genres.detect(task, '')) A.log('err', `This is the built-in performer: it knows genres, not artists or instructions. I found no genre in what you typed, so this will be ${esc(Genres.get(p.genre)?.label || p.genre)}. Open PatchMind in Claude to have it do exactly what you type.`);
     A.log('sys', `interpreted as <b>${p.genre}</b> ${p.mode}${p.dur ? ' for ' + fmtT(p.dur) : ''}; personality ${traits}`);
     await UI.sleep(900);
     target.bright = clamp(Genres.get(p.genre)?.bright ?? 0.55) - p.tr.dark * 0.5 + p.tr.aggression * 0.1;
     target.energy = clamp(0.55 + p.tr.aggression * 0.3 - p.tr.calm * 0.35);
     target.loud = -16 + p.tr.aggression * 6 - p.tr.calm * 4;
 
-    let plan = null;
-    if (brain === 'claude' && p.mode !== 'tweak') plan = await askClaude(p);
     if (A.abort) return finish();
 
     A.stateName = p.mode === 'tweak' ? 'Adjusting' : 'Designing the patch';
@@ -169,8 +169,7 @@
     if (p.mode !== 'tweak') {
       if (!E.findCable('monitor', 'IN')) await run(P('mixer.OUT', 'monitor.IN', 'connect the mixer to the speakers'));
       let acts, bpm;
-      if (plan) { acts = plan.design; if (plan.targets) { target.energy = clamp(+plan.targets.energy || target.energy); target.bright = clamp(+plan.targets.brightness || target.bright); } }
-      else {
+      {
         ai.songKey = null; const Gn = Genres.get(p.genre);
         const r = Gn && !Gn.legacy ? L.genre(p, Gn) : (RECIPES[p.genre] || RECIPES.techno)(p); acts = r.acts; bpm = r.exact ? r.bpm : r.bpm + Math.round(p.tr.aggression * 6 - p.tr.calm * 10);
         if (Gn) A.log('sys', `genre knowledge: <b>${esc(Gn.label)}</b> · ${esc(Gn.notes)}`);
@@ -195,8 +194,8 @@
       const stale = E.cables.filter(c => !keep.has(`${c.to.mod}.${c.to.port}`));
       if (stale.length) { A.think(A.stateName, `Clearing ${stale.length} cable${stale.length > 1 ? 's' : ''} this patch does not need.`); for (const c of stale) { if (A.abort) break; await run({ do: 'unpatch', to: `${c.to.mod}.${c.to.port}` }); } }
       if (bpm) await run(K('clock', 'bpm', clamp((bpm - 60) / 140), `${bpm} BPM suits ${Genres.get(p.genre)?.label || p.genre}`));
-      A.think(A.stateName, plan ? plan.summary || 'Following Claude\'s plan.' : `Building a ${p.genre} patch shaped by the personality.`);
-      if (!plan) await run({ do: 'transport', run: true });
+      A.think(A.stateName, `Building a ${p.genre} patch shaped by the personality.`);
+      await run({ do: 'transport', run: true });
       await runAll(acts);
       if (!E.running) await run({ do: 'transport', run: true });
       { const f = Theory.unfart('sound design check: no farty synths'); if (f.length && !A.abort) { A.log('sys', 'checking the sound design: avoiding farty, blatty synth settings'); await runAll(f); } }
@@ -206,9 +205,9 @@
       if (!A.abort) { const idle = E.order.filter(id => (FXK.has(E.mods[id].kind) || MODK.has(E.mods[id].kind) || LOGK.has(E.mods[id].kind)) && !E.cables.some(c => c.from.mod === id || c.to.mod === id)); for (const id of idle) { if (A.abort) break; await run({ do: 'remove', mod: id, why: 'not part of this patch' }); } }
       A._want808 = (/808|conga|bongo|\btoms?\b|latin|percussion|electro|miami/i.test(task + ' ' + persona) || rnd() < ({ house: 0.85, trap: 0.8, acid: 0.7, techno: 0.65 }[p.genre] ?? 0.6));
       if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 25 && A._want808) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
-      if (!plan && !A.abort && rnd() < 0.9) await runAll(L.fxPack(p));
-      if (!plan && !A.abort && rnd() < 0.85) await runAll(L.modPack(p));
-      if (!plan && !A.abort && p.mode === 'perform' && rnd() < 0.6) await runAll(L.macroPack());
+      if (!A.abort && rnd() < 0.9) await runAll(L.fxPack(p));
+      if (!A.abort && rnd() < 0.85) await runAll(L.modPack(p));
+      if (!A.abort && p.mode === 'perform' && rnd() < 0.6) await runAll(L.macroPack());
       // wildcards: one or two modules this recipe would not normally use, rotating through the least-used (directive 1A)
       if (!A.abort && /\bdj\b|\bcdj|\bdecks?\b|serato|turntabl|crossfad|beat.?match|my tracks?|my songs?/i.test(task) && !E.mods.cdj) { A.stateName = 'DJ decks'; await runAll(L.cdjOn()); }
       if (!A.abort) { const w = L.wildcards(p, 1 + (E.order.length < 22 && rnd() < 0.45 + p.tr.chaos * 0.3 ? 1 : 0)); if (w.length) { A.stateName = 'Wildcard modules'; await runAll(w); } }
@@ -216,9 +215,9 @@
       if (!A.abort) { const fe = L.fxEvery(p); if (fe.length) { A.stateName = 'Effects on every sound'; await runAll(fe); } }
       if (!A.abort && p.mode !== 'tweak') await clearIdle(); // what the recipe left unused makes room for the ideas that follow
       // one or two logic ideas when they suit the song (always when the brief asks for logic): the sections reshape them
-      if (!A.abort && !(plan && plan.logic === false)) { const lp = L.logicPack(p, { all: /\blogic\b|boolean/i.test(task) }); if (lp.length) { A.stateName = 'Patching logic'; await runAll(lp); } }
+      if (!A.abort) { const lp = L.logicPack(p, { all: /\blogic\b|boolean/i.test(task) }); if (lp.length) { A.stateName = 'Patching logic'; await runAll(lp); } }
       // the SC-808 joins most designs, ahead of the effects while the rack has room,
-      // otherwise right after the logic (always when the brief asks for 808s, congas or toms); Claude's plan may already have it
+      // otherwise right after the logic (always when the brief asks for 808s, congas or toms)
       if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 32 && A._want808) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
       if (!A.abort && p.mode !== 'tweak') await clearIdle();
       if (!A.abort) await soundCheck(); // the last word: nothing is added to the patch after this
@@ -274,7 +273,7 @@
         A.log('sys', 'song finished');
       }
     } else if (p.mode === 'perform') {
-      const src = plan && Array.isArray(plan.sections) && plan.sections.length ? plan.sections.map(s => [s.name || 'Section', +s.fraction || 1 / plan.sections.length, clamp(+s.energy || 0.5), s.actions || []]) : ARC.map(a => [...a, null]);
+      const src = ARC.map(a => [...a, null]);
       const tot = src.reduce((a, s) => a + s[1], 0); let acc = 0;
       A.sections = src.map(([name, frac, energy, acts]) => { const o = { name, frac: frac / tot, start: acc, energy: clamp(energy * (1 - p.tr.calm * 0.35) + p.tr.aggression * 0.08), acts }; acc += o.frac; return o; });
       A.startT = performance.now(); A.endT = A.startT + p.dur * 1000; drawTimeline();

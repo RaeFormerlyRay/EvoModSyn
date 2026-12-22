@@ -405,36 +405,6 @@ const NextStep = (() => {
     return null;
   }
 
-  // ======================= CLAUDE PLANS THE STEP =======================
-  async function askClaude(text, persona) {
-    const sample = A.claude; if (!sample) return null;
-    const cables = E.cables.map(c => `${c.from.mod}.${c.from.port} -> ${c.to.mod}.${c.to.port}`).join('; ') || 'none';
-    const f = focused() || lastHeard();
-    const prompt = `You are the AI performer at a browser modular synthesizer. The patch below is playing. Do ONE next step the user asked for by changing this patch. Never wipe the rack; change only what the step needs.
-
-PERSONALITY: ${persona}
-NEXT STEP: ${text}
-"that synth", "it" or "this" means the module touched last: ${f ? `${f} "${mod(f).name}"` : 'none yet'}.
-
-MODULES (id "name": ports with types audio|cv|ev; ev only connects to ev):
-${A.catalog()}
-
-CABLES: ${cables}
-
-ACTIONS (JSON objects): {"do":"knob","mod":"id","key":"knob","to":0-1 or a step label,"why":"..."} {"do":"patch","from":"mod.PORT","to":"mod.PORT"} {"do":"unpatch","to":"mod.PORT"}
-{"do":"add","type":"<module type>","id":"newId","model":"for Analog: ${Mods.MODELS.join('|')}"} {"do":"remove","mod":"id"} {"do":"route","mod":"id","level":0-1,"send":0-1} (into a free mixer channel)
-{"do":"pattern","mod":"seqId","pat":"A","notes":[16 scale degrees or null],"accents":[],"slides":[]} {"do":"insert","type":"Halls|Echoes|Ensemble|Phaser|Heat|Vowel|...","into":"id","set":{"mix":0.3}}
-{"do":"mod","from":"orbit2.O1","to":"voice2.cutoff","depth":-1..1} (a modulation cable onto any continuous knob; depth in knob units) {"do":"unmod","mod":"id","key":"knob"} {"do":"mute","inst":"BD","on":true} {"do":"say","text":"..."}
-ADDABLE TYPES: ${Object.keys(Mods.TYPES).join(', ')}. Analog models: LADDER is the Moog ladder, SCREAM the MS-20, JOVE the Jupiter-8, PROPHECY the Prophet-5, SEM the Oberheim, ODYSSEY the ARP. Analog has a Tune knob ("tune", +-12 semitones) for pitch modulation: keep its depth small (0.01-0.08). A new voice needs a sequencer clocked by clock.CLK (or a CDJ's CLK) feeding its NOTE, and a route. Never use bell sounds, the cowbell, or shrill repeating high sounds.
-Reply with JSON only: {"summary":"one sentence","actions":[3-40 actions]}`;
-    A.think('Asking Claude', 'Claude is planning the next step from the patch on the rack.');
-    try {
-      const r = await sample.json(prompt, { modelTier: 'default' });
-      if (!r || !Array.isArray(r.actions) || !r.actions.length) throw new Error('no actions');
-      return { acts: r.actions, summary: r.summary || 'Following Claude\'s plan for the step.' };
-    } catch (e) { A.log('err', `Claude could not plan the step (${esc(e.code || e.message)}), using the built-in reader`); return null; }
-  }
-
   // ======================= RUNNING A STEP =======================
   const queue = [];
   let running = false;
@@ -446,6 +416,7 @@ Reply with JSON only: {"summary":"one sentence","actions":[3-40 actions]}`;
       $('#task').value = text; $('#run').click(); return;
     }
     const persona = $('#persona').value.trim() || 'You are a versatile electronic musician';
+    if (Director.on()) { if (E.ctx.state !== 'running') { try { await E.ctx.resume(); } catch (e) { /* needs a click */ } } return Director.step(text, persona); }
     const p = kit().parseBrief(text, persona);
     const perfOn = A.busy; // during a set the step slips in between the performer's moves
     if (!perfOn) { A.abort = false; A.setBusy(true); }
@@ -453,10 +424,7 @@ Reply with JSON only: {"summary":"one sentence","actions":[3-40 actions]}`;
     A.startT = A.startT || performance.now();
     A.log('sys', `<b>Next step:</b> ${esc(text)}`);
     try {
-      const brain = $('#brain').value;
-      let steps = null;
-      if (brain === 'claude' && A.claude) { const r = await askClaude(text, persona); if (r) steps = [r]; }
-      if (!steps) steps = clauses(text).map(c => ({ text: c }));
+      const steps = clauses(text).map(c => ({ text: c }));
       for (const s of steps) {
         if (A.abort) break;
         const r = s.acts ? s : plan(s.text, p);

@@ -83,6 +83,26 @@ Jack colours: silver is audio, orange is CV, green is clock/gate/note events (gr
 
 ## The AI performer
 
+With **Claude plans** selected (the default when the page is opened inside Claude), the performer does what you type (`src/director.js`). It does not pick a genre. A request goes through five steps:
+
+1. **Read.** Claude lists every separate thing you asked for, works out what the names mean ("Druqs" is Aphex Twin's *Drukqs*), searches the web for how that music is made, and picks the records in its library to work from. **What I understood** shows its reading, its guesses and its sources.
+2. **Rack.** It adds the modules the plan needs and nothing else. "Use Fathom" means Fathom makes the sound.
+3. **Write.** Claude writes every sound, pattern, cable and section for those modules, and the hands play each line in as it arrives. `src/manual.js` describes the live rack to Claude and checks each line against it.
+4. **Check.** The result is tested: the modules, tempo, key, length and "only" or "without" requests, plus anything unplugged, silent or empty. What failed goes back to Claude, twice at most. What still does not hold is marked as not managed.
+5. **Play.** Each section and each change lands on its bar. **Next step** changes one thing while the piece plays, and **Play it again** repeats the piece.
+
+If Claude cannot be reached, the performer says why and does not swap in a genre recipe. **Built-in** (below) works without Claude.
+
+### The reference library
+
+`src/listen.js` listens to a recording and measures its tempo, swing, key, drum pattern bar by bar, how much bars change, bass line, chords, density, brightness and form. The library (`src/library.js`) starts with the albums in `tools/shelf_albums.txt`: a list of favourites, and foundational albums for every genre the app knows. `node tools/listen_library.js` measured them from 30-second previews and wrote `src/shelf.js`, which holds numbers and patterns and no audio.
+
+Drop MP3s (or any sound file the browser can read) on **Reference library** to add to it. The file is measured in your browser and the audio is not kept. The measurements stay in that browser; **Save my additions to a file** downloads them, and dropping that file back in restores them.
+
+The page can read about music on the web but cannot hear audio on websites. What it has heard is the library.
+
+### The built-in performer
+
 * **Reads the brief.** The action text sets the genre (acid, dubstep, drum and bass, techno, house, chiptune, ambient, noise, trap, experimental), the mode (design a patch, perform a set of a given length, or tweak what is playing) and the duration. The personality text sets traits such as aggression, chaos, calm, melodic and dark.
 * **Patches visibly.** A glowing cursor travels to each jack and knob. Cables are carried across the rack and plugged in, knobs turn smoothly, sequencer steps and drum cells light up as they are written, and the log explains every move.
 * **Listens.** Every 200 ms it measures loudness, spectral brightness, low end, rhythmic motion and an overall energy score from the master output, and compares them with its targets.
@@ -91,12 +111,11 @@ Jack colours: silver is audio, orange is CV, green is clock/gate/note events (gr
 * **Grows the rack.** It can add new modules while it works: an extra sequencer plus a voice for each new layer, and another mixer when every channel is taken. Ask for something "complex", "layered" or a "song" to get more layers. It writes patterns A–D (main, variation, stripped-back, fill) for each sequencer and chains them into a song.
 * **Composes fresh lines.** Every melody, bass and acid line is built from a randomly chosen rhythm (euclidean, additive groupings like 3+3+2, call and response, syncopated, dotted, sparse, driving 16ths) and pitch idea (a short motif developed by inversion, transposition or reversal, a wandering line with leaps, arpeggios over a random chord loop, a contour shape, a melody against a pedal note), then checked against recent lines so it doesn't repeat itself. Each design picks one key for every layer. The log names the idea it used.
 * **Writes songs.** Sets and designs follow a song form: verse / chorus by default (intro, verse, build, chorus, verse, build, chorus, bridge, build, final chorus, outro), or pop with a pre-chorus, club build-and-drop, AABA, or an ambient arc, picked from the brief or the "Song" menu. `src/theory.js` holds the music theory it uses: the energy of each section, functional harmony and progressions per section, harmonic rhythm, cadences, melody writing (chord tones on strong beats, a repeated hook, higher register in the chorus), bass and arpeggio writing, and drum arrangement per section. Sequencers set to *Harmony: SONG* follow the chord progression, and the drum machine now has eight pattern banks with song mode.
-* **Plans ahead while it plays.** While one section plays and the performer tweaks it, the AI writes the next section into spare pattern banks (with Claude writing it when the Claude brain is on), and everything switches on the bar line. The song map shows the playing section, the one being planned and the ones ready.
+* **Plans ahead while it plays.** While one section plays and the performer tweaks it, the AI writes the next section into spare pattern banks, and everything switches on the bar line. The song map shows the playing section, the one being planned and the ones ready.
 * **Builds, push-pull and transitions.** Builds raise filters and reverb, double the snare roll halfway through, then pull the kick and bass out for the last bar so the chorus or drop slams back in. Phrase ends get fills, choruses get a crash, the filters breathe in and out halfway through long phrases, and the final chorus can lift the key by one or two semitones.
 * **Avoids sameness and farty synths.** It counts how long each part has looped unchanged (lead 8 bars, arps 12, bass and drums 16) and develops it before it gets annoying. Sound-design guardrails and the critic steer away from buzzy low square waves, closed resonant filters, blatty envelopes and overdriven low notes.
 * **Listens back and critiques itself.** Every 60 seconds (adjustable) it records 6 seconds of the master and measures level, clipping, spectral balance, roughness (sensory dissonance), the key it hears versus the keys the sequencers use, and motion. It asks what works, what doesn't and what clashes, then corrects course and credits or blames the moves it made since the last listen. With the Claude brain, Claude judges it from a spectrogram image plus the measurements and patch state; otherwise a built-in critic does. The clip, the spectrogram and the verdict appear under "Listening back".
 * **Performs.** For a set it builds an energy arc (intro, build, drop, break, build, peak, outro) across the requested length, switches sequencer patterns to match each section, writes new variations, adds layers, and keeps shaping the sound until the end, then fades out.
-* **Claude brain (optional).** When the page is opened as a Claude artifact, "Claude plans" sends the brief, the module catalogue and the current patch to Claude, which returns the patch design and the set's sections as actions. The built-in performer then executes them and keeps listening and adjusting.
 
 ## Two layers
 
