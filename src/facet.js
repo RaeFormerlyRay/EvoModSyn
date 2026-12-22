@@ -101,7 +101,10 @@ const Facet = (() => {
           // modulation depth in Hz: index × the modulator frequency; high ratios are short and quiet (no bells)
           const hi = o.r >= 3; if (hi) { d = Math.min(d, 0.5); s *= 0.25; }
           pk = lv * br * (hi ? 2.2 : 5) * o.f;
-          for (const x of tgt) o.g.connect(x.osc.frequency);
+          // an operator that is itself modulated leans to one side (it has a constant part), and that would pull the pitch of
+          // the next one flat, by up to a quarter tone: only its movement is passed on
+          let send = o.g; if (A.e.some(x => x[1] === o.i)) { send = o.hp = ctx.createBiquadFilter(); send.type = 'highpass'; send.frequency.value = 6; send.Q.value = -3; o.g.connect(send); }
+          for (const x of tgt) send.connect(x.osc.frequency);
         }
         o.osc.connect(o.g);
         const G = o.g.gain; G.setValueAtTime(0, t); G.linearRampToValueAtTime(pk, t + atk);
@@ -110,7 +113,7 @@ const Facet = (() => {
         o.osc.start(t); o.osc.stop(t + Math.max(atk, dur) + rel * 1.6 + 0.05);
       }
       const v = { ops, end: t + Math.max(atk, dur) + rel * 1.6 + 0.05 };
-      ops[0].osc.onended = () => { for (const o of ops) { try { o.g.disconnect(); o.osc.disconnect(); } catch (e) { } } };
+      ops[0].osc.onended = () => { for (const o of ops) { try { o.g.disconnect(); o.hp?.disconnect(); o.osc.disconnect(); } catch (e) { } } };
       this.voices.push(v);
       E.at(t, () => { this.lit = performance.now(); });
     };
