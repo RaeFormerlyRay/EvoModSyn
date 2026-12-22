@@ -15,7 +15,11 @@ async function apple(u) { for (let i = 0; i < 7; i++) { await sleep(Math.max(0, 
 async function find(a) {
   // searching for songs finds albums that a search for albums misses
   const score = r => alike(r.artistName, a.artist) + 1.5 * alike(r.collectionName || '', a.album) - (/ - (Single|EP)$/.test(r.collectionName) && !/EP$/.test(a.album) ? 0.2 : 0) - (/instrumental|live|remix|karaoke|tribute/i.test(r.collectionName) && !/instrumental|live|remix/i.test(a.album) ? 0.5 : 0); let best = null, all = [];
-  for (const [term, e] of [[`${a.artist} ${a.album}`, 'song'], [`${a.artist} ${a.album}`, 'album'], [a.artist, 'album'], [a.album, 'album']]) { all = await apple(`search?term=${encodeURIComponent(term)}&entity=${e}&limit=200`); for (const r of all) if (r.collectionId && alike(r.artistName, a.artist) >= 0.3 && alike(r.collectionName, a.album) >= 0.5 && (!best || score(r) > score(best))) best = r; if (best) break; }
+  const weigh = rs => { all = rs; for (const r of rs) if (r.collectionId && alike(r.artistName, a.artist) >= 0.3 && alike(r.collectionName, a.album) >= 0.5 && (!best || score(r) > score(best))) best = r; };
+  const q = `term=${encodeURIComponent(`${a.artist} ${a.album}`)}`; weigh(await apple(`search?${q}&entity=song&limit=200`));
+  // then everything the artist has out
+  if (!best) for (const w of (await apple(`search?term=${encodeURIComponent(a.artist)}&entity=musicArtist&limit=10`)).filter(r => alike(r.artistName, a.artist) >= 0.99).slice(0, 2)) { weigh(await apple(`lookup?id=${w.artistId}&entity=album&limit=200`)); if (best) break; }
+  if (!best) weigh(await apple(`search?term=${encodeURIComponent(a.album)}&entity=album&limit=200`));
   if (!best) return null; const songs = (all.filter(r => r.collectionId === best.collectionId).length >= a.n ? all.filter(r => r.collectionId === best.collectionId) : await apple(`lookup?id=${best.collectionId}&entity=song&limit=200`)).filter(r => r.wrapperType === 'track' && r.previewUrl && r.trackTimeMillis > 50000);
   const n = Math.min(a.n, songs.length), pick = Array.from({ length: n }, (_, i) => songs[Math.floor((i + 0.5) * songs.length / n)]);
   return { artist: best.artistName, album: best.collectionName.replace(/ - (EP|Single)$/, ''), year: +String(best.releaseDate).slice(0, 4), genre: best.primaryGenreName, url: best.collectionViewUrl.split('?')[0], songs: pick.map(s => ({ t: s.trackName, u: s.previewUrl })) };
