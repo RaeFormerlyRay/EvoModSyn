@@ -1,0 +1,891 @@
+// aimoves.js: the moves the performer can make while playing, how it scores them, and the loop that picks one and learns.
+'use strict';
+(() => {
+  const A = AI, ai = AI.parts; // everything the parts of the performer share; ai.name is used for what a later file defines
+  const {
+    E, clamp, rnd, pick, esc, ears, target, saveQ, drawSkills, FXK, isFx, kindIs, runAll, viewTarget, ri, wpick,
+    compose, bassLine, melody, keyScale, keyRoot, sc808Follow, sc808Groove, K, P, L
+  } = ai;
+
+  // ======================= SOUND-SHAPING MOVES (the learning part) =======================
+  // heard: patched into a mixer, directly or through a chain of effects
+  const reachesMix = (id, d = 0) => d < 7 && E.cables.some(c => c.from.mod === id && c.to.port[0] !== '@' && (E.mods[c.to.mod]?.kind === 'Mixer' || (isFx(c.to.mod) && reachesMix(c.to.mod, d + 1))));
+  const routed = id => reachesMix(id);
+  const CUTKEY = { Analog: 'cutoff', Titan: 'cut', VCFQ: 'freq' };
+  const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
+  const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
+  const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'cdj'];
+
+  // ----- pattern variations and songs -----
+  // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
+  function variation(notes, kind) {
+    let n = notes.slice(); const rats = Array(16).fill(1), probs = Array(16).fill(1);
+    const hits = n.map((v, i) => v == null ? -1 : i).filter(i => i >= 0), last = hits.length ? n[hits[hits.length - 1]] : 0;
+    let why;
+    if (kind === 'B') {
+      const how = pick(['answer', 'invert', 'shift', 'octave', 'rotate', 'swap', 'echo']);
+      if (how === 'answer') { let v = n.slice(0, 8).filter(x => x != null).pop() ?? 0; for (let i = 8; i < 16; i++) if (n[i] != null) { v += pick([-2, -1, 1, 2, 3, -3]); n[i] = v; } why = 'same question, new answer in the second half'; }
+      else if (how === 'invert') { const piv = n[hits[0]] ?? 0; n = n.map(v => v == null ? null : 2 * piv - v); why = 'the line turned upside down'; }
+      else if (how === 'shift') { const t = pick([-3, -2, 2, 3, 4]); n = n.map((v, i) => v == null || i < 8 ? v : v + t); why = `second half moved ${t > 0 ? 'up' : 'down'} ${Math.abs(t)} steps`; }
+      else if (how === 'octave') { n = n.map(v => v != null && rnd() < 0.3 ? v + (v > 4 ? -7 : 7) : v); why = 'some notes jump octaves'; }
+      else if (how === 'rotate') { const r = pick([1, 2, 3, 5, 6]); n = notes.map((_, i) => notes[(i + 16 - r) % 16]); why = `the whole line pushed ${r} step${r > 1 ? 's' : ''} later`; }
+      else if (how === 'echo') { const k = pick([3, 4, 6]); n = n.map((v, i) => v != null ? v : (i >= k && notes[i - k] != null && rnd() < 0.5 ? notes[i - k] + pick([0, 0, 2, -2]) : null)); why = `ghostly echoes ${k} steps behind`; }
+      else { for (let k = 0, c = ri(2, 4); k < c; k++) { const j = ri(0, 15); n[j] = rnd() < 0.3 ? null : (n[j] ?? last ?? 0) + pick([-2, -1, 1, 2, 3]); } why = 'a few notes swapped'; }
+      if (rnd() < 0.4) rats[pick([7, 15])] = 2;
+    }
+    if (kind === 'C') {
+      const mode = pick(['beats', 'alternate', 'skeleton', 'long']);
+      n = n.map((v, i) => v == null ? null : mode === 'beats' ? (i % 4 === 0 ? v : null) : mode === 'alternate' ? (hits.indexOf(i) % 2 === 0 ? v : null) : mode === 'skeleton' ? ([hits[0], hits.find(h => h >= 8), hits[hits.length - 1]].includes(i) ? v : null) : (i < 8 ? v : null));
+      if (n.filter(v => v != null).length < 2) { n = notes.map((v, i) => hits.indexOf(i) % 2 === 0 ? v : null); why = null; }
+      if (!n.some(v => v != null)) n[0] = notes[hits[0]] ?? 0;
+      why = why === null ? 'every other note' : { beats: 'only the notes on the beat', alternate: 'every other note', skeleton: 'just the bones of the line', long: 'first half only, then space' }[mode];
+    }
+    if (kind === 'D') {
+      const how = pick(['run up', 'run down', 'roll', 'stutter']);
+      for (let i = 12; i < 16; i++) {
+        if (how === 'run up') n[i] = (last ?? 0) + (i - 11);
+        else if (how === 'run down') n[i] = (last ?? 0) - (i - 11);
+        else if (how === 'roll') { if (n[i] == null) n[i] = pick([0, 2, 4, 7]); rats[i] = pick([2, 3, 4]); }
+        else { n[i] = n[12] ?? last ?? 0; rats[i] = i % 2 ? 3 : 1; }
+      }
+      for (let i = 0; i < 12; i++) if (n[i] != null && rnd() < 0.3) probs[i] = 0.6;
+      why = how;
+    }
+    n = n.map(v => v == null ? null : clamp(Math.round(v), -7, 14));
+    return { notes: n, ratchets: rats, probs, why };
+  }
+  // Write patterns B (variation), C (sparse) and D (fill) from A, then chain them into a song
+  function songify(seq, base, songOn, why) {
+    const acts = [];
+    for (const k of ['B', 'C', 'D']) { const v = variation(base.notes, k); acts.push({ do: 'pattern', mod: seq, pat: k, ...v, accents: base.accents || [], slides: k === 'C' ? [] : base.slides || [], why: { B: 'variation', C: 'breakdown', D: 'fill' }[k] + ': ' + v.why }); }
+    acts.push({ do: 'song', mod: seq, chain: pick([[['A', 4], ['B', 4], ['A', 4], ['C', 2], ['D', 1], ['B', 4], ['C', 2]], [['C', 2], ['A', 4], ['B', 2], ['A', 2], ['D', 1], ['B', 4]], [['A', 2], ['B', 2], ['A', 2], ['D', 1], ['C', 4], ['B', 4], ['D', 1]], [['A', 8], ['C', 4], ['B', 8], ['D', 1]], [['B', 4], ['A', 4], ['C', 2], ['A', 2], ['B', 2], ['D', 1]]]), on: songOn, why: songOn ? 'arrange the patterns into a song' : 'song written, I will switch patterns by hand during the set' });
+    return acts;
+  }
+  const LAYERS = {
+    acid: ['Analog:LADDER', 'Reel', 'Chip', 'Analog:SCREAM', 'Titan', 'Bodies'], dubstep: ['Chip', 'Analog:SCREAM', 'Reel', 'Titan', 'Analog:ODYSSEY'], dnb: ['Analog:JOVE', 'Reel', 'Chip', 'Titan', 'Bodies'],
+    ambient: ['Reel', 'Analog:JOVE', 'Bodies', 'Analog:SEM', 'Reel', 'Helix'], chip: ['Chip', 'Analog:ODYSSEY', 'Reel'], noise: ['Analog:SCREAM', 'Titan', 'Reel', 'Bodies', 'Chip'],
+    experimental: ['Bodies', 'Chip', 'Analog:PROPHECY', 'Reel', 'Titan', 'Helix', 'Facet'], default: ['Analog:PROPHECY', 'Bodies', 'Chip', 'Analog:SEM', 'Reel', 'Titan', 'Analog:ODYSSEY', 'Helix', 'Facet']
+  };
+  // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
+  // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
+  const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum'], ['bounce a part', 'Bounce'], ['add cdj decks', 'CDJ']];
+  let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
+  A.wildUse = () => wildUse;
+  // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
+  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Glacier', 'Cipher', 'Strata', 'Treadle', 'Kiln', 'CDJ']);
+  // a "fullness" effect for one source, picked for its role, weighted by the genre and away from types the rack already has
+  // Scrawl: four typed drum lanes. A back beat or clave up front, ghost notes, and one Euclidean lane of another length
+  // that drifts against the bar. No hats by default (the drum machine has its own, and Rae keeps the highs down).
+  function scrawlOn(p) {
+    const g = p.genre || '', calm = (p.tr?.calm ?? 0.4) > 0.55, P5 = Scrawl.PRESETS;
+    const one = /house|disco|techno/.test(g) ? P5.back : /dnb|jungle|break|trap|hiphop/.test(g) ? P5.break : /dub|reggae/.test(g) ? P5.dub : calm ? P5.sparse : pick([P5.back, P5.clave, P5.tresillo + P5.tresillo]);
+    const two = pick([P5.ghosts, P5.shuffle, P5.offhat.replace(/x/g, 'o')]), three = pick(['e(3,8)', 'e(5,16,2)', 'e(3,7)', 'e(5,12,1)', P5.clave]), four = calm ? '' : pick(['e(2,5)', 'e(3,10,3)', P5.roll, '']);
+    const port = freeIn('drums.TRIG') ? 'TRIG' : 'TRIG2';
+    const lanes = [one, two, three, four];
+    const kit = [/house|disco/.test(g) ? 'CP' : 'SD', 'SD', pick(['RS', 'LT', 'RS']), pick(['LT', 'HT'])];
+    return [{ do: 'say', text: `Adding Scrawl and typing a rhythm into it: ${kit[0] === 'CP' ? 'claps' : 'snares'} on the back beat, ghost notes, and ${/e\(3,7\)|e\(5,12/.test(three) ? 'a lane of a different length that drifts against the bar' : 'a Euclidean rim pattern'}.` },
+      { do: 'add', type: 'Scrawl', id: 'scrawl', why: 'a rhythm written as text' },
+      ...kit.map((d, i) => K('scrawl', 'd' + (i + 1), d)), K('scrawl', 'ghost', calm ? 0.35 : 0.55), K('scrawl', 'chance', calm ? 0.8 : 0.95),
+      ...lanes.map((t, i) => ({ do: 'type', mod: 'scrawl', lane: i, text: t, why: ['the main hits', 'ghost notes in between', 'a pattern that cuts across', 'the odd one out'][i] })),
+      P('clock.CLK', 'scrawl.CLK', 'follows the master clock'), P('scrawl.ALL', 'drums.' + port, 'all four lanes play the drum machine')];
+  }
+  // Dial: a chord clock that leads the rack's harmony. A progression in the key, shapes that suit the genre; if nothing
+  // plays chords yet, an electric piano or organ (through an effect) plays Dial's chords; Comper and sequencers that
+  // follow the song follow Dial.
+  function dialOn(p) {
+    const g = p.genre || '', calm = (p.tr?.calm ?? 0.4) > 0.55, sc = keyScale(p), degs = Theory.progressionFor('verse', sc).slice(0, 8);
+    const jazzy = /jazz|lofi|hiphop|soul|neo|house|boc/.test(g), airy = /ambient|saw2|hecker|drone/.test(g) || calm;
+    const shape = i => airy ? pick(['SUS2', 'ADD9', 'TRIAD', 'SUS2']) : jazzy ? pick(['7TH', '7TH', 'ADD9', '6TH']) : i === degs.length - 1 && rnd() < 0.5 ? 'SUS4' : pick(['TRIAD', 'TRIAD', '7TH', 'ADD9']);
+    const prog = degs.map((d, i) => ({ deg: d, shape: shape(i) }));
+    const acts = [{ do: 'say', text: `Adding Dial, a chord clock: a ${prog.length}-chord progression in the key, voiced on four voices that move as little as they can. It leads the harmony, so the parts that follow the song follow it.` },
+      { do: 'add', type: 'Dial', id: 'dial', why: 'a chord progression you can see' },
+      K('dial', 'root', keyRoot(p)), K('dial', 'scale', sc), K('dial', 'oct', '3'), K('dial', 'every', calm ? '2 BARS' : pick(['1 BAR', '2 BARS'])), K('dial', 'mode', 'LEAD'), K('dial', 'lead', 'ON'),
+      { do: 'chords', mod: 'dial', prog, why: 'a progression from the composer' }, P('clock.CLK', 'dial.CLK', 'the chords change on the bar')];
+    if (!E.mods.comp) {
+      const bank = airy ? pick(['ORGAN', 'EPIANO']) : jazzy ? 'EPIANO' : pick(['EPIANO', 'PIANO', 'ORGAN']), id = E.newId('dkeys');
+      acts.push({ do: 'add', type: 'Sampler', id, model: bank, why: 'something to play the chords' }, K(id, 'bank', bank), K(id, 'hold', 'GATE'), K(id, 'att', airy ? 0.15 : 0.03), K(id, 'rel', 0.45), K(id, 'tone', 0.7, 'kept warm'),
+        P('dial.NOTE', id + '.NOTE', 'Dial plays its chords'), { do: 'route', mod: id, level: 0.36, send: 0.3 },
+        { do: 'insert', into: id, type: 'Ensemble', set: { mode: 'ENSEMBLE', depth: 0.45, mix: 0.4 }, why: 'a little width on the chords' });
+    }
+    return acts;
+  }
+  // Bounce: record a looping voice (its whole effect chain) onto tape, then remove the voice and its effects to free CPU.
+  // Only voices played by a sequencer qualify, so the loop is a real part, and never the drums (they carry the song).
+  const bounceSources = () => spoolsSources().filter(id => E.findCable(id, 'NOTE') && mixEnd(id) && !['drums', 'bounce'].includes(id) && !E.cables.some(c => c.to.mod === 'bounce' && (c.from.mod === id || c.from.mod === mixEnd(id).cur.mod)));
+  function bounceOn(id) {
+    const me = mixEnd(id), chain = [id]; let cur = { mod: id, port: 'OUT' };
+    for (let k = 0; k < 6; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && isFx(c.to.mod)); if (!c) break; chain.push(c.to.mod); cur = { mod: c.to.mod, port: 'OUT' }; }
+    const mix = E.mods[me.dest.to.mod], ch = me.dest.to.port.slice(2), vo = mix?.params['l' + ch]?.value ?? 0.6, Lb = 0.6, bars = typeof Song !== 'undefined' && Song.on ? 4 : pick([2, 4, 4]);
+    const has = !!E.mods.bounce, k = has ? E.mods.bounce.freeTrack() : 0, gain = clamp((vo * vo) / (0.8 * Lb * Lb), 0.2, 1);
+    const name = E.mods[id]?.name || id, heavy = typeof LoadMeter !== 'undefined' && LoadMeter.heavy();
+    const acts = [{ do: 'say', text: `${heavy ? 'The rack is working hard, so I' : 'I'}'ll bounce ${name} to tape: ${bars} bars recorded from the next bar line, then the loop plays on and ${name}${chain.length > 1 ? ' and its effects' : ''} can go, freeing CPU.` }];
+    if (!has) acts.push({ do: 'add', type: 'Bounce', id: 'bounce', over: true, why: 'a four-track tape recorder' }, K('bounce', 'tape', 0.3), K('bounce', 'level', 0.8), { do: 'route', mod: 'bounce', level: Lb, send: 0.12 });
+    acts.push({ do: 'bounce', mod: 'bounce', track: k, from: `${me.cur.mod}.${me.cur.port}`, bars, gain, why: `${name} at the same level as its channel`,
+      then: [{ do: 'say', text: `${name} is on tape now, so it comes out of the rack.` }, ...chain.map(m => ({ do: 'remove', mod: m, why: 'bounced to tape' }))] });
+    return acts;
+  }
+  function fullFx(id, p, port, tally = {}) {
+    const m = E.mods[id], kd = m?.kind, fam = kd === 'Sampler' ? Samples.INFO[m.params.bank?.choice]?.family : null;
+    const drums = kd === 'Drums' || kd === 'SC808' || fam === 'breaks', bass = !drums && (kd === 'Titan' || fam === 'bass' || /bass|titan|acid/.test(id));
+    const tex = fam === 'texture' || fam === 'fx';
+    const opts = drums ? [['Heat', { model: 'TAPE', drive: 0.22, tone: -0.15, mix: 0.4 }, 1.2], ['Ensemble', { mode: 'DIMENSION', depth: 0.3, mix: 0.3 }, 1], ['Halls', { type: 'ROOM', decay: 0.25, shim: 0, mix: 0.14 }, 0.9], ['Phaser', { stages: 4, rate: 0.12, regen: 0.15, mix: 0.2 }, 0.5]]
+      : bass ? [['Ensemble', { mode: 'DIMENSION', depth: 0.25, mix: 0.25 }, 1.2], ['Heat', { model: 'TUBE', drive: 0.2, tone: -0.2, mix: 0.4 }, 1], ['Phaser', { stages: 4, rate: 0.12, regen: 0.2, mix: 0.22 }, 0.6], ['Kiln', { slope: '24dB', cut: 0.5, res: 0.12, heat: 0.08, body: 'ON', mix: 1 }, 0.5]]
+      : tex ? [['Echoes', { mode: 'TAPE', time: 0.5, fb: 0.25, mix: 0.2 }, 1], ['Halls', { type: 'HALL', decay: 0.5, shim: 0, mix: 0.3 }, 1]]
+      : [['Ensemble', { mode: pick(['CHORUS', 'ENSEMBLE', 'DIMENSION']), depth: 0.5, mix: 0.45 }, 1.4], ['Phaser', { stages: pick([4, 8]), rate: 0.18, regen: 0.35, mix: 0.4 }, 1.1], ['Echoes', { mode: pick(['TAPE', 'PINGPONG']), time: pick([0.43, 0.5, 0.57]), fb: 0.3, mix: 0.22 }, 1],
+        ['Halls', { type: pick(['HALL', 'PLATE', 'BLOOM']), decay: 0.5, shim: 0, mix: 0.25 }, 0.9], ['Cassette', { age: 0.3, wow: 0.25, mix: 0.6 }, 0.7],
+        ['Strata', { route: 'PARALLEL', type: pick(['BP', 'MIX', 'LP']), freq: 0.4, spread: 0.45, res: 0.2, scan: rnd() * 0.6, width: 0.55, motion: pick(['4', '8', '16']), depth: 0.5, mix: 0.8 }, 0.9],
+        ['Kiln', { slope: pick(['18dB', '24dB']), cut: 0.55, res: 0.18, heat: 0.15, body: 'ON', mix: 1 }, 0.7]];
+    const fw = Genres.get(p?.genre)?.fxw || {}, inRack = t => E.order.filter(x => E.mods[x].kind === t).length + (tally[t] || 0);
+    const [type, set] = wpick(opts.map(o => [o, o[2] * (fw[o[0]] ?? 1) / (1 + inRack(o[0]) * 0.8)]));
+    tally[type] = (tally[type] || 0) + 1;
+    return { do: 'insert', into: id, port: port && port !== 'OUT' ? port : undefined, type, set, ifBare: true, why: `${Mods.TYPES[type].label.split(' (')[0]} on ${m?.name || id}: every sound goes through an effect` };
+  }
+  // after a move adds and routes new sources, give each one an effect too
+  const withFx = acts => { const r = (acts || []).filter(a => a.do === 'route' && a.mod), t = {}; return r.length ? acts.concat(r.map(a => ({ ...fullFx(a.mod, A.prof, a.port, t), lazy: true }))) : acts; };
+  // ----- variety: remember which instruments the AI has leaned on lately and favour the ones it has not -----
+  const NEWER = { Chameleon: 1.7, Facet: 1.5, Helix: 1.4, Reel: 1.8, Titan: 1.3, Chip: 1.1, Bodies: 0.45 }; // Bodies is picked less on purpose (and never as a bell)
+  let usage = {}; try { usage = JSON.parse(localStorage.getItem('patchmind.usage') || '{}'); } catch (e) { /* no storage */ }
+  const fresh = list => wpick(list.map(k => [k, (NEWER[k.split(':')[0]] ?? 1) / (1 + (usage[k] || 0) * 0.9)]));
+  const used = k => { for (const x in usage) usage[x] *= 0.93; usage[k] = (usage[k] || 0) + 1; try { localStorage.setItem('patchmind.usage', JSON.stringify(usage)); } catch (e) { /* no storage */ } };
+  A.usage = () => usage;
+  // physical-model bodies: Rae never wants bell sounds, so the bell-like bodies (BELL, GLASS, TUBE) are banned outright
+  const bodyModel = () => wpick([['MARIMBA', 3], ['STRING', 3], ['MEMBRANE', 2]]);
+  // A brand-new layer: add a sequencer and a voice module, patch them, write patterns and a song
+  function newLayer(p, reserved, songOn) {
+    const Gn = Genres.get(p.genre), gpal = Gn && !Gn.legacy ? [...[].concat(Gn.lead?.v || []), ...[].concat(Gn.chords?.v || [])].filter(v => !/^Titan|^Reel/.test(v)) : null;
+    const pool = gpal?.length ? [...gpal] : [...(LAYERS[p.genre] || LAYERS.default)];
+    if (gpal?.length && Gn?.fam === 'edm' && !pool.includes('Helix')) pool.push('Helix'); // the complex oscillator suits electronic styles
+    if (gpal?.length && !pool.some(v => v.startsWith('Facet'))) pool.push('Facet'); // the FM voice fits almost any style
+    if (!pool.includes('Chameleon')) pool.push('Chameleon'); // the macro oscillator has an engine for every style
+    const spec = fresh(pool); let [type, model] = spec.split(':'); used(spec);
+    if (type === 'Crate') type = 'Sampler';
+    const seq = E.newId('seq', reserved); reserved.add(seq);
+    const vid = E.newId(type === 'Analog' ? 'voice' : Mods.TYPES[type].prefix, reserved); reserved.add(vid);
+    const ref = E.mods.seq1, low = type === 'Titan' || (type === 'Analog' && rnd() < 0.5) || (type === 'Sampler' && Samples.INFO[model]?.family === 'bass');
+    const base = type === 'Chip' ? melody(p, 'chip') : low ? bassLine(p, p.genre === 'dubstep') : melody(p);
+    const acts = [{ do: 'say', text: `Adding a new layer: a sequencer driving a ${type === 'Analog' ? model + ' analog voice' : type === 'Sampler' ? 'Crate sampler with ' + (Samples.INFO[model]?.label || model).toLowerCase() : Mods.TYPES[type].label}.` },
+      { do: 'add', type: 'StepSeq', id: seq, why: 'a new sequencer for the new layer' },
+      { do: 'add', type, id: vid, model, why: 'a new voice for more depth' },
+      P('clock.CLK', `${seq}.CLK`), P(`${seq}.NOTE`, `${vid}.NOTE`),
+      K(seq, 'scale', keyScale(p)), K(seq, 'root', keyRoot(p)), K(seq, 'oct', low ? 1 : 3), K(seq, 'gate', low ? 0.8 : 0.5),
+      K(seq, 'len', low ? 16 : base.len), { do: 'pattern', mod: seq, pat: 'A', ...base, why: 'new layer: ' + base.idea },
+      ...(A.songForm ? [] : songify(seq, base, songOn)),
+      { do: 'route', mod: vid, level: low ? 0.55 : 0.45, send: low ? 0.1 : 0.4 }];
+    if (type === 'Analog') acts.push(K(vid, 'cutoff', 0.45), K(vid, 'res', 0.35 + p.tr.aggression * 0.3));
+    if (type === 'Bodies') acts.push(K(vid, 'model', bodyModel()));
+    if (type === 'Chip') acts.push(K(vid, 'arp', pick(['MAJ', 'MIN', 'OCT', 'OFF'])));
+    if (type === 'Reel') acts.push(K(vid, 'tape', pick(['STRINGS', 'CHOIR', 'FLUTE', 'CELLO'])), K(vid, 'sus', 0.55, 'let the tape notes ring'), K(seq, 'gate', 0.95));
+    if (type === 'Helix') acts.push(...helixPatch(vid, p, low));
+    if (type === 'Chameleon') acts.push(...chamPatch(vid, p, low ? 'bass' : 'lead'));
+    if (type === 'Facet') acts.push(...facetPatch(vid, p, 'lead', model));
+    if (type === 'Sampler') acts.push(K(vid, 'bank', model, 'load the ' + (Samples.INFO[model]?.label || model).toLowerCase()), K(vid, 'rel', 0.5));
+    return acts;
+  }
+  A.newLayer = newLayer;
+  // a West Coast patch for the complex oscillator: plucked folds for melodies, a gentler gate for basses
+  function helixPatch(id, p, low) {
+    const ag = p.tr?.aggression ?? 0.4, calm = p.tr?.calm ?? 0.4, ch = p.tr?.chaos ?? 0.3;
+    return [K(id, 'ratio', low ? pick(['1', '1/2', '2']) : pick(['2', '3/2', '3', '1', '7/2'])), K(id, 'mwave', low ? 'SINE' : pick(['SINE', 'SINE', 'TRI'])),
+      K(id, 'fm', clamp((low ? 0.12 : 0.18) + ag * 0.2), 'FM for a woody, inharmonic edge'), K(id, 'timbre', clamp((low ? 0.12 : 0.2) + ag * 0.2), 'a little wavefolding'),
+      K(id, 'seqamt', clamp(0.25 + ch * 0.4), 'the timbre sequence colours every note differently'), K(id, 'seqlen', pick(['4', '8', '8', '16'])),
+      K(id, 'env', low ? 'GATE' : calm > 0.6 ? 'GATE' : 'PLUCK'), K(id, 'decay', low ? 0.3 : clamp(0.3 + calm * 0.3)), K(id, 'tone', low ? 0.35 : 0.5, 'tone kept below the shrill range'),
+      K(id, 'oct', low ? '-1' : '0'), K(id, 'level', 0.6)];
+  }
+  A.helixPatch = helixPatch;
+  // Chameleon macro oscillator: pick an engine that suits the role and the mood, then set its three macro knobs
+  function chamPatch(id, p, role) {
+    const ag = p.tr?.aggression ?? 0.4, calm = p.tr?.calm ?? 0.4, low = role === 'bass', pad = role === 'chords' || role === 'pad';
+    const eng = low ? pick(['VA', 'FM', 'FOLD', 'WAVES']) : pad ? pick(['CHORD', 'SUPER', 'WAVES', 'FORMANT']) : wpick([['VA', 1], ['SUPER', 0.8 + ag], ['FM', 1], ['FORMANT', 1], ['WAVES', 1.2], ['FOLD', 0.8 + ag], ['NOISE', 0.3]]);
+    return [K(id, 'engine', eng, `the ${eng.toLowerCase()} engine`), K(id, 'harm', clamp(0.2 + rnd() * 0.5)), K(id, 'timbre', clamp((low ? 0.2 : 0.3) + ag * 0.25 + rnd() * 0.15), 'how bright or busy the engine is'),
+      K(id, 'morph', clamp(0.2 + rnd() * 0.5)), K(id, 'env', pad ? 'GATE' : low ? 'GATE' : calm > 0.6 ? 'GATE' : 'PLUCK'), K(id, 'attack', pad ? 0.5 : 0.08), K(id, 'decay', pad ? 0.7 : low ? 0.4 : clamp(0.35 + calm * 0.3)),
+      K(id, 'lpg', clamp(0.35 + rnd() * 0.3), 'the low-pass gate closes as each note dies'), K(id, 'tone', low ? 0.4 : 0.55, 'the top kept below the shrill range'), K(id, 'oct', low ? '-1' : '0'), K(id, 'level', 0.6)];
+  }
+  A.chamPatch = chamPatch;
+  // a patch for the FM voice: a preset that suits the role, then brightness by how aggressive the set is.
+  // Facet itself has no bell ratios and cuts high-ratio modulators short, so no preset here can ring like a bell.
+  function facetPatch(id, p, role, set) {
+    const ag = p.tr?.aggression ?? 0.4, pre = Facet.PRESETS[set] ? set : role === 'bass' ? pick(['BASS', 'BASS', 'GROWL']) : role === 'chords' ? pick(['ORGAN', 'BRASS', 'PLUCK']) : pick(['PLUCK', 'BRASS', 'WOOD', 'PLUCK']);
+    return [K(id, 'patch', pre, `the ${pre.toLowerCase()} FM preset`), K(id, 'bright', clamp((role === 'bass' ? 0.3 : 0.35) + ag * 0.3), 'FM depth by the mood'),
+      K(id, 'tone', role === 'bass' ? 0.42 : 0.55, 'the top end kept soft'), K(id, 'velfm', role === 'bass' ? 0.25 : clamp(0.35 + rnd() * 0.35), 'harder notes bite more'), K(id, 'level', role === 'chords' ? 0.5 : 0.6)];
+  }
+  A.facetPatch = facetPatch;
+  // two arpeggios on the song's chords from the dual arpeggiator: arp A on a new plucky voice (or an idle one), arp B
+  // slower and an octave up on a second voice. Rates stay at 1/8 or slower for B and the floors stay mid-keyboard.
+  function weaveLayer(p) {
+    const taken = new Set([...CORE_IDS, ...E.order]), idle = idleVoices();
+    const ag = p.tr?.aggression ?? 0.4, calm = p.tr?.calm ?? 0.4, ch = p.tr?.chaos ?? 0.3;
+    const acts = [{ do: 'say', text: 'Adding a dual arpeggiator: two patterns weaving through the same chords.' }, { do: 'add', type: 'Weave', id: 'weave', why: 'two arpeggios that share one chord' },
+      P('clock.CLK', 'weave.CLK'), K('weave', 'root', keyRoot(p)), K('weave', 'scale', keyScale(p)), K('weave', 'follow', 'SONG', 'follow the song\'s chords'),
+      K('weave', 'chord', pick(p.tr.dark > 0 ? ['TRIAD', '7TH', 'SUS2', 'OPEN'] : ['TRIAD', 'ADD9', 'SUS4', 'OPEN'])),
+      K('weave', 'modea', pick(['UP', 'UPDN', 'CONVERGE', 'WALK'])), K('weave', 'ratea', calm > 0.6 ? '1/8' : pick(['1/8', '1/16', '1/8T'])), K('weave', 'floora', '3'), K('weave', 'rangea', pick(['1', '2'])), K('weave', 'gatea', clamp(0.3 + calm * 0.4)),
+      K('weave', 'modeb', pick(['DOWN', 'RANDOM', 'UPDN', 'WALK'])), K('weave', 'rateb', pick(['1/4', '1/8', '1/8T'])), K('weave', 'floorb', '3'), K('weave', 'rangeb', '1'), K('weave', 'gateb', 0.7), K('weave', 'probb', clamp(0.55 + calm * 0.3), 'arp B leaves gaps')];
+    let va = idle[0];
+    if (!va) { va = E.newId('arpv', taken); taken.add(va); const helix = rnd() < 0.55;
+      acts.push({ do: 'add', type: helix ? 'Helix' : 'Analog', id: va, model: helix ? undefined : pick(['PROPHECY', 'ODYSSEY', 'JOVE']), why: 'a plucky voice for arp A' });
+      if (helix) acts.push(...helixPatch(va, p, false), K(va, 'decay', 0.22, 'short plucks for the arp')); else acts.push(K(va, 'cutoff', 0.42), K(va, 'res', 0.25), K(va, 'decay', 0.25), K(va, 'env', 0.4)); }
+    acts.push(P('weave.NOTE1', `${va}.NOTE`, 'arp A plays it'), { do: 'route', mod: va, level: 0.38, send: 0.35 });
+    const vb = idle.slice(1).find(v => v !== 'chip'); // no chip arpeggios: too easy to turn grating
+    if (vb) acts.push(P('weave.NOTE2', `${vb}.NOTE`, 'arp B plays it'), { do: 'route', mod: vb, level: 0.32, send: 0.45 });
+    else if (rnd() < 0.6 && E.order.length < 24) { const id = E.newId('arpv', taken); acts.push({ do: 'add', type: 'Reel', id, why: 'a soft tape voice for arp B' }, K(id, 'tape', pick(['FLUTE', 'STRINGS', 'CHOIR'])), K(id, 'sus', 0.3), K(id, 'oct', '0'), P('weave.NOTE2', `${id}.NOTE`, 'arp B plays the tapes'), { do: 'route', mod: id, level: 0.3, send: 0.5 }); }
+    void ag; void ch;
+    return acts;
+  }
+  A.weaveLayer = weaveLayer;
+  // Tumbler: an eight-step melody whose order is tumbled by three bit counters; NOTE plays a voice, HALF a calmer counter-line
+  function tumblerLayer(p) {
+    const taken = new Set([...CORE_IDS, ...E.order]), idle = idleVoices().filter(v => v !== 'chip'), calm = p?.tr?.calm ?? 0.4;
+    const divs = pick([['1', '2', '4'], ['1', '3', '4'], ['2', '3', '5'], ['1', '2', '3'], ['1', '4', '6']]);
+    const acts = [{ do: 'say', text: `Adding Tumbler: eight notes, but three bit counters (÷${divs.join(', ÷')}) choose the order, so the same notes keep finding new shapes.` },
+      { do: 'add', type: 'Tumbler', id: 'tumbler', why: 'a bit-counter melody sequencer' }, P('clock.CLK', 'tumbler.CLK'),
+      K('tumbler', 'root', keyRoot(p)), K('tumbler', 'scale', keyScale(p)), K('tumbler', 'follow', 'SONG', 'follow the song\'s chords'),
+      K('tumbler', 'diva', divs[0]), K('tumbler', 'divb', divs[1]), K('tumbler', 'divc', divs[2], 'the three bit dividers set the order'),
+      K('tumbler', 'rate', calm > 0.6 ? '1/4' : pick(['1/8', '1/8', '1/4'])), K('tumbler', 'oct', '3'), K('tumbler', 'gate', clamp(0.35 + calm * 0.4)), K('tumbler', 'prob', clamp(0.75 + rnd() * 0.25)),
+      ...tumblerLine('a fresh eight-note line')];
+    let va = idle[0];
+    if (!va) { va = E.newId('tumv', taken); taken.add(va); const fm = rnd() < 0.5;
+      acts.push({ do: 'add', type: fm ? 'Facet' : 'Analog', id: va, model: fm ? undefined : pick(['PROPHECY', 'ODYSSEY', 'JOVE']), why: 'a voice for the tumbling line' });
+      if (fm) acts.push(K(va, 'patch', pick(['PLUCK', 'WOOD', 'BRASS']))); else acts.push(K(va, 'cutoff', 0.45), K(va, 'res', 0.2), K(va, 'decay', 0.3), K(va, 'env', 0.35)); }
+    acts.push(P('tumbler.NOTE', `${va}.NOTE`, 'the melody plays it'), { do: 'route', mod: va, level: 0.38, send: 0.35 });
+    const vb = idle.find(v => v !== va);
+    if (vb && rnd() < 0.6) acts.push(P('tumbler.HALF', `${vb}.NOTE`, 'the half-range counter-line, an octave down'), { do: 'route', mod: vb, level: 0.3, send: 0.4 });
+    return acts;
+  }
+  // eight slider moves that set a new melodic contour
+  function tumblerLine(why) {
+    const d = [0]; let x = 0;
+    for (let k = 1; k < 8; k++) { x += rnd() < 0.25 ? (rnd() < 0.5 ? -3 : 4) : Math.floor(rnd() * 5) - 2; x = clamp(x, 0, 9); d.push(x); }
+    return d.map((v, k) => K('tumbler', 's' + (k + 1), String(v), k === 0 ? why : undefined));
+  }
+  A.tumblerLayer = tumblerLayer;
+  // Cubit: an 8-bit wave walked by the clock; its bit taps play three drums and its levels play a melody on an idle voice
+  function cubitLayer(p) {
+    const taken = new Set([...CORE_IDS, ...E.order]), calm = p?.tr?.calm ?? 0.4, k = (key, v, why) => K('cubit', key, v, why);
+    const fam = pick(calm > 0.6 ? ['1', '4', '5'] : ['0', '1', '2', '3', '6', '7']), hats = ['CH', 'RS', 'CP', 'LT', 'HT'];
+    const acts = [{ do: 'say', text: 'Adding Cubit, an 8-bit wave cube, in slow mode: the clock walks through one wave, its levels become a melody and its top three bits become three interlocking drum parts.' },
+      { do: 'add', type: 'Cubit', id: 'cubit', why: 'an 8-bit wave as a sequencer' }, P('clock.CLK', 'cubit.CLK'), k('mode', 'SLOW'),
+      k('x', fam, 'the wave family'), k('y', String(Math.floor(rnd() * 8))), k('z', pick(['4', '5', '6', '7']), 'few levels: clear steps and clean bit patterns'), k('rate', calm > 0.6 ? '1/2' : pick(['1/2', '1', '1'])),
+      k('root', keyRoot(p)), k('scale', keyScale(p)), k('range', pick(['5', '7', '7', '10'])), k('d1', pick(hats)), k('d2', pick(['RS', 'CP', 'LT'])), k('d3', pick(['CH', 'HT', 'LT']))];
+    if (routed('drums') && rnd() < 0.7) acts.push(P('cubit.ALL', E.findCable('drums', 'TRIG') ? 'drums.TRIG2' : 'drums.TRIG', 'the bit taps play extra drum parts'));
+    let v = idleVoices()[0];
+    if (!v) { v = E.newId('cubv', taken); acts.push({ do: 'add', type: 'Cubit', id: v, why: 'a second Cubit as an 8-bit voice' }, K(v, 'mode', 'VOICE'), K(v, 'x', pick(['1', '4', '5'])), K(v, 'z', pick(['1', '2', '3'])), K(v, 'tone', 0.35, 'soft: the 8-bit steps kept warm'), K(v, 'decay', 0.3), K(v, 'sub', 0.25)); }
+    acts.push(P('cubit.NOTE', `${v}.NOTE`, 'the wave\'s levels play a melody'), { do: 'route', mod: v, level: 0.36, send: 0.3 });
+    const tg = modTargets().filter(([mm]) => mm !== 'cubit');
+    if (tg.length && rnd() < 0.5) { const [mm, kk, sb] = pick(tg); acts.push({ do: 'mod', from: 'cubit.CV', to: `${mm}.${kk}`, depth: safeDepth(mm, kk, sb), why: 'the same wave as stepped modulation' }); }
+    return acts;
+  }
+  A.cubitLayer = cubitLayer;
+  // Ricochet: a bouncing ball that rolls a drum into every new song section (or every few bars), sometimes a falling melody too
+  function ricoLayer(p) {
+    const calm = p?.tr?.calm ?? 0.4, song = typeof Song !== 'undefined' && Song.on, k = (key, v, why) => K('rico', key, v, why);
+    const drum = pick(calm > 0.6 ? ['LT', 'RS', 'LT'] : ['SD', 'SD', 'LT', 'HT', 'CP']), grid = calm > 0.6 ? 'FREE' : pick(['1/32', '1/32', 'FREE', '1/16']);
+    const acts = [{ do: 'say', text: `Adding Ricochet, a bouncing ball: ${song ? 'at the end of every song section' : 'every few bars'} it drops and bounces on the ${drum}, faster and softer, landing on the next downbeat${grid === 'FREE' ? '' : ' as a tight roll'}.` },
+      { do: 'add', type: 'Ricochet', id: 'rico', why: 'bouncing-ball fills into each new part' }, P('clock.CLK', 'rico.CLK'),
+      k('mode', song ? 'FILLS' : 'BARS'), k('every', pick(['4', '8', '4'])), k('drum', drum), k('grid', grid),
+      k('height', calm > 0.6 ? 0.65 : 0.35 + rnd() * 0.25), k('bounce', 0.25 + rnd() * 0.35), k('count', pick(['6', '8', '12'])), k('soften', 0.4 + rnd() * 0.3),
+      P('rico.HIT', E.findCable('drums', 'TRIG') ? 'drums.TRIG2' : 'drums.TRIG', 'every bounce hits a drum')];
+    const v = idleVoices()[0];
+    if (v && rnd() < 0.4) acts.push(k('root', keyRoot(p)), k('scale', keyScale(p)), k('step', pick(['-1', '-2', '-1', '+1'])), P('rico.NOTE', `${v}.NOTE`, 'each bounce also plays a note, falling down the scale'), { do: 'route', mod: v, level: 0.3, send: 0.35 });
+    const tg = modTargets().filter(([mm]) => mm !== 'rico');
+    if (tg.length && rnd() < 0.35) { const [mm, kk, sb] = pick(tg); acts.push({ do: 'mod', from: 'rico.CV', to: `${mm}.${kk}`, depth: safeDepth(mm, kk, sb) * 0.7, why: 'the ball\'s height flicks a knob on every bounce' }); }
+    return acts;
+  }
+  A.ricoLayer = ricoLayer;
+  // Flourish: a drummer on the drum machine: fills into each section (or every few bars), ghost snares, a part resting now and then
+  function floLayer(p) {
+    const calm = p?.tr?.calm ?? 0.4, song = typeof Song !== 'undefined' && Song.on, g = p?.genre || '', k = (key, v, why) => K('flo', key, v, why);
+    const style = /dnb|jungle|break/.test(g) ? pick(['ROLL', 'STUTTER', 'FLAM']) : /house|techno|disco/.test(g) ? pick(['ROLL', 'DROPOUT', 'BUILD', 'MIX', 'SECTION']) : /hip|boom|lofi|soul|funk/.test(g) ? pick(['GHOSTS', 'FLAM', 'DROPOUT', 'SECTION']) : pick(['TOMS', 'ROLL', 'MIX', 'TRIPLET', 'SECTION']);
+    const acts = [{ do: 'say', text: `Adding Flourish, a drummer for the drum machine: ${song ? 'at the end of every section' : 'every few bars'} it holds the beat back and plays a ${style.toLowerCase()} fill, with ghost snares in between.` },
+      { do: 'add', type: 'Flourish', id: 'flo', why: 'fills and small variations on the drums' }, P('clock.CLK', 'flo.CLK'), P('flo.HIT', 'drums.TRIG2', 'fills, ghosts and accents play the drum machine'),
+      k('when', song ? 'SONG' : 'BARS'), k('every', pick(['4', '8', '8'])), k('style', style), k('len', calm > 0.6 ? '1 BEAT' : pick(['1 BEAT', '2 BEATS', '2 BEATS', '1 BAR'])),
+      k('acc', pick(['BD', 'BD', 'OH', 'OFF'])), k('ghost', calm > 0.6 ? 0.1 : 0.15 + rnd() * 0.25), k('vary', 0.1 + rnd() * 0.25)];
+    const tg = modTargets().filter(([mm]) => mm !== 'flo' && mm !== 'drums');
+    if (tg.length && rnd() < 0.4) { const [mm, kk, sb] = pick(tg); acts.push({ do: 'mod', from: 'flo.CV', to: `${mm}.${kk}`, depth: safeDepth(mm, kk, sb) * 0.6, why: 'the fill opens a knob and lets go on the downbeat' }); }
+    return acts;
+  }
+  A.floLayer = floLayer;
+  // Stride: eight stages with pulse counts, gate types, ratchets and an accumulator; track 2 reads the same stages as a counter-line
+  function strideStages(p) {
+    const calm = p?.tr?.calm ?? 0.4, chaos = p?.tr?.chaos ?? 0.3;
+    let d = pick([0, 2, 4, 7]);
+    const st = Array.from({ length: 8 }, (_, i) => {
+      d += pick([-2, -1, 1, 2, 3, -3, -1, 1]); if (d < 0) d = -d; if (d > 11) d = 22 - d; // bounce off the ends, so the line never sits flat on one note
+      const pul = wpick([[1, 3], [2, 2 + calm * 2], [3, 0.6], [4, 0.4 + calm]]), gate = wpick([['MULTI', 2], ['SINGLE', 1.5 + calm], ['HOLD', 0.8], ['REST', 0.5]]);
+      return { deg: d, pul, gate: i === 0 && gate === 'REST' ? 'SINGLE' : gate, rat: rnd() < 0.12 + chaos * 0.15 ? pick([2, 3]) : 1, slide: rnd() < 0.15, acc: false, prob: rnd() < 0.15 ? 0.6 : 1, skip: false };
+    });
+    st[1 + Math.floor(rnd() * 6)].acc = true;
+    return st;
+  }
+  function strideLayer(p) {
+    const taken = new Set([...CORE_IDS, ...E.order]), calm = p?.tr?.calm ?? 0.4, k = (key, v, why) => K('stride', key, v, why);
+    const order = wpick([['FWD', 2], ['PING', 1], ['BROWN', 0.8 + calm], ['REV', 0.5]]), len = pick(['5', '6', '7', '8', '8']);
+    const acts = [{ do: 'say', text: `Adding Stride, a stage sequencer: eight stages that each last a few pulses, some held, some repeated, one that climbs a step every time round, played ${order.toLowerCase()}.` },
+      { do: 'add', type: 'Stride', id: 'stride', why: 'a performance sequencer with pulse counts and an accumulator' }, P('clock.CLK', 'stride.CLK'),
+      k('root', keyRoot(p)), k('scale', keyScale(p)), k('len', len), k('order', order), k('gate', clamp(0.4 + calm * 0.3)), k('accr', pick(['2', '3', '4'])), k('oct', '0'),
+      { do: 'stages', mod: 'stride', stages: strideStages(p), why: 'a line built from stages' }];
+    let v = idleVoices()[0];
+    if (!v) { v = E.newId('strv', taken); acts.push({ do: 'add', type: 'Chameleon', id: v, why: 'a voice for the stage sequencer' }, ...chamPatch(v, p, 'lead')); taken.add(v); }
+    acts.push(P('stride.NOTE1', `${v}.NOTE`, 'track 1 plays the stages'), { do: 'route', mod: v, level: 0.36, send: 0.3 });
+    const v2 = idleVoices().find(x => x !== v);
+    if (v2 && rnd() < 0.6) acts.push(k('div2', pick(['2', '2', '4'])), k('order2', pick(ORDER2.filter(o => o !== order))), k('oct2', '-1'), P('stride.NOTE2', `${v2}.NOTE`, 'track 2 reads the same stages slower, an octave down: a counter-line'), { do: 'route', mod: v2, level: 0.3, send: 0.25 });
+    return acts;
+  }
+  const ORDER2 = ['FWD', 'REV', 'PING', 'BROWN'];
+  A.strideLayer = strideLayer;
+  // Scribe: a looping gesture on two knobs (X and Y), and sometimes a melody from the same gesture on an idle voice
+  function scribeLayer(p) {
+    const tg = modTargets().sort(() => rnd() - 0.5), calm = p?.tr?.calm ?? 0.4, kind = pick(calm > 0.6 ? ['SWELL', 'DRIFT', 'CIRCLE'] : Scribe.SHAPES);
+    if (!tg.length) return [];
+    const acts = [{ do: 'say', text: `Adding Scribe, a gesture recorder: it draws a ${kind.toLowerCase()} and loops it in time, moving ${E.mods[tg[0][0]]?.name} ${E.mods[tg[0][0]]?.params[tg[0][1]]?.label}${tg[1] ? ' and ' + E.mods[tg[1][0]]?.name + ' ' + E.mods[tg[1][0]]?.params[tg[1][1]]?.label : ''} like a hand on the knobs.` },
+      { do: 'add', type: 'Scribe', id: 'scribe', why: 'a recorded hand movement that loops' }, P('clock.CLK', 'scribe.CLK'), { do: 'scribe', shape: kind },
+      K('scribe', 'len', pick(['2 BARS', '4 BARS', '4 BARS', '8 BARS'])), K('scribe', 'speed', '1'), K('scribe', 'steps', calm > 0.6 ? 'OFF' : pick(['OFF', 'OFF', '8', '16'])), K('scribe', 'smooth', calm > 0.6 ? 0.55 : 0.25),
+      K('scribe', 'root', keyRoot(p)), K('scribe', 'scale', keyScale(p)), K('scribe', 'follow', 'SONG')];
+    tg.slice(0, 2).forEach(([m, k, sub], i) => acts.push({ do: 'mod', from: `scribe.${i ? 'Y' : 'X'}`, to: `${m}.${k}`, depth: safeDepth(m, k, sub), why: i ? 'up and down moves this one' : 'side to side moves this one' }));
+    const v = idleVoices().find(x => x !== 'chip');
+    if (v && rnd() < 0.5) acts.push(K('scribe', 'rate', pick(['1/8', '1/4'])), K('scribe', 'dens', clamp(0.35 + rnd() * 0.3)), K('scribe', 'oct', '3'), P('scribe.NOTE', `${v}.NOTE`, 'the same gesture plays a melody'), { do: 'route', mod: v, level: 0.34, send: 0.4 });
+    return acts;
+  }
+  A.scribeLayer = scribeLayer;
+
+  const nudge = (mod, key, d, why, ms) => { const p = E.mods[mod].params[key]; return K(mod, key, clamp(p.n + d), why, ms); };
+  const drumsOn = () => routed('drums');
+  const canAdd = () => E.order.length <= 26 && performance.now() - (A.lastAdd || 0) > 40000 && !(typeof LoadMeter !== 'undefined' && LoadMeter.heavy());
+  const freeIn = s => { const [m, port] = s.split('.'); return E.mods[m] && !E.findCable(m, port); };
+  // voices whose filter has a free CUT input, with the gate that plays them
+  const envTargets = () => ['acid', 'lead', 'titan'].filter(v => routed(v) && freeIn(v + '.CUT')).map(v => {
+    const c = E.cables.find(c => c.to.mod === v && c.to.port === 'NOTE'), src = c && E.mods[c.from.mod];
+    return [v, src?.kind === 'StepSeq' ? `${c.from.mod}.GATE` : src?.kind === 'Marbles' ? `${c.from.mod}.T2` : 'clock.BEAT'];
+  });
+  const freeCV = () => ['acid.CUT', 'lead.CUT', 'titan.CUT', 'vcfq.CV', 'fold.FOLD', 'grains.POS', 'grains.DENS'].filter(d => freeIn(d) && (routed(d.split('.')[0]) || d.startsWith('fold') && E.findCable('fold', 'IN') || d.startsWith('grains')));
+  // trigger streams a logic gate can combine with the beat, and moving voltages a comparator can watch
+  const logicSources = () => [...activeSeqs().map(id => id + '.GATE'), ...['work.O3', 'marbles.T1', 'prime.T1', 'ent.TRIG'].filter(x => E.mods[x.split('.')[0]] && E.cablesFrom(x.split('.')[0]).length)];
+  const CV_OUT = { Orbit: 'O1', Attractor: 'X', Swarm: 'O1', Follower: 'ENV', Contour: 'OUT1' };
+  const cvSources = () => E.order.filter(id => CV_OUT[E.mods[id].kind]).map(id => `${id}.${CV_OUT[E.mods[id].kind]}`);
+  const cmpTargets = () => [...(E.mods.grains ? ['grains.TRIG'] : []), ...(drumsOn() && freeIn('drums.TRIG') ? ['drums.TRIG'] : []), ...(E.mods.slope && freeIn('slope.TRIG') ? ['slope.TRIG'] : [])];
+  const grainSources = () => ['bodies', 'lead', 'acid', 'chip', 'titan'].filter(routed);
+  const idleVoices = () => ['bodies', 'chip', 'lead', 'reel'].filter(v => E.mods[v] && !E.findCable(v, 'NOTE'));
+  // voices played by a sequencer and heard through a mixer channel: candidates for the low-pass gate
+  // where a module's sound enters the mixer: the end of its effects chain and the mixer cable it takes
+  const mixEnd = id => { let cur = { mod: id, port: 'OUT' }; for (let k = 0; k < 6; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && isFx(c.to.mod)); if (!c) break; cur = { mod: c.to.mod, port: 'OUT' }; } const dest = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && E.mods[c.to.mod]?.kind === 'Mixer'); return dest ? { cur, dest } : null; };
+  const latticeTargets = () => E.order.filter(id => [...VOICE_KINDS, 'Sampler', 'Helix', 'Facet'].includes(E.mods[id]?.kind) && mixEnd(id));
+  // vocoder talkers: vocal samples first, then the drums, then a melody voice; and note sources that play chords or a melody
+  const vocoderMods = () => { const r = id => routed(id); const voc = E.order.filter(id => E.mods[id]?.kind === 'Sampler' && Samples.INFO[E.mods[id].params.bank.choice]?.family === 'vocal' && r(id)); return [...voc, ...(r('drums') ? ['drums'] : []), ...E.order.filter(id => ['Analog', 'Reel', 'Facet', 'Helix'].includes(E.mods[id]?.kind) && r(id) && id !== 'acid')]; };
+  const vocoderNotes = () => { const cs = E.cables.filter(c => c.to.port === 'NOTE' && E.mods[c.from.mod]?.outs?.[c.from.port]?.kind === 'ev' && !['acid', 'titan', 'cipher'].includes(c.to.mod) && E.mods[c.to.mod]?.kind !== 'Drums'); cs.sort((a, b) => (E.mods[b.from.mod]?.kind === 'Comper') - (E.mods[a.from.mod]?.kind === 'Comper')); return cs.map(c => ({ ...c.from })); };
+  const duetId = () => E.order.find(id => E.mods[id]?.kind === 'Duet');
+  const duetMod = () => E.mods[duetId()] || null;
+  const listenSources = () => E.order.filter(id => (E.mods[id]?.kind === 'CDJ' || id === 'drums' || [...VOICE_KINDS, 'Sampler'].includes(E.mods[id]?.kind)) && routed(id));
+  const routedSeq = id => E.mods[id] && E.cablesFrom(id, 'NOTE').some(c => routed(c.to.mod));
+  const leadOf = () => { const c = E.cablesFrom('seq1', 'NOTE').find(c => routed(c.to.mod)); return c ? c.to.mod : null; };
+  // the mixer channel a module ends up on (through its effects)
+  const chanOf = id => { let cur = { mod: id, port: 'OUT' }; for (let k = 0; k < 7; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && c.to.port[0] !== '@'); if (!c) return null; if (E.mods[c.to.mod]?.kind === 'Mixer') return [c.to.mod, +c.to.port.slice(2)]; cur = { mod: c.to.mod, port: 'OUT' }; } return null; };
+  // a voice whose effect chain already holds a Strata does not get a second bank
+  const bankSources = () => spoolsSources().filter(id => { let cur = id; for (let i = 0; i < 6; i++) { const c = E.cablesFrom(cur).find(c => E.mods[c.to.mod] && isFx(c.to.mod)); if (!c) return true; if (E.mods[c.to.mod].kind === 'Strata') return false; cur = c.to.mod; } return true; });
+  const kilnSources = () => spoolsSources().filter(id => { let cur = id; for (let i = 0; i < 6; i++) { const c = E.cablesFrom(cur).find(c => E.mods[c.to.mod] && isFx(c.to.mod)); if (!c) return true; if (E.mods[c.to.mod].kind === 'Kiln') return false; cur = c.to.mod; } return true; });
+  // CDJ helpers: the module when it is in the mix, its decks, and DJ moves on them
+  const cdjM = () => (E.mods.cdj?.djOp && routed('cdj') ? E.mods.cdj : null);
+  const djOp = (deck, op, arg, why) => ({ do: 'cdj', mod: 'cdj', deck, op, arg, why });
+  const djLoud = (m, d) => m.v('vol' + d.L) * (d.i ? m.v('xf') : 1 - m.v('xf')); // roughly how much of a deck is in the mix
+  const djPlaying = () => { const m = cdjM(); return m ? m.decks.filter(d => d.playing && d.track && djLoud(m, d) > 0.15) : []; };
+  const djIdle = () => { const m = cdjM(); return m ? m.decks.filter(d => d.track && !d.playing && !d.rec) : []; };
+  const camOk = (a, b) => { const na = +a.slice(0, -1), nb = +b.slice(0, -1), la = a.slice(-1), lb = b.slice(-1); return (na === nb) || (la === lb && (Math.abs(na - nb) === 1 || Math.abs(na - nb) === 11)); };
+  // harmonic mixing: shift deck i's key (with key lock) to the nearest key that sits next to the other deck's on the Camelot wheel
+  function djKeyMatch(i) {
+    const m = E.mods.cdj, d = m?.decks[i], o = m?.decks[1 - i]; if (!d?.track || !o?.track) return [];
+    const ko = m.params['key' + o.L].choice, co = CDJ.camelot(o.track.pc + ko, o.track.minor), cd = CDJ.camelot(d.track.pc + m.params['key' + d.L].choice, d.track.minor);
+    if (camOk(cd, co)) return [];
+    for (const s of [0, 1, -1, 2, -2, 3, -3]) { const c = CDJ.camelot(d.track.pc + s, d.track.minor); if (camOk(c, co)) return [djOp(i, 'keylock', true, 'key lock, so the shift keeps the tempo'), K('cdj', 'key' + d.L, String(s), `harmonic mixing: ${cd} → ${c} sits next to ${co} on the Camelot wheel`)]; }
+    return [];
+  }
+  A.djKeyMatch = djKeyMatch;
+  // the song's sections steer the decks: loops and a low-pass in breaks, everything open again on the drop
+  function djSection(role) {
+    const m = cdjM(), d = m && m.masterDeck(); if (!d) return [];
+    if (['break', 'bridge'].includes(role) && !d.loop) return [{ do: 'say', text: 'Break: deck ' + d.L + ' holds a loop under a low-pass.' }, djOp(d.i, 'loop', pick([4, 8]), 'loop through the break'), K('cdj', 'filt' + d.L, 0.3, 'filter down for the break', 2500)];
+    if (['build', 'pre'].includes(role)) return [K('cdj', 'filt' + d.L, 0.62, 'high-pass rising into the drop', 4000)];
+    if (['drop', 'chorus', 'peak'].includes(role)) return [...(d.loop ? [djOp(d.i, 'loopoff', null, 'let the track run for the drop')] : []), K('cdj', 'filt' + d.L, 0.5, 'filter open', 300), K('cdj', 'low' + d.L, 0.5)];
+    return [];
+  }
+  A.djSection = djSection;
+  const spoolsSources = () => E.order.filter(id => [...VOICE_KINDS, 'Sampler', 'Helix', 'Facet'].includes(E.mods[id]?.kind) && routed(id) && id !== 'acid' && id !== 'titan');
+  const lpgTargets = () => ['reel', 'bodies', 'chip', 'lead'].filter(v => E.mods[v] && E.findCable(v, 'NOTE') && E.cables.some(c => c.from.mod === v && c.from.port === 'OUT' && E.mods[c.to.mod]?.kind === 'Mixer'));
+  // knobs worth modulating on parts you can hear: [module, knob, subtle depth, dramatic depth]
+  const MODT = {
+    CDJ: [['filtA', 0.08, 0.25], ['filtB', 0.08, 0.25], ['wowA', 0.15, 0.45], ['wowB', 0.15, 0.45], ['srateA', -0.15, -0.45], ['srateB', -0.15, -0.45], ['driveA', 0.12, 0.35], ['spdA', 0.01, 0.06], ['spdB', 0.01, 0.06]],
+    Analog: [['cutoff', 0.12, 0.3], ['res', 0.1, 0.25], ['detune', 0.15, 0.4], ['drive', 0.12, 0.35]],
+    Titan: [['p1', 0.18, 0.45], ['p2', 0.18, 0.45], ['cut', 0.12, 0.3], ['drive', 0.12, 0.3], ['uni', 0.15, 0.4]],
+    Chip: [['vib', 0.15, 0.4]], Strata: [['scan', 0.2, 0.45], ['freq', 0.1, 0.25]], Ricochet: [['bounce', 0.1, 0.25]], Flourish: [['ghost', 0.1, 0.25]], Stride: [['gate', 0.1, 0.3]], Treadle: [['depth', 0.12, 0.3], ['decay', 0.1, 0.25]], Tangle: [['cut', 0.1, 0.25], ['loop', 0.15, 0.35]], Kiln: [['cut', 0.1, 0.25], ['heat', 0.08, 0.2]], Vellum: [['timbre', 0.1, 0.25], ['decay', 0.08, 0.2]], Chameleon: [['timbre', 0.12, 0.3], ['morph', 0.15, 0.4], ['harm', 0.1, 0.25]], Mantle: [['tone', 0.1, 0.22], ['color', 0.12, 0.3], ['breath', 0.15, 0.35]], Helix: [['timbre', 0.12, 0.3], ['fm', 0.1, 0.25], ['sym', 0.15, 0.35]], Facet: [['bright', 0.1, 0.25], ['tone', 0.1, 0.2], ['fb', 0.15, 0.3]], Reel: [['tone', 0.12, 0.25], ['wow', 0.2, 0.4]], VCFQ: [['freq', 0.12, 0.3]], Grains: [['pos', 0.2, 0.5], ['size', 0.15, 0.35]],
+    Heat: [['drive', 0.15, 0.4], ['bias', 0.2, 0.5], ['rate', -0.1, -0.35]], Bode: [['shift', 0.015, 0.06], ['fb', 0.15, 0.35]], Vowel: [['vowel', 0.25, 0.6], ['shift', 0.15, 0.35]],
+    Echoes: [['fb', 0.12, 0.3], ['time', 0.02, 0.06], ['tone', 0.15, 0.3]], Halls: [['mix', 0.12, 0.3], ['shim', 0.15, 0.35], ['tone', 0.12, 0.25]],
+    Ensemble: [['depth', 0.2, 0.4], ['rate', 0.15, 0.35]], Phaser: [['center', 0.2, 0.45], ['regen', 0.15, 0.3]], Prism: [['fb', 0.15, 0.3], ['mix', 0.15, 0.35]],
+    Horizon: [['size', 0.1, 0.3], ['chaos', 0.15, 0.4]], Cassette: [['age', 0.15, 0.3], ['wow', 0.2, 0.4]], Sympathy: [['bright', 0.2, 0.4], ['mix', 0.15, 0.3]],
+    Pump: [['pump', 0.2, 0.45]], Twin: [['cutoff', 0.1, 0.25], ['spread', 0.15, 0.35], ['motion', 0.15, 0.35]], Mixer: []
+  };
+  const heardBy = id => routed(id) || E.cables.some(c => c.from.mod === id && E.mods[c.to.mod]?.kind === 'Monitor');
+  function modTargets() {
+    const out = [];
+    for (const id of E.order) { const m = E.mods[id], list = MODT[m.kind]; if (!list || !heardBy(id)) continue; for (const [k, a, b] of list) if (m.params[k]?.canMod && !m.params[k].locked && !E.findCable(id, '@' + k)) out.push([id, k, a, b]); }
+    return out;
+  }
+  // keep a modulated brightness knob from swinging into shrill territory
+  const BRIGHT = new Set(['cutoff', 'cut', 'freq', 'tone', 'center']);
+  function safeDepth(m, k, d) {
+    const p = E.mods[m]?.params[k]; if (!p) return d;
+    if (BRIGHT.has(k) && d > 0) d = Math.min(d, Math.max(0.05, 0.8 - p.n));
+    if (d > 0 && p.n + d > 1) d = Math.max(0.05, 1 - p.n); if (d < 0 && p.n + d < 0) d = -Math.max(0.05, p.n);
+    return Math.round(d * 100) / 100;
+  }
+  // words in a request that name an effect
+  function fxWords(t) {
+    const map = [[/reverb|hall|room|space|cathedral/i, 'Halls'], [/delay|echo/i, 'Echoes'], [/chorus|ensemble|flang|dimension/i, 'Ensemble'], [/phaser|phasing/i, 'Phaser'], [/distort|drive|fuzz|crush|bitcrush|saturat|fold/i, 'Heat'], [/frequency shift|bode|ring mod|barber/i, 'Bode'], [/resonat|sympathetic/i, 'Sympathy'], [/vowel|formant|talk|yoi/i, 'Vowel'], [/compress|sidechain|pump|ott|squash|glue/i, 'Pump'], [/stutter|glitch|beat repeat|tape stop|reverse/i, 'Stutter'], [/harmoni|pitch shift|shimmer|octaver/i, 'Prism'], [/cassette|lo-?fi|tape wobble|vhs/i, 'Cassette'], [/feedback network|chaos verb|black hole|drone/i, 'Horizon'], [/stereo filter|filter sweep|wah|twin filter/i, 'Twin']];
+    const want = map.filter(([re]) => re.test(t)).map(([, ty]) => ty); if (!want.length) return [];
+    const bass = ['titan', 'acid'].find(routed), lead = E.order.find(id => routed(id) && ['Analog', 'Chip', 'Bodies', 'Reel', 'Helix', 'Facet'].includes(E.mods[id].kind) && id !== bass) || bass;
+    const onDrums = { Pump: 1, Stutter: 1 }, onBass = { Heat: 1, Vowel: 1 };
+    return want.map(ty => ({ do: 'insert', type: ty, into: onDrums[ty] && routed('drums') ? 'drums' : onBass[ty] && bass ? bass : lead || 'drums', why: 'you asked for it' })).filter(a => E.mods[a.into]);
+  }
+  A.fxWords = fxWords; A.modTargets = modTargets;
+  const modCables = () => E.cables.filter(c => c.to.port[0] === '@');
+  const modsIn = kind => E.order.filter(id => E.mods[id].kind === kind && E.cablesFrom(id).length);
+  const modsInFx = kind => E.order.filter(id => E.mods[id].kind === kind && routed(id));
+  // change something about the modulation already patched: rates, shapes, performer curves, chaos
+  function modVariation(drama) {
+    const o = modsIn('Orbit'), pf = modsIn('Performer'), at = modsIn('Attractor'), mc = modCables();
+    const opts = [];
+    if (o.length) { const id = pick(o), i = 1 + Math.floor(rnd() * 2); opts.push(() => [K(id, 'r' + i, drama ? pick([0.6, 0.67, 0.73, 0.8, 0.87]) : pick([0.07, 0.14, 0.2, 0.27]), drama ? 'LFO ' + i + ' snaps to a rhythmic rate' : 'LFO ' + i + ' slows to a long drift', 1200)], () => [K(id, 's' + i, rnd(), 'morph the LFO shape', 2500)]); if (drama) opts.push(() => [K(id, 'xmod', 0.3 + rnd() * 0.5, 'let the LFOs bend each other', 1500)]); }
+    if (pf.length) { const id = pick(pf); opts.push(() => [{ do: 'performer', mod: id, lane: 1 + (rnd() < 0.4), preset: pick(drama ? ['WOB8', 'WOB16', 'WOB3', 'DUB', 'TALK', 'STUTTER', 'GATE'] : ['SWEEP', 'STAIRS', 'RISE', 'PUMP']), why: drama ? 'a new rhythm for the movement' : 'a calmer curve' }]); }
+    if (at.length) { const id = pick(at); opts.push(() => [K(id, 'chaos', drama ? 0.75 + rnd() * 0.25 : 0.25 + rnd() * 0.25, drama ? 'more chaos' : 'calmer orbit', 2000)], () => [K(id, 'speed', drama ? 0.6 : 0.25, null, 1500)]); }
+    if (mc.length) { const c = pick(mc), k = c.to.port.slice(1), d = E.mods[c.to.mod].params[k].modDepth; opts.push(() => [{ do: 'moddepth', mod: c.to.mod, key: k, depth: safeDepth(c.to.mod, k, drama ? Math.sign(d || 1) * Math.min(0.6, Math.abs(d) * 1.8 + 0.1) : d * 0.5), why: drama ? 'a big swing for this part' : 'just a hint of movement' }]); }
+    return opts.length ? pick(opts)() : [];
+  }
+  A.modVariation = modVariation;
+  // the song engine calls this as each section starts: builds ride the macro riser, choruses get big movement, verses small
+  A.onSection = function (s) {
+    const L = s.layer || 0;
+    E.within(L, () => {
+      if (s.role === 'build' || s.role === 'pre') for (const id of E.order) if (E.mods[id].kind === 'Macros' && E.cablesFrom(id, 'RISE').length) { E.mods[id].startBuild(s.bars); A.log('act', `<b>build</b> ${esc(E.mods[id].name)} rises over ${s.bars} bars into the next section`); }
+      if (!A.busy || L !== viewTarget()) return;
+      const drama = ['chorus', 'drop', 'post'].includes(s.role) ? true : ['verse', 'intro', 'outro', 'break', 'bridge'].includes(s.role) ? false : null;
+      if (drama == null) return;
+      { const dj = djSection(s.role); if (dj.length) A.fixQueue.push(...dj); }
+      const acts = modVariation(drama); if (acts.length) { A.fixQueue.push({ do: 'say', text: drama ? `${s.name}: bigger movement.` : `${s.name}: movement pulled back to a hint.` }, ...acts); A.lastModVar = performance.now(); }
+    });
+  };
+  const MOVES = {
+    'open filter': { fx: { energy: 0.5, bright: 1 }, ok: () => voiceCut().length, make: () => { const [m, k] = pick(voiceCut()); return [nudge(m, k, 0.08 + rnd() * 0.2, 'wants more brightness', 1500 + rnd() * 2500)]; } },
+    'close filter': { fx: { energy: -0.4, bright: -1 }, ok: () => voiceCut().some(([m, k]) => E.mods[m].params[k].n > 0.27), make: () => { const [m, k] = pick(voiceCut().filter(([m, k]) => E.mods[m].params[k].n > 0.27)); const p = E.mods[m].params[k]; return [K(m, k, Math.max(0.24, p.n - (0.08 + rnd() * 0.2)), 'too bright, pulling it back', 1500 + rnd() * 2000)]; } },
+    'more resonance': { fx: { energy: 0.3, bright: 0.3, chaos: 0.3 }, ok: () => routed('acid') || routed('titan'), make: () => routed('acid') ? [nudge('acid', 'res', 0.12, 'more squelch')] : [nudge('titan', 'res', 0.12)] },
+    'less resonance': { fx: { energy: -0.2, bright: -0.2 }, ok: () => routed('acid') || routed('titan'), make: () => routed('acid') ? [nudge('acid', 'res', -0.12)] : [nudge('titan', 'res', -0.12)] },
+    'more drive': { fx: { energy: 0.6, bright: 0.4, chaos: 0.2 }, ok: () => routed('acid') || routed('titan') || drumsOn(), make: () => { const o = [routed('acid') && ['acid', 'drive'], routed('titan') && ['titan', 'drive'], drumsOn() && ['drums', 'drive']].filter(Boolean); const [m, k] = pick(o); return [nudge(m, k, 0.15, 'needs more bite')]; } },
+    'less drive': { fx: { energy: -0.5, bright: -0.3 }, ok: () => routed('acid') || routed('titan') || drumsOn(), make: () => { const o = [routed('acid') && ['acid', 'drive'], routed('titan') && ['titan', 'drive'], drumsOn() && ['drums', 'drive']].filter(Boolean); const [m, k] = pick(o); return [nudge(m, k, -0.15)]; } },
+    'thicken drums': { fx: { energy: 0.6, motion: 1 }, ok: drumsOn, make: () => { const ins = pick(['CH', 'RS', 'CP', 'OH', 'SD', 'LT', 'HT']); const r = E.mods.drums.INST.indexOf(ins); const cur = E.mods.drums.pat[r].map(v => v === 2 ? 'X' : v ? 'x' : '.').join(''); return [{ do: 'drums', inst: ins, pattern: cur.split('').map(c => c === '.' && rnd() < 0.25 ? 'x' : c).join(''), why: 'busier groove' }]; } },
+    'thin drums': { fx: { energy: -0.5, motion: -1 }, ok: drumsOn, make: () => { const ins = pick(['CH', 'RS', 'CP', 'OH', 'SD', 'LT', 'HT']); const r = E.mods.drums.INST.indexOf(ins); const cur = E.mods.drums.pat[r].map(v => v === 2 ? 'X' : v ? 'x' : '.').join(''); return [{ do: 'drums', inst: ins, pattern: cur.split('').map(c => c !== '.' && rnd() < 0.4 ? '.' : c).join(''), why: 'leave some space' }]; } },
+    'drop kick': { fx: { energy: -0.9 }, ok: () => drumsOn() && !E.mods.drums.mute[0], make: () => [{ do: 'mute', inst: 'BD', on: true, why: 'pull the kick for tension' }] },
+    'bring kick': { fx: { energy: 0.9 }, ok: () => drumsOn() && E.mods.drums.mute[0], make: () => [{ do: 'mute', inst: 'BD', on: false, why: 'kick back in' }] },
+    'mutate sequence': { fx: { novelty: 1, chaos: 0.3 }, ok: () => activeSeqs().length, make: () => {
+      const id = pick(activeSeqs()), m = E.mods[id], r = rnd();
+      const acc = [], sl = []; m.steps.forEach((s, i) => { if (s.a) acc.push(i); if (s.s) sl.push(i); });
+      if (r < 0.2) { // a brand-new idea in the same register
+        const c = compose(m.params.oct.choice <= 2 ? (rnd() < 0.5 ? 'bass' : 'acid') : rnd() < 0.3 ? 'chip' : 'lead', A.prof);
+        return [{ do: 'steps', mod: id, ...c, why: 'fresh idea: ' + c.idea }];
+      }
+      const cur = m.steps.map(s => s.g ? s.n : null);
+      if (r < 0.55) { const v = variation(cur, 'B'); return [{ do: 'steps', mod: id, notes: v.notes, ratchets: v.ratchets, accents: acc, slides: sl, why: 'develop the line: ' + v.why }]; }
+      const notes = cur.slice(), k = 1 + Math.floor(rnd() * 3);
+      for (let i = 0; i < k; i++) { const j = Math.floor(rnd() * 16), nb = notes[j - 1] ?? notes[j + 1] ?? 0; notes[j] = rnd() < 0.25 ? null : nb + pick([-3, -2, -1, 1, 2, 3, 4, 5]); }
+      if (rnd() < 0.5) acc.push(Math.floor(rnd() * 16)); if (rnd() < 0.4) sl.push(Math.floor(rnd() * 16));
+      return [{ do: 'steps', mod: id, notes: notes.map(v => v == null ? null : clamp(v, -7, 14)), accents: acc, slides: sl, why: 'nudge a few notes' }];
+    } },
+    'transpose': { fx: { novelty: 0.8 }, ok: () => activeSeqs().length, make: () => { const id = pick(activeSeqs()); return [K(id, 'trans', pick([-2, 0, 0, 2, 3, -3, 4]).toString(), 'harmonic shift')]; } },
+    'wobble rate': { fx: { energy: 0.4, novelty: 0.9, motion: 0.6 }, ok: () => routed('titan'), make: () => [K('titan', 'wrate', pick(['1/4', '1/8', '1/8T', '1/16', '1/16T', '1/4T']), 'switch the wobble rhythm', 300)] },
+    'table morph': { fx: { novelty: 0.8, bright: 0.3 }, ok: () => routed('titan'), make: () => [K('titan', rnd() < 0.5 ? 'p1' : 'p2', rnd(), 'morph the wavetable', 1800), ...(rnd() < 0.3 ? [K('titan', 't1', pick(DSP.TABLES.map(t => t.name)))] : [])] },
+    'more folds': { fx: { bright: 0.8, chaos: 0.7, energy: 0.3 }, ok: () => E.findCable('fold', 'IN') && routed('vcfq'), make: () => [nudge('fold', 'fold', 0.15, 'harsher harmonics')] },
+    'fewer folds': { fx: { bright: -0.6, chaos: -0.4 }, ok: () => E.findCable('fold', 'IN') && routed('vcfq'), make: () => [nudge('fold', 'fold', -0.15)] },
+    'radiation spike': { fx: { chaos: 1, motion: 0.6, energy: 0.3 }, ok: () => E.cablesFrom('geiger').length, make: () => [nudge('geiger', 'level', 0.25, 'turn the exposure up'), K('geiger', 'burst', clamp(0.4 + rnd() * 0.6))] },
+    'radiation calm': { fx: { chaos: -0.8, motion: -0.4 }, ok: () => E.cablesFrom('geiger').length, make: () => [nudge('geiger', 'level', -0.25)] },
+    'patch modulation': { fx: { novelty: 1, motion: 0.5 }, ok: () => voiceCut().length && !E.cablesFrom('slope').some(c => c.to.port === 'CUT' || c.to.port === 'CV'), make: () => {
+      const dests = [routed('acid') && 'acid.CUT', routed('titan') && 'titan.CUT', routed('lead') && 'lead.CUT', routed('vcfq') && 'vcfq.CV'].filter(Boolean);
+      return [K('slope', 'cycle', 'ON'), K('slope', 'rise', 0.4 + rnd() * 0.3), K('slope', 'fall', 0.4 + rnd() * 0.3), K('slope', 'level', 0.5 + rnd() * 0.4), P('slope.OUT', pick(dests), 'add slow movement')];
+    } },
+    'remove modulation': { fx: { novelty: 0.4, motion: -0.4 }, ok: () => E.cablesFrom('slope', 'OUT').length, make: () => [{ do: 'unpatch', to: (c => `${c.to.mod}.${c.to.port}`)(pick(E.cablesFrom('slope', 'OUT'))), why: 'let it settle' }] },
+    'layer in': { fx: { energy: 0.6, novelty: 1 }, ok: () => ['chip', 'bodies', 'lead', 'titan', 'vcfq'].some(m => !routed(m)), make: () => {
+      const options = [!routed('bodies') && rnd() < 0.4 && 'bodies', !routed('chip') && 'chip', !routed('vcfq') && 'vcfq', !routed('lead') && !E.cablesFrom('seq2').length && 'lead'].filter(Boolean);
+      if (!options.length) options.push(...['chip', 'vcfq'].filter(x => !routed(x)));
+      const m = pick(options); if (!m) return [];
+      if (m === 'bodies') return L.bodies(A.prof, bodyModel(), pick([1, 2, 4]));
+      if (m === 'chip') return [P('clock.CLK', 'ent.CLK'), P('ent.NOTE', 'chip.NOTE', 'noise sequencer plays the chip voice'), K('chip', 'arp', pick(['MAJ', 'MIN', 'OCT'])), { do: 'route', mod: 'chip', level: 0.45, send: 0.3 }];
+      if (m === 'vcfq') return L.geiger(A.prof);
+      return L.lead(A.prof, pick(['JOVE', 'PROPHECY', 'ODYSSEY']));
+    } },
+    'layer out': { fx: { energy: -0.6, novelty: 0.5 }, ok: () => E.order.filter(id => kindIs(id, ...VOICE_KINDS) && routed(id)).length > 2, make: () => { const m = pick(E.order.filter(id => kindIs(id, ...VOICE_KINDS) && routed(id) && id !== 'acid' && id !== 'titan')); if (!m) return []; const c = E.cables.find(c => c.from.mod === m && E.mods[c.to.mod]?.kind === 'Mixer'); return [{ do: 'unpatch', to: `${c.to.mod}.${c.to.port}`, why: 'thin the arrangement' }]; } },
+    'switch pattern': { fx: { novelty: 0.9, energy: 0.1 }, ok: () => activeSeqs().some(id => !E.mods[id].songOn && [0, 1, 2, 3, 4, 5, 6, 7].filter(i => E.mods[id].hasNotes(i)).length > 1), make: () => {
+      const id = pick(activeSeqs().filter(id => !E.mods[id].songOn && [0, 1, 2, 3, 4, 5, 6, 7].filter(i => E.mods[id].hasNotes(i)).length > 1)), m = E.mods[id];
+      const opts = [0, 1, 2, 3, 4, 5, 6, 7].filter(i => i !== m.cur && m.hasNotes(i));
+      return [{ do: 'select', mod: id, pat: pick(opts), why: 'move the arrangement on' }];
+    } },
+    'write variation': { fx: { novelty: 1.1, chaos: 0.2 }, ok: () => activeSeqs().some(id => !E.mods[id].songOn), make: () => {
+      const id = pick(activeSeqs().filter(id => !E.mods[id].songOn)), m = E.mods[id];
+      const slot = [0, 1, 2, 3, 4, 5, 6, 7].find(i => i !== m.cur && !m.hasNotes(i)) ?? [0, 1, 2, 3, 4, 5, 6, 7].filter(i => i !== m.cur)[Math.floor(rnd() * 7)];
+      const v = variation(m.pats[m.cur].map(s => s.g ? s.n : null), pick(['B', 'B', 'D']));
+      return [{ do: 'pattern', mod: id, pat: slot, ...v, accents: m.pats[m.cur].map((s, i) => s.a ? i : -1).filter(i => i >= 0), why: 'new variation: ' + v.why }, { do: 'select', mod: id, pat: slot }];
+    } },
+    'add layer': { fx: { energy: 0.6, novelty: 1.3 }, ok: () => E.order.length <= 26 && performance.now() - (A.lastAdd || 0) > 45000, make: () => { A.lastAdd = performance.now(); return newLayer(A.prof, new Set(CORE_IDS), rnd() < 0.5); } },
+    // ----- the wishlist modules: add them when the music needs them, then play them -----
+    'add envelope': { fx: { energy: 0.5, novelty: 1.2, motion: 0.5 }, ok: () => canAdd() && !E.mods.contour && envTargets().length, make: () => { A.lastAdd = performance.now(); const [v, trig] = pick(envTargets()); return [{ do: 'say', text: `Adding a function generator so every note plucks the ${E.mods[v].name} filter.` }, ...L.contourEnv(v, trig)]; } },
+    'add lfo swarm': { fx: { novelty: 1.2, motion: 0.9 }, ok: () => canAdd() && !E.mods.swarm && freeCV().length, make: () => { A.lastAdd = performance.now(); const d = freeCV().sort(() => rnd() - 0.5).slice(0, 3); return [{ do: 'say', text: 'Adding eight related LFOs so several knobs drift at once.' }, ...L.swarmTo(d, pick(['1 BAR', '2 BAR', '4 BAR']))]; } },
+    'add grains': { fx: { novelty: 1.3, energy: 0.2, chaos: 0.3 }, ok: () => canAdd() && !E.mods.grains && grainSources().length, make: () => { A.lastAdd = performance.now(); const v = pick(grainSources()); return [{ do: 'say', text: `Sending ${E.mods[v].name} into a granular processor for texture.` }, ...L.grainsOn(v, { pitch: pick(['0', '+12', '-12', '+7']), size: 0.4 + rnd() * 0.4, fb: A.prof.tr.chaos * 0.4 })]; } },
+    'add clock brain': { fx: { energy: 0.5, motion: 1, novelty: 1.1 }, ok: () => canAdd() && !E.mods.work && drumsOn(), make: () => { A.lastAdd = performance.now(); return [{ do: 'say', text: 'Adding a clock brain for euclidean extra hits.' }, ...L.workoutDrums(pick(['RS', 'CB', 'CP', 'CH']), pick(['1/16', '1/8T', '1/16T']), pick([3, 5, 7, 9]), 0.8)]; } },
+    'add random melody': { fx: { novelty: 1.3, chaos: 0.5, energy: 0.3 }, ok: () => canAdd() && !E.mods.marbles && idleVoices().length, make: () => { A.lastAdd = performance.now(); const v = pick(idleVoices()); return [{ do: 'say', text: `Letting a random generator play ${E.mods[v].name}, in key.` }, ...L.marblesLayer(A.prof, v)]; } },
+    'add sample and hold': { fx: { novelty: 1, chaos: 0.8, motion: 0.6 }, ok: () => canAdd() && !E.mods.tools && freeCV().length, make: () => { A.lastAdd = performance.now(); const trig = E.mods.marbles ? 'marbles.T2' : E.mods.work ? 'work.O3' : 'clock.BEAT'; return [{ do: 'say', text: 'Adding sample and hold for stepped random movement.' }, ...L.shTo(pick(freeCV()), trig)]; } },
+    'add drum map': { fx: { energy: 0.4, motion: 0.7, novelty: 1.2 }, ok: () => canAdd() && !E.mods.terrain && drumsOn() && (freeIn('drums.TRIG') || freeIn('drums.TRIG2')), make: () => { A.lastAdd = performance.now(); return L.terrainDrums(A.prof, rnd() < 0.5); } },
+    'explore the map': { fx: { novelty: 0.9, motion: 0.6 }, ok: () => E.mods.terrain && E.cablesFrom('terrain').length, make: () => [nudge('terrain', rnd() < 0.6 ? 'x' : 'y', (rnd() < 0.5 ? -1 : 1) * (0.08 + rnd() * 0.1), 'move across the drum map: a related groove', 2000)] },
+    'map busier': { fx: { energy: 0.6, motion: 0.3 }, ok: () => E.mods.terrain && E.cablesFrom('terrain').length && E.mods.terrain.params.y.n < 0.8, make: () => [nudge('terrain', 'y', 0.12, 'a busier part of the map'), nudge('terrain', 'fill3', 0.08)] },
+    'map sparser': { fx: { energy: -0.5, motion: -0.2 }, ok: () => E.mods.terrain && E.cablesFrom('terrain').length && E.mods.terrain.params.y.n > 0.15, make: () => [nudge('terrain', 'y', -0.12, 'a barer part of the map'), nudge('terrain', 'fill2', -0.06)] },
+    'drum rolls': { fx: { chaos: 0.6, energy: 0.3 }, ok: () => E.mods.terrain && E.cablesFrom('terrain').length && E.mods.terrain.params.chaos.n < 0.5, make: () => [nudge('terrain', 'chaos', 0.15, 'more ghost notes and rolls', 1500)] },
+    'add rhythm generator': { fx: { energy: 0.5, motion: 0.8, novelty: 1.2 }, ok: () => canAdd() && !E.mods.prime && drumsOn(), make: () => { A.lastAdd = performance.now(); return L.primeDrums(A.prof); } },
+    'scroll rhythm': { fx: { novelty: 0.9, motion: 0.5 }, ok: () => E.mods.prime && E.cablesFrom('prime').length, make: () => [nudge('prime', 'prime', (rnd() < 0.5 ? -1 : 1) * (0.06 + rnd() * 0.1), 'scroll to another base rhythm', 1200)] },
+    'reshape rhythm': { fx: { novelty: 0.6, motion: 0.6, energy: 0.1 }, ok: () => E.mods.prime && E.cablesFrom('prime').length, make: () => { const f = 'f' + (1 + Math.floor(rnd() * 4)); return [nudge('prime', f, (rnd() - 0.5) * 0.4, 'reshape one percussion line', 1500)]; } },
+    'thin the rhythm': { fx: { energy: -0.4, motion: -0.2 }, ok: () => E.mods.prime && E.cablesFrom('prime').length && E.mods.prime.params.prob.n > 0.5, make: () => [nudge('prime', 'prob', -0.2, 'fewer extra hits, more space')] },
+    // ----- logic modules: combine rhythms, turn moving voltages into hits -----
+    'add logic rhythm': { fx: { novelty: 1.2, motion: 0.6, energy: 0.3 }, ok: () => canAdd() && !E.mods.logic && drumsOn() && freeIn('drums.TRIG') && logicSources().length, make: () => {
+      A.lastAdd = performance.now();
+      const a = pick(logicSources()), fn = pick(['XOR', 'XOR', 'AND', 'ONEHOT']), inst = pick(['RS', 'LT', 'CP', 'SD', 'HT']);
+      const what = { XOR: 'only where they disagree', AND: 'only where they agree', ONEHOT: 'only where exactly one is on' }[fn];
+      return [{ do: 'say', text: `Building a new drum part with logic: ${a.split('.')[0]} against the beat, ${what}.` },
+        { do: 'add', type: 'Logic', id: 'logic', why: 'a logic gate that makes a third rhythm out of two' },
+        P(a, 'logic.A', 'first rhythm'), P('clock.BEAT', 'logic.B', 'the beat as a square wave'), K('logic', 'fn', fn, `${fn}: ${what}`),
+        K('drums', 'trigv', inst), P('logic.OUT', 'drums.TRIG', 'the combined rhythm plays a drum')];
+    } },
+    'add threshold trigger': { fx: { novelty: 1.1, chaos: 0.6, motion: 0.7 }, ok: () => canAdd() && !E.mods.cmp && cvSources().length && cmpTargets().length, make: () => {
+      A.lastAdd = performance.now();
+      const src = pick(cvSources()), to = pick(cmpTargets()), lvl = 0.2 + rnd() * 0.3, acts = [];
+      acts.push({ do: 'say', text: `Turning ${src.split('.')[0]}'s movement into hits: every time it rises past ${lvl.toFixed(2)}, ${to.split('.')[0]} fires on the next 16th.` },
+        { do: 'add', type: 'Compare', id: 'cmp', why: 'a comparator turns a moving voltage into triggers' },
+        P(src, 'cmp.A', 'the voltage to watch'), K('cmp', 'thr', (lvl + 1) / 2, 'the level it has to cross'), K('cmp', 'hyst', 0.2, 'hysteresis so it does not chatter'), K('cmp', 'snap', '1/16', 'land the hits on the grid'));
+      if (to === 'drums.TRIG') acts.push(K('drums', 'trigv', pick(['LT', 'HT', 'RS', 'CP'])));
+      acts.push(P('cmp.UP', to, 'each crossing fires it'));
+      return acts;
+    } },
+    'logic busier': { fx: { energy: 0.5, motion: 0.5, novelty: 0.6 }, ok: () => ai.logicMods('Logic').some(id => !['OR', 'XOR'].includes(E.mods[id].params.fn.choice)), make: () => { const id = pick(ai.logicMods('Logic').filter(id => !['OR', 'XOR'].includes(E.mods[id].params.fn.choice))), fn = pick(['OR', 'XOR']); return [K(id, 'fn', fn, fn === 'OR' ? 'OR: every hit of both rhythms' : 'XOR: the off-beats between them')]; } },
+    'logic sparser': { fx: { energy: -0.4, motion: -0.2, novelty: 0.5 }, ok: () => ai.logicMods('Logic').some(id => !['AND', 'ONEHOT'].includes(E.mods[id].params.fn.choice)), make: () => { const id = pick(ai.logicMods('Logic').filter(id => !['AND', 'ONEHOT'].includes(E.mods[id].params.fn.choice))), fn = pick(['AND', 'ONEHOT']); return [K(id, 'fn', fn, fn === 'AND' ? 'AND: only where they agree' : 'ONEHOT: one at a time')]; } },
+    'move compare line': { fx: { novelty: 0.6, motion: 0.6, chaos: 0.3 }, ok: () => ai.logicMods('Compare').length, make: () => { const id = pick(ai.logicMods('Compare')), p = E.mods[id].params.thr, d = (rnd() < 0.5 ? -1 : 1) * (0.06 + rnd() * 0.1); return [K(id, 'thr', clamp(p.n + d, 0.3, 0.97), d < 0 ? 'lower the line: the switch stays on longer' : 'raise the line: fewer, later hits', 1500)]; } },
+    'drum roll': { fx: { energy: 0.6, motion: 0.6, novelty: 0.7 }, ok: () => ai.logicMods('Timing').some(id => E.mods[id].params.mode.choice !== 'RATCHET'), make: () => { const id = pick(ai.logicMods('Timing')), c = pick(['2', '3', '4']); return [K(id, 'count', c), K(id, 'mode', 'RATCHET', `each logic hit becomes a ${c}-hit roll`)]; } },
+    'new mask': { fx: { novelty: 0.8, motion: 0.4 }, ok: () => ai.logicMods('Timing').length, make: () => { const id = pick(ai.logicMods('Timing')), m = E.mods[id], mk = pick(LogicCore.MASKS.filter(x => x !== m.params.mask.choice)); return [K(id, 'mode', 'MASK', 'back to a step mask'), K(id, 'mask', mk, `mask ${mk}`)]; } },
+    'phrase length': { fx: { novelty: 0.5, motion: 0.3 }, ok: () => ai.logicMods('Count').length, make: () => { const id = pick(ai.logicMods('Count')), n = pick(['2', '4', '8'].filter(x => x !== E.mods[id].params.n.choice)); return [K(id, 'n', n, `phrases of ${n} bars`)]; } },
+    'flip mode': { fx: { novelty: 0.6, chaos: 0.3 }, ok: () => ai.logicMods('Flip').length, make: () => { const id = pick(ai.logicMods('Flip')), md = E.mods[id].params.mode1.choice === 'TOGGLE' ? 'D' : 'TOGGLE'; return [K(id, 'mode1', md, md === 'D' ? 'D mode: holds still until its input changes' : 'toggle again: alternates every bar')]; } },
+    'edge width': { fx: { novelty: 0.5, motion: 0.4, energy: 0.1 }, ok: () => ai.logicMods('Edge').length, make: () => { const id = pick(ai.logicMods('Edge')), w = E.mods[id].params.width.n; return [K(id, 'width', w > 0.2 ? 0 : 0.3 + rnd() * 0.3, w > 0.2 ? 'back to short triggers' : 'stretch the edges into gates')]; } },
+    'add complex oscillator': { fx: { novelty: 1.3, motion: 0.4, bright: 0.1 }, ok: () => canAdd() && !E.mods.helix, make: () => {
+      A.lastAdd = performance.now(); const seq = E.newId('seq', new Set(CORE_IDS)), base = melody(A.prof);
+      return [{ do: 'say', text: 'Adding a West Coast complex oscillator: FM into a wavefolder, with a timbre sequence that colours every note.' },
+        { do: 'add', type: 'StepSeq', id: seq, why: 'a sequencer for the complex oscillator' }, { do: 'add', type: 'Helix', id: 'helix', why: 'a complex oscillator voice' },
+        P('clock.CLK', `${seq}.CLK`), P(`${seq}.NOTE`, 'helix.NOTE'), K(seq, 'scale', keyScale(A.prof)), K(seq, 'root', keyRoot(A.prof)), K(seq, 'oct', 3), K(seq, 'gate', 0.5), K(seq, 'len', base.len),
+        { do: 'pattern', mod: seq, pat: 'A', ...base, why: 'a melody for the folds to colour' }, ...helixPatch('helix', A.prof, false), { do: 'route', mod: 'helix', level: 0.42, send: 0.35 }];
+    } },
+    'helix new colours': { fx: { novelty: 0.9, chaos: 0.3 }, ok: () => routed('helix'), make: () => { E.mods.helix.newSeq(); return [{ do: 'say', text: 'A new timbre sequence on the complex oscillator: every note gets a new colour.' }, nudge('helix', 'seqamt', (rnd() - 0.4) * 0.2)]; } },
+    'helix fold': { fx: { bright: 0.3, energy: 0.3 }, ok: () => routed('helix') && E.mods.helix.params.timbre.n < 0.7, make: () => [nudge('helix', 'timbre', 0.12, 'fold the wave further', 1500)] },
+    'helix soften': { fx: { bright: -0.4, energy: -0.2 }, ok: () => routed('helix') && E.mods.helix.params.timbre.n > 0.15, make: () => [nudge('helix', 'timbre', -0.12, 'fewer folds, rounder tone', 1500), nudge('helix', 'fm', -0.06)] },
+    'helix ratio': { fx: { novelty: 0.8 }, ok: () => routed('helix'), make: () => [K('helix', 'ratio', pick(['1', '3/2', '2', '5/2', '3', '7/2'].filter(r => r !== E.mods.helix.params.ratio.choice)), 'a new modulator ratio, a new set of overtones')] },
+    'add 808 percussion': { fx: { novelty: 1.2, motion: 0.8, energy: 0.4 }, ok: () => canAdd() && !E.mods.sc808 && drumsOn(), make: () => { A.lastAdd = performance.now(); return L.sc808(A.prof); } },
+    '808 new groove': { fx: { novelty: 1, motion: 0.6 }, ok: () => routed('sc808'), make: () => { const name = pick(Object.keys(SC808.GROOVES)), G = SC808.GROOVES[name]; return [{ do: 'say', text: `New SC-808 groove: ${G.why}.` }, ...sc808Groove(name, A.prof.tr.chaos * 0.5)]; } },
+    '808 follow': { fx: { novelty: 0.9, motion: 0.6, energy: 0.2 }, ok: () => routed('sc808') && E.mods.sc808.INST.filter(ins => E.findCable('sc808', ins)).length < 3, make: () => sc808Follow(1) },
+    '808 retune': { fx: { novelty: 0.6, bright: 0.1 }, ok: () => routed('sc808'), make: () => { const k = pick(['toms', 'congas']); return [K('sc808', k, clamp(E.mods.sc808.params[k].n + (rnd() < 0.5 ? -1 : 1) * (0.12 + rnd() * 0.15)), `retune the 808 ${k}`, 1800)]; } },
+    '808 tom fill': { fx: { energy: 0.5, motion: 0.8 }, ok: () => routed('sc808'), make: () => { const m = E.mods.sc808, row = ins => m.pat[m.INST.indexOf(ins)].map(v => v === 2 ? 'X' : v ? 'x' : '.').join(''); return [{ do: 'drums', mod: 'sc808', inst: 'HT', pattern: row('HT').slice(0, 12) + 'x...', why: 'tom fill at the end of the bar' }, { do: 'drums', mod: 'sc808', inst: 'MT', pattern: row('MT').slice(0, 13) + 'x..' }, { do: 'drums', mod: 'sc808', inst: 'LT', pattern: row('LT').slice(0, 14) + 'xx' }]; } },
+    '808 thin': { fx: { energy: -0.5, motion: -0.6 }, ok: () => routed('sc808') && E.mods.sc808.mute.filter(x => !x).length > 3, make: () => { const m = E.mods.sc808, on = m.INST.filter((ins, r) => !m.mute[r] && m.pat[r].some(Boolean)); return on.length > 1 ? [{ do: 'mute', mod: 'sc808', inst: pick(on), on: true, why: 'thin the 808 percussion out' }] : []; } },
+    '808 thicken': { fx: { energy: 0.5, motion: 0.6 }, ok: () => routed('sc808') && E.mods.sc808.mute.some(Boolean), make: () => { const m = E.mods.sc808, off = m.INST.filter((_, r) => m.mute[r]); return [{ do: 'mute', mod: 'sc808', inst: pick(off), on: false, why: 'bring an 808 part back' }]; } },
+    'add FM voice': { fx: { novelty: 1.3, energy: 0.2, bright: 0.1 }, ok: () => canAdd() && !E.mods.facet, make: () => {
+      A.lastAdd = performance.now(); const seq = E.newId('seq', new Set(CORE_IDS)), low = rnd() < 0.4, base = low ? bassLine(A.prof) : melody(A.prof);
+      return [{ do: 'say', text: `Adding a four-operator FM voice${low ? ' for a second bass line' : ''}: sine operators bending each other into new tones.` },
+        { do: 'add', type: 'StepSeq', id: seq, why: 'a sequencer for the FM voice' }, { do: 'add', type: 'Facet', id: 'facet', why: 'an FM voice, a synthesis family the rack had not used' },
+        P('clock.CLK', `${seq}.CLK`), P(`${seq}.NOTE`, 'facet.NOTE'), K(seq, 'scale', keyScale(A.prof)), K(seq, 'root', keyRoot(A.prof)), K(seq, 'oct', low ? 1 : 3), K(seq, 'gate', low ? 0.7 : 0.5), K(seq, 'len', low ? 16 : base.len),
+        { do: 'pattern', mod: seq, pat: 'A', ...base, why: low ? 'a bass line for the FM voice' : 'a melody for the FM voice' }, ...facetPatch('facet', A.prof, low ? 'bass' : 'lead'), { do: 'route', mod: 'facet', level: low ? 0.5 : 0.42, send: low ? 0.1 : 0.3 }];
+    } },
+    'fm preset': { fx: { novelty: 0.9 }, ok: () => routed('facet'), make: () => { const pre = pick(Object.keys(Facet.PRESETS).filter(x => x !== E.mods.facet.params.patch.choice)); return [K('facet', 'patch', pre, `the FM voice switches to its ${pre.toLowerCase()} preset`), K('facet', 'tone', 0.5)]; } },
+    'fm algorithm': { fx: { novelty: 0.8, chaos: 0.2 }, ok: () => routed('facet'), make: () => [K('facet', 'alg', pick(Facet.ALGS.map(a => a.name).filter(x => x !== E.mods.facet.params.alg.choice)), 'rewire the operators: same knobs, a new tone')] },
+    'fm brighter': { fx: { bright: 0.3, energy: 0.3 }, ok: () => routed('facet') && E.mods.facet.params.bright.n < 0.65, make: () => [nudge('facet', 'bright', 0.12, 'more FM, more bite', 1500)] },
+    'fm rounder': { fx: { bright: -0.4, energy: -0.2 }, ok: () => routed('facet') && E.mods.facet.params.bright.n > 0.2, make: () => [nudge('facet', 'bright', -0.12, 'less FM, rounder tone', 1500), nudge('facet', 'fb', -0.1)] },
+    'add gesture recorder': { fx: { novelty: 1.1, motion: 0.9 }, ok: () => canAdd() && !E.mods.scribe && E.mods.clock && modTargets().length, make: () => { A.lastAdd = performance.now(); return scribeLayer(A.prof); } },
+    'gesture redraw': { fx: { novelty: 0.7, motion: 0.5 }, ok: () => E.mods.scribe && E.cablesFrom('scribe').length, make: () => { const k = pick(Scribe.SHAPES.filter(x => x !== E.mods.scribe.shapeName)); return [{ do: 'scribe', shape: k }, { do: 'say', text: `Scribe draws a new ${k.toLowerCase()}.` }]; } },
+    'gesture steps': { fx: { novelty: 0.5, motion: 0.3, chaos: 0.2 }, ok: () => E.mods.scribe && E.cablesFrom('scribe').length, make: () => { const cur = E.mods.scribe.params.steps.choice; return [K('scribe', 'steps', cur === 'OFF' ? pick(['8', '16']) : 'OFF', cur === 'OFF' ? 'turn the smooth gesture into steps' : 'back to a smooth gesture')]; } },
+    'gesture speed': { fx: { motion: 0.4, energy: 0.2 }, ok: () => E.mods.scribe && E.cablesFrom('scribe').length, make: () => [K('scribe', 'speed', pick(['1/2', '1', '2'].filter(x => x !== E.mods.scribe.params.speed.choice)), 'the hand moves at a new speed')] },
+    'loops degrade': { fx: { novelty: 0.4, motion: 0.2 }, ok: () => E.mods.spools && routed('spools'), make: () => { const d = E.mods.spools.params.degrade.n; return [K('spools', 'degrade', d > 0.3 ? 0 : clamp(0.4 + rnd() * 0.3), d > 0.3 ? 'fresh takes again' : 'each refresh keeps a ghost of the last take')]; } },
+    'add bit sequencer': { fx: { novelty: 1.2, motion: 0.6, energy: 0.2 }, ok: () => canAdd() && !E.mods.tumbler && E.mods.clock, make: () => { A.lastAdd = performance.now(); return tumblerLayer(A.prof); } },
+    'tumble order': { fx: { novelty: 0.8, motion: 0.4 }, ok: () => E.mods.tumbler && E.cablesFrom('tumbler').length, make: () => { const k = pick(['diva', 'divb', 'divc']), cur = E.mods.tumbler.params[k].choice; return [K('tumbler', k, String(pick([1, 2, 3, 4, 5, 6, 7, 8].filter(x => x !== cur))), 'a new divider: the same notes in a new order')]; } },
+    'tumble melody': { fx: { novelty: 0.9, motion: 0.3 }, ok: () => E.mods.tumbler && E.cablesFrom('tumbler').length, make: () => { const n = 2 + Math.floor(rnd() * 3), out = []; for (let i = 0; i < n; i++) { const k = 1 + Math.floor(rnd() * 8); out.push(K('tumbler', 's' + k, String(clamp(E.mods.tumbler.params['s' + k].choice + pick([-2, -1, 1, 2, 3]), 0, 10)), i ? undefined : 'move a few notes of the line')); } return out; } },
+    'tumble hold': { fx: { motion: -0.2, novelty: 0.4 }, ok: () => E.mods.tumbler && E.cablesFrom('tumbler').length, make: () => { const m = E.mods.tumbler; m.held = !m.held; return [{ do: 'say', text: m.held ? 'Tumbler holds one note for a while (inhibit).' : 'Tumbler moves again.' }]; } },
+    'freeze moment': { fx: { novelty: 0.7, motion: -0.4, energy: -0.2 }, ok: () => FreezeAll.plan && E.order.some(id => ['Grains', 'Cipher', 'Glacier', 'Spools'].includes(E.mods[id]?.kind) && routed(id)), make: () => { const on = !FreezeAll.isOn(), list = FreezeAll.plan(on); FreezeAll.sync(on); return [{ do: 'say', text: on ? 'Freeze all: every texture holds where it is, a suspended moment.' : 'Letting the frozen textures move again.' }, ...list.map(a => K(a.mod, a.key, a.val))]; } },
+    'add dual arpeggiator': { fx: { novelty: 1.2, motion: 0.7, energy: 0.3 }, ok: () => canAdd() && !E.mods.weave, make: () => { A.lastAdd = performance.now(); return weaveLayer(A.prof); } },
+    'arp pattern': { fx: { novelty: 0.8, motion: 0.3 }, ok: () => E.mods.weave && E.cablesFrom('weave').length, make: () => { const k = rnd() < 0.6 ? 'a' : 'b'; return [K('weave', 'mode' + k, pick(Weave.MODES.filter(x => x !== E.mods.weave.params['mode' + k].choice)), `a new pattern for arp ${k.toUpperCase()}`)]; } },
+    'arp calmer': { fx: { energy: -0.4, motion: -0.3 }, ok: () => E.mods.weave && E.cablesFrom('weave').length && (E.mods.weave.params.ratea.choice === '1/16' || E.mods.weave.params.probb.n > 0.5), make: () => E.mods.weave.params.ratea.choice === '1/16' ? [K('weave', 'ratea', '1/8', 'half speed: let the arp breathe')] : [nudge('weave', 'probb', -0.2, 'arp B plays fewer notes')] },
+    'arp wider': { fx: { energy: 0.3, novelty: 0.4 }, ok: () => E.mods.weave && E.cablesFrom('weave').length && E.mods.weave.params.rangea.value < 1, make: () => [K('weave', 'rangea', '2', 'arp A climbs over two octaves')] },
+    'arp chord colour': { fx: { novelty: 0.7 }, ok: () => E.mods.weave && E.cablesFrom('weave').length, make: () => [K('weave', 'chord', pick(Object.keys(Weave.CHORDS).filter(c => c !== E.mods.weave.params.chord.choice && c !== 'POWER')), 'a new chord colour for both arps')] },
+    'add tape keyboard': { fx: { novelty: 1.2, energy: 0.1, bright: -0.1 }, ok: () => canAdd() && !E.mods.reel, make: () => { A.lastAdd = performance.now(); return L.reelLayer(A.prof); } },
+    'add macro oscillator': { fx: { novelty: 1.2, motion: 0.3 }, ok: () => canAdd() && !E.mods.cham, make: () => {
+      A.lastAdd = performance.now(); const seq = E.newId('seq', new Set(E.order)), base = melody(A.prof);
+      return [{ do: 'say', text: 'Adding Chameleon, a macro oscillator: one voice with eight engines, played through its own low-pass gate.' },
+        { do: 'add', type: 'StepSeq', id: seq, why: 'a sequencer for the macro oscillator' }, { do: 'add', type: 'Chameleon', id: 'cham', why: 'one voice, eight engines' },
+        P('clock.CLK', `${seq}.CLK`), P(`${seq}.NOTE`, 'cham.NOTE'), K(seq, 'scale', keyScale(A.prof)), K(seq, 'root', keyRoot(A.prof)), K(seq, 'oct', 3), K(seq, 'gate', 0.5), K(seq, 'len', base.len),
+        { do: 'pattern', mod: seq, pat: 'A', ...base, why: 'a line for the new voice' }, ...chamPatch('cham', A.prof, 'lead'), { do: 'route', mod: 'cham', level: 0.4, send: 0.35 }]; } },
+    'macro engine': { fx: { novelty: 1, motion: 0.3 }, ok: () => routed('cham'), make: () => { const e = pick(Chameleon.ENGINES.filter(x => x !== E.mods.cham.engine && (x !== 'NOISE' || rnd() < 0.3))); return [K('cham', 'engine', e, `the macro oscillator switches to its ${e.toLowerCase()} engine: same notes, a new instrument`)]; } },
+    'macro timbre': { fx: { bright: 0.2, motion: 0.4 }, ok: () => routed('cham'), make: () => [nudge('cham', 'timbre', (rnd() - 0.45) * 0.3, 'the timbre macro moves', 1500), nudge('cham', 'morph', (rnd() - 0.5) * 0.3, null, 1500)] },
+    'macro harmonics': { fx: { novelty: 0.5, motion: 0.3 }, ok: () => routed('cham'), make: () => [nudge('cham', 'harm', (rnd() - 0.5) * 0.35, 'new harmonics on the macro oscillator', 1200)] },
+    'add wave cube': { fx: { novelty: 1.2, motion: 0.6, energy: 0.2 }, ok: () => canAdd() && !E.mods.cubit && E.mods.clock, make: () => { A.lastAdd = performance.now(); return cubitLayer(A.prof); } },
+    'cube shape': { fx: { novelty: 0.8, motion: 0.4 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => { const c = E.mods.cubit, ax = pick(['x', 'y', 'y']); return [K('cubit', ax, String((c.params[ax].value + 1 + Math.floor(rnd() * 3)) % 8), ax === 'x' ? 'a new wave family: new melody, new rhythms' : 'the wave bends: the drum parts shift')]; } },
+    'cube bits': { fx: { novelty: 0.5, chaos: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => [K('cubit', 'z', String(clamp(E.mods.cubit.params.z.value + (rnd() < 0.5 ? -1 : 1), 2, 7)), 'more or fewer levels: the steps get finer or chunkier')] },
+    'cube thin': { fx: { energy: -0.2, motion: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').some(c => /BIT|ALL/.test(c.from.port)), make: () => [nudge('cubit', 'chance', (rnd() - 0.6) * 0.4, 'the bit-tap drums thin out or fill back in', 1500)] },
+    'cube rate': { fx: { energy: 0.3, motion: 0.3 }, ok: () => E.mods.cubit && E.cablesFrom('cubit').length, make: () => [K('cubit', 'rate', pick(['1/2', '1', '2'].filter(r => r !== E.mods.cubit.params.rate.choice)), 'the clock walks the wave at a new speed')] },
+    'add bouncing ball': { fx: { novelty: 1, energy: 0.3, motion: 0.4 }, ok: () => canAdd() && !E.mods.rico && E.mods.clock && routed('drums'), make: () => { A.lastAdd = performance.now(); return ricoLayer(A.prof); } },
+    'bounce shape': { fx: { novelty: 0.4, motion: 0.3 }, ok: () => E.mods.rico && E.cablesFrom('rico').length, make: () => [nudge('rico', 'bounce', (rnd() - 0.5) * 0.4, 'the ball bounces longer or dies quicker', 1500), nudge('rico', 'height', (rnd() - 0.5) * 0.3, null, 1500)] },
+    'bounce drum': { fx: { novelty: 0.5 }, ok: () => E.mods.rico && E.cablesFrom('rico', 'HIT').length, make: () => [K('rico', 'drum', pick(['SD', 'LT', 'HT', 'CP', 'RS'].filter(d => d !== E.mods.rico.params.drum.choice)), 'the ball bounces on another drum'), K('rico', 'grid', pick(['FREE', '1/32', '1/16']))] },
+    'drop the ball': { fx: { energy: 0.3, novelty: 0.3 }, ok: () => E.mods.rico && E.cablesFrom('rico', 'HIT').length && !E.mods.rico.q.length, make: () => [{ do: 'fire', mod: 'rico', type: 'drop', why: 'a bounce right now, as a fill' }] },
+    'add drummer': { fx: { novelty: 0.9, energy: 0.3, motion: 0.4 }, ok: () => canAdd() && !E.mods.flo && E.mods.clock && E.mods.drums?.kind === 'Drums' && routed('drums'), make: () => { A.lastAdd = performance.now(); return floLayer(A.prof); } },
+    'fill style': { fx: { novelty: 0.5 }, ok: () => E.mods.flo && E.cablesFrom('flo', 'HIT').length, make: () => [K('flo', 'style', pick(Flourish.STYLES.filter(s => s !== E.mods.flo.params.style.choice)), 'the drummer changes the kind of fill'), K('flo', 'len', pick(['1 BEAT', '2 BEATS', '1 BAR']))] },
+    'fill now': { fx: { energy: 0.4, novelty: 0.3 }, ok: () => E.mods.flo && E.cablesFrom('flo', 'HIT').length && !E.mods.flo.pending, make: () => [{ do: 'fire', mod: 'flo', type: 'fill', why: 'a fill at the end of this bar' }] },
+    'drummer feel': { fx: { motion: 0.3, novelty: 0.2 }, ok: () => E.mods.flo && E.cablesFrom('flo', 'HIT').length, make: () => [nudge('flo', 'ghost', (rnd() - 0.5) * 0.3, 'more or fewer ghost snares', 1500), nudge('flo', 'vary', (rnd() - 0.5) * 0.3, null, 1500)] },
+    'add stage sequencer': { fx: { novelty: 1, motion: 0.5 }, ok: () => canAdd() && !E.mods.stride && E.mods.clock, make: () => { A.lastAdd = performance.now(); return strideLayer(A.prof); } },
+    'stride rewrite': { fx: { novelty: 0.8 }, ok: () => E.mods.stride && E.cablesFrom('stride').length, make: () => [{ do: 'stages', mod: 'stride', stages: strideStages(A.prof), why: 'new stages: a new line with the same feel' }] },
+    'stride order': { fx: { novelty: 0.5, motion: 0.3 }, ok: () => E.mods.stride && E.cablesFrom('stride').length, make: () => [K('stride', 'order', pick(Stride.ORDERS.filter(o => o !== E.mods.stride.params.order.choice && (o !== 'RANDOM' || rnd() < 0.4))), 'the same stages, walked in another order')] },
+    'stride pulses': { fx: { motion: 0.4, novelty: 0.3 }, ok: () => E.mods.stride && E.cablesFrom('stride').length, make: () => { const st = E.mods.stride.st.map(s => ({ ...s })), i = Math.floor(rnd() * 8), j = Math.floor(rnd() * 8); st[i].pul = clamp(st[i].pul + pick([-1, 1, 2]), 1, 6); st[j].rat = st[j].rat > 1 ? 1 : pick([2, 3]); return [{ do: 'stages', mod: 'stride', stages: st, why: 'a stage stretches and another one ratchets: the phrase shifts against the bar' }]; } },
+    'add pattern filter': { fx: { novelty: 1, motion: 0.6, energy: 0.3 }, ok: () => canAdd() && !E.mods.treadle && E.mods.clock && spoolsSources().length, make: () => {
+      A.lastAdd = performance.now(); const g = A.prof?.genre || '', calm = (A.prof?.tr?.calm ?? 0.4) > 0.55, src = pick(spoolsSources());
+      const pat = /house|techno|trance|disco/.test(g) ? pick(['OFFBEAT', 'EIGHTHS', 'TRANCE', 'GALLOP', 'KICK', 'KICK']) : /synthwave|pop|italo/.test(g) ? pick(['EIGHTHS', 'DOTTED', 'GALLOP']) : /hip|boom|lofi|funk|soul/.test(g) ? pick(['SYNC', 'BROKEN', 'TRESILLO']) : calm ? pick(['HALF', 'DOTTED', 'TRESILLO']) : pick(['TRESILLO', 'CLAVE', 'DOTTED', 'RANDOM']);
+      const mode = calm ? 'FILTER' : pick(['FILTER', 'FILTER', 'BOTH', 'GATE']);
+      return [{ do: 'say', text: `Adding Treadle on ${E.mods[src]?.name}: the ${pat.toLowerCase()} pattern ${mode === 'GATE' ? 'gates it' : 'pumps its filter'} in time, so a held sound becomes a rhythm.` },
+        { do: 'insert', into: src, type: 'Treadle', id: 'treadle', set: { pat, mode, type: rnd() < 0.25 ? 'BP' : 'LP', base: calm ? 0.3 : 0.25 + rnd() * 0.15, depth: calm ? 0.35 : 0.45 + rnd() * 0.25, res: 0.15 + rnd() * 0.15, attack: 0.2, decay: calm ? 0.65 : 0.3 + rnd() * 0.25, accent: 0.4, floor: 0.15, mix: 0.9 }, why: 'a pattern-pumped filter' },
+        P('clock.CLK', 'treadle.CLK', 'the pattern follows the clock')]; } },
+    'pump pattern': { fx: { novelty: 0.6, motion: 0.4 }, ok: () => E.mods.treadle && E.findCable('treadle', 'CLK'), make: () => [K('treadle', 'pat', pick(Treadle.NAMES.filter(n => n !== E.mods.treadle.params.pat.choice)), 'the filter pumps to a new rhythm')] },
+    'pump depth': { fx: { energy: 0.3, bright: 0.2 }, ok: () => E.mods.treadle && E.findCable('treadle', 'CLK'), make: () => [nudge('treadle', 'depth', (rnd() - 0.45) * 0.3, 'the pump opens wider or settles', 2000), nudge('treadle', 'decay', (rnd() - 0.5) * 0.2, null, 2000)] },
+    'pump shift': { fx: { novelty: 0.4 }, ok: () => E.mods.treadle && E.findCable('treadle', 'CLK'), make: () => [K('treadle', 'shift', String(pick([2, 3, 4, 6, 8, 0].filter(x => x !== E.mods.treadle.params.shift.choice))), 'the same pattern, shifted against the beat')] },
+    'pump to kick': { fx: { energy: 0.4, novelty: 0.3 }, ok: () => E.mods.treadle && E.findCable('treadle', 'CLK') && routed('drums') && E.mods.treadle.params.pat.choice !== 'KICK', make: () => [K('treadle', 'pat', 'KICK', 'the sound now ducks under every kick and swells back, like sidechain pumping'), K('treadle', 'mode', 'GATE'), K('treadle', 'floor', 0.3), K('treadle', 'decay', 0.45)] },
+    'add scope': { fx: { novelty: 0.5 }, ok: () => canAdd() && !E.mods.lens && spoolsSources().length, make: () => {
+      A.lastAdd = performance.now(); const src = pick(spoolsSources()), modc = E.cables.find(c => c.to.port.startsWith('@') && E.mods[c.from.mod]);
+      const acts = [{ do: 'say', text: `Adding Lens, a scope, to show what ${E.mods[src]?.name} is doing${modc ? ` and the ${E.mods[modc.from.mod]?.name} modulation moving it` : ''}.` },
+        { do: 'add', type: 'Lens', id: 'lens', why: 'a scope to watch the patch' }, P(`${src}.${Object.keys(E.mods[src].outs).find(k => E.mods[src].outs[k].jt === 'audio') || 'OUT'}`, 'lens.A', 'the voice on channel A'), K('lens', 'view', 'WAVE'), K('lens', 'time', '20ms')];
+      if (modc) acts.push(P(`${modc.from.mod}.${modc.from.port}`, 'lens.B', 'the modulation on channel B'), K('lens', 'time', '100ms'));
+      return acts; } },
+    'scope view': { fx: { novelty: 0.3 }, ok: () => E.mods.lens && E.findCable('lens', 'A'), make: () => [K('lens', 'view', pick(['WAVE', 'XY', 'SPECTRUM', 'METER'].filter(v => v !== E.mods.lens.params.view.choice)), 'a different look at the same sound')] },
+    'add chaos synth': { fx: { novelty: 1.1, chaos: 0.8, motion: 0.5 }, ok: () => canAdd() && !E.mods.tangle, make: () => {
+      A.lastAdd = performance.now(); const g = A.prof?.genre || '', calm = (A.prof?.tr?.calm ?? 0.4) > 0.55, noisy = /noise|experimental|hecker|industrial/.test(g);
+      const acts = [{ do: 'say', text: `Adding Tangle, a chaotic two-oscillator synth: one oscillator clocks a shift register that samples the other, so the sound falls into ${calm ? 'slow, half-repeating murmurs' : 'looping, stuttering patterns'} that never quite repeat.` },
+        { do: 'add', type: 'Tangle', id: 'tangle', why: 'a Benjolin-style chaos voice' },
+        K('tangle', 'f1', calm ? 0.45 + rnd() * 0.1 : 0.55 + rnd() * 0.15), K('tangle', 'f2', calm ? 0.15 + rnd() * 0.1 : 0.28 + rnd() * 0.15), K('tangle', 'r1', 0.2 + rnd() * 0.3), K('tangle', 'r2', 0.1 + rnd() * 0.2),
+        K('tangle', 'loop', noisy ? 0.3 : 0.65 + rnd() * 0.3, 'how often new bits come in: higher locks the pattern'), K('tangle', 'cut', calm ? 0.3 : 0.38 + rnd() * 0.12, 'the filter kept low, nothing shrill'), K('tangle', 'res', 0.15 + rnd() * 0.2), K('tangle', 'mode', pick(['LP', 'LP', 'BP'])),
+        { do: 'route', mod: 'tangle', level: noisy ? 0.36 : 0.24, send: 0.4 }];
+      const tg = modTargets().filter(([mm]) => mm !== 'tangle');
+      if (tg.length && rnd() < 0.5) { const [mm, kk, sb] = pick(tg); acts.push({ do: 'mod', from: 'tangle.RUNG', to: `${mm}.${kk}`, depth: safeDepth(mm, kk, sb) * 0.6, why: 'the rungler\'s steps as stepped modulation' }); }
+      return acts; } },
+    'tangle rates': { fx: { chaos: 0.5, novelty: 0.4 }, ok: () => routed('tangle'), make: () => [nudge('tangle', 'f2', (rnd() - 0.5) * 0.2, 'the clock oscillator speeds up or slows: the pattern changes length', 2000), nudge('tangle', 'f1', (rnd() - 0.5) * 0.12, null, 2000)] },
+    'tangle loop': { fx: { chaos: 0.4, motion: 0.3 }, ok: () => routed('tangle'), make: () => [nudge('tangle', 'loop', (rnd() - 0.5) * 0.5, 'the shift register locks into a pattern or lets chaos in', 1500)] },
+    'tangle filter': { fx: { bright: 0.1, motion: 0.4 }, ok: () => routed('tangle'), make: () => [nudge('tangle', 'cut', (rnd() - 0.55) * 0.2, 'the filter opens or closes on the chaos', 2500), nudge('tangle', 'rf', (rnd() - 0.5) * 0.3, null, 2500)] },
+    'add warm filter': { fx: { novelty: 1, bright: -0.2, energy: 0.2 }, ok: () => canAdd() && !E.mods.kiln && kilnSources().length, make: () => {
+      A.lastAdd = performance.now(); const src = pick(kilnSources()), calm = (A.prof?.tr?.calm ?? 0.4) > 0.55, g = A.prof?.genre || '', gritty = /techno|industrial|acid|noise|experimental/.test(g);
+      const heat = calm ? 0.05 + rnd() * 0.12 : gritty ? 0.3 + rnd() * 0.2 : 0.15 + rnd() * 0.15, songy = typeof Song !== 'undefined' && Song.on;
+      return [{ do: 'say', text: `Adding Kiln on ${E.mods[src]?.name}: a warm cascade filter that rounds off the top${heat > 0.3 ? ' and runs hot, so the sound thickens and growls a little' : ' and saturates gently inside its stages'}${songy ? '; it heats up in the loud sections' : ''}.` },
+        { do: 'insert', into: src, type: 'Kiln', id: 'kiln', set: { slope: pick(['12dB', '18dB', '24dB', '24dB']), cut: calm ? 0.42 + rnd() * 0.1 : 0.48 + rnd() * 0.12, res: 0.12 + rnd() * 0.2, heat, body: 'ON', mode: rnd() < 0.2 ? 'LP+BP' : 'LP', follow: songy ? 'SONG' : 'OFF', mix: 1, level: 0.75 }, why: 'a warm, saturating filter' }]; } },
+    'kiln heat': { fx: { energy: 0.3, chaos: 0.1 }, ok: () => E.mods.kiln && E.cablesFrom('kiln').length, make: () => [nudge('kiln', 'heat', (rnd() - 0.55) * 0.25, 'the filter runs hotter or cools: more or less saturation', 3000)] },
+    'kiln sweep': { fx: { motion: 0.5, bright: 0.1 }, ok: () => E.mods.kiln && E.cablesFrom('kiln').length, make: () => [nudge('kiln', 'cut', (rnd() - 0.55) * 0.25, 'the warm filter opens or closes slowly', 4000), nudge('kiln', 'res', (rnd() - 0.5) * 0.15, null, 4000)] },
+    'kiln slope': { fx: { novelty: 0.4 }, ok: () => E.mods.kiln && E.cablesFrom('kiln').length, make: () => { const v = pick(['12dB', '18dB', '24dB'].filter(x => x !== E.mods.kiln.params.slope.choice)); return [K('kiln', 'slope', v, v === '12dB' ? 'a gentler, brighter slope that saturates most' : v === '24dB' ? 'the steepest slope: darker and rounder' : 'a middle slope')]; } },
+    'add typed rhythm': { fx: { novelty: 1.1, motion: 0.6, energy: 0.3 }, ok: () => canAdd() && !E.mods.scrawl && drumsOn() && E.mods.clock && (freeIn('drums.TRIG') || freeIn('drums.TRIG2')), make: () => {
+      A.lastAdd = performance.now(); return scrawlOn(A.prof || {}); } },
+    'retype a lane': { fx: { novelty: 0.6, motion: 0.4 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => {
+      const m = E.mods.scrawl, lanes = [0, 1, 2, 3].filter(i => m.steps[i].length && !/e\(/.test(m.lines[i])); if (!lanes.length) return [];
+      const i = pick(lanes), t = m.lines[i].split(''), idx = t.map((c, j) => j).filter(j => j % 4 !== 0 && /[.xo?r-]/.test(t[j])); if (!idx.length) return [];
+      const j = pick(idx), was = t[j]; t[j] = was === '.' || was === '-' ? pick(['o', 'x', '?', 'o']) : rnd() < 0.3 ? 'r' : '.';
+      return [{ do: 'type', mod: 'scrawl', lane: i, text: t.join(''), why: t[j] === '.' ? 'one hit taken out' : t[j] === 'r' ? 'a quick double hit' : t[j] === 'o' ? 'a ghost note added' : 'one hit added' }]; } },
+    'polymeter lane': { fx: { novelty: 0.7, chaos: 0.3, motion: 0.4 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => {
+      const m = E.mods.scrawl, i = pick([1, 2, 3]), [k, n] = pick([[3, 7], [2, 5], [5, 12], [4, 9], [3, 10], [5, 13]]);
+      return [{ do: 'type', mod: 'scrawl', lane: i, text: `e(${k},${n},${Math.floor(rnd() * n)})`, why: `${k} hits over ${n} steps: this lane drifts against the bar and only lines up with it again now and then` }]; } },
+    'scrawl a word': { fx: { novelty: 0.8, chaos: 0.2 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => {
+      const w = pick(['patchmind', 'Tangle', 'oscillator', 'a boa constrictor', 'Ouagadougou', 'Kiln and Dial', 'sixteen', 'Eurorack', 'polymeter', 'the quiet hours', 'Aurora', 'rhythm', 'Analogue', 'idea']);
+      return [{ do: 'type', mod: 'scrawl', lane: pick([2, 3]), text: `"${w}"`, why: `the word "${w}" as a rhythm: its vowels are the hits` }]; } },
+    'scrawl drums': { fx: { novelty: 0.5 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => { const i = 1 + Math.floor(rnd() * 4), cur = E.mods.scrawl.params['d' + i].choice; return [K('scrawl', 'd' + i, pick(['SD', 'CP', 'RS', 'LT', 'HT'].filter(d => d !== cur)), 'the same typed rhythm on another drum')]; } },
+    'add chord clock': { fx: { novelty: 1, motion: 0.4, energy: 0.1 }, ok: () => canAdd() && !E.mods.dial && E.mods.clock && !(typeof Song !== 'undefined' && Song.on), make: () => {
+      A.lastAdd = performance.now(); return dialOn(A.prof || {}); } },
+    'rewrite a chord': { fx: { novelty: 0.6 }, ok: () => E.mods.dial && E.cablesFrom('dial').length + (E.mods.dial.params.mode.choice === 'LEAD' ? 1 : 0) > 0, make: () => {
+      const m = E.mods.dial, n = m.params.len.choice, i = n > 1 ? 1 + Math.floor(rnd() * (n - 1)) : 0, c = m.prog[i];
+      const deg = rnd() < 0.5 ? c.deg % 7 : pick([0, 1, 2, 3, 4, 5].filter(d => d !== c.deg % 7)), shape = pick(['TRIAD', '7TH', 'SUS2', 'SUS4', 'ADD9', '6TH'].filter(x => x !== c.shape));
+      return [K('dial', 'slot', String(i + 1), `chord ${i + 1} of the progression`), K('dial', 'deg', ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][deg]), K('dial', 'shape', shape, `now a ${shape.toLowerCase()} chord`)]; } },
+    'chord clock direction': { fx: { novelty: 0.5, chaos: 0.2 }, ok: () => E.mods.dial, make: () => [K('dial', 'dir', pick(['FWD', 'REV', 'PING', 'RANDOM'].filter(x => x !== E.mods.dial.params.dir.choice)), 'the progression runs another way round the clock')] },
+    'shift the chords': { fx: { novelty: 0.7, energy: 0.2 }, ok: () => E.mods.dial && E.mods.dial.params.mode.choice === 'LEAD', make: () => { const cur = Number(E.mods.dial.params.trans.choice), to = cur !== 0 && rnd() < 0.5 ? 0 : pick([-2, 2, 3, -3, 1, 4].filter(x => x !== cur)); return [K('dial', 'trans', (to > 0 ? '+' : '') + to, to === 0 ? 'the progression comes home to its key' : `the whole progression moves ${Math.abs(to)} step${Math.abs(to) > 1 ? 's' : ''} ${to > 0 ? 'up' : 'down'} the scale, and everything following it moves too`)]; } },
+    'chord clock pace': { fx: { motion: 0.3, energy: -0.1 }, ok: () => E.mods.dial && E.mods.dial.params.every.choice !== 'ADV', make: () => [K('dial', 'every', E.mods.dial.params.every.choice === '1 BAR' ? '2 BARS' : '1 BAR', 'the chords change faster or linger')] },
+    'add snare voice': { fx: { novelty: 1, energy: 0.3, motion: 0.2 }, ok: () => canAdd() && !E.mods.vellum && drumsOn() && E.mods.drums?.pat, make: () => {
+      A.lastAdd = performance.now(); const p = A.prof || {}, g = p.genre || '', D = E.mods.drums, cnt = i => (D.pat[i] || []).filter(Boolean).length;
+      const inst = cnt(2) > cnt(1) ? 'CP' : 'SD', soft = /ambient|boc|saw2|lofi|jazz|dub/.test(g);
+      const eng = /dnb|jungle|break|funk|hiphop/.test(g) ? pick(['ANALOG', 'MODEL']) : /lofi|jazz|ambient|boc|dub/.test(g) ? pick(['GRAIN', 'MODEL']) : /techno|industrial|acid|experimental/.test(g) ? pick(['FM', 'ANALOG', 'MODEL']) : pick(Vellum.ENGINES);
+      const what = { ANALOG: 'a classic analogue snare', MODEL: 'a modelled drumhead with buzzing wires', GRAIN: 'a soft, brushy scatter of grains', FM: 'a tight FM snare' }[eng];
+      return [{ do: 'say', text: `Adding Vellum, a snare voice: ${what} takes over the ${inst === 'CP' ? 'clap' : 'snare'} part of the drum machine, a little different on every hit.` },
+        { do: 'add', type: 'Vellum', id: 'vellum', why: 'a snare with its own engines' },
+        K('vellum', 'engine', eng), K('vellum', 'from', inst), K('vellum', 'pitch', soft ? 0.35 + rnd() * 0.15 : 0.4 + rnd() * 0.25), K('vellum', 'decay', soft ? 0.45 + rnd() * 0.15 : 0.3 + rnd() * 0.2),
+        K('vellum', 'timbre', 0.3 + rnd() * 0.4), K('vellum', 'color', soft ? 0.2 + rnd() * 0.15 : 0.3 + rnd() * 0.25, 'the wires kept warm, never fizzy'), K('vellum', 'random', 0.2 + rnd() * 0.15, 'every hit a little different'),
+        P('drums.HITS', 'vellum.TRIG', 'Vellum follows the drum pattern'), { do: 'drummute', inst, on: true, by: 'vellum', why: 'Vellum replaces it' },
+        { do: 'route', mod: 'vellum', level: soft ? 0.42 : 0.5, send: 0.15 }, { do: 'insert', into: 'vellum', type: 'Halls', set: { type: 'ROOM', decay: 0.25, shim: 0, mix: 0.16 }, why: 'a little room on the snare' }]; } },
+    'snare engine': { fx: { novelty: 0.6 }, ok: () => routed('vellum'), make: () => [K('vellum', 'engine', pick(Vellum.ENGINES.filter(x => x !== E.mods.vellum.params.engine.choice)), 'the snare changes engine')] },
+    'snare tune': { fx: { motion: 0.3, bright: 0.1 }, ok: () => routed('vellum'), make: () => [nudge('vellum', 'pitch', (rnd() - 0.5) * 0.2, 'the snare retuned', 1500), nudge('vellum', 'timbre', (rnd() - 0.5) * 0.3, null, 1500)] },
+    'snare loosen': { fx: { chaos: 0.2, motion: 0.2 }, ok: () => routed('vellum'), make: () => [nudge('vellum', 'random', (rnd() - 0.4) * 0.2, 'more or less variation from hit to hit'), nudge('vellum', 'decay', (rnd() - 0.5) * 0.15, null, 1500)] },
+    'bounce a part': { fx: { novelty: 0.6, energy: -0.05 }, ok: () => bounceSources().length && (E.mods.bounce ? E.mods.bounce.freeTrack() >= 0 : E.order.length < 33) && ((typeof LoadMeter !== 'undefined' && LoadMeter.heavy()) || E.order.length >= 24 || rnd() < 0.15), make: () => bounceOn(pick(bounceSources())) },
+    'flip a tape track': { fx: { novelty: 0.6, chaos: 0.2 }, ok: () => E.mods.bounce && E.mods.bounce.state.includes('loop'), make: () => { const B = E.mods.bounce, ks = [0, 1, 2, 3].filter(k => B.state[k] === 'loop'), k = pick(ks) + 1, rev = B.params['r' + k].choice === 'FWD'; return [K('bounce', 'r' + k, rev ? 'REV' : 'FWD', rev ? 'the tape loop plays backwards' : 'the tape loop plays forwards again')]; } },
+    'tape colour': { fx: { bright: -0.1, motion: 0.2 }, ok: () => E.mods.bounce && E.mods.bounce.state.includes('loop'), make: () => [nudge('bounce', 'tape', (rnd() - 0.45) * 0.3, 'more or less tape warmth on the bounced loops', 3000)] },
+    'add slow climb': { fx: { motion: 0.6, novelty: 0.6 }, ok: () => canAdd() && !E.mods.climb && E.mods.clock && modTargets().length, make: () => {
+      A.lastAdd = performance.now(); const [mm, kk, sb] = pick(modTargets()), name = E.mods[mm]?.name, lab = E.mods[mm]?.params[kk]?.label || kk;
+      return [{ do: 'say', text: `Adding Climb, a slow staircase: ${name} ${lab} will step up every few bars over a phrase, then start again.` },
+        { do: 'add', type: 'Climb', id: 'climb', why: 'a knob that climbs over a phrase' }, P('clock.CLK', 'climb.CLK'), K('climb', 'every', pick(['1', '2', '2', '4'])), K('climb', 'steps', pick(['3', '4', '4', '6'])), K('climb', 'shape', pick(['UP', 'UPDOWN', 'UPDOWN'])), K('climb', 'glide', 0.4), K('climb', 'reset', typeof Song !== 'undefined' && Song.on ? 'SECTION' : 'FREE'),
+        { do: 'mod', from: 'climb.CV', to: `${mm}.${kk}`, depth: safeDepth(mm, kk, sb), why: 'one step further every few bars' }]; } },
+    'drone pedal in breaks': { fx: { novelty: 0.4 }, ok: () => routed('mantle') && typeof Song !== 'undefined' && Song.on && !['HOLD', 'BREAKS'].includes(E.mods.mantle.params.follow.choice), make: () => [K('mantle', 'follow', 'BREAKS', 'the drone will hold its chord through the breakdowns and follow the song elsewhere')] },
+    'add filter bank': { fx: { novelty: 1, motion: 0.7, bright: -0.1 }, ok: () => canAdd() && !E.mods.strata && bankSources().length, make: () => {
+      A.lastAdd = performance.now(); const src = pick(bankSources()), calm = (A.prof?.tr?.calm ?? 0.4) > 0.55, ty = pick(['BP', 'MIX', 'BP', 'LP']);
+      return [{ do: 'say', text: `Adding Strata, a bank of four filters, on ${E.mods[src]?.name}: the scanner walks the sound from band to band${calm ? ' over many bars, like a slow vowel' : ''}.` },
+        { do: 'insert', into: src, type: 'Strata', id: 'strata', set: { route: rnd() < 0.3 ? 'CHAIN' : 'PARALLEL', type: ty, freq: 0.35 + rnd() * 0.2, spread: 0.35 + rnd() * 0.3, res: 0.15 + rnd() * 0.2, scan: rnd() * 0.5, width: 0.45, motion: calm ? pick(['8', '16']) : pick(['2', '4', '8']), depth: 0.6, mix: 0.85 }, why: 'a sweeping four-band filter bank' }]; } },
+    'bank scan': { fx: { motion: 0.5, bright: 0.1 }, ok: () => E.mods.strata && E.cablesFrom('strata').length, make: () => [nudge('strata', 'scan', (rnd() - 0.5) * 0.5, 'the scanner moves to another band', 2500)] },
+    'bank motion': { fx: { motion: 0.5, novelty: 0.3 }, ok: () => E.mods.strata && E.cablesFrom('strata').length, make: () => [K('strata', 'motion', pick(['OFF', '2', '4', '8', '16'].filter(x => x !== E.mods.strata.params.motion.choice)), 'the filter sweep changes speed')] },
+    'bank type': { fx: { novelty: 0.5 }, ok: () => E.mods.strata && E.cablesFrom('strata').length, make: () => [K('strata', 'type', pick(['LP', 'BP', 'MIX'].filter(x => x !== E.mods.strata.params.type.choice)), 'the four filters change type'), K('strata', 'route', pick(['PARALLEL', 'CHAIN']))] },
+    'add drone': { fx: { novelty: 1.1, motion: 0.4, energy: -0.3 }, ok: () => canAdd() && !E.mods.mantle, make: () => { A.lastAdd = performance.now(); const g = A.prof?.genre || ''; return L.mantleOn(A.prof, { dense: /hecker|noise|experimental/.test(g), dark: /saw2|ambient|dub|boc/.test(g) || undefined }); } },
+    'drone voicing': { fx: { novelty: 0.8, motion: 0.3 }, ok: () => routed('mantle'), make: () => { const v = pick(Mantle.VOICINGS.filter(x => x !== E.mods.mantle.params.voicing.choice && (x !== 'CLUSTER' || rnd() < 0.4))); return [K('mantle', 'voicing', v, `the drone re-voices as ${v.toLowerCase()}; the voices glide there one by one`)]; } },
+    'drone breathe': { fx: { motion: 0.6, novelty: 0.3 }, ok: () => routed('mantle'), make: () => [nudge('mantle', 'breath', (rnd() - 0.4) * 0.3, 'the drone breathes deeper or shallower', 2500), nudge('mantle', 'rate', (rnd() - 0.5) * 0.25, null, 2500)] },
+    'drone drift': { fx: { chaos: 0.4, novelty: 0.4 }, ok: () => routed('mantle'), make: () => [nudge('mantle', 'drift', (rnd() - 0.4) * 0.3, 'the voices wander further out of tune', 3000), nudge('mantle', 'beat', (rnd() - 0.5) * 0.2, null, 3000)] },
+    'drone open': { fx: { bright: 0.3, energy: 0.2 }, ok: () => routed('mantle') && E.mods.mantle.params.tone.n < 0.6, make: () => [nudge('mantle', 'tone', 0.12, 'the drone opens up slowly', 4000), nudge('mantle', 'color', 0.08, null, 4000)] },
+    'drone pedal': { fx: { novelty: 0.6, energy: -0.1 }, ok: () => routed('mantle') && E.mods.mantle.params.follow.choice !== 'HOLD', make: () => [K('mantle', 'follow', 'HOLD', 'the drone holds its chord as a pedal point while the song moves over it')] },
+    'drone follow': { fx: { novelty: 0.3 }, ok: () => routed('mantle') && E.mods.mantle.params.follow.choice === 'HOLD', make: () => [K('mantle', 'follow', 'SONG', 'the drone lets go of its pedal and follows the chords again')] },
+    'drone darken': { fx: { bright: -0.4, energy: -0.2 }, ok: () => routed('mantle') && E.mods.mantle.params.tone.n > 0.15, make: () => [nudge('mantle', 'tone', -0.12, 'the drone sinks back into the dark', 4000), nudge('mantle', 'color', -0.08, null, 4000)] },
+    'add time-stretch': { fx: { novelty: 1.1, motion: 0.3, energy: -0.2 }, ok: () => canAdd() && !E.mods.glacier && spoolsSources().length, make: () => { A.lastAdd = performance.now(); const g = A.prof?.genre, calm = g === 'ambient' || (A.prof?.tr?.calm ?? 0) > 0.5; return L.glacierOn(pick(spoolsSources()), { stretch: calm ? 0.8 : 0.55 }); } },
+    'glacier freeze': { fx: { novelty: 0.7, motion: 0.4 }, ok: () => E.mods.glacier && routed('glacier') && !E.mods.glacier.busy, make: () => { const r = E.mods.glacier.grab(); return [{ do: 'say', text: r === 'ok' ? 'Freezing the last few seconds into a new cloud.' : 'Glacier has nothing to freeze yet.' }]; } },
+    'glacier smear': { fx: { novelty: 0.6, motion: 0.3 }, ok: () => E.mods.glacier && routed('glacier'), make: () => { const st = E.mods.glacier.params.stretch.n; return [K('glacier', 'stretch', st > 0.6 ? clamp(0.35 + rnd() * 0.2) : clamp(0.75 + rnd() * 0.2), st > 0.6 ? 'a shorter stretch: the notes come back a little' : 'stretch further: pure cloud'), K('glacier', 'win', pick(['TIGHT', 'SMOOTH', 'VAST'].filter(x => x !== E.mods.glacier.params.win.choice)))]; } },
+    'glacier drift': { fx: { motion: 0.4 }, ok: () => E.mods.glacier && routed('glacier'), make: () => [K('glacier', 'drift', clamp(rnd() * 0.5), 'the cloud\'s pitch wobble'), K('glacier', 'tone', clamp(0.3 + rnd() * 0.35), 'how warm the cloud is')] },
+    'add vocoder': { fx: { novelty: 1.2, motion: 0.4, energy: 0.2 }, ok: () => canAdd() && !E.mods.cipher && vocoderMods().length && vocoderNotes().length, make: () => { A.lastAdd = performance.now(); return L.cipherOn(); } },
+    'vocoder mouth': { fx: { novelty: 0.6, bright: 0.1 }, ok: () => routed('cipher'), make: () => [K('cipher', 'shift', clamp(0.2 + rnd() * 0.6), 'a bigger or smaller mouth'), K('cipher', 'q', clamp(0.35 + rnd() * 0.4))] },
+    'vocoder voice': { fx: { novelty: 0.6 }, ok: () => routed('cipher'), make: () => [K('cipher', 'wave', pick(['SAW', 'PULSE', 'BUZZ'].filter(w => w !== E.mods.cipher.params.wave.choice)), 'a new carrier wave under the words')] },
+    'vocoder freeze': { fx: { novelty: 0.6, motion: -0.1 }, ok: () => routed('cipher'), make: () => { const on = !E.mods.cipher.frozen; return [K('cipher', 'hold', on ? 'ON' : 'OFF', on ? 'freeze the vowel: the chords hold one mouth shape' : 'let the talker move the mouth again')]; } },
+    // ----- Duet: the band listens to a player, a deck or another part of the patch -----
+    'add listener': { fx: { novelty: 1.1, motion: 0.5 }, ok: () => canAdd() && !duetId() && listenSources().length && modTargets().length, make: () => { A.lastAdd = performance.now(); return L.listenerOn(pick(listenSources())); } },
+    'follow your key': { fx: { novelty: 0.3 }, ok: () => { const d = duetMod(); return d && d.v('fkey') && d.key && (d.key.steady ?? 0) > 0.6 && Duet.band?.name !== d.key.name; }, make: () => L.duetRetune(duetMod()) },
+    'strum groove': { fx: { motion: 0.6, energy: 0.2 }, ok: () => { const d = duetMod(); return d && d.v('groove') && d.playing && Math.max(...d.groove) > 1.5 && performance.now() - (A.lastGroove || 0) > 15000 && (drumsOn() || routedSeq('seq2')); }, make: () => { A.lastGroove = performance.now(); return L.duetGroove(duetMod()); } },
+    'answer the player': { fx: { novelty: 0.7, energy: 0.3 }, ok: () => { const d = duetMod(); return d && d.v('space') && !d.playing && d.firstHeard && leadOf() && performance.now() - (A.lastAnswer || 0) > 12000; }, make: () => { A.lastAnswer = performance.now(); return L.duetAnswer(); } },
+    'vocoder whisper': { fx: { bright: 0.2, motion: 0.2 }, ok: () => routed('cipher'), make: () => { const h = E.mods.cipher.params.hiss.n; return [K('cipher', 'hiss', h > 0.4 ? 0.15 : 0.55, h > 0.4 ? 'less breath' : 'more breath on the S and T sounds'), K('cipher', 'react', h > 0.4 ? 0.5 : 0.7)]; } },
+    // ----- CDJ decks -----
+    'add cdj decks': { fx: { novelty: 1.2, energy: 0.3, motion: 0.4 }, ok: () => canAdd() && !E.mods.cdj && E.order.length <= 24 && (CDJ.lib.some(t => t.user) || E.running), make: () => { A.lastAdd = performance.now(); return L.cdjOn(); } },
+    'dj bring in deck': { fx: { energy: 0.5, novelty: 0.9, motion: 0.4 }, ok: () => cdjM() && djIdle().length, make: () => {
+      const m = E.mods.cdj, d = pick(djIdle()), o = m.decks[1 - d.i], live = o.playing && djLoud(m, o) > 0.15, ac = [djOp(d.i, 'sync', true, 'in time with the master'), ...djKeyMatch(d.i)];
+      if (live) ac.push(K('cdj', 'low' + d.L, 0.12, 'bass cut on the incoming track'), K('cdj', 'vol' + d.L, 0.8), djOp(d.i, 'play', null, 'start it on the beat'), K('cdj', 'xf', 0.5, 'crossfader to the middle: both tracks', 7000), K('cdj', 'low' + o.L, 0.12, 'bass swap: the old bass out…', 400), K('cdj', 'low' + d.L, 0.5, '…the new bass in', 400), K('cdj', 'xf', d.i ? 0.94 : 0.06, `over to deck ${d.L}`, 6000));
+      else ac.push(K('cdj', 'vol' + d.L, 0, null, 200), djOp(d.i, 'play', null, 'start it on the beat'), K('cdj', 'vol' + d.L, d.track.user ? 0.8 : 0.55, 'fade it in', 5000), K('cdj', 'xf', d.i ? 0.75 : 0.25));
+      return ac;
+    } },
+    'dj crossfade': { fx: { novelty: 0.8, motion: 0.6 }, ok: () => { const m = cdjM(); return m && m.decks.every(d => d.playing && d.track); }, make: () => { const m = E.mods.cdj, to = m.v('xf') < 0.5 ? 1 : 0, a = m.decks[1 - to], b = m.decks[to]; return [K('cdj', 'low' + b.L, 0.15, 'bass cut on the incoming side'), K('cdj', 'xf', 0.5, 'blend', 6000), K('cdj', 'low' + a.L, 0.15, 'bass swap', 300), K('cdj', 'low' + b.L, 0.5, null, 300), K('cdj', 'xf', to ? 0.94 : 0.06, `over to deck ${b.L}`, 5000)]; } },
+    'dj take out deck': { fx: { energy: -0.2, novelty: 0.3 }, ok: () => { const m = cdjM(); return m && m.decks.some(d => d.playing && djLoud(m, d) < 0.12) && djPlaying().length; }, make: () => { const m = E.mods.cdj, d = m.decks.find(x => x.playing && djLoud(m, x) < 0.12); return [djOp(d.i, 'stop', null, 'the old track has gone: stop it'), K('cdj', 'low' + d.L, 0.5), K('cdj', 'filt' + d.L, 0.5)]; } },
+    'dj echo out': { fx: { energy: -0.6, novelty: 0.7, motion: 0.4 }, ok: () => djPlaying().length && (djPlaying().length > 1 || E.mods.cdj.decks.some(d => !d.track?.user)), make: () => { const d = pick(djPlaying()); return [K('cdj', 'fx' + d.L, 'ECHO', 'echo out'), K('cdj', 'fxb' + d.L, pick(['1/2', '3/4', '1'])), K('cdj', 'fxw' + d.L, 0.55, null, 400), K('cdj', 'vol' + d.L, 0, `deck ${d.L} fades into its echoes`, 3500), djOp(d.i, 'stop', null, 'echoes only'), { do: 'wait', sec: 2 }, K('cdj', 'fxw' + d.L, 0, null, 1500), K('cdj', 'vol' + d.L, 0.8, null, 200)]; } },
+    'dj loop roll': { fx: { energy: 0.4, novelty: 0.8, chaos: 0.5 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()), b = pick([0.25, 0.25, 0.125, 0.5]); return [djOp(d.i, 'roll', b, 'a loop roll fill'), { do: 'wait', sec: 60 / E.bpm * pick([2, 4]) }, djOp(d.i, 'unroll', null, 'back in where the track would be')]; } },
+    'dj loop': { fx: { energy: -0.1, novelty: 0.5, motion: -0.2 }, ok: () => djPlaying().some(d => !d.loop), make: () => { const d = pick(djPlaying().filter(x => !x.loop)); return [djOp(d.i, 'loop', pick([4, 8, 8, 16]), 'hold this phrase in a loop')]; } },
+    'dj release loop': { fx: { energy: 0.3, novelty: 0.4 }, ok: () => djPlaying().some(d => d.loop && !d.roll && d.track.user), make: () => { const d = pick(djPlaying().filter(x => x.loop && !x.roll && x.track.user)); return [djOp(d.i, 'loopoff', null, 'let the track carry on')]; } },
+    'dj filter sweep': { fx: { motion: 0.8, novelty: 0.6, bright: -0.2 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()), hp = rnd() < 0.5; return [K('cdj', 'filt' + d.L, hp ? 0.78 : 0.2, hp ? 'high-pass sweep up' : 'low-pass sweep down', 3500), { do: 'wait', sec: 1.5 }, K('cdj', 'filt' + d.L, 0.5, 'open again', 2000)]; } },
+    'dj bass kill': { fx: { energy: -0.5, novelty: 0.5 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()); return [K('cdj', 'low' + d.L, 0, 'kill the bass for tension', 200), { do: 'wait', sec: 60 / E.bpm * 8 }, K('cdj', 'low' + d.L, 0.5, 'bass back on the bar', 150)]; } },
+    'dj hot cue': { fx: { novelty: 0.9, chaos: 0.3 }, ok: () => djPlaying().some(d => d.track.cues.filter(c => c != null).length > 1), make: () => { const d = pick(djPlaying()), set = d.track.cues.map((c, i) => c == null ? -1 : i).filter(i => i >= 0); return [djOp(d.i, 'hot', pick(set), 'jump to another part of the track, on the beat')]; } },
+    'dj beat fx': { fx: { novelty: 0.8, motion: 0.6 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()), fx = pick(['FLANGER', 'PHASER', 'GATE', 'ECHO', 'REVERB', 'LOFI']); return [K('cdj', 'fx' + d.L, fx, `beat ${fx.toLowerCase()} on deck ${d.L}`), K('cdj', 'fxb' + d.L, pick(fx === 'GATE' ? ['1/8', '1/4'] : ['1/2', '1', '2', '4'])), K('cdj', 'fxw' + d.L, fx === 'GATE' ? 0.8 : 0.4, null, 1200), { do: 'wait', sec: 60 / E.bpm * 8 }, K('cdj', 'fxw' + d.L, 0, null, 1500)]; } },
+    'dj backspin': { fx: { energy: -0.4, chaos: 0.8, novelty: 1 }, ok: () => djPlaying().length && (A.prof?.tr?.chaos ?? 0) > 0.3 && rnd() < 0.4, make: () => { const d = pick(djPlaying()); return [djOp(d.i, rnd() < 0.5 ? 'spin' : 'brake', null, 'stop the record'), { do: 'wait', sec: 60 / E.bpm * 4 }, djOp(d.i, 'hot', 0, 'and drop it again from the top'), djOp(d.i, 'start', null, 'play')]; } },
+    // the CDJ's modular knobs: speed (tape stop, reverse), sample rate and bits, wow, drive
+    'dj tape stop': { fx: { energy: -0.6, novelty: 0.9, chaos: 0.4 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()), sp = E.mods.cdj.params['spd' + d.L].n; return [K('cdj', 'spd' + d.L, clamp((1 - 1 / Math.min(4, Math.max(1, E.mods.cdj.v('spr' + d.L)))) / 2), 'tape stop: the Speed knob winds down to a halt', 1400), { do: 'wait', sec: 60 / E.bpm * 2 }, K('cdj', 'spd' + d.L, sp, 'and back up to speed', 500)]; } },
+    'dj reverse swell': { fx: { novelty: 1, chaos: 0.6, energy: -0.2 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()), sp = E.mods.cdj.params['spd' + d.L].n; return [...(E.mods.cdj.v('spr' + d.L) < 1.6 ? [K('cdj', 'spr' + d.L, 0.66, 'wider Speed range, so it can go backwards')] : []), K('cdj', 'spd' + d.L, 0.02, 'Speed past the stop: the track plays backwards', 900), { do: 'wait', sec: 60 / E.bpm * 4 }, K('cdj', 'spd' + d.L, sp, 'forwards again on the bar', 300)]; } },
+    'dj lofi': { fx: { bright: -0.5, novelty: 0.8, chaos: 0.3 }, ok: () => djPlaying().some(d => E.mods.cdj.params['srate' + d.L].n > 0.9), make: () => { const d = pick(djPlaying()); return [K('cdj', 'srate' + d.L, 0.45 + rnd() * 0.15, 'sample rate down: crunchy, dusty', 2000), K('cdj', 'bits' + d.L, 0.45 + rnd() * 0.2, 'fewer bits'), { do: 'wait', sec: 60 / E.bpm * 8 }, K('cdj', 'srate' + d.L, 1, 'full rate again', 1500), K('cdj', 'bits' + d.L, 1)]; } },
+    'dj wow': { fx: { novelty: 0.6, motion: 0.5 }, ok: () => djPlaying().length, make: () => { const d = pick(djPlaying()), w = E.mods.cdj.params['wow' + d.L].n; return [K('cdj', 'wow' + d.L, w > 0.2 ? 0 : 0.35 + rnd() * 0.2, w > 0.2 ? 'tape steady again' : 'warped tape: wow and flutter', 1500)]; } },
+    'dj drive': { fx: { energy: 0.4, bright: 0.2 }, ok: () => djPlaying().some(d => E.mods.cdj.params['drive' + d.L].n < 0.3), make: () => { const d = pick(djPlaying().filter(x => E.mods.cdj.params['drive' + x.L].n < 0.3)); return [K('cdj', 'drive' + d.L, 0.3 + rnd() * 0.2, 'push the track into saturation', 1200)]; } },
+    'dj resample': { fx: { novelty: 0.9, motion: 0.3 }, ok: () => { const m = cdjM(); return m && E.running && m.decks.some(d => !d.rec && (!d.playing || djLoud(m, d) < 0.05) && !d.track?.user); }, make: () => { const m = E.mods.cdj, d = m.decks.find(x => !x.rec && (!x.playing || djLoud(m, x) < 0.05) && !x.track?.user); return [...(d.playing ? [djOp(d.i, 'stop')] : []), djOp(d.i, 'sync', true), djOp(d.i, 'rec', pick([1, 2, 4]), 'sample what the rack plays now onto deck ' + d.L)]; } },
+    'add tape loops': { fx: { novelty: 1.1, motion: 0.6 }, ok: () => canAdd() && !E.mods.spools && spoolsSources().length, make: () => {
+      A.lastAdd = performance.now(); const s = spoolsSources(), g = A.prof?.genre; return L.spoolsOn(pick(s), { slow: g === 'ambient' || (A.prof?.tr?.calm ?? 0) > 0.5 || rnd() < 0.4 });
+    } },
+    'loops record': { fx: { novelty: 0.7, motion: 0.4 }, ok: () => E.mods.spools && routed('spools'), make: () => { const n = E.mods.spools.captureAll(); return [{ do: 'say', text: n ? `Recorded ${n} fresh tape loops from what is playing now.` : 'The loops kept their old takes: nothing new on the input.' }]; } },
+    'loops drift': { fx: { novelty: 0.6, motion: 0.5 }, ok: () => E.mods.spools && routed('spools'), make: () => { const k = 1 + Math.floor(rnd() * 4); return [K('spools', 'rate' + k, pick(Spools.RATES.filter(r => r !== E.mods.spools.params['rate' + k].choice && r !== '2')), `loop ${k} changes speed`), K('spools', 'len' + k, pick(['3', '5', '6', '7', '12']))]; } },
+    'loops thicken': { fx: { energy: 0.2, motion: 0.3 }, ok: () => E.mods.spools && routed('spools') && [5, 6].some(k => E.mods.spools.params['lvl' + k].n < 0.1), make: () => { const k = E.mods.spools.params.lvl5.n < 0.1 ? 5 : 6; return [K('spools', 'lvl' + k, 0.45, `a ${k === 5 ? 'fifth' : 'sixth'} loop joins in`), K('spools', 'rate' + k, pick(['1/2', '-1/2']))]; } },
+    'loops thin': { fx: { energy: -0.3 }, ok: () => E.mods.spools && routed('spools') && [1, 2, 3, 4, 5, 6].filter(k => E.mods.spools.params['lvl' + k].n > 0.1).length > 2, make: () => { const on = [1, 2, 3, 4, 5, 6].filter(k => E.mods.spools.params['lvl' + k].n > 0.1); const k = pick(on); return [K('spools', 'lvl' + k, 0, `loop ${k} fades out`)]; } },
+    'add matrix mixer': { fx: { novelty: 1.1, motion: 0.3, chaos: 0.3 }, ok: () => canAdd() && !E.mods.lattice && latticeTargets().length >= 2, make: () => {
+      A.lastAdd = performance.now(); const t = latticeTargets(), a = pick(t), b = pick(t.filter(x => x !== a));
+      return L.latticeOn(a, b, rnd() < 0.25 + (A.prof?.tr?.chaos ?? 0.3) * 0.5);
+    } },
+    'matrix blend': { fx: { novelty: 0.5, motion: 0.3 }, ok: () => E.mods.lattice && E.findCable('lattice', 'IN2'), make: () => [K('lattice', 'x21', 0.5 + rnd() * 0.25, 'a new blend between the two voices'), K('lattice', 'x12', 0.5 + rnd() * 0.25)] },
+    'matrix swap': { fx: { novelty: 0.9, energy: 0.1 }, ok: () => E.mods.lattice && E.findCable('lattice', 'IN2'), make: () => {
+      const sw = E.mods.lattice.params.x11.n < 0.75; // swapped now? put them back
+      return sw ? [K('lattice', 'x11', 1, 'the voices go back to their own channels'), K('lattice', 'x22', 1), K('lattice', 'x21', 0.6), K('lattice', 'x12', 0.6)]
+        : [K('lattice', 'x21', 0.95, 'the voices trade channels, and each other\'s effects'), K('lattice', 'x12', 0.95), K('lattice', 'x11', 0.58), K('lattice', 'x22', 0.58)];
+    } },
+    'matrix feedback': { fx: { chaos: 0.5, motion: 0.4, novelty: 0.5 }, ok: () => E.mods.lattice && E.findCable('lattice', 'IN3'), make: () => [nudge('lattice', 'x33', (rnd() - 0.45) * 0.15, 'more or less loop feeding itself', 1500), K('lattice', 'loop', rnd() * 0.8, 'a new loop time, a new feedback pitch')] },
+    'add low-pass gate': { fx: { novelty: 1.1, motion: 0.5, energy: -0.1 }, ok: () => canAdd() && !E.mods.lpg && lpgTargets().length, make: () => { A.lastAdd = performance.now(); const t = lpgTargets(); return L.lpgOn(t.includes('reel') ? 'reel' : pick(t)); } },
+    'change tape': { fx: { novelty: 0.9 }, ok: () => routed('reel'), make: () => [K('reel', 'tape', pick(Object.keys(Reel.TAPES).filter(t => t !== E.mods.reel.params.tape.choice)), 'swap the tape for another instrument')] },
+    'tape wobble': { fx: { novelty: 0.5, chaos: 0.4, motion: 0.3 }, ok: () => routed('reel'), make: () => [nudge('reel', 'wow', rnd() < 0.5 ? 0.15 : -0.15, 'more or less tape wobble', 1500)] },
+    'tape chord': { fx: { novelty: 0.6, energy: 0.2 }, ok: () => routed('reel'), make: () => [K('reel', 'chord', pick(Object.keys(Reel.CHORDS).filter(c => c !== E.mods.reel.params.chord.choice)), 'a different chord shape on the tapes')] },
+    'gate pluckier': { fx: { energy: 0.3, motion: 0.3 }, ok: () => E.mods.lpg && E.cablesFrom('lpg').length && E.mods.lpg.params.d1.n > 0.2, make: () => [nudge('lpg', 'd1', -0.12, 'shorter, woodier plucks')] },
+    'gate ring': { fx: { energy: -0.2, bright: 0.2 }, ok: () => E.mods.lpg && E.cablesFrom('lpg').length && E.mods.lpg.params.d1.n < 0.8, make: () => [nudge('lpg', 'd1', 0.12, 'let the plucks ring longer')] },
+    'grain freeze': { fx: { novelty: 1, motion: -0.3 }, ok: () => routed('grains'), make: () => [K('grains', 'freeze', E.mods.grains.frozen ? 'OFF' : 'ON', E.mods.grains.frozen ? 'let the grains follow the music again' : 'freeze the buffer and hold the texture')] },
+    'grain shimmer': { fx: { bright: 0.6, novelty: 0.8 }, ok: () => routed('grains'), make: () => [K('grains', 'pitch', pick(['+12', '+7', '+24', '0', '-12']), 'change the grain pitch'), nudge('grains', 'spray', rnd() * 0.3 - 0.1)] },
+    'grain smear': { fx: { energy: -0.3, novelty: 0.6, motion: 0.3 }, ok: () => routed('grains'), make: () => [nudge('grains', 'size', 0.15, 'longer grains, smoother wash', 1500), nudge('grains', 'dens', 0.12)] },
+    'grain scatter': { fx: { energy: 0.3, chaos: 0.6, motion: 0.6 }, ok: () => routed('grains'), make: () => [nudge('grains', 'size', -0.18, 'short grains, more stutter', 900), nudge('grains', 'spray', 0.2)] },
+    'swarm faster': { fx: { motion: 0.8, energy: 0.2 }, ok: () => E.mods.swarm && E.cablesFrom('swarm').length && E.mods.swarm.v('sync') < 7, make: () => [nudge('swarm', 'sync', 1 / 7, 'faster movement')] },
+    'swarm slower': { fx: { motion: -0.6, energy: -0.2 }, ok: () => E.mods.swarm && E.cablesFrom('swarm').length && E.mods.swarm.v('sync') > 1, make: () => [nudge('swarm', 'sync', -1 / 7, 'slower movement')] },
+    'swarm deeper': { fx: { motion: 0.6, chaos: 0.3, bright: 0.2 }, ok: () => E.mods.swarm && E.cablesFrom('swarm').length, make: () => [nudge('swarm', 'depth', 0.12, 'more modulation depth')] },
+    'marbles lock': { fx: { chaos: -0.8, novelty: -0.2 }, ok: () => E.mods.marbles && E.cablesFrom('marbles').length, make: () => [nudge('marbles', 'deja', 0.2, 'repeat the phrase, it found something good')] },
+    'marbles loosen': { fx: { chaos: 0.8, novelty: 0.9 }, ok: () => E.mods.marbles && E.cablesFrom('marbles').length, make: () => [nudge('marbles', 'deja', -0.25, 'let the random line wander'), nudge('marbles', 'spread', rnd() * 0.2 - 0.1)] },
+    'euclid shift': { fx: { novelty: 0.8, motion: 0.4 }, ok: () => E.mods.work && E.cablesFrom('work').length, make: () => [K('work', 'shift', String(Math.floor(rnd() * 16)), 'rotate the euclidean hits'), K('work', 'e8', String(pick([3, 5, 7, 9, 11])))] },
+    'envelope snap': { fx: { energy: 0.4, bright: 0.3 }, ok: () => E.mods.contour && E.cablesFrom('contour').length && E.mods.contour.params.f1.n > 0.35, make: () => [nudge('contour', 'f1', -0.08, 'shorter, punchier envelope')] },
+    'envelope bloom': { fx: { energy: -0.2, bright: 0.2 }, ok: () => E.mods.contour && E.cablesFrom('contour').length && E.mods.contour.params.f1.n < 0.75, make: () => [nudge('contour', 'f1', 0.08, 'longer envelope tail')] },
+    'delay throw': { fx: { novelty: 0.7, motion: 0.4 }, ok: () => true, make: () => [K('mixer', 'dfb', 0.7 + rnd() * 0.15, 'dub delay throw', 700), { do: 'wait', sec: 2 }, K('mixer', 'dfb', 0.35, null, 1200)] },
+    'reverb wash': { fx: { energy: -0.3, bright: -0.2, novelty: 0.4 }, ok: () => true, make: () => [nudge('mixer', 'verb', 0.2, 'open up the space', 2000)] },
+    'dry up': { fx: { energy: 0.2, bright: 0.1 }, ok: () => E.mods.mixer.v('verb') > 0.25, make: () => [nudge('mixer', 'verb', -0.2, 'tighten the space')] },
+    // ----- effects and modulation -----
+    'add modulation': { fx: { novelty: 1.2, motion: 1.2 }, ok: () => canAdd() && modTargets().length >= 2 && modsIn('Orbit').length + modsIn('Performer').length + modsIn('Attractor').length < 3, make: () => { A.lastAdd = performance.now(); return L.modPack(A.prof); } },
+    'add effect': { fx: { novelty: 1.2, energy: 0.2 }, ok: () => canAdd() && E.order.filter(isFx).length < 6, make: () => { A.lastAdd = performance.now(); return L.fxPack(A.prof, 1); } },
+    'add macro': { fx: { novelty: 0.9, motion: 0.6, energy: 0.3 }, ok: () => canAdd() && !modsIn('Macros').length && modTargets().length >= 2, make: () => { A.lastAdd = performance.now(); return L.macroPack(); } },
+    'mod deeper': { fx: { motion: 1, energy: 0.3, chaos: 0.3 }, ok: () => modCables().some(c => Math.abs(E.mods[c.to.mod].params[c.to.port.slice(1)].modDepth) < 0.5), make: () => { const c = pick(modCables()), k = c.to.port.slice(1), d = E.mods[c.to.mod].params[k].modDepth; return [{ do: 'moddepth', mod: c.to.mod, key: k, depth: safeDepth(c.to.mod, k, d * (1.6 + rnd() * 0.6) || 0.3), why: 'push the movement harder' }]; } },
+    'mod subtler': { fx: { motion: -0.8, energy: -0.2 }, ok: () => modCables().some(c => Math.abs(E.mods[c.to.mod].params[c.to.port.slice(1)].modDepth) > 0.08), make: () => { const c = pick(modCables()), k = c.to.port.slice(1); return [{ do: 'moddepth', mod: c.to.mod, key: k, depth: E.mods[c.to.mod].params[k].modDepth * 0.45, why: 'pull the movement back to a hint' }]; } },
+    'lfo variation': { fx: { novelty: 0.8, motion: 0.7 }, ok: () => modsIn('Orbit').length || modsIn('Performer').length || modsIn('Attractor').length, make: () => modVariation(rnd() < 0.5) },
+    'retarget modulation': { fx: { novelty: 0.9, motion: 0.5 }, ok: () => modCables().length && modTargets().length, make: () => { const c = pick(modCables()), [m, k, a, b] = pick(modTargets()); return [{ do: 'unmod', mod: c.to.mod, key: c.to.port.slice(1), why: 'that movement has had its turn' }, { do: 'mod', from: `${c.from.mod}.${c.from.port}`, to: `${m}.${k}`, depth: safeDepth(m, k, rnd() < 0.5 ? a : b), why: 'move something else instead' }]; } },
+    'macro sweep': { fx: { energy: 0.7, motion: 1, novelty: 0.6 }, ok: () => modsIn('Macros').length, make: () => { const id = pick(modsIn('Macros')); return [K(id, 'm1', 0.85, 'open everything on macro 1', 3500), { do: 'wait', sec: 3 }, K(id, 'm1', 0.05, null, 4000)]; } },
+    'stutter fill': { fx: { energy: 0.5, novelty: 0.9, chaos: 0.6 }, ok: () => E.running && modsInFx('Stutter').length, make: () => [{ do: 'fire', mod: pick(modsInFx('Stutter')), type: pick(['REPEAT', 'REVERSE', 'STOP', 'SPIN']), why: 'a glitch fill' }] },
+    'echo throw': { fx: { novelty: 0.7, motion: 0.5 }, ok: () => modsInFx('Echoes').length, make: () => { const id = pick(modsInFx('Echoes')), f = E.mods[id].params.fb.n; return [K(id, 'fb', 0.88, 'dub throw: let the echoes run', 800), K(id, 'mix', Math.max(E.mods[id].params.mix.n, 0.5)), { do: 'wait', sec: 2.5 }, K(id, 'fb', f, 'and reel them back in', 1500)]; } },
+    'space freeze': { fx: { novelty: 0.9, energy: -0.2 }, ok: () => modsInFx('Horizon').length || modsInFx('Halls').length, make: () => { const h = modsInFx('Horizon'); if (h.length) { const id = pick(h); return [K(id, 'freeze', 'ON', 'freeze the cloud and hold it'), { do: 'wait', sec: 4 }, K(id, 'freeze', 'OFF', 'let it go')]; } const id = pick(modsInFx('Halls')); return [K(id, 'shim', 0.55, 'shimmer swell', 2500), { do: 'wait', sec: 3 }, K(id, 'shim', 0.05, null, 3000)]; } },
+    'crush moment': { fx: { energy: 0.4, chaos: 0.6, novelty: 0.7 }, ok: () => modsInFx('Heat').length, make: () => { const id = pick(modsInFx('Heat')), r = E.mods[id].params.rate.n; return [K(id, 'rate', 0.35 + rnd() * 0.2, 'crush it down for a moment', 1200), { do: 'wait', sec: 2 }, K(id, 'rate', r, null, 1500)]; } },
+    'spiral shift': { fx: { novelty: 1, chaos: 0.7 }, ok: () => modsInFx('Bode').length, make: () => { const id = pick(modsInFx('Bode')); return [K(id, 'fb', 0.7 + rnd() * 0.2, 'let the spiral climb', 1500), K(id, 'mix', 0.5), { do: 'wait', sec: 3 }, K(id, 'fb', 0.25, null, 2000)]; } },
+    'master up': { fx: { energy: 0.4, loud: 1 }, ok: () => E.mods.mixer.v('master') < 0.95, make: () => [nudge('mixer', 'master', 0.08, 'needs to be louder')] },
+    'master down': { fx: { energy: -0.4, loud: -1 }, ok: () => E.mods.mixer.v('master') > 0.4, make: () => [nudge('mixer', 'master', -0.08, 'too hot, back off')] }
+  };
+
+  function score(name, mv, want) {
+    const fx = mv.fx, q = A.q[name]?.v || 0, p = A.prof;
+    let s = (fx.energy || 0) * want.energy * 2.4 + (fx.bright || 0) * want.bright * 2 + (fx.loud || 0) * want.loud * 1.6;
+    s += (fx.chaos || 0) * (p.tr.chaos - 0.35) * 0.9 + (fx.novelty || 0) * want.bored + (fx.motion || 0) * (p.tr.chaos * 0.3 + want.energy * 0.6);
+    s += q * 0.9 + rnd() * (0.35 + p.tr.chaos * 0.4);
+    if (name === A.lastMove) s -= 0.6;
+    return s;
+  }
+  function errNow() { return Math.abs(target.energy - ears.energy) * 1.2 + Math.abs(target.bright - ears.bright) + Math.max(0, ears.rms - target.loud - 4) / 10 + (ears.rms < -55 && E.running ? 1 : 0); }
+
+  async function shapeOnce(reason) {
+    // modulation keeps the parts moving: every so often vary it, big when the energy is high, small when it is low
+    const gap = (30000 - A.prof.tr.chaos * 12000 - A.prof.tr.aggression * 6000) * (0.8 + rnd() * 0.4);
+    if (performance.now() - (A.lastModVar || 0) > gap) {
+      A.lastModVar = performance.now();
+      const drama = target.energy > 0.62 || rnd() < A.prof.tr.chaos * 0.4;
+      let acts = modVariation(drama);
+      if (!acts.length && modTargets().length >= 2 && E.order.length <= 28 && rnd() < 0.7) acts = L.modPack(A.prof);
+      if (acts.length) { A.log('ear', `time for movement: a ${drama ? 'dramatic' : 'subtle'} modulation change`); A.curMove = drama ? 'lfo variation' : 'mod subtler'; await runAll(acts); return; }
+    }
+    const want = { energy: target.energy - ears.energy, bright: target.bright - ears.bright, loud: (target.loud - ears.rms) / 12, bored: Math.min(1.2, (performance.now() - (A.lastNovel || 0)) / 40000) };
+    const cands = Object.entries(MOVES).filter(([name, mv]) => { if (A.blocked.has(name)) return false; try { return mv.ok(); } catch (e) { return false; } });
+    if (!cands.length) return;
+    cands.sort((a, b) => score(b[0], b[1], want) - score(a[0], a[1], want));
+    const [name, mv] = cands[0];
+    const e0 = errNow();
+    A.log('ear', `hears energy ${Math.round(ears.energy * 100)}% (want ${Math.round(target.energy * 100)}), brightness ${Math.round(ears.cent)}Hz → chooses <b>${name}</b>${reason ? ' · ' + esc(reason) : ''}`);
+    A.think(A.stateName || 'Performing', `Energy ${Math.round(ears.energy * 100)}% vs target ${Math.round(target.energy * 100)}%. Brightness ${Math.round(ears.bright * 100)}% vs ${Math.round(target.bright * 100)}%. Trying "${name}".`);
+    A.curMove = name;
+    await runAll(mv.make());
+    if (mv.fx.novelty) A.lastNovel = performance.now();
+    A.lastMove = name; (A.movesSince = A.movesSince || []).push(name);
+    await UI.sleep(2600);
+    if (A.abort) return;
+    const e1 = errNow();
+    const r = clamp((e0 - e1) * 2 + (mv.fx.novelty ? 0.1 * A.prof.tr.chaos : 0) - (ears.clip ? 0.3 : 0), -1, 1);
+    const q = A.q[name] || { v: 0, n: 0 }; q.v += 0.25 * (r - q.v); q.n++; A.q[name] = q; saveQ(); drawSkills();
+    A.log('learn', `learned: "${name}" scored ${r >= 0 ? '+' : ''}${r.toFixed(2)} → value ${q.v.toFixed(2)}`);
+  }
+
+  Object.assign(ai, {
+    routed, voiceCut, activeSeqs, CORE_IDS, variation, songify, WILD, PROC, fullFx, withFx, bodyModel, newLayer,
+    helixPatch, chamPatch, facetPatch, weaveLayer, tumblerLayer, scribeLayer, nudge, drumsOn, freeIn, envTargets,
+    freeCV, cvSources, grainSources, idleVoices, mixEnd, vocoderMods, vocoderNotes, duetId, routedSeq, leadOf, chanOf,
+    djKeyMatch, MODT, modTargets, safeDepth, fxWords, MOVES, shapeOnce
+  });
+  Object.defineProperty(ai, 'wildUse', { get: () => wildUse, set: v => { wildUse = v; } });
+})();
