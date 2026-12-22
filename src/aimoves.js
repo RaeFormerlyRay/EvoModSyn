@@ -139,7 +139,7 @@
         ['Kiln', { slope: pick(['18dB', '24dB']), cut: 0.55, res: 0.18, heat: 0.15, body: 'ON', mix: 1 }, 0.7],
         ...(E.order.some(x => ['Petri', 'Dusk', 'Smudge'].includes(E.mods[x].kind)) ? [] : [['Petri', ai.petriSet(), 0.45], ['Dusk', ai.duskSet(), 0.6], ['Smudge', ai.smudgeSet(), 0.45]])];
     const fw = Genres.get(p?.genre)?.fxw || {}, inRack = t => E.order.filter(x => E.mods[x].kind === t).length + (tally[t] || 0);
-    const [type, set] = wpick(opts.map(o => [o, o[2] * (fw[o[0]] ?? 1) / (1 + inRack(o[0]) * 0.8)]));
+    const [type, set] = wpick(opts.map(o => [o, o[2] * (fw[o[0]] ?? 1) * Chance.unused(o[0]) / (1 + inRack(o[0]) * 0.8)]));
     tally[type] = (tally[type] || 0) + 1;
     return { do: 'insert', into: id, port: port && port !== 'OUT' ? port : undefined, type, set, ifBare: true, why: `${Mods.TYPES[type].label.split(' (')[0]} on ${m?.name || id}: every sound goes through an effect` };
   }
@@ -586,12 +586,12 @@
     // ----- logic modules: combine rhythms, turn moving voltages into hits -----
     'add logic rhythm': { fx: { novelty: 1.2, motion: 0.6, energy: 0.3 }, ok: () => canAdd() && !E.mods.logic && drumsOn() && freeIn('drums.TRIG') && logicSources().length, make: () => {
       A.lastAdd = performance.now();
-      const a = pick(logicSources()), fn = pick(['XOR', 'XOR', 'AND', 'ONEHOT']), inst = pick(['RS', 'LT', 'CP', 'SD', 'HT']);
+      const a = pick(logicSources()), fn = pick(['XOR', 'XOR', 'AND', 'ONEHOT']), inst = pick(['RS', 'LT', 'CP', 'HT']);
       const what = { XOR: 'only where they disagree', AND: 'only where they agree', ONEHOT: 'only where exactly one is on' }[fn];
       return [{ do: 'say', text: `Building a new drum part with logic: ${a.split('.')[0]} against the beat, ${what}.` },
         { do: 'add', type: 'Logic', id: 'logic', why: 'a logic gate that makes a third rhythm out of two' },
         P(a, 'logic.A', 'first rhythm'), P('clock.BEAT', 'logic.B', 'the beat as a square wave'), K('logic', 'fn', fn, `${fn}: ${what}`),
-        K('drums', 'trigv', inst), P('logic.OUT', 'drums.TRIG', 'the combined rhythm plays a drum')];
+        K('drums', 'trigv', inst), K('drums', 'gap', '1/8', 'never a roll: the drum rests between hits'), P('logic.OUT', 'drums.TRIG', 'the combined rhythm plays a drum')];
     } },
     'add threshold trigger': { fx: { novelty: 1.1, chaos: 0.6, motion: 0.7 }, ok: () => canAdd() && !E.mods.cmp && cvSources().length && cmpTargets().length, make: () => {
       A.lastAdd = performance.now();
@@ -599,14 +599,13 @@
       acts.push({ do: 'say', text: `Turning ${src.split('.')[0]}'s movement into hits: every time it rises past ${lvl.toFixed(2)}, ${to.split('.')[0]} fires on the next 16th.` },
         { do: 'add', type: 'Compare', id: 'cmp', why: 'a comparator turns a moving voltage into triggers' },
         P(src, 'cmp.A', 'the voltage to watch'), K('cmp', 'thr', (lvl + 1) / 2, 'the level it has to cross'), K('cmp', 'hyst', 0.2, 'hysteresis so it does not chatter'), K('cmp', 'snap', '1/16', 'land the hits on the grid'));
-      if (to === 'drums.TRIG') acts.push(K('drums', 'trigv', pick(['LT', 'HT', 'RS', 'CP'])));
+      if (to === 'drums.TRIG') acts.push(K('drums', 'trigv', pick(['LT', 'HT', 'RS', 'CP'])), K('drums', 'gap', '1/8', 'never a roll'));
       acts.push(P('cmp.UP', to, 'each crossing fires it'));
       return acts;
     } },
     'logic busier': { fx: { energy: 0.5, motion: 0.5, novelty: 0.6 }, ok: () => ai.logicMods('Logic').some(id => !['OR', 'XOR'].includes(E.mods[id].params.fn.choice)), make: () => { const id = pick(ai.logicMods('Logic').filter(id => !['OR', 'XOR'].includes(E.mods[id].params.fn.choice))), fn = pick(['OR', 'XOR']); return [K(id, 'fn', fn, fn === 'OR' ? 'OR: every hit of both rhythms' : 'XOR: the off-beats between them')]; } },
     'logic sparser': { fx: { energy: -0.4, motion: -0.2, novelty: 0.5 }, ok: () => ai.logicMods('Logic').some(id => !['AND', 'ONEHOT'].includes(E.mods[id].params.fn.choice)), make: () => { const id = pick(ai.logicMods('Logic').filter(id => !['AND', 'ONEHOT'].includes(E.mods[id].params.fn.choice))), fn = pick(['AND', 'ONEHOT']); return [K(id, 'fn', fn, fn === 'AND' ? 'AND: only where they agree' : 'ONEHOT: one at a time')]; } },
     'move compare line': { fx: { novelty: 0.6, motion: 0.6, chaos: 0.3 }, ok: () => ai.logicMods('Compare').length, make: () => { const id = pick(ai.logicMods('Compare')), p = E.mods[id].params.thr, d = (rnd() < 0.5 ? -1 : 1) * (0.06 + rnd() * 0.1); return [K(id, 'thr', clamp(p.n + d, 0.3, 0.97), d < 0 ? 'lower the line: the switch stays on longer' : 'raise the line: fewer, later hits', 1500)]; } },
-    'drum roll': { fx: { energy: 0.6, motion: 0.6, novelty: 0.7 }, ok: () => ai.logicMods('Timing').some(id => E.mods[id].params.mode.choice !== 'RATCHET'), make: () => { const id = pick(ai.logicMods('Timing')), c = pick(['2', '3', '4']); return [K(id, 'count', c), K(id, 'mode', 'RATCHET', `each logic hit becomes a ${c}-hit roll`)]; } },
     'new mask': { fx: { novelty: 0.8, motion: 0.4 }, ok: () => ai.logicMods('Timing').length, make: () => { const id = pick(ai.logicMods('Timing')), m = E.mods[id], mk = pick(LogicCore.MASKS.filter(x => x !== m.params.mask.choice)); return [K(id, 'mode', 'MASK', 'back to a step mask'), K(id, 'mask', mk, `mask ${mk}`)]; } },
     'phrase length': { fx: { novelty: 0.5, motion: 0.3 }, ok: () => ai.logicMods('Count').length, make: () => { const id = pick(ai.logicMods('Count')), n = pick(['2', '4', '8'].filter(x => x !== E.mods[id].params.n.choice)); return [K(id, 'n', n, `phrases of ${n} bars`)]; } },
     'flip mode': { fx: { novelty: 0.6, chaos: 0.3 }, ok: () => ai.logicMods('Flip').length, make: () => { const id = pick(ai.logicMods('Flip')), md = E.mods[id].params.mode1.choice === 'TOGGLE' ? 'D' : 'TOGGLE'; return [K(id, 'mode1', md, md === 'D' ? 'D mode: holds still until its input changes' : 'toggle again: alternates every bar')]; } },

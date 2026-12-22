@@ -15,7 +15,7 @@ const Taste = (() => {
   };
   T.top = (c, n = 6) => { const all = new Set(levels(c).flatMap(k => Object.keys(T.d[k] || {}))); return [...all].map(k => [k, T.value(k, c)]).filter(x => Math.abs(x[1]) > 0.03).sort((a, b) => b[1] - a[1]).slice(0, n); };
   T.forget = () => { T.d = {}; save(); };
-  T.nice = k => { const [t, ...x] = k.split(':'), n = x.join(':'); return { move: n, way: n.toLowerCase(), inst: `the ${n} sound`, fx: `${n} on a part`, logic: `the ${n} logic idea` }[t] || k; };
+  T.nice = k => { const [t, ...x] = k.split(':'), n = x.join(':'); return { move: n, way: n.toLowerCase(), inst: `the ${n} sound`, fx: `${n} on a part`, logic: `the ${n} logic idea`, form: `songs with ${n}`, beat: n, fill: `“${n}” as a fill`, build: `builds where ${n}`, pull: `builds that end with ${n}` }[t] || k; };
   return T;
 })();
 if (typeof module !== 'undefined') module.exports = Taste;

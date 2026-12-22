@@ -222,6 +222,7 @@
       if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 32 && A._want808) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
       if (!A.abort && p.mode !== 'tweak') await clearIdle();
       if (!A.abort) await soundCheck(); // the last word: nothing is added to the patch after this
+      Chance.note(E.order.filter(routed).map(id => E.mods[id].kind)); // the next songs lean away from these
       if (Mix.on && !A.abort) { A.stateName = 'Mixing'; await Mix.pass({ why: 'balance the new patch' }); }
     } else {
       // tweak: change targets from adjectives
@@ -245,7 +246,7 @@
       if (/euclid|polyrhythm|workout|clock div/i.test(t) && !E.mods.work && drumsOn()) await runAll(L.workoutDrums('RS', '1/16', 5, 0.85));
       if (/sample.?(and|&|n).?hold|s&h|toolbox|utilit/i.test(t) && !E.mods.tools && freeCV().length) await runAll(L.shTo(pick(freeCV()), 'clock.BEAT'));
       if (/\bdj\b|\bcdj|\bdecks?\b|serato|turntabl|crossfad|beat.?match|my tracks?|my songs?/i.test(t)) { if (!E.mods.cdj) await runAll(L.cdjOn()); else { const mv = /crossfad|mix|blend|transition/i.test(t) ? (MOVES['dj crossfade'].ok() ? 'dj crossfade' : 'dj bring in deck') : /roll/i.test(t) ? 'dj loop roll' : /tape stop|slow (it )?down/i.test(t) ? 'dj tape stop' : /revers|backwards/i.test(t) ? 'dj reverse swell' : /lo-?fi|sample rate|bit ?crush|crunch/i.test(t) ? 'dj lofi' : /wow|flutter|warp/i.test(t) ? 'dj wow' : /drive|saturat/i.test(t) ? 'dj drive' : /echo/i.test(t) ? 'dj echo out' : /backspin|brake|spin/i.test(t) ? 'dj backspin' : /resampl|sample/i.test(t) ? 'dj resample' : 'dj bring in deck'; if (MOVES[mv]) { try { if (mv === 'dj backspin' || MOVES[mv].ok()) await runAll(MOVES[mv].make()); } catch (e) { console.error(e); } } } }
-      if (/logic|boolean|\bxor\b|\band gate|\bor gate|one.?hot|compar|threshold|edge|note.?off|gate|flip|toggle|latch|count|divid|ratchet|roll|mask|timing|one.?shot|delay the/i.test(t)) { const lp = L.logicPack(p, { all: true, fn: /\bxor\b/i.test(t) ? 'XOR' : /one.?hot/i.test(t) ? 'ONEHOT' : /\band\b/i.test(t) ? 'AND' : null }); if (lp.length) await runAll(lp); else await runAll(logicShift(/sparse|less|calm/i.test(t) ? 'break' : /busy|more|big|drop|chorus/i.test(t) ? 'drop' : 'verse', 'as asked')); }
+      if (/logic|boolean|\bxor\b|\band gate|\bor gate|one.?hot|compar|threshold|edge|note.?off|gate|flip|toggle|latch|count|divid|mask|timing|one.?shot|delay the/i.test(t)) { const lp = L.logicPack(p, { all: true, fn: /\bxor\b/i.test(t) ? 'XOR' : /one.?hot/i.test(t) ? 'ONEHOT' : /\band\b/i.test(t) ? 'AND' : null }); if (lp.length) await runAll(lp); else await runAll(logicShift(/sparse|less|calm/i.test(t) ? 'break' : /busy|more|big|drop|chorus/i.test(t) ? 'drop' : 'verse', 'as asked')); }
       if (!E.running) await run({ do: 'transport', run: true });
     }
     if (A.abort) return finish();

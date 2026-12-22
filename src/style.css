@@ -261,6 +261,8 @@ canvas.scr{display:block;width:100%;background:#0b1210;border:1px solid #000;bor
 .kgrid.six{display:grid;grid-template-columns:repeat(6,1fr);justify-items:center}
 .kgrid.grid8{display:grid;grid-template-columns:repeat(8,1fr);justify-items:center;gap:2px 0}
 .kgrid.grid8 .knob{width:48px}
+/* the drum machine has twelve outputs: one row of them, so the inputs stay clear of the knobs */
+.mod:has(.drumk) .jacks{padding:2px 0 0}.mod:has(.drumk) .jacks .grp{gap:0}.mod:has(.drumk) .jacks .jack{width:34px;min-width:0}
 .ledrow{display:flex;justify-content:space-around;gap:4px;padding:3px 4px;background:#0b0c0ecc;border-radius:2px;box-shadow:0 0 0 1px #000}
 .ledrow.eight .ledcell{width:48px}
 .ledcell{display:flex;align-items:center;gap:4px;justify-content:center}

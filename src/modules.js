@@ -278,6 +278,7 @@ const Mods = (() => {
     m.p('drive', { label: 'Drive', def: 0.1, fmt: pct, apply: v => { { const c = DSP.curveTanh(v * 0.6); if (sh._c !== c) { sh._c = c; sh.curve = c; } } pre.gain.value = 1 + v * 3; } });
     m.p('accent', { label: 'Accent', def: 0.6, fmt: pct });
     m.p('trigv', { label: 'Trig→', steps: INST, def: 0 });
+    m.p('gap', { label: 'Trig gap', steps: ['OFF', '1/16', '1/8', '1/4'], def: 0 });
     // individual outputs: patching one takes that drum out of the mix output, like the jacks on the real machines
     const indiv = INST.map(() => gain(0.8));
     m.p('level', { label: 'Level', def: 0.75, fmt: pct, apply: v => { smooth(out.gain, v * 1.1); indiv.forEach(g => smooth(g.gain, v * 1.1)); } });
@@ -318,8 +319,16 @@ const Mods = (() => {
       s.hit = (ins, t, vel) => { const x = this.hitEvent(ins, t, vel); if (x) add(tick, x); };
       for (tick of ticks) s.advance({ time: tick.t, step: tick.step, dur: tick.dur });
     };
-    m.inEvent('TRIG', function (e) { this.hit(e.inst && INST.includes(e.inst) ? e.inst : this.params.trigv.choice, e.time, e.vel ?? 0.8); }, 'trigger one voice (or the instrument a rhythm generator names)');
-    m.inEvent('TRIG2', function (e) { this.hit(e.inst && INST.includes(e.inst) ? e.inst : this.params.trigv.choice, e.time, e.vel ?? 0.8); }, 'a second trigger input, so two rhythm sources can play the drums at once');
+    // Trig gap: a drum played from a trigger input rests at least this long before the next one, so a busy patch cannot
+    // turn it into a roll. The pattern grid is never held back.
+    const lastTrig = {}, GAPS = { '1/16': 1, '1/8': 2, '1/4': 4 };
+    m.trigIn = function (e) {
+      const ins = e.inst && INST.includes(e.inst) ? e.inst : this.params.trigv.choice, g = GAPS[this.params.gap.choice], last = lastTrig[ins];
+      if (g && last != null && e.time >= last && e.time - last < g * E.sixteenth() * 0.8) return;
+      lastTrig[ins] = e.time; this.hit(ins, e.time, e.vel ?? 0.8);
+    };
+    m.inEvent('TRIG', function (e) { this.trigIn(e); }, 'trigger one voice (or the instrument a rhythm generator names)');
+    m.inEvent('TRIG2', function (e) { this.trigIn(e); }, 'a second trigger input, so two rhythm sources can play the drums at once');
     m.outAudio('OUT', out, 'drum mix (minus any drum patched on its own)');
     m.outEvent('HITS', 'every pattern hit as a trigger that names its drum (muted drums too), for another drum voice to follow');
     const NAMES = { BD: 'bass drum', SD: 'snare', CP: 'clap', CH: 'closed hat', OH: 'open hat', LT: 'low tom', HT: 'high tom', RS: 'rimshot', CB: 'cowbell', CY: 'cymbal' };
@@ -429,7 +438,7 @@ const Mods = (() => {
       if (ins === 'OH') openHat = g;
     };
     m.setRow = function (i, arr) { this.pat[i] = arr.slice(0, 16); this.ui?.renderGrid(); };
-    m.layout = [{ custom: 'drumgrid' }, { k: ['kit', 'tune', 'decay', 'drive', 'accent', 'trigv', 'level'], cls: 'kgrid' }];
+    m.layout = [{ custom: 'drumgrid' }, { k: ['kit', 'tune', 'decay', 'drive', 'accent', 'trigv', 'gap', 'level'], cls: 'kgrid grid8 drumk' }];
     m.INST = INST;
     return m;
   }

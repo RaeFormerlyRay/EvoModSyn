@@ -503,6 +503,7 @@
         ideas.push([ag > 0.55 ? 0.7 + ag * 0.6 : 0.1, () => I('mixer', 'Pump', { glue: 0.35, ott: 0.25 + ag * 0.3, pump: /edm|dubstep|house|techno|trance|big room/i.test(p.task + ' ' + g) || ag > 0.7 ? 0.45 : 0, gain: 0.5 }, 'squash and sidechain pump on the whole mix')]);
       }
       { const fw = Genres.get(g)?.fxw; if (fw) ideas.forEach(x => { try { const t = x[1]().type; x[0] *= fw[t] ?? 1; } catch (e) { /* keep */ } }); }
+      ideas.forEach(x => { try { x[0] *= Chance.unused(x[1]().type); } catch (e) { /* keep */ } }); // not the last songs' effects again
       const n = Math.min(max || (1 + (rnd() < 0.6) + (ag + ch > 1.2 ? 1 : 0)), Math.floor(room / 1));
       const chosen = [];
       for (let k = 0; k < n && ideas.length; k++) { const f = wpick(ideas.map((x, i) => [i, x[0]])); const a = ideas[f][1](); ideas.splice(f, 1); if (!has(a.type) || rnd() < 0.3) chosen.push(a); }
@@ -578,15 +579,15 @@
         if (ex) acts.push({ do: 'unpatch', to: 'drums.TRIG', why: 'Logic cuts in between this rhythm and the drums' });
         acts.push(P(a, `${lg}.A`, exSrc ? 'the rhythm that was playing the drums' : 'first rhythm'), P(b, `${lg}.B`, 'second rhythm'),
           K(lg, 'pass', exSrc ? 'LAST' : 'A', exSrc ? 'keep each hit\'s own drum' : null), K(lg, 'fn', fn, `${fn} for now; the sections will change it`));
-        if (!exSrc) acts.push(K('drums', 'trigv', pick(['RS', 'LT', 'CP', 'HT', 'SD']), 'a mid or low drum, never the cowbell'));
-        acts.push(P(`${lg}.OUT`, 'drums.TRIG', 'the combined rhythm plays the drums'));
+        if (!exSrc) acts.push(K('drums', 'trigv', pick(['RS', 'LT', 'CP', 'HT']), 'a mid or low drum, never the cowbell'));
+        acts.push(K('drums', 'gap', '1/8', 'never a roll: each drum rests an 8th note between logic hits'), P(`${lg}.OUT`, 'drums.TRIG', 'the combined rhythm plays the drums'));
         lgC = true; lgDrums = true;
       } else if (lg && !E.findCable(lg, 'C')) lgC = true;
-      // 1b. TIMING: between Logic and the drums, a step mask that each section changes (and ratchet rolls for fills)
+      // 1b. TIMING: between Logic and the drums, a step mask that each section changes (never a roll)
       let tm = used('Timing');
       if (want.has('Timing') && !tm && lgDrums && room() >= 1) {
         tm = E.newId('timing');
-        acts.push({ do: 'say', text: 'Timing: the logic rhythm goes through a step mask on the 16ths before it reaches the drums. Verses thin it, choruses open it, fills turn it into ratchet rolls.' },
+        acts.push({ do: 'say', text: 'Timing: the logic rhythm goes through a step mask on the 16ths before it reaches the drums. Verses thin it, choruses open it, fills leave a gap.' },
           { do: 'add', type: 'Timing', id: tm, why: 'a clock-controlled gate: only chosen steps pass' },
           { do: 'unpatch', to: 'drums.TRIG', why: 'Timing goes in between' }, P(`${lg}.OUT`, `${tm}.IN`, 'the logic rhythm'), P('clock.CLK', `${tm}.CLK`, 'one mask step per 16th'),
           K(tm, 'mode', 'MASK', 'mask mode'), K(tm, 'mask', calm > 0.5 ? 'x.x.' : pick(['x.xx.x..', 'xx.x', 'x..x..x.']), 'a pattern of open steps'), P(`${tm}.OUT`, 'drums.TRIG', 'the masked rhythm plays the drums'));

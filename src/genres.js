@@ -306,7 +306,8 @@ const Genres = (() => {
     for (const s of [task, persona]) for (const k of ORDER) if (G[k].re.test(s)) return k;
     return null;
   }
-  const get = k => G[k] || null;
+  // while a song plays, its genre is the version of it that chance.js drew: its own groove, instruments and habits
+  const get = k => (typeof Chance !== 'undefined' && Chance.plan?.genre === k && Chance.plan.G) || G[k] || null;
   const bpmOf = (g, p) => { const [a, b] = g.bpm; const t = (p?.tr?.aggression ?? 0.3) * 0.6 - (p?.tr?.calm ?? 0) * 0.6 + rnd() * 0.5; return Math.round(a + (b - a) * Math.max(0, Math.min(1, t))); };
 
   // ======================= BASS STYLES =======================
@@ -362,7 +363,9 @@ const Genres = (() => {
     const main = D0.main ? { ...D0.main } : base;
     if (variant === 'roll' && D0.build === 'snare8') { set('SD', '....x...x.x.xxxx'); set('CP', '........x...x...'); set('CH', 'x.x.x.x.x.x.x.x.'); if (!D0.half) set('BD', 'x...x...x...x...'); else set('BD', 'x.........x.....'); return out; }
     if (variant === 'roll' && D0.build === 'fill') { Object.keys(main).forEach(k => k !== 'OH' && k !== 'CY' && set(k, main[k])); set('SD', P(main.SD || '....x.......x...').slice(0, 8) + 'x.x.xxxx'); set('LT', '..........x..x..'); return out; }
-    if (variant) return null; // pull and fill: the engine's own
+    if (variant) return null; // the engine's own snare build
+    if (mode === 'none') return {}; // a section without drums
+    if (mode === 'intro' && D0.opening) { D0.opening.forEach(k => set(k, main[k])); return out; }
     if (mode === 'intro' && D0.intro) { Object.entries(D0.intro).forEach(([k, v]) => set(k, v)); return out; }
     if (mode === 'intro') { ['CH', 'RS', 'CB', 'OH'].forEach(k => set(k, main[k])); if (!Object.keys(out).length) set('CH', '..x...x...x...x.'); return out; }
     if (mode === 'build' && D0.build === 'snare8') { Object.keys(main).forEach(k => k !== 'OH' && set(k, main[k])); set('SD', '....x.......x.x.'); return out; }
@@ -372,15 +375,15 @@ const Genres = (() => {
     if (mode === 'half') { set('BD', main.BD?.slice(0, 8) + '........'); set('SD', main.SD); set('CP', main.CP); set('CH', 'x...x...x...x...'); return out; }
     if (mode === 'break') { ['CH', 'RS', 'CB', 'LT'].forEach(k => set(k, main[k])); if (!Object.keys(out).length) set('CH', '........x.......'); return out; }
     // full: everything, a crash on the downbeat; open hats only in genres that use them
-    Object.keys(main).forEach(k => set(k, main[k]));
-    if (D0.ohFull && !out.OH) set('OH', '..x...x...x...x.');
+    Object.entries(D0.full || main).forEach(([k, v]) => set(k, v));
+    if (D0.ohFull && !D0.full && !out.OH) set('OH', '..x...x...x...x.');
     set('CY', 'x...............');
     return out;
   }
 
   // ======================= THE PRIMER (for Claude and the log) =======================
   function primer(k) {
-    const g = G[k]; if (!g) return '';
+    const g = get(k); if (!g) return '';
     return `GENRE: ${g.label}. Tempo ${g.bpm[0]}-${g.bpm[1]} BPM${g.swing ? `, swing ${Math.round(g.swing * 100)}% on the ${g.sgrid === '8TH' ? '8ths' : '16ths'}` : ''}${g.half ? ', half-time feel' : ''}. Scales: ${g.scales.join(', ')}. ${g.notes}` +
       (g.progs ? ` Typical progressions (0-based degrees): ${Object.entries(g.progs).map(([r, ps]) => `${r} ${ps.map(p => p.join('-')).join(' / ')}`).join('; ')}.` : '') +
       (g.drums?.main ? ` Drum skeleton: ${Object.entries(g.drums.main).filter(([, v]) => v).map(([i, v]) => `${i} ${v}`).join(', ')}.` : '');

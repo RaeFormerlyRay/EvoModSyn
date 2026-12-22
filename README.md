@@ -238,11 +238,11 @@ Each song section sets them on its downbeat:
 | Verse | mask x.xx.x.. | 4 bars |
 | Chorus, drop | mask open | 2 bars |
 | Break | mask x....... | 8 bars |
-| Peak | RATCHET ×2 | 2 bars |
+| Peak | mask xxx.xx.xxx.xx.x. | 2 bars |
 
 - The count restarts at every section, so phrases line up with the song.
-- Fill bars turn Timing into a ratchet roll, and builds double into ratchets halfway through.
-- Live moves (drum roll, new mask, phrase length, flip mode) vary them inside a section.
+- The performer never makes drum rolls with logic: Timing stays in MASK, the last bar of a section thins out, and the Drums' **Trig gap** knob (OFF, 1/16, 1/8, 1/4) makes a drum played from a trigger input rest between hits. `src/rules.js` checks it.
+- Live moves (new mask, phrase length, flip mode) vary them inside a section.
 
 Tests: `npm test`. The logic tests cover every FLIP mode's transition table, COUNT for N = 2 to 16 and over 10,000 clocks, every TIMING mode, live in-time playback, and a full AI song design.
 
@@ -424,3 +424,17 @@ Fathom is built around the Elektron Digitone; the other ten follow well-loved ha
 - Fathom and Brick play a starter groove as soon as they get a clock. Pick a track, then click the sixteen keys to place steps. Press **EDIT** and pick a step to change it: its **STEP** page has the note, chord, condition and repeats, and dragging any dial on the screen locks that value to that step only.
 - The performer adds them, writes their patterns, swaps sounds, reshuffles the break, grabs loops and changes pattern for choruses and breaks (`src/aihardware.js`). Its sound rules cover them too: no bells, no cowbell, and every sound goes through an effect.
 - `src/hwcore.js` runs their engines in the audio thread, one small program each. An engine sleeps until its output is patched. `src/groovebox.js` is the sequencer and screen that Fathom and Brick share.
+
+## Songs that do not follow one formula (22 December 2026)
+
+`src/chance.js` draws each song from weighted chances, where it used to take one template per genre:
+
+- **Form.** Each section leads to the next by chance, starting from the genre's own order. Songs can open on the chorus, skip a build, stop suddenly or hold back the drop. Jazz, blues and AABA keep their shape and vary the solos, rounds and ends.
+- **Groove.** Kick, backbeat drum, hats, open hats and small percussion each move away from the genre's pattern by a set distance. Nothing outside the hats plays three 16ths in a row.
+- **Band.** Voices, kits, comping and bass styles sometimes come from a neighbouring genre or a synth. A song may do without its chords or its lead.
+- **Sections.** Parts rest in some sections, the kit plays each one differently, and the energy follows one of five curves.
+- **Changes.** Nine ways into the next section, seven ways to build and five ways to end a build.
+
+Forty forms and 24 grooves are drawn per song. The one that is played fits the genre and your ratings, and is unlike your last twelve songs, which are remembered in the browser. **More like this** and **Less like this** move these chances too.
+
+**Variety** in the console sets the distance: familiar, fresh (the default) or wild. A form you pick in the menu or name in the brief is kept as it is.
