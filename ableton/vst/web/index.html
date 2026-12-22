@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>PatchMind Rack</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #121316; width: 100%; height: 100%;
+               user-select: none; -webkit-user-select: none; cursor: default; font-family: Arial, sans-serif; }
+  #rack { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
+  #transport { position: absolute; right: 8px; bottom: 6px; display: none; gap: 6px; align-items: center;
+               background: rgba(20, 22, 26, 0.88); border: 1px solid #3a3f48; border-radius: 4px; padding: 3px 8px;
+               color: #c9d2de; font-size: 11px; font-weight: bold; }
+  #transport button { background: #2a6dff; color: #fff; border: 0; border-radius: 3px; padding: 2px 10px; font-weight: bold; cursor: pointer; }
+  #transport button.off { background: #4a505a; }
+  #transport input { width: 46px; background: #0d0e10; color: #9fe8ff; border: 1px solid #3a3f48; font: bold 11px Arial; }
+  #drop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+          background: rgba(42, 109, 255, 0.18); border: 3px dashed #2a6dff; color: #fff; font: bold 22px Arial; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="rack"></canvas>
+<div id="transport"><span>FREE RUN</span><button id="play">STOP</button><span>BPM</span><input id="bpm" type="number" min="20" max="300" step="0.5" value="120"></div>
+<div id="drop">Drop audio on a SAMPLER, CDJ or TAPE</div>
+<script charset="utf-8" src="shim.js"></script>
+<script>window.__makeMain(document.getElementById('rack'));</script>
+<script charset="utf-8" src="rack_ui.js"></script>
+<script charset="utf-8" src="host.js"></script>
+</body>
+</html>
