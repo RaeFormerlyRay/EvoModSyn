@@ -12,6 +12,9 @@ body = re.sub(r'<script src="(src/[a-z0-9]+\.js)"></script>', js, body)
 import base64
 panels = ','.join(f"'{f.stem}':'data:image/webp;base64,{base64.b64encode(f.read_bytes()).decode()}'" for f in sorted((root / 'assets/panels').glob('*.webp')))
 body = body.replace('{/*BUILD:PANELS*/}', '{' + panels + '}')
+# and the module browser's pictures (tools/make_thumbs.js)
+thumbs = ','.join(f"'{f.stem}':'data:image/webp;base64,{base64.b64encode(f.read_bytes()).decode()}'" for f in sorted((root / 'assets/thumbs').glob('*.webp')))
+body = body.replace('{/*BUILD:THUMBS*/}', '{' + thumbs + '}')
 out = root / 'dist' / 'patchmind.html'
 out.parent.mkdir(exist_ok=True)
 out.write_text(body.strip() + '\n')

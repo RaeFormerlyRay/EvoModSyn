@@ -5,8 +5,6 @@
 'use strict';
 const LoadMeter = (() => {
   const E = Engine;
-  // rough relative cost of each module kind (FFT, convolution, many filters or long buffers cost the most)
-  const COST = { Glacier: 3, Grains: 3, Cipher: 3, Spools: 2.5, Halls: 2, Horizon: 2, Lattice: 1.5, Facet: 1.5, Helix: 1.2, Twin: 1.2, Mantle: 1, Sampler: 1, Duet: 2, CDJ: 2 };
   const CORE = new Set(['clock', 'mixer', 'monitor']);
   let busy = 0, load = 0, heavySince = 0, el = null, last = performance.now();
   try { new PerformanceObserver(list => { for (const e of list.getEntries()) busy += e.duration; }).observe({ type: 'longtask', buffered: false }); } catch (e) { /* no long-task API: timer lag alone */ }
@@ -22,7 +20,7 @@ const LoadMeter = (() => {
   // the module that most likely costs the most: the highest cost, ties broken by the newest
   const suspect = () => {
     let best = null, bc = 0;
-    for (const Ly of E.layers) for (const id of Ly.order) { const m = Ly.mods[id]; if (!m || CORE.has(id)) continue; const c = COST[m.kind] ?? 0.5; if (c >= bc) { bc = c; best = { id, name: m.name, layer: Ly.i }; } }
+    for (const Ly of E.layers) for (const id of Ly.order) { const m = Ly.mods[id]; if (!m || CORE.has(id)) continue; const c = Catalog.cost(m.kind); if (c >= bc) { bc = c; best = { id, name: m.name, layer: Ly.i }; } }
     return best;
   };
   const count = () => E.layers.reduce((n, Ly) => n + Ly.order.length, 0);

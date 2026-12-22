@@ -253,7 +253,7 @@ const UI = (() => {
     // along the bottom. Green to -12 dB, amber to -3 dB, red above. Draws only while the desk is on screen.
     mixmeters(m, el) {
       const c = h('canvas', 'scr mixmeters'); el.append(c); let cx = null;
-      const buf = new Float32Array(2048), lv = new Float32Array(9), hold = new Float32Array(9), held = new Float32Array(9);
+      const buf = new Float32Array(2048), lv = new Float32Array(9).fill(-100), hold = new Float32Array(9).fill(-100), held = new Float32Array(9);
       const db = x => x > 1e-5 ? 20 * Math.log10(x) : -100, pos = d => Math.max(0, Math.min(1, (d + 48) / 51)); // -48..+3 dB
       const peak = an => { const n = Math.min(an.fftSize, buf.length), b = buf.subarray(0, n); an.getFloatTimeDomainData(b); let p = 0; for (let i = 0; i < n; i++) { const a = Math.abs(b[i]); if (a > p) p = a; } return p; };
       const col = d => d > -3 ? '#ff4b3a' : d > -12 ? '#ffc246' : '#7be07b';
@@ -277,6 +277,21 @@ const UI = (() => {
       };
       c.title = 'Channel levels (post-fader peak, -48 to +3 dB; red above -3 dB). The bar along the bottom is the master.';
       U.anim(draw);
+    },
+    // Mix Desk: what is on each channel, its mute, solo and group buttons, and which page of knobs is showing
+    mixstrip(m, el) {
+      const L = E.L, g = h('div', 'mixstrip'), cells = [];
+      for (let i = 1; i <= 8; i++) {
+        const c = h('div', 'msc'), nm = h('span', 'msn', '–'), sw = (k, t, name) => { const b = h('button', 'msb ms' + k, t); b.type = 'button'; b.setAttribute('aria-label', `${name} channel ${i}`); b.title = name; const p = m.params[k + i]; b.onclick = () => p.setNorm(p.value === p.steps.length - 1 ? 0 : (p.value + 1) / (p.steps.length - 1)); p.listeners.push(() => paint()); return b; };
+        const mu = sw('m', 'M', 'Mute'), so = sw('o', 'S', 'Solo'), gr = sw('g', '·', 'Sub-group'); c.append(nm, mu, so, gr); g.append(c); cells.push({ nm, mu, so, gr });
+      }
+      const pg = h('button', 'modb mspage', 'Show EQ'); pg.type = 'button'; let eq = false;
+      const show = on => { eq = on; const box = el.closest('.mod'); box?.classList.toggle('mixeq', eq); pg.textContent = eq ? 'Show levels' : 'Show EQ'; pg.setAttribute('aria-pressed', eq); if (box) U.layout(); };
+      pg.onclick = () => show(!eq); el.append(g); requestAnimationFrame(() => el.closest('.mod')?.querySelector('.sub')?.after(pg));
+      const paint = () => cells.forEach((c, k) => { const i = k + 1, v = m.v('g' + i); c.mu.classList.toggle('on', !!m.v('m' + i)); c.so.classList.toggle('on', !!m.v('o' + i)); c.gr.textContent = v ? 'AB'[v - 1] : '·'; c.gr.classList.toggle('on', !!v); c.mu.setAttribute('aria-pressed', !!m.v('m' + i)); c.so.setAttribute('aria-pressed', !!m.v('o' + i)); });
+      const names = () => { for (let k = 0; k < 8; k++) { const cb = E.layers[L].cables.find(x => x.to.mod === m.id && x.to.port === 'IN' + (k + 1)), s = cb ? E.layers[L].mods[cb.from.mod]?.name || '–' : '–'; if (cells[k].nm.textContent !== s) { cells[k].nm.textContent = s; cells[k].nm.title = s; } } };
+      const later = () => requestAnimationFrame(names); E.on('change', later); E.on('modules', later); later(); paint();
+      m.ui = { ...(m.ui || {}), paint }; m.reveal = key => { if (/^[heb]\d$/.test(key)) show(true); else if (/^[lsp]\d$/.test(key)) show(false); };
     },
     modelinfo(m, el) {
       const row = h('div', 'row'), lcd = h('div', 'lcd grow'), led = h('span', 'led'); row.append(lcd, led); el.append(row);
@@ -346,6 +361,7 @@ const UI = (() => {
     }
   };
   U.animated = [];
+  U.decorate = []; // (module, panel element, layer) => add header buttons and the like (browse.js, rackview.js)
   U.customs = customs; U.fitCanvas = fitCanvas; U.h = h; // other files register panel displays here
   U.makeKnob = makeKnob; // custom panels that lay out their own knobs (cdj.js)
   let buildingId = null;
@@ -373,10 +389,10 @@ const UI = (() => {
     Object.keys(m.ins).forEach(n => gi.append(makeJack(m, n, 'in')));
     Object.keys(m.outs).forEach(n => go.append(makeJack(m, n, 'out')));
     if (gi.children.length) jr.append(gi); jr.append(go); el.append(jr);
-    const mg = el.querySelector('.mixgrid');
-    if (mg) { mg.style.display = 'grid'; mg.style.gridTemplateColumns = 'repeat(8,1fr)'; mg.style.justifyItems = 'center'; }
+    for (const mg of el.querySelectorAll('.mixgrid')) { mg.style.display = 'grid'; mg.style.gridTemplateColumns = 'repeat(8,1fr)'; mg.style.justifyItems = 'center'; }
     lanes[E.L].append(el);
     U.modEls[id] = el; U.watchModule(el);
+    for (const f of U.decorate) f(m, el, E.L);
     buildingId = null;
     if (isNew) setTimeout(() => el.classList.remove('mod-new'), 2200);
     return el;
@@ -425,17 +441,19 @@ const UI = (() => {
     rack.classList.toggle('splitab', U.split);
   }
   U.setSplit = function (on) { U.split = !!on; paintLanes(); U.syncCables(); U.layout(); U.status(); E.fire('view', E.V); };
+  // a folded module hides its knobs: cables and hands aim at the module's header instead
+  const shown = (el, inside) => { const r = el.getBoundingClientRect(); return r.width ? r : (inside.closest('.mod')?.querySelector('.mod-h') || el).getBoundingClientRect(); };
   U.layout = function () {
     const rr = rack.getBoundingClientRect();
     for (const L of [0, 1]) {
       if (!vis(L)) continue;
       const J = LU[L];
-      for (const k in J.jacks) { const r = J.jacks[k].querySelector('.hole').getBoundingClientRect(); J.jpos[k] = { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; }
+      for (const k in J.jacks) { const r = shown(J.jacks[k].querySelector('.hole'), J.jacks[k]); J.jpos[k] = { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; }
       // knobs that take a modulation cable are cable ends too
-      for (const c of E.layers[L].cables) if (c.to.port[0] === '@') { const el = J.knobs[c.to.mod + '.' + c.to.port.slice(1)]; if (!el) continue; const r = el.querySelector('.dial').getBoundingClientRect(); J.jpos[`${c.to.mod}.in.${c.to.port}`] = { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; }
+      for (const c of E.layers[L].cables) if (c.to.port[0] === '@') { const el = J.knobs[c.to.mod + '.' + c.to.port.slice(1)]; if (!el) continue; const r = shown(el.querySelector('.dial'), el); J.jpos[`${c.to.mod}.in.${c.to.port}`] = { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; }
     }
-    svg.setAttribute('width', rack.scrollWidth); svg.setAttribute('height', rack.scrollHeight);
-    svg.style.width = rack.scrollWidth + 'px'; svg.style.height = rack.scrollHeight + 'px';
+    svg.style.width = svg.style.height = '0'; // so a rack that got smaller can shrink
+    const w = rack.scrollWidth, ht = rack.scrollHeight; svg.setAttribute('width', w); svg.setAttribute('height', ht); svg.style.width = w + 'px'; svg.style.height = ht + 'px';
   };
   U.jackXY = (mod, dir, port) => U.jpos[`${mod}.${dir}.${port}`] || (port && port[0] === '@' ? knobCenter(mod, port.slice(1)) : undefined);
   U.status = () => { const Ly = E.layers[E.V]; $('#cpu').textContent = `${E.layerName(E.V)} · ${Ly.order.length} modules · ${Ly.cables.length} cables`; };
@@ -568,7 +586,7 @@ const UI = (() => {
       step();
     });
   }
-  const knobCenter = (id, key) => { const el = U.knobs[id + '.' + key]; if (!el) return null; const rr = rack.getBoundingClientRect(), r = el.querySelector('.dial').getBoundingClientRect(); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; };
+  const knobCenter = (id, key) => { const el = U.knobs[id + '.' + key]; if (!el) return null; const rr = rack.getBoundingClientRect(), r = shown(el.querySelector('.dial'), el); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; };
   const elCenter = el => { const rr = rack.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; };
   U.elCenter = elCenter;
 
@@ -580,6 +598,7 @@ const UI = (() => {
     // Turn a knob to normalised value n, visibly.
     H.aiKnob = async function (id, key, n, ms, label) {
       const m = E.mods[id], p = m?.params[key]; if (!p) return false;
+      m.reveal?.(key); // a knob on a hidden page: turn to that page first
       const c = knobCenter(id, key); const el = U.knobs[id + '.' + key]; if (!c) { p.setNorm(n); return true; }
       H.focus(id);
       await H.handTo(c.x, c.y, label || `${m.name} · ${p.label}`);

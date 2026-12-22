@@ -41,6 +41,11 @@ const Song = (() => {
     if (!out.BD) out.BD = 'x...x...x...x...'; if (!out.CH) out.CH = 'x.x.x.x.x.x.x.x.';
     return out;
   }
+  // number repeated sections: Verse 2, Chorus 2
+  function number(secs) {
+    const seen = {};
+    secs.forEach(s => { s.base = s.base || s.name; seen[s.role] = (seen[s.role] || 0) + 1; s.name = s.base + (seen[s.role] > 1 && !s.final && ['verse', 'chorus', 'build', 'drop', 'pre'].includes(s.role) ? ' ' + seen[s.role] : ''); });
+  }
   function layout(formName, p) {
     const F = T.FORMS[formName], bpm = E.bpm, want = p.mode === 'perform' && p.dur ? p.dur * bpm / 240 : null;
     const nominal = F.parts.reduce((s, x) => s + x[1], 0), k = want ? want / nominal : 1;
@@ -52,8 +57,7 @@ const Song = (() => {
       out.push({ i, role, name, bars: b, start: bar, final: fin, layer: layerFor(role), energy: fin ? T.FINAL.energy : R.energy, slot: fin ? T.FINAL.slot : R.slot, dslot: DRUM_SLOT[role] ?? 1, why: fin ? T.FINAL.why : R.why, planned: false, written: false });
       bar += b;
     });
-    // number repeated sections: Verse 2, Chorus 2
-    const seen = {}; out.forEach(s => { seen[s.role] = (seen[s.role] || 0) + 1; if (seen[s.role] > 1 && !s.final && ['verse', 'chorus', 'build', 'drop', 'pre'].includes(s.role)) s.name += ' ' + seen[s.role]; });
+    number(out);
     return { sections: out, total: bar };
   }
 
@@ -268,7 +272,7 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
     }
   }
   function logicScene(s, t) { const R = AI.LOGIC_ROLE?.[s.role] || AI.LOGIC_ROLE?.verse; if (R) logicSet({ ...R, restart: true }, t, `logic for ${s.name}`); }
-  function restart(bar, t) { S.startBar = bar; S.sections.forEach(s => { if (s.role !== 'intro') s.planned = s.written = false; }); const i = Math.max(0, S.sections.findIndex(x => x.role === 'verse')); S.startBar = bar - S.sections[i].start; enter(i, t, bar * 16); }
+  function restart(bar, t) { S.startBar = bar; S.sections.forEach(s => { if (s.role !== 'intro') { s.written = false; if (!s.locked) s.planned = false; } }); const i = Math.max(0, S.sections.findIndex(x => x.role === 'verse')); S.startBar = bar - S.sections[i].start; enter(i, t, bar * 16); }
 
   // ======================= SCENES, BUILDS, LIFTS (knob automation off the hand) =======================
   function auto(p, to, t0, dur) { S.autos = S.autos.filter(a => a.p !== p || a.t0 > t0); S.autos.push({ p, from: null, to: clamp(to), t0, t1: t0 + Math.max(0.05, dur) }); }
@@ -347,7 +351,7 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
       const kind = E.mods[id].INST ? 'drums' : S.parts[id] || 'lead', pat = Math.round(PATIENCE[kind] * (S.p?.genre === 'techno' || S.p?.genre === 'ambient' ? 1.5 : 1));
       if (S.fresh[id] < pat) continue;
       // how much is left of this section: no point varying right before it changes anyway
-      const s = S.sections[S.cur]; if (s && S.on && s.start + s.bars - bar <= 2) continue;
+      const s = S.sections[S.cur]; if (s && S.on && (s.locked || s.start + s.bars - bar <= 2)) continue; // a locked section stays as you left it
       S.fresh[id] = 0; lastSig[id] = null;
       freshen(id, kind, pat);
     }
@@ -414,16 +418,64 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
   }
   function stop() { S.on = false; S.startBar = null; S.autos = []; AI.blocked = new Set(); render(); }
 
+  // ======================= ARRANGING BY HAND =======================
+  // Every change goes through here: the section that is playing keeps its place in time and the rest lines up around it.
+  function arrange(why, fn) {
+    const before = { sections: S.sections.slice(), bars: S.sections.map(s => s.bars), locked: S.sections.map(s => s.locked) }, live = S.on ? S.sections[S.cur] : null, at = live && S.startBar + live.start;
+    if (fn(S.sections) === false) return false;
+    relay(live, at); const nx = S.sections[S.cur + 1]; if (S.on && nx && !nx.planned) planAhead(S.cur + 1);
+    log(`arrangement: ${esc(why)}`); E.fire('arrange', why);
+    UI.flashMsg(why, 'Undo', () => { const l = S.on ? S.sections[S.cur] : null, a = l && S.startBar + l.start; S.sections = before.sections; before.sections.forEach((s, i) => { s.bars = before.bars[i]; s.locked = before.locked[i]; }); if (l && !S.sections.includes(l)) S.sections.unshift(l); relay(l, a); });
+    return true;
+  }
+  function relay(live, at) {
+    let bar = 0; S.sections.forEach((s, i) => { s.i = i; s.start = bar; bar += s.bars; }); S.total = bar; number(S.sections);
+    if (live) { S.cur = S.sections.indexOf(live); S.startBar = at - live.start; }
+    render();
+  }
+  const ARR = {
+    move: (i, to) => arrange(`moved ${S.sections[i].name}`, a => { to = clamp(to, 0, a.length - 1); if (to === i) return false; a.splice(to, 0, a.splice(i, 1)[0]); }),
+    repeat: i => arrange(`repeated ${S.sections[i].name}`, a => { a.splice(i + 1, 0, { ...a[i], written: false, locked: false, name: a[i].base }); }),
+    remove: i => (S.on && i === S.cur) || S.sections.length < 2 ? (UI.flashMsg('That section is playing now. Remove it once the song has moved on.'), false) : arrange(`removed ${S.sections[i].name}`, a => { a.splice(i, 1); }),
+    bars: (i, n) => { const s = S.sections[i], least = S.on && i === S.cur ? Math.floor(E.step / 16) - S.startBar - s.start + 2 : 1; n = clamp(n, Math.max(1, least), 64); return n === s.bars ? false : arrange(`${s.name} is ${n} bars`, () => { s.bars = n; }); },
+    lock: (i, on) => { const s = S.sections[i]; on = on ?? !s.locked; if (on && !s.planned) planData(s); s.locked = on; render(); return true; }
+  };
+  // play the arrangement as it stands, from section i
+  async function play(i = 0) {
+    if (!S.sections.length || !S.p) return false; if (!E.running) { UI.flashMsg('Power on first, then play the song.'); return false; }
+    S.on = true; S.done = false; S.autos = []; const b = Math.floor(E.step / 16) + 2; S.startBar = b - S.sections[i].start; S.cur = -1; S.sections.forEach(s => { s.written = false; });
+    if (!S.sections[i].planned) planData(S.sections[i]); if (i > 0) S.cur = i - 1; render(); log(`the song starts at ${esc(S.sections[i].name)} on the next bar`); return true;
+  }
+  let picked = null;
+  function panel(p) {
+    const s = picked, i = S.sections.indexOf(s); if (i < 0) { p.append(UI.h('p', 'hint', 'Pick a section in the song map.')); return; }
+    const B = Session.btn, row = (...x) => { const r = UI.h('div', 'poprow'); r.append(...x); p.append(r); }, again = fn => () => { fn(); p.innerHTML = ''; panel(p); };
+    const t = UI.h('h3'); t.textContent = s.name; p.append(t); const d = UI.h('p', 'hint'); d.textContent = `${s.bars} bars, energy ${Math.round(s.energy * 100)}%${s.chords ? ', chords ' + s.chords : ''}. ${s.why}.`; p.append(d);
+    row(B('Earlier', again(() => ARR.move(i, i - 1))), B('Later', again(() => ARR.move(i, i + 1))), B('Repeat', again(() => ARR.repeat(i))));
+    row(B('Half', again(() => ARR.bars(i, Math.round(s.bars / 2)))), B('− 1 bar', again(() => ARR.bars(i, s.bars - 1))), B('+ 1 bar', again(() => ARR.bars(i, s.bars + 1))), B('Twice', again(() => ARR.bars(i, s.bars * 2))));
+    const lk = B(s.locked ? 'Unlock' : 'Lock', again(() => ARR.lock(i))); lk.title = 'A locked section keeps its notes, drums and chords: the AI will not rewrite it';
+    row(lk, B(S.on ? 'Jump here' : 'Play from here', () => { play(i); Session.closePanel(); }), B('Remove', () => { if (ARR.remove(i)) Session.closePanel(); }));
+  }
+  function edit(s, el) { picked = s; Session.PANELS.arrange = panel; Session.openPanel('arrange', el); }
+
   // ======================= SONG MAP =======================
   function render() {
     const el = $('#timeline'); if (!el) return;
     if (!S.sections.length || (!S.on && !S.done)) { if (!S.sections.length) return; }
-    el.innerHTML = '';
+    el.innerHTML = ''; const bar = $('#songbar'); if (bar?.hidden) { bar.hidden = false; UI.layout(); }
     S.sections.forEach((s, i) => {
       const d = document.createElement('div'); d.className = 'sec songsec' + (i === S.cur ? ' now' : '') + (S.planning === i ? ' planning' : '') + (s.written && i !== S.cur ? ' ready' : '');
       d.style.flex = s.bars; d.title = `${s.name}: ${s.bars} bars${s.chords ? ' · ' + s.chords : ''}${s.cadence ? ' · ' + s.cadence : ''}. ${s.why}`;
       d.innerHTML = `<span>${esc(s.name.replace('Final ', 'Fin. '))}${S.two ? `<b class="ly">${'AB'[s.layer || 0]}</b>` : ''}</span><i style="height:${Math.round(s.energy * 100)}%"></i>`;
-      if (S.two && s.layer) d.classList.add('lyb');
+      if (S.two && s.layer) d.classList.add('lyb'); if (s.locked) d.classList.add('locked');
+      d.tabIndex = 0; d.setAttribute('role', 'button'); d.dataset.pop = ''; d.title += ' Click to change it, drag to move it.';
+      d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); edit(s, d); } if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); ARR.move(i, i + (e.key === 'ArrowLeft' ? -1 : 1)); el.children[S.sections.indexOf(s)]?.focus(); } };
+      d.onpointerdown = e => {
+        if (e.button) return; const x0 = e.clientX; let to = null; const mk = v => { [...el.children].forEach((c, k) => c.classList.toggle('dropat', v != null && k === v && v !== i)); };
+        const mv = ev => { if (to == null && Math.abs(ev.clientX - x0) < 6) return; const k = [...el.querySelectorAll('.songsec')].findIndex(c => { const r = c.getBoundingClientRect(); return ev.clientX < r.right; }); to = k < 0 ? S.sections.length - 1 : k; d.classList.add('drag'); mk(to); };
+        const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); mk(null); d.classList.remove('drag'); const k = S.sections.indexOf(s); if (to == null) edit(s, d); else if (k >= 0) ARR.move(k, to); };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      };
       el.append(d);
     });
     const hd = document.createElement('div'); hd.className = 'head'; hd.id = 'songhead'; el.append(hd);
@@ -442,5 +494,5 @@ Reply with JSON only: {"progression":[2-4 chord degrees 0-6],"barsPerChord":1|2|
   // form chooser
   const sel = $('#form');
   if (sel) { Object.entries(T.FORMS).forEach(([k, f]) => { const o = document.createElement('option'); o.value = k; o.textContent = 'Song: ' + f.label; sel.append(o); }); }
-  return Object.assign(S, { begin, performLoop, stop, choice, render, planData, layout });
+  return Object.assign(S, { arrange: ARR, play, begin, performLoop, stop, choice, render, planData, layout });
 })();

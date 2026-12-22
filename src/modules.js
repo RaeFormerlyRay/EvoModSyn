@@ -742,28 +742,43 @@ const Mods = (() => {
     conv.buffer = DSP.impulse(ctx);
     fx.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(dret); dret.connect(master);
     fx.connect(conv); conv.connect(vret); vret.connect(master);
-    m.ch = [];
+    // two sub-groups between the channels and the master, for turning several channels up or down together
+    const group = [gain(1), gain(1)]; group.forEach(g => g.connect(master));
+    m.ch = []; m.groups = group;
+    const dB = v => (v > 0.05 ? '+' : '') + v.toFixed(1) + ' dB', side = v => Math.abs(v) < 0.02 ? 'C' : (v < 0 ? 'L' : 'R') + Math.round(Math.abs(v) * 100);
+    // mute and solo: with any channel soloed, only soloed channels are heard
+    const gates = () => { if (m.ch.length < 8) return; const solo = m.ch.some((_, i) => m.v('o' + (i + 1))); m.ch.forEach((c, i) => smooth(c.post.gain, m.v('m' + (i + 1)) || (solo && !m.v('o' + (i + 1))) ? 0 : 1, 0.008)); m.ui?.paint?.(); };
     for (let i = 1; i <= 8; i++) {
-      const inp = gain(1), lv = gain(0.7), sd = gain(0), an = ctx.createAnalyser();
+      const inp = gain(1), lo = filt('lowshelf', 160), mid = filt('peaking', 1100, 0.8), hi = filt('highshelf', 5000), pan = ctx.createStereoPanner(), lv = gain(0.7), post = gain(1), sd = gain(0), an = ctx.createAnalyser();
       an.fftSize = 2048; an.smoothingTimeConstant = 0; // per-channel meter for the auto-mix
-      inp.connect(lv); lv.connect(master); lv.connect(sd); sd.connect(fx); lv.connect(an);
+      pan.channelCount = 2; pan.channelCountMode = 'explicit'; // a mono source panned to the middle keeps its level
+      inp.connect(lo); lo.connect(mid); mid.connect(hi); hi.connect(pan); pan.connect(lv); lv.connect(post); post.connect(master); post.connect(sd); sd.connect(fx); post.connect(an);
+      const c = { inp, lv, sd, an, post, dest: master }; m.ch.push(c);
       m.p('l' + i, { label: 'Ch' + i, def: 0.7, fmt: pct, small: true, ar: v => [[lv.gain, v * v * 1.4, 0.02]] });
       m.p('s' + i, { label: 'Fx' + i, def: 0.1, fmt: pct, small: true, ar: v => [[sd.gain, v * 0.9, 0.02]] });
+      m.p('p' + i, { label: 'Pan' + i, min: -1, max: 1, def: 0.5, fmt: side, small: true, ar: v => [[pan.pan, v, 0.02]] });
+      m.p('h' + i, { label: 'Hi' + i, min: -18, max: 12, def: 0.6, fmt: dB, small: true, ar: v => [[hi.gain, v, 0.02]] });
+      m.p('e' + i, { label: 'Mid' + i, min: -18, max: 12, def: 0.6, fmt: dB, small: true, ar: v => [[mid.gain, v, 0.02]] });
+      m.p('b' + i, { label: 'Lo' + i, min: -18, max: 12, def: 0.6, fmt: dB, small: true, ar: v => [[lo.gain, v, 0.02]] });
+      m.p('m' + i, { label: 'Mute' + i, steps: ['OFF', 'ON'], def: 0, apply: gates });
+      m.p('o' + i, { label: 'Solo' + i, steps: ['OFF', 'ON'], def: 0, apply: gates });
+      m.p('g' + i, { label: 'Group' + i, steps: ['MAIN', 'A', 'B'], def: 0, apply: v => { const d = v ? group[v - 1] : master; if (d !== c.dest) { post.connect(d); post.disconnect(c.dest); c.dest = d; } m.ui?.paint?.(); } });
       m.inAudio('IN' + i, inp, 'channel ' + i);
-      m.ch.push({ inp, lv, sd, an });
     }
+    m.p('ga', { label: 'Group A', def: 0.7, fmt: pct, small: true, ar: v => [[group[0].gain, v * v / 0.49, 0.02]] });
+    m.p('gb', { label: 'Group B', def: 0.7, fmt: pct, small: true, ar: v => [[group[1].gain, v * v / 0.49, 0.02]] });
     const DT = ['1/16', '1/8', '3/16', '1/4', '3/8', '1/2'], DTB = [0.25, 0.5, 0.75, 1, 1.5, 2];
     const setDT = () => smooth(dl.delayTime, Math.min(1.9, 60 / E.bpm * DTB[m.v('dtime')]), 0.08);
-    m.p('dtime', { label: 'Delay', steps: DT, def: 0.4, apply: setDT });
-    m.p('dfb', { label: 'Feedback', min: 0, max: 0.92, def: 0.4, fmt: pct, ar: v => [[fb.gain, v, 0.02]] });
-    m.p('dly', { label: 'Dly Ret', def: 0.45, fmt: pct, ar: v => [[dret.gain, v, 0.02]] });
-    m.p('verb', { label: 'Plate', def: 0.35, fmt: pct, ar: v => [[vret.gain, v * 0.9, 0.02]] });
-    m.p('master', { label: 'Master', def: 0.8, fmt: pct, ar: v => [[master.gain, v, 0.02]] });
+    m.p('dtime', { label: 'Delay', steps: DT, def: 0.4, small: true, apply: setDT });
+    m.p('dfb', { label: 'Feedback', min: 0, max: 0.92, def: 0.4, fmt: pct, small: true, ar: v => [[fb.gain, v, 0.02]] });
+    m.p('dly', { label: 'Dly Ret', def: 0.45, fmt: pct, small: true, ar: v => [[dret.gain, v, 0.02]] });
+    m.p('verb', { label: 'Plate', def: 0.35, fmt: pct, small: true, ar: v => [[vret.gain, v * 0.9, 0.02]] });
+    m.p('master', { label: 'Master', def: 0.8, fmt: pct, small: true, ar: v => [[master.gain, v, 0.02]] });
     E.on('bpm', setDT);
     m.outAudio('OUT', master, 'stereo mix');
     const man = ctx.createAnalyser(); man.fftSize = 1024; man.smoothingTimeConstant = 0; master.connect(man); m.masterAn = man; // master meter
-    const keys = []; for (let i = 1; i <= 8; i++) keys.push('l' + i); for (let i = 1; i <= 8; i++) keys.push('s' + i);
-    m.layout = [{ custom: 'mixmeters' }, { k: keys, cls: 'kgrid mixgrid' }, { k: ['dtime', 'dfb', 'dly', 'verb', 'master'], cls: 'kgrid' }];
+    const row = (...ks) => ks.flatMap(k => Array.from({ length: 8 }, (_, i) => k + (i + 1)));
+    m.layout = [{ custom: 'mixmeters' }, { custom: 'mixstrip' }, { k: row('l', 's', 'p'), cls: 'kgrid mixgrid mixa' }, { k: row('h', 'e', 'b'), cls: 'kgrid mixgrid mixb' }, { k: ['dtime', 'dfb', 'dly', 'verb', 'ga', 'gb', 'master'], cls: 'kgrid' }];
     return m;
   }
 

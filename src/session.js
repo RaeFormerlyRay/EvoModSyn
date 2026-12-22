@@ -148,8 +148,9 @@ const Session = (() => {
         });
         UI.syncCables(); UI.layout(); UI.status();
       } finally { H.busy = false; TL.applying = false; }
+      E.fire('undo');
     }
-    H.push = (before, name) => { const ds = diff(before, shot()).filter(meaningful); if (!ds.length) return false; H.past.push({ ds, name: name || describe(ds) }); if (H.past.length > MAX) H.past.shift(); H.future = []; S.dirty = true; paint(); return true; };
+    H.push = (before, name) => { open = null; /* this step covers the gesture that started it */ const ds = diff(before, shot()).filter(meaningful); if (!ds.length) return false; H.past.push({ ds, name: name || describe(ds) }); if (H.past.length > MAX) H.past.shift(); H.future = []; S.dirty = true; paint(); return true; };
     H.undo = () => { const x = H.past.pop(); if (!x) { UI.flashMsg('Nothing to undo'); return; } play(x.ds, 'a'); H.future.push(x); paint(); UI.flashMsg('Undid ' + x.name, 'Redo', H.redo); };
     H.redo = () => { const x = H.future.pop(); if (!x) { UI.flashMsg('Nothing to redo'); return; } play(x.ds, 'b'); H.past.push(x); paint(); UI.flashMsg('Redid ' + x.name, 'Undo', H.undo); };
     let depth = 0;
@@ -157,7 +158,7 @@ const Session = (() => {
     function paint() { const u = $('#undo'), r = $('#redo'); if (!u) return; const p = H.past[H.past.length - 1], f = H.future[H.future.length - 1]; u.disabled = !p; r.disabled = !f; u.title = p ? `Undo ${p.name} (Ctrl+Z)` : 'Nothing to undo'; r.title = f ? `Redo ${f.name} (Ctrl+Shift+Z)` : 'Nothing to redo'; }
     Object.assign(H, { paint, shot, diff, play });
     // gestures: anything you press, turn or type in the rack, the layer bar or the top bar's patch buttons
-    let open = null, t = 0; const zone = e => e.target?.closest?.('#rackrow, .layerbar, #clearpatch, #resetpatch, .pianoroll, .mixstrip') && !e.target.closest('#undo, #redo');
+    let open = null, t = 0; const zone = e => e.target?.closest?.('#rackrow, .layerbar, #clearpatch, #resetpatch') && !e.target.closest('#undo, #redo');
     const begin = e => { if (H.busy || depth || !zone(e)) return; clearTimeout(t); if (!open) open = shot(); };
     const end = () => { if (!open) return; clearTimeout(t); t = setTimeout(() => { const b = open; open = null; if (!depth) H.push(b); }, 140); };
     document.addEventListener('pointerdown', begin, true); document.addEventListener('pointerup', end, true); document.addEventListener('pointercancel', end, true);
@@ -215,6 +216,7 @@ const Session = (() => {
     if (which === name && !pop.hidden && anchor) { closePanel(); return; }
     which = name; pop.innerHTML = ''; pop.hidden = false; const el = anchor || $({ patches: '#patches', rec: '#rec', scenes: '#scenesbtn', keys: '#keysbtn' }[name] || '#patches'), r = el.getBoundingClientRect();
     pop.className = 'pop pop-' + name; PANELS[name](pop); const w = pop.offsetWidth; pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; pop.style.top = (r.bottom + 6) + 'px'; pop.style.maxHeight = (innerHeight - r.bottom - 20) + 'px';
+    if (innerHeight - r.bottom < 300 && r.top > innerHeight - r.bottom) { pop.style.maxHeight = (r.top - 20) + 'px'; pop.style.top = Math.max(8, r.top - 6 - pop.offsetHeight) + 'px'; } // no room below: open upwards
   }
   document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.pop, [data-pop]')) closePanel(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) closePanel(); });
