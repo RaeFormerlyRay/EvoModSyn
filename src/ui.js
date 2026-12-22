@@ -83,7 +83,8 @@ const UI = (() => {
   }
   // short message at the bottom of the rack
   const toast = h('div', 'toast'); document.body.append(toast); let toastT = 0;
-  U.flashMsg = txt => { toast.textContent = txt; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 4200); };
+  // U.flashMsg(text, 'Undo', fn): a message, optionally with one button
+  U.flashMsg = (txt, act, fn, ms) => { toast.textContent = txt; if (act) { const b = h('button', '', act); b.type = 'button'; b.onclick = () => { toast.classList.remove('on'); fn(); }; toast.append(b); } toast.classList.toggle('act', !!act); toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), ms || (act ? 7000 : 4200)); };
   function showReadout(e, p) { readout.style.display = 'block'; readout.textContent = `${p.mod.name} ${p.label}: ${p.display()}`; readout.style.left = (e.clientX + 14) + 'px'; readout.style.top = (e.clientY - 26) + 'px'; }
 
   // ---------- jacks ----------
@@ -665,6 +666,13 @@ const UI = (() => {
       if (vis(f._layer) && onScreen.has(f._layer + ':' + f._mod)) { try { f(); } catch (e) { console.error(e); } if (performance.now() - t0 > 7) break; }
     }
   }
+
+  // while the pointer is on a module, other modules' cables fade so labels and knobs stay readable
+  let peekMod = null, peekT = 0;
+  const peek = el => { peekMod = el; rack.classList.toggle('peek', !!el); if (!el) return; const L = +el.dataset.layer, id = el.dataset.mod, near = new Set(E.layers[L].cables.filter(c => c.from.mod === id || c.to.mod === id).map(c => c.id)); for (const [k, g] of cabEls) g.classList.toggle('near', near.has(k)); };
+  rack.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const el = drag ? null : e.target.closest?.('.mod'); rack.classList.toggle('onknob', !!e.target.closest?.('.knob')); if (el === peekMod) return; clearTimeout(peekT); peekT = setTimeout(() => peek(el), el ? 130 : 0); });
+  rack.addEventListener('pointerleave', () => { clearTimeout(peekT); peek(null); });
+  E.on('change', () => { if (peekMod) setTimeout(() => peek(peekMod?.isConnected ? peekMod : null), 0); });
 
   // cable visibility
   const views = ['', 'cab-dim', 'cab-faint'], labels = ['Cables 100%', 'Cables 45%', 'Cables 15%']; let vi = 0;

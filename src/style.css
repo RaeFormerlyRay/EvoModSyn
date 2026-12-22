@@ -14,12 +14,12 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{background:var(--rack);color:var(--ink);font-family:var(--f-body);font-size:13px;margin:0;overflow:hidden}
+body{background:var(--rack);color:var(--ink);font-family:var(--f-body);font-size:13px;margin:0;overflow:hidden;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ai);outline-offset:2px}
 
-.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;height:52px;
-  padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:52px;flex:none;
+  padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   background:linear-gradient(#17191e,#0e0f12);border-bottom:1px solid #000;box-shadow:0 1px 0 #262a31 inset}
 .brand{font-family:var(--f-display);font-weight:700;font-size:19px;letter-spacing:.14em;text-transform:uppercase}
 .brand b{color:var(--ai);font-weight:700}
@@ -38,7 +38,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn.stop{background:linear-gradient(#4a1f1f,#2d1313);border-color:#7a3030}
 .btn:disabled{opacity:.45;cursor:default}
 
-.app{display:grid;grid-template-columns:minmax(300px,380px) 1fr;height:calc(100% - 52px)}
+.app{display:grid;grid-template-columns:minmax(300px,380px) 1fr;flex:1;min-height:0}
 .console{background:var(--console);border-right:1px solid #000;overflow-y:auto;padding:14px 14px 30px 14px;display:flex;flex-direction:column;gap:14px}
 .console > *{flex-shrink:0}
 .console h2{font-family:var(--f-display);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-dim);margin:0 0 6px;font-weight:600}
@@ -204,7 +204,7 @@ canvas.scr{display:block;width:100%;background:#0b1210;border:1px solid #000;bor
 .powerhint p{margin:0 0 12px;color:var(--ink-dim);line-height:1.45}
 
 @media (max-width:820px){
-  body{overflow:auto}
+  body{overflow:auto;display:block}
   .app{display:flex;flex-direction:column;height:auto}
   .console{border-right:0;border-bottom:1px solid #000;overflow:visible}
   .rackwrap{height:78vh}
@@ -511,3 +511,28 @@ canvas.bounce-c{width:100%;display:block}
 .tog.ai .dial{box-shadow:0 2px 4px #000a,0 0 0 2px var(--ai),0 0 14px 4px var(--ai-soft)}
 .tog.ai2 .dial{box-shadow:0 2px 4px #000a,0 0 0 2px #ffb03b,0 0 14px 4px #ffb03b44}
 .kgrid.seven{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center}
+
+/* session: undo, patches, recording, pop-over panels */
+[hidden]{display:none!important}
+.btn.ico{padding:7px 10px;font-size:14px;line-height:1}
+.btn.mini{padding:3px 7px;font-size:10px}
+.rdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e8453c;margin-right:6px}
+.btn.rec.on{background:linear-gradient(#6a1f1a,#3a100d);border-color:#e8453c}.btn.rec.on .rdot{animation:blink 1s infinite}
+.more{position:relative}.more>summary{list-style:none}.more>summary::-webkit-details-marker{display:none}
+.morebox{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:flex;flex-direction:column;gap:6px;min-width:170px;padding:10px;background:#14161b;border:1px solid var(--field-edge);border-radius:6px;box-shadow:0 18px 40px #000c}
+.morebox .btn{text-align:left}
+.pop{position:fixed;z-index:50;width:min(400px,calc(100vw - 16px));overflow:auto;background:#14161b;border:1px solid var(--field-edge);border-radius:6px;box-shadow:0 18px 50px #000d;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pop h3{font-family:var(--f-display);font-size:13px;letter-spacing:.08em;margin:0;font-weight:600}
+.pop p{margin:0;line-height:1.45}.hint{color:var(--ink-dim);font-size:12px}
+.poprow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pop input.txt{flex:1;min-width:0;background:var(--field);border:1px solid var(--field-edge);border-radius:4px;padding:7px 9px}
+.pop textarea.code{min-height:44px;font-family:var(--f-mono);font-size:11px}
+.pop audio{width:100%;height:34px;margin:6px 0}
+.poplist{display:flex;flex-direction:column;max-height:260px;overflow:auto}
+.prow{display:flex;gap:6px;align-items:center;border-bottom:1px solid #ffffff0d}
+.pname{flex:1;min-width:0;text-align:left;background:none;border:0;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.pname b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pname span{font-size:11px;color:var(--ink-dim)}.pname:hover b{color:var(--ai)}
+.toast button{margin-left:12px;background:none;border:0;border-bottom:1px solid var(--ai);color:var(--ai);cursor:pointer;padding:0;pointer-events:auto}
+/* cables step aside for the module under the pointer */
+#rack.peek #cables .cab{opacity:.13}#rack.peek #cables .cab.near{opacity:.8}#rack.peek.onknob #cables .cab.near{opacity:.32}
+.toast:not(.on) button{pointer-events:none}

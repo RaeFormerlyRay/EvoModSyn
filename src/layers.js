@@ -34,14 +34,24 @@ const Layers = (() => {
         for (const [k, d] of Object.entries(s.depths || {})) { if (m.params[k]) { m.params[k].modDepth = d; } }
         if (s.extra && m.setData) m.setData(JSON.parse(JSON.stringify(s.extra)));
         for (const k of s.locks || []) { const p = m.params[k]; if (p) { p.locked = true; p.setLock?.(true); } } // locked knobs stay locked in the copy
-        const d = s.data && JSON.parse(JSON.stringify(s.data));
-        if (d && m.kind === 'StepSeq') { m.pats = d.pats; m.cur = d.cur; m.song = d.song; m.songOn = d.songOn; m.next = null; m.ui?.renderAll(); }
-        if (d && (m.kind === 'Drums' || m.kind === 'SC808')) { m.pats = d.pats; m.cur = d.cur; m.song = d.song; m.songOn = d.songOn; m.mute = d.mute; if (d.lvl) m.lvl = d.lvl; m.next = null; m.ui?.renderGrid(); }
+        setData(m, { data: s.data });
       }
       for (const c of snap.cables) { E.connect(c.from, c.to, { color: c.color }); if (c.to.port[0] === '@') { const p = E.mods[c.to.mod]?.params[c.to.port.slice(1)]; if (p) E.setModDepth(c.to.mod, c.to.port.slice(1), p.modDepth); } }
     });
     if (L === E.V) { UI.syncCables(); UI.layout(); }
     UI.status(); paint();
+  }
+  // patterns, chains and mutes ({data}) and whatever else a module keeps ({extra})
+  function setData(m, x) {
+    if (!m || !x) return; if (x.extra && m.setData) m.setData(JSON.parse(JSON.stringify(x.extra)));
+    const d = x.data && JSON.parse(JSON.stringify(x.data)); if (!d) return;
+    if (m.kind === 'StepSeq') { m.pats = d.pats; m.cur = d.cur; m.song = d.song; m.songOn = d.songOn; m.next = null; m.ui?.renderAll(); }
+    if (m.kind === 'Drums' || m.kind === 'SC808') { m.pats = d.pats; m.cur = d.cur; m.song = d.song; m.songOn = d.songOn; m.mute = d.mute; if (d.lvl) m.lvl = d.lvl; m.next = null; m.ui?.renderGrid(); }
+  }
+  // put a layer's modules in the given order, in the engine and on screen
+  function reorder(L, ids) {
+    E.within(L, () => { const set = new Set(E.order), want = ids.filter(id => set.has(id)), rest = E.order.filter(id => !want.includes(id)); E.order = [...want, ...rest]; const lane = document.getElementById('lane' + L); for (const id of E.order) if (UI.modEls[id]) lane.append(UI.modEls[id]); });
+    UI.layout();
   }
   // copy the whole system in layer `from` into layer `to` (replacing what was there)
   function duplicate(from = 0, to = 1) {
@@ -99,5 +109,5 @@ const Layers = (() => {
   }, 120);
   E.on('view', paint); E.on('layersleep', paint); E.on('layercopy', paint);
   paint();
-  return { snapshot, load, clear, duplicate, crossfade, xpos, show, paint };
+  return { snapshot, load, clear, setData, reorder, duplicate, crossfade, xpos, show, paint };
 })();

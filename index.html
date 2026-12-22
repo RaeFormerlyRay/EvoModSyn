@@ -13,17 +13,25 @@
 <link rel="stylesheet" href="src/style.css">
 
 <header class="top">
-  <div class="brand">Patch<b>Mind</b><small>AI-performed modular</small></div>
+  <div class="brand">Patch<b>Mind</b></div>
   <button class="btn power" id="power">Power on</button>
   <span class="pill"><span class="led" id="runled"></span><span id="bpmread">126.0 BPM</span></span>
   <button class="btn tap" id="tapbpm" title="Tap four or more times in time to set the tempo">Tap</button>
-  <span class="pill" id="cpu">16 modules · 0 cables</span>
   <span class="sp"></span>
-  <select id="addmod" class="addsel" aria-label="Add a module"><option value="">+ Add module…</option></select>
+  <button class="btn ico" id="undo" aria-label="Undo" disabled>↶</button>
+  <button class="btn ico" id="redo" aria-label="Redo" disabled>↷</button>
+  <button class="btn" id="patches" data-pop>Patches</button>
+  <button class="btn rec" id="rec" data-pop title="Record the music to a WAV file"><i class="rdot"></i>Record</button>
+  <button class="btn" id="scenesbtn" data-pop title="Eight snapshots of the whole rack, and a morph between them">Scenes</button>
+  <button class="btn" id="keysbtn" data-pop title="Play with a MIDI keyboard or the computer keyboard">Keys</button>
+  <button class="btn primary" id="browse" title="Browse every module">+ Add module</button>
+  <select id="addmod" class="addsel" aria-label="Add a module" hidden><option value="">+ Add module…</option></select>
+  <details class="more" id="moremenu"><summary class="btn">More</summary><div class="morebox">
   <button class="btn" id="cabview" title="Change cable visibility">Cables 100%</button>
   <button class="btn" id="resetpatch" title="Load the starter patch">Starter patch</button>
   <button class="btn" id="clearpatch" title="Remove every cable">Clear cables</button>
   <button class="btn" id="resetknobs" title="Wipe the rack: stop the AI, remove added modules, clear every pattern, cable and Layer B, and turn every knob down">Reset all</button>
+  </div></details>
 </header>
 
 <main class="app">
@@ -126,6 +134,7 @@
     <span class="lmeters" aria-hidden="true"><i id="lma"></i><i id="lmb"></i></span>
     <button class="btn" type="button" id="splitab" aria-pressed="false" title="Show Layer A and Layer B side by side">Split A | B</button>
     <button class="btn" type="button" id="dupab" title="Duplicate the whole Layer A rack into Layer B">Copy A → B</button>
+    <span class="lnote" id="cpu">16 modules · 0 cables</span>
     <span class="lnote" id="lnote">Layer B is empty</span>
   </div>
   <div class="rackrow" id="rackrow">
@@ -204,6 +213,7 @@
 <script src="src/timeline.js"></script>
 <script src="src/mix.js"></script>
 <script src="src/layers.js"></script>
+<script src="src/session.js"></script>
 <script src="src/tutor.js"></script>
 <script src="src/nextstep.js"></script>
 <script src="src/main.js"></script>

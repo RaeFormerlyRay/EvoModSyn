@@ -34,7 +34,7 @@ const LoadMeter = (() => {
     el.title = `Page load ${Math.round(load * 100)}% · ${count()} modules. Click for the heaviest module.`;
   }
   const mount = () => {
-    const ref = document.getElementById('resetknobs'); if (!ref || document.getElementById('loadmeter')) return;
+    const ref = document.getElementById('undo'); if (!ref || document.getElementById('loadmeter')) return;
     el = document.createElement('button'); el.type = 'button'; el.id = 'loadmeter';
     el.onclick = () => {
       const s = suspect(), pc = Math.round(load * 100);
