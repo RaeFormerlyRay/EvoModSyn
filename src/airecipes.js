@@ -322,12 +322,13 @@
         else if (type === 'Helix') { a.push({ do: 'add', type: 'Helix', id }, ...ai.helixPatch(id, p, role === 'bass')); }
         else if (type === 'Facet') { a.push({ do: 'add', type: 'Facet', id }, ...ai.facetPatch(id, p, role, set)); }
         else if (type === 'Chameleon') { a.push({ do: 'add', type: 'Chameleon', id }, ...ai.chamPatch(id, p, role)); }
+        else if (ai.HWPATCH[type]) { a.push({ do: 'add', type, id }, ...ai.HWPATCH[type](id, p, role, set)); }
         else if (type === 'Chip') a.push(K(id, 'wave', pick(['P25', 'TRI'])), K(id, 'arp', 'OFF'), K(id, 'oct', 0), K(id, 'crush', 4));
         else if (type === 'Bodies') a.push(K(id, 'model', set || ai.bodyModel()), K(id, 'decay', 0.5), K(id, 'bright', 0.45));
         return { id, acts: a, type, set };
       };
       // bass: Sequencer B plays it, written in the genre's bass style
-      const bv = voice(gp(G.bass.v), 'bass');
+      const bv = voice(gp(ai.hwSpec(G.bass.v, 'bass', G)), 'bass');
       const bl = Theory.bassLine('verse', G.half, G) || bassLine(p, G.half);
       acts.push({ do: 'say', text: `Bass: ${bv.set ? (Samples.INFO[bv.set]?.label || bv.set) : bv.type} playing ${bl.idea}.` }, ...bv.acts,
         P('clock.CLK', 'seq2.CLK'), P('seq2.NOTE', `${bv.id}.NOTE`, 'Sequencer B plays the bass'),
@@ -336,7 +337,7 @@
       // chords: the Comper voices the song's chords on the genre's comping rhythm
       let chordsId = null, leadId = null;
       if (G.chords && rnd() < (G.chords.p ?? 1)) {
-        const cv = voice(gp(G.chords.v), 'chords'); chordsId = cv.id; const st = gp(G.chords.style), vc = gp(G.chords.voicing);
+        const cv = voice(gp(ai.hwSpec(G.chords.v, 'chords', G)), 'chords'); chordsId = cv.id; const st = gp(G.chords.style), vc = gp(G.chords.voicing);
         acts.push({ do: 'say', text: `Chords: a Comper playing ${vc.toLowerCase()} voicings in a ${st.toLowerCase()} rhythm on ${cv.set ? (Samples.INFO[cv.set]?.label || cv.set + ' tapes').toLowerCase() : cv.type}.` },
           { do: 'add', type: 'Comper', id: 'comp', why: 'a chord player that voices the chords' }, ...cv.acts,
           P('clock.CLK', 'comp.CLK'), P('comp.NOTE', `${cv.id}.NOTE`, 'the chord player plays the chord instrument'),
@@ -347,7 +348,7 @@
       }
       // lead: Sequencer A plays the melody in the genre's melodic style
       if (G.lead && rnd() < (G.lead.p ?? 1)) {
-        const lv = voice(gp(G.lead.v), 'lead'); leadId = lv.id; const ml = Theory.melodyLine('verse', { G, chaos: p.tr.chaos });
+        const lv = voice(gp(ai.hwSpec(G.lead.v, 'lead', G)), 'lead'); leadId = lv.id; const ml = Theory.melodyLine('verse', { G, chaos: p.tr.chaos });
         acts.push({ do: 'say', text: `Lead: ${lv.set ? (Samples.INFO[lv.set]?.label || lv.set) : lv.type}, ${ml.idea}.` }, ...lv.acts,
           P('clock.CLK', 'seq1.CLK'), P('seq1.NOTE', `${lv.id}.NOTE`, 'Sequencer A plays the lead'),
           K('seq1', 'scale', keyScale(p)), K('seq1', 'root', keyRoot(p)), K('seq1', 'oct', G.lead.oct ?? 3), K('seq1', 'gate', clamp(0.5 + rnd() * 0.35)), K('seq1', 'len', 16),
@@ -469,7 +470,7 @@
       const ag = agg(p), ch = cha(p), calm = p.tr.calm, g = p.genre, acts = [], room = 30 - E.order.length;
       if (room < 2) return acts;
       const bass = ['titan', 'acid'].find(ai.routed) || E.order.find(id => E.mods[id].kind === 'Titan' && ai.routed(id));
-      const leads = E.order.filter(id => ai.routed(id) && ['Analog', 'Chip', 'Bodies', 'Reel', 'LPG', 'Sampler', 'Helix', 'Facet', 'Chameleon'].includes(E.mods[id].kind) && id !== bass && !(E.mods[id].kind === 'Sampler' && ['bass', 'breaks', 'texture', 'fx'].includes(Samples.INFO[E.mods[id].params.bank.choice]?.family)));
+      const leads = E.order.filter(id => ai.routed(id) && ['Analog', 'Chip', 'Bodies', 'Reel', 'LPG', 'Sampler', 'Helix', 'Facet', 'Chameleon', 'Oddling', 'Marrow', 'Satchel'].includes(E.mods[id].kind) && id !== bass && !(E.mods[id].kind === 'Sampler' && ['bass', 'breaks', 'texture', 'fx'].includes(Samples.INFO[E.mods[id].params.bank.choice]?.family)));
       const lead = leads.length ? pick(leads) : null, drums = ai.routed('drums') ? 'drums' : null;
       const has = t => E.order.some(id => E.mods[id].kind === t && E.cables.some(c => c.from.mod === id));
       const I = (into, type, set, why, port) => ({ do: 'insert', into, port, type, set, why });
@@ -562,7 +563,7 @@
       const calm = p.tr.calm, ag = agg(p);
       let lg = used('Logic'), lgC = false, lgDrums = !!(lg && E.findCable('drums', 'TRIG')?.from.mod === lg);
       // knobs this pack drops a 0/1 or stepped level on, one each (modTargets() does not know about this plan yet)
-      const taken = new Set(), knobFor = (not) => { const k = ai.modTargets().filter(([m, kk]) => !taken.has(m + '.' + kk) && !(not && not.test(m))).sort(() => rnd() - 0.5)[0]; if (k) taken.add(k[0] + '.' + k[1]); return k; };
+      const taken = new Set(), knobFor = () => { const k = ai.modTargets().filter(([m, kk]) => !taken.has(m + '.' + kk)).sort(() => rnd() - 0.5)[0]; if (k) taken.add(k[0] + '.' + k[1]); return k; };
       // 1. LOGIC: two rhythms in, a third out
       if (want.has('Logic') && !lg && ai.drumsOn() && room() >= 1) {
         lg = E.newId('logic');
@@ -593,7 +594,7 @@
       // 1c. COUNT: counts bars into phrases; STEP climbs across the phrase on a knob, DIV realigns the mask
       let cnt = used('Count');
       if (want.has('Count') && !cnt && room() >= 1) {
-        cnt = E.newId('count'); const k = knobFor(/^cmp|^count|^flip/);
+        cnt = E.newId('count'); const k = knobFor();
         acts.push({ do: 'say', text: `Count: it counts bars into 4-bar phrases${k ? `, and its staircase raises ${E.mods[k[0]].name} ${E.mods[k[0]].params[k[1]].label} one step per bar` : ''}. Each section sets the phrase length.` },
           { do: 'add', type: 'Count', id: cnt, why: 'a bar counter: phrases, steps and divisions' }, P('clock.BAR', `${cnt}.CLK`, 'one count per bar'), K(cnt, 'n', '4', 'four-bar phrases'));
         if (k) acts.push({ do: 'mod', from: `${cnt}.STEP`, to: `${k[0]}.${k[1]}`, depth: ai.safeDepth(k[0], k[1], k[2]), why: 'a stepped rise across each phrase' });
@@ -601,7 +602,7 @@
       }
       // 1d. FLIP: one channel alternates every bar, the other every phrase; each flips a knob
       if (want.has('Flip') && !used('Flip') && room() >= 1) {
-        const fl = E.newId('flip'), k1 = knobFor(/^cmp|^count|^flip/), k2 = cnt ? knobFor(/^cmp|^count|^flip/) : null;
+        const fl = E.newId('flip'), k1 = knobFor(), k2 = cnt ? knobFor() : null;
         if (k1 || k2) {
           acts.push({ do: 'say', text: `Flip: a toggle that alternates every bar${cnt ? ' and another that alternates every phrase' : ''}, each switching a knob back and forth${k1 ? ` (${E.mods[k1[0]].name} ${E.mods[k1[0]].params[k1[1]].label})` : ''}.` },
             { do: 'add', type: 'Flip', id: fl, why: 'flip-flops: on one bar, off the next' }, K(fl, 'mode1', 'TOGGLE'), K(fl, 'mode2', 'TOGGLE'), P('clock.BAR', `${fl}.CLK1`, 'flips every bar'));
@@ -631,7 +632,7 @@
         }
         const tg = [lgC && `${lg}.C`, E.mods.prime && ai.freeIn('prime.NEXT') && 'prime.NEXT', ...E.order.filter(id => E.mods[id].kind === 'Stutter' && ai.freeIn(id + '.TRIG')).map(id => id + '.TRIG'),
           E.mods.grains && ai.freeIn('grains.TRIG') && 'grains.TRIG', E.mods.slope && ai.freeIn('slope.TRIG') && 'slope.TRIG'].filter(Boolean);
-        const knob = knobFor(/^cmp|^count|^flip/);
+        const knob = knobFor();
         if (src && (tg.length || knob)) {
           const cmp = E.newId('cmp'), lvl = 0.15 + rnd() * 0.25, to = tg[0];
           const what = !to ? '' : to.endsWith('.C') ? 'Logic\'s third input' : to === 'prime.NEXT' ? 'the rhythm generator, stepping it to the next base rhythm' : E.mods[to.split('.')[0]].name;

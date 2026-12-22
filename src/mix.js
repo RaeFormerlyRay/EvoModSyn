@@ -32,6 +32,10 @@ const Mix = (() => {
     if (k === 'Geiger') return 'fx';
     if (k === 'Grains') return 'texture';
     if (k === 'Titan') return 'bass';
+    if (k === 'Brick') return E.order.some(x => (E.mods[x].kind === 'Drums' || E.mods[x].kind === 'SC808') && E.cables.some(c => c.from.mod === x)) ? 'perc' : 'drums';
+    if (k === 'Knuckle') return 'perc';
+    if (k === 'Murmur') return 'texture';
+    if (!E.findCable(id, 'NOTE') && { Fathom: 1, Undertow: 1, Satchel: 1 }[k]) return k === 'Fathom' ? 'lead' : 'arp'; // they play themselves from the clock
     if (k === 'CDJ') return m.decks?.some(d => d.playing && d.track?.user) ? 'lead' : 'texture'; // your own track sits up front; a rack sample sits behind
     if (k === 'Sampler') { const fam = Samples.INFO[m.params.bank.choice]?.family; if (fam === 'texture') return 'texture'; if (fam === 'fx') return 'fx'; if (fam === 'breaks') return 'arp'; }
     if (m.ins.NOTE) {

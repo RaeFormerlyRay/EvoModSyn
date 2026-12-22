@@ -34,6 +34,8 @@ const Catalog = (() => {
     Dial: D(SEQ, 'A clock face of up to eight chords that leads the harmony of the whole rack', 0.2, ['Mantle', 'Comper', 'Weave'], 'chords harmony'),
     Keys: D(SEQ, 'Your own playing, from a MIDI keyboard or the computer keys', 0.1, ['Analog', 'Reel', 'Facet'], 'play live midi'),
     // ---- drums
+    Brick: D(DRUM, 'Eight-track sample groovebox: locks on every step, trig conditions and a break cut into slices', 1.2, ['Heat', 'Smudge', 'Fathom'], 'drums breaks house rap sampler groovebox', {
+      'Dusty': { cut: 0.42, comp: 0.5, dfb: 0.3 }, 'Dub it out': { cut: 0.45, dtime: '1/8.', dfb: 0.7, rsize: 0.7 }, 'Tight': { cut: 0.5, comp: 0.25, dfb: 0.15, rsize: 0.15 } }),
     Drums: D(DRUM, 'Ten-piece drum machine with twelve kits, eight patterns and an output for each drum', 1, ['Heat', 'Pump', 'Flourish'], 'drums rhythm core', {
       'Tight': { decay: 0.2, drive: 0.15, accent: 0.6 }, 'Long and heavy': { tune: 0.3, decay: 0.75, drive: 0.4, accent: 0.6 }, 'Crushed': { tune: 0.5, decay: 0.45, drive: 0.85 } }),
     SC808: D(DRUM, 'The TR-808, circuit by circuit: long kicks, congas, claps and hats', 1.6, ['Heat', 'Kiln', 'Terrain'], 'drums house rap electro', {
@@ -62,6 +64,20 @@ const Catalog = (() => {
       'Woody pluck': { env: 'PLUCK', fm: 0.2, timbre: 0.25, tone: 0.45, decay: 0.3 }, 'Slow drone': { env: 'DRONE', fm: 0.3, timbre: 0.35, tone: 0.3, oct: '-1' }, 'Snarl': { env: 'GATE', fm: 0.6, timbre: 0.6, sym: 0.7, tone: 0.55, oct: '-1' } }),
     Facet: D(VOICE, 'Four-operator FM kept to whole-number ratios, so it is warm rather than metallic', 1.5, ['StepSeq', 'Comper', 'Ensemble'], 'bass pluck brass keys', {
       'Solid bass': { patch: 'BASS', oct: '-1', bright: 0.4 }, 'Soft brass': { patch: 'BRASS', atk: 0.4, bright: 0.45, rel: 0.5 }, 'Drawbars': { patch: 'ORGAN', bright: 0.4, sus: 0.9 } }),
+    Fathom: D(VOICE, 'Four-track FM groovebox with a screen: every step can hold its own sound', 2.2, ['Brick', 'Dusk', 'Phaser'], 'fm groovebox techno electro ambient bass keys', {
+      'Keys and bass': { kit: 'KEYS + BASS', bright: 0.45 }, 'Slow pads': { kit: 'AMBIENT', bright: 0.35, dtime: '1/4.', dfb: 0.6, rsize: 0.8 }, 'Electro': { kit: 'ELECTRO', bright: 0.6, drive: 0.3 } }),
+    Knuckle: D(VOICE, 'Analog percussion synth: eight steps of pitch and velocity that bend as they land', 0.7, ['Heat', 'Halls', 'Brick'], 'percussion techno analog drums', {
+      'Low thud': { f1: 0.15, f2: 0.2, e1: 0.75, pdec: 0.3, cut: 0.35, adec: 0.4 }, 'Metal shop': { fm: 0.5, noise: 0.3, cut: 0.6, res: 0.4, adec: 0.35, drive: 0.5 }, 'Rubber line': { fm: 0.1, noise: 0, cut: 0.45, res: 0.45, adec: 0.5 } }),
+    Undertow: D(VOICE, 'Two oscillators and their subharmonics, played by four rhythms of different lengths', 1, ['Halls', 'Ensemble', 'Kiln'], 'polyrhythm bass drone generative analog', {
+      'Three against four': { r1: '3', r2: '4', r3: '5', cut: 0.45, adec: 0.45 }, 'Low organ': { wave: 'SQUARE', oct: '-1', cut: 0.35, aatk: 0.4, adec: 0.75 }, 'Slow machine': { r1: '8', r2: '6', r3: '16', adec: 0.7, rev: 0.4 } }),
+    Murmur: D(VOICE, 'Eight drone voices that press on each other in pairs, through a double delay', 1.6, ['Kiln', 'Halls', 'Orbit'], 'drone ambient noise experimental organism', {
+      'Breathing chord': { play: 'SONG', h1: 0.45, h2: 0.3, tone: 0.5, dist: 0.1 }, 'Dark weather': { h1: 0.6, h2: 0.4, m1: 0.5, m2: 0.45, tone: 0.4, dist: 0.45, dfb: 0.6 }, 'Slow tide': { h1: 0.5, h2: 0.2, fa: 0.1, fb: 0.15, dt1: 0.8, dt2: 0.9, dmix: 0.5 } }),
+    Oddling: D(VOICE, 'Digital oscillator with twelve characters, a warm filter, a cycling envelope and a matrix', 1, ['StepSeq', 'Phaser', 'Dusk'], 'lead bass digital experimental hybrid', {
+      'Talking bass': { type: 'FORMANT', oct: '-1', cut: 0.45, dec: 0.4 }, 'Wide pad': { type: 'SUPER', atk: 0.6, dec: 0.7, sus: 0.8, cut: 0.5, cho: 0.5 }, 'Plucked': { type: 'KARPLUS', wave: 0.35, timb: 0.3, cut: 0.6 } }),
+    Marrow: D(VOICE, 'Eight-voice polysynth that morphs through wave lists and bends them with mutants', 1.8, ['Comper', 'Ensemble', 'Petri'], 'pad chords lead wavetable poly', {
+      'Voices in fog': { set: 'VOX', atk: 0.6, sus: 0.8, rel: 0.65, cut: 0.5, rev: 0.4 }, 'Reed organ': { set: 'REEDS', mt1: 'WAVESTACK', cut: 0.6, sus: 0.9 }, 'Hard bass': { set: 'GRIT', mt1: 'OSC SYNC', oct: '-1', cut: 0.45, warm: 0.5 } }),
+    Satchel: D(VOICE, 'Pocket studio: eight synth engines, toys that play themselves and a four-track tape', 1.1, ['Cassette', 'Dusk', 'Drums'], 'lofi melody toy tape pop', {
+      'Tumbling strings': { eng: 'STRING', toy: 'TOMBOLA', spin: 0.3, fx: 'SPRING', mix: 0.35 }, 'Little tune': { eng: 'PULSE', toy: 'ENDLESS', trate: '1/8', fx: 'DELAY' }, 'Half-speed tape': { eng: 'SWARM', tape: '×0.5', fx: 'PHONE', mix: 0.3 } }),
     Mantle: D(VOICE, 'A slow drone of several detuned voices that follows the chords', 1.2, ['Dial', 'Halls', 'Kiln'], 'drone ambient pad', {
       'Low bed': { voicing: 'OPEN', oct: '2', color: 0.3, beat: 0.35, tone: 0.3, air: 0.1, sub: 0.5 }, 'Breathing chord': { voicing: 'NINTH', oct: '3', breath: 0.7, drift: 0.4, tone: 0.5, spread: 0.8 } }),
     Chameleon: D(VOICE, 'Eight synth engines in one voice, all shaped by the same three knobs', 1.1, ['StepSeq', 'Weave', 'Phaser'], 'lead chord versatile', {
@@ -77,6 +93,12 @@ const Catalog = (() => {
     Treadle: D(FILT, 'A filter pumped by a rhythm pattern, or by the kick', 0.6, ['Mantle', 'Reel', 'Drums'], 'filter rhythm pump', { 'Eighth-note pump': { mode: 'FILTER', type: 'LP', base: 0.3, depth: 0.6, attack: 0.1, decay: 0.4, mix: 1 } }),
     Vowel: D(FILT, 'Makes any sound talk by moving between vowels', 0.5, ['Titan', 'Orbit'], 'filter voice', { 'Soft ah': { vowel: 0, res: 0.35, drive: 0.2, mix: 0.6 }, 'Talking bass': { vowel: 0.5, res: 0.6, drive: 0.5, mix: 0.85, shift: 0.4 } }),
     // ---- effects
+    Petri: D(FX_, 'Granular looper that grows clouds, patterns and glitches from what you play', 1.6, ['Marrow', 'Reel', 'Oddling'], 'granular ambient glitch looper', {
+      'Slow cloud': { algo: 'HAZE', act: 0.5, space: 0.6, room: 'AMBIENT', mix: 0.5 }, 'Little machines': { algo: 'SEQ', act: 0.6, time: '1/8', mix: 0.45 }, 'Stutter': { algo: 'INTERRUPT', act: 0.55, mix: 0.6 } }),
+    Dusk: D(FX_, 'Reverb, delay and micro-looper on one slow clock you can drop', 1, ['Fathom', 'Reel', 'Satchel'], 'ambient lofi reverb looper', {
+      'Worn halo': { wmode: 'REVERB', clk: '16k', mix: 0.45, tone: 0.5 }, 'Slipping': { wmode: 'SLIP', wtime: 0.6, clk: '24k', mix: 0.5 }, 'Stretched': { lmode: 'STRETCH', lon: 'LOOP', llev: 0.6, clk: '12k' } }),
+    Smudge: D(FX_, 'Two performance effects in a row, and pads that grab the bars you just heard', 1, ['Brick', 'Drums', 'Sampler'], 'lofi rap performance sampler', {
+      'Old record': { a: 'VINYL SIM', a1: 0.45, b: 'COMPRESSOR', b1: 0.4, mix: 0.8 }, 'Tape and echo': { a: 'CASSETTE', a1: 0.4, b: 'TAPE ECHO', b1: 0.45, mix: 0.7 }, 'Chopped': { a: 'FILTER+DRV', a1: 0.5, b: 'SLICER', b1: 0.5, mix: 0.7 } }),
     Halls: D(FX_, 'Reverb with eight spaces from a small room to a cathedral, plus shimmer', 2, ['Reel', 'Bodies', 'Mantle'], 'reverb space ambient', {
       'Small room': { type: 'ROOM', mix: 0.25, decay: 0.3, damp: 0.5 }, 'Wide plate': { type: 'PLATE', mix: 0.3, decay: 0.5, damp: 0.4, width: 0.8 }, 'Slow bloom': { type: 'BLOOM', mix: 0.5, decay: 0.8, damp: 0.6, tone: 0.45, locut: 0.4 }, 'Gated': { type: 'GATED', mix: 0.4, decay: 0.35 } }),
     Echoes: D(FX_, 'Delay: tape, digital, ping-pong, multi-tap or a cloud', 1, ['Analog', 'Weave', 'Helix'], 'delay space dub', {

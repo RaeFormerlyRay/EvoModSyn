@@ -15,6 +15,10 @@ const SoundRules = (() => {
     Chameleon: m => c(m, 'engine') === 'FM' && c(m, 'env') === 'PLUCK' && n(m, 'harm') > 0.55 && n(m, 'timbre') > 0.35 && n(m, 'decay') > 0.4 ? ['timbre', 0.25, 'less FM: it was turning into a bell'] : null,
     Facet: m => n(m, 'bright') > 0.7 && n(m, 'sus') < 0.3 && n(m, 'd1') > 0.55 && m.params.oct.value >= 3 ? ['bright', 0.45, 'a bright, high FM pluck rings like a bell'] : null,
     Vellum: m => c(m, 'engine') === 'FM' && n(m, 'pitch') > 0.7 && n(m, 'decay') > 0.6 ? ['decay', 0.4, 'a short snare, not a bell'] : null,
+    Oddling: m => ['2-OP FM', 'KARPLUS', 'HARMO'].includes(c(m, 'type')) && n(m, 'timb') > 0.6 && n(m, 'sus') < 0.4 && m.params.oct.value >= 3 ? ['timb', 0.35, 'softer: a bright, high pluck rings like a bell'] : null,
+    Satchel: m => c(m, 'eng') === 'STRING' && n(m, 'c1') > 0.8 && m.params.oct.value >= 3 ? ['c1', 0.45, 'softer: a bright, high string rings like a bell'] : null,
+    Marrow: m => n(m, 'ring') > 0.5 && n(m, 'sus') < 0.4 ? ['ring', 0.2, 'less ring modulation: struck, it rings like a bell'] : null,
+    Smudge: m => (c(m, 'a') === 'RESONATOR' && n(m, 'a2') > 0.75) ? ['a2', 0.5, 'a shorter resonance, so it does not ring like a bell'] : (c(m, 'b') === 'RESONATOR' && n(m, 'b2') > 0.75) ? ['b2', 0.5, 'a shorter resonance, so it does not ring like a bell'] : null,
     VCFQ: m => n(m, 'q') > 0.88 && n(m, 'freq') > 0.55 ? ['q', 0.6, 'a resonance that high whistles'] : null,
     Analog: m => n(m, 'res') > 0.85 && n(m, 'cutoff') > 0.7 ? ['res', 0.5, 'a resonant peak this high screams'] : null,
     Bode: m => c(m, 'mode') === 'RING' && n(m, 'mix') > 0.5 && Math.abs(n(m, 'shift') - 0.5) > 0.2 ? ['mix', 0.3, 'ring modulation this strong turns notes into bells'] : null
@@ -40,7 +44,7 @@ const SoundRules = (() => {
     return out;
   }
   // sources that reach a mixer without passing through any effect
-  const SOURCES = new Set(['Analog', 'Titan', 'Chip', 'Bodies', 'Reel', 'Sampler', 'Helix', 'Facet', 'Mantle', 'Chameleon', 'Cubit', 'Tangle', 'Drums', 'SC808', 'Vellum']);
+  const SOURCES = new Set(['Analog', 'Titan', 'Chip', 'Bodies', 'Reel', 'Sampler', 'Helix', 'Facet', 'Mantle', 'Chameleon', 'Cubit', 'Tangle', 'Drums', 'SC808', 'Vellum', 'Fathom', 'Brick', 'Knuckle', 'Undertow', 'Murmur', 'Oddling', 'Marrow', 'Satchel']);
   const dry = E => E.cables.filter(x => E.mods[x.to.mod]?.kind === 'Mixer' && SOURCES.has(E.mods[x.from.mod]?.kind)).map(x => x.from.mod);
   return { NEVER, cowbell, banned, instead, check, dry, SOURCES };
 })();

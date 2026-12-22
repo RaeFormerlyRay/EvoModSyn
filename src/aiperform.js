@@ -287,7 +287,7 @@
           A.log('sys', `— <b>${esc(s.name)}</b> (energy target ${Math.round(s.energy * 100)}%) —`);
           const key = s.name.toLowerCase().replace(/[^a-z]/g, '');
           const role808 = Object.keys(LOGIC_ROLE).find(k => key.includes(k)) || (s.energy > 0.75 ? 'drop' : s.energy < 0.4 ? 'break' : 'verse');
-          const scripted = [...(s.acts && s.acts.length ? s.acts : (SECTION_MOVES[Object.keys(SECTION_MOVES).find(k => key.includes(k))] || (() => []))()), ...logicShift(role808, s.name), ...sc808Shift(role808, s.name)];
+          const scripted = [...(s.acts && s.acts.length ? s.acts : (SECTION_MOVES[Object.keys(SECTION_MOVES).find(k => key.includes(k))] || (() => []))()), ...logicShift(role808, s.name), ...sc808Shift(role808, s.name), ...ai.hwShift(role808)];
           A.think(A.stateName, `Entering ${s.name}. Aiming for ${Math.round(s.energy * 100)}% energy.`);
           await runAll(scripted);
           continue;
