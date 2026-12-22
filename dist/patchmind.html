@@ -11993,6 +11993,9 @@ const AI = (() => {
   const leadOf = () => { const c = E.cablesFrom('seq1', 'NOTE').find(c => routed(c.to.mod)); return c ? c.to.mod : null; };
   // the mixer channel a module ends up on (through its effects)
   const chanOf = id => { let cur = { mod: id, port: 'OUT' }; for (let k = 0; k < 7; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && c.to.port[0] !== '@'); if (!c) return null; if (E.mods[c.to.mod]?.kind === 'Mixer') return [c.to.mod, +c.to.port.slice(2)]; cur = { mod: c.to.mod, port: 'OUT' }; } return null; };
+  // a voice whose effect chain already holds a Strata does not get a second bank
+  const bankSources = () => spoolsSources().filter(id => { let cur = id; for (let i = 0; i < 6; i++) { const c = E.cablesFrom(cur).find(c => E.mods[c.to.mod] && isFx(c.to.mod)); if (!c) return true; if (E.mods[c.to.mod].kind === 'Strata') return false; cur = c.to.mod; } return true; });
+  const kilnSources = () => spoolsSources().filter(id => { let cur = id; for (let i = 0; i < 6; i++) { const c = E.cablesFrom(cur).find(c => E.mods[c.to.mod] && isFx(c.to.mod)); if (!c) return true; if (E.mods[c.to.mod].kind === 'Kiln') return false; cur = c.to.mod; } return true; });
   const spoolsSources = () => E.order.filter(id => [...VOICE_KINDS, 'Sampler', 'Helix', 'Facet'].includes(E.mods[id]?.kind) && routed(id) && id !== 'acid' && id !== 'titan');
   const lpgTargets = () => ['reel', 'bodies', 'chip', 'lead'].filter(v => E.mods[v] && E.findCable(v, 'NOTE') && E.cables.some(c => c.from.mod === v && c.from.port === 'OUT' && E.mods[c.to.mod]?.kind === 'Mixer'));
   // knobs worth modulating on parts you can hear: [module, knob, subtle depth, dramatic depth]
