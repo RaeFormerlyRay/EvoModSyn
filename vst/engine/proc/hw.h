@@ -153,6 +153,8 @@ struct Fields {
 // ---------------------------------------------------------------- a core and the processor that runs it
 struct Core {
   virtual ~Core() = default;
+  float junk[Q] = {0};  // where a missing control output goes
+  float* cvAt(std::vector<float*>* cv, size_t k) { return cv && k < cv->size() ? (*cv)[k] : junk; }
   virtual void set(const J& o) = 0;
   virtual void on(const J&) {}
   virtual void render(float* oL, float* oR, int a, int c, const float* iL, const float* iR, const float* kL, std::vector<float*>* cv) = 0;
