@@ -303,7 +303,7 @@
     if (el) setTimeout(() => el.classList.remove('ai'), 1200);
   }
   const FXK = new Set(Object.keys(FX.TYPES)), MODK = new Set(Object.keys(LFO.TYPES)), LOGK = new Set(['Logic', 'Edge', 'Compare', 'Flip', 'Count', 'Timing']);
-  const isFx = id => FXK.has(E.mods[id]?.kind) || ['Strata', 'Treadle', 'Kiln', 'Petri', 'Dusk', 'Smudge'].includes(E.mods[id]?.kind);
+  const isFx = id => FXK.has(E.mods[id]?.kind) || ['Strata', 'Treadle', 'Kiln', 'Molt', 'Petri', 'Dusk', 'Smudge'].includes(E.mods[id]?.kind);
   function freeChannel() { for (let i = 1; i <= 8; i++) if (!E.findCable('mixer', 'IN' + i)) return i; return 8; }
   const patIx = v => typeof v === 'number' ? (v >= 0 && v < 8 ? v | 0 : -1) : 'ABCDEFGH'.indexOf(String(v || '').toUpperCase().trim());
   const kindIs = (id, ...k) => k.includes(E.mods[id]?.kind);
