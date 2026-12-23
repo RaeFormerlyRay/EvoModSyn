@@ -94,6 +94,20 @@ function painter() { // runs in the page
   D.halftone = (g, w, i, a) => { for (let y = 0; y < 20; y++) for (let x = 0; x < w / 11 + 1; x++) { const X = x * 11 + (y % 2 ? 5.5 : 0), Y = 178 + y * 11, v = .5 + .5 * Math.sin(X * .016 + Y * .02) * Math.sin(Y * .03 - X * .008); g.fillStyle = i; disc(g, X, Y, 5.4 * v * (Y - 160) / 230, .6); } };
   D.grooves = (g, w, i, a) => { for (const x of w > 700 ? [w * .25, w * .75] : [w / 2]) { g.strokeStyle = i; for (let k = 0; k < 34; k++) ring(g, x, 200, 40 + k * 5.4, k % 8 ? .7 : 1.6, .22); g.strokeStyle = a; ring(g, x, 200, 34, 3, .7); } };
   D.duet = (g, w, i, a) => { for (let k = 0; k < 7; k++) { g.strokeStyle = i; line(g, fn(160, u => [u * w, 282 + k * 5 - 15 + 48 * Math.sin(u * 9)]), 1.2, .45); g.strokeStyle = a; line(g, fn(160, u => [u * w, 282 + k * 5 - 15 - 48 * Math.sin(u * 9)]), 1.2, .55); } };
+  D.danse = (g, w, i, a, r) => { // a frieze of skeletons hand in hand, red optics for eyes, over a warning stripe
+    const x0 = 208, L = w - 350, z = .54, W = L / z, n = Math.round(W / 62), c = W / n, y = 0; g.lineCap = 'round'; let hand = null; // small, in the clear strip between the jacks
+    const q = g.createLinearGradient(0, 190, 0, H); q.addColorStop(0, a + '00'); q.addColorStop(.75, a + '66'); q.addColorStop(1, a + '22'); g.globalAlpha = 1; g.fillStyle = q; g.fillRect(0, 190, w, H - 190);
+    g.save(); g.translate(x0, H - 18); g.scale(z, z);
+    for (let k = 0; k < n; k++) {
+      const x = c * (k + .5), l = (r() - .5) * 16, up = r() * 14, hip = [x, y - 44 - up * .4], nk = [x + l, y - 84 - up * .4]; g.strokeStyle = g.fillStyle = i;
+      line(g, [hip, nk], 3, .85); for (let j = 0; j < 4; j++) line(g, [[nk[0] - 9, nk[1] + 7 + j * 5.5], [nk[0], nk[1] + 5 + j * 5.5], [nk[0] + 9, nk[1] + 7 + j * 5.5]], 1.7, .85);
+      for (const s of [-1, 1]) { const kn = [x + s * (9 + r() * 9), y - 22 - r() * 12]; line(g, [hip, kn, [kn[0] + (r() - .5) * 16, y - r() * 8]], 2.6, .85); }
+      const el = [x - c * .27, nk[1] + 14 - r() * 18], lh = hand || [0, nk[1] + 6]; line(g, [[nk[0] - 7, nk[1] + 3], el, lh], 2.4, .85); hand = [c * (k + 1), nk[1] - 4 + r() * 22]; line(g, [[nk[0] + 7, nk[1] + 3], [x + c * .27, nk[1] + 14 - r() * 18], hand], 2.4, .85);
+      const h = [nk[0] + l * .3, nk[1] - 13]; disc(g, h[0], h[1], 9, .9); g.globalAlpha = .9; g.fillRect(h[0] - 5, h[1] + 5, 10, 8); g.fillStyle = '#120808'; disc(g, h[0], h[1], 5.6, .95); g.fillStyle = a; for (let j = 0; j < 4; j++) disc(g, h[0] + (r() - .5) * 8, h[1] + (r() - .5) * 7, 1.9, 1);
+    }
+    g.restore();
+    g.fillStyle = a; g.globalAlpha = .7; for (let x = -20; x < w; x += 26) { g.beginPath(); g.moveTo(x, H - 4); g.lineTo(x + 8, H - 12); g.lineTo(x + 21, H - 12); g.lineTo(x + 13, H - 4); g.fill(); }
+  };
 
   window.paint = (key, w) => {
     const [bg, ink, acc, art, , fin] = Panels.F[key], c = document.createElement('canvas'), S = 2; c.width = w * S; c.height = H * S; const g = c.getContext('2d', { willReadFrequently: true }), r = rng(key); g.scale(S, S);
@@ -119,7 +133,7 @@ function painter() { // runs in the page
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1500, height: 900 } }); p.on('pageerror', e => console.log(e.message));
   try {
     await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => typeof Catalog !== 'undefined' && Engine.cables.length > 0); await p.evaluate(painter);
-    const sizes = await p.evaluate(async () => { await Promise.all(['17px "VT323"', '14px "Special Elite"', '700 15px "Cinzel"'].map(f => document.fonts.load(f))); const o = {}; for (const id of Engine.order) { const m = Engine.mods[id], k = Panels.key(m); if (k) o[k] = Math.max(o[k] || 0, m.width); } for (const T of Object.keys(Mods.TYPES)) { const id = UI.createModule(T), m = Engine.mods[id], k = Panels.key(m); if (k) o[k] = Math.max(o[k] || 0, m.width); UI.removeModule(id, true); } return o; });
+    const sizes = await p.evaluate(async () => { await Promise.all(['17px "VT323"', '14px "Special Elite"', '700 15px "Cinzel"', '23px "Pirata One"'].map(f => document.fonts.load(f))); const o = {}; for (const id of Engine.order) { const m = Engine.mods[id], k = Panels.key(m); if (k) o[k] = Math.max(o[k] || 0, m.width); } for (const T of Object.keys(Mods.TYPES)) { const id = UI.createModule(T), m = Engine.mods[id], k = Panels.key(m); if (k) o[k] = Math.max(o[k] || 0, m.width); UI.removeModule(id, true); } return o; });
     for (const k of await p.evaluate(() => Object.keys(Panels.F))) { if (only.length && !only.includes(k)) continue; if (!sizes[k]) { console.log('no module wears', k); continue; } const u = await p.evaluate(([k, w]) => paint(k, w), [k, sizes[k]]); fs.writeFileSync(path.join(OUT, k + '.webp'), Buffer.from(u.split(',')[1], 'base64')); }
   } finally { await b.close(); srv.close(); }
 })();

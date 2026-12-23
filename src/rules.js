@@ -56,7 +56,7 @@ const SoundRules = (() => {
     return out;
   }
   // sources that reach a mixer without passing through any effect
-  const SOURCES = new Set(['Analog', 'Titan', 'Chip', 'Bodies', 'Reel', 'Sampler', 'Helix', 'Facet', 'Mantle', 'Chameleon', 'Cubit', 'Tangle', 'Drums', 'SC808', 'Vellum', 'Fathom', 'Brick', 'Knuckle', 'Undertow', 'Murmur', 'Oddling', 'Marrow', 'Satchel']);
+  const SOURCES = new Set(['Analog', 'Titan', 'Chip', 'Bodies', 'Reel', 'Sampler', 'Helix', 'Facet', 'Mantle', 'Chameleon', 'Cubit', 'Tangle', 'Drums', 'SC808', 'Vellum', 'Fathom', 'Brick', 'Knuckle', 'Undertow', 'Murmur', 'Oddling', 'Marrow', 'Satchel', 'Totentanz']);
   const dry = E => E.cables.filter(x => E.mods[x.to.mod]?.kind === 'Mixer' && SOURCES.has(E.mods[x.from.mod]?.kind)).map(x => x.from.mod);
   return { NEVER, LOGIC, logicDrums, cowbell, banned, instead, check, dry, SOURCES };
 })();
