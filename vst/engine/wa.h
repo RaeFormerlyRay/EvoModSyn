@@ -20,6 +20,7 @@
 #include <vector>
 
 namespace wa {
+struct J;
 
 constexpr int Q = 128;          // the longest piece rendered at once (the browser's render quantum)
 constexpr int MAXCH = 32;
@@ -133,7 +134,7 @@ struct Node {
   virtual void stop(double when) { (void)when; }
   virtual bool finished() const { return false; }
   virtual bool active(int n) const { (void)n; return true; }  // false: a source not started yet (its params wait, as in Chromium)
-  virtual void message(const std::string& json) { (void)json; }
+  virtual void message(const std::string& json, const std::shared_ptr<const J>& parsed) { (void)json; (void)parsed; }
   // outputs that sound of their own accord: a source, or a node with a tail
   virtual bool producesWithoutInput() const { return isSource; }
 };
@@ -146,6 +147,8 @@ struct WorkletProc {
   // inputs[i] / outputs[i] are buses; params by the order of the node's descriptors. Return false to end.
   virtual bool process(std::vector<Bus>& in, std::vector<Bus>& out, Param** params, int n) = 0;
   virtual void message(const std::string& json) { (void)json; }
+  // the same message already parsed on the message thread (Float32Arrays decoded); return false to get the text instead
+  virtual bool message(const std::shared_ptr<const J>&) { return false; }
   void post(const std::string& json);  // to the page (port.onmessage)
 };
 using ProcFactory = std::function<WorkletProc*(const std::string& optionsJson, double sampleRate)>;
@@ -204,7 +207,7 @@ struct Context {
   Node* destination = nullptr;
   std::vector<Node*> nodes;            // audio thread's list (for pullAlways and collection)
   std::unordered_map<int, Node*> ids;  // message thread's map
-  Spsc<std::vector<Op>> ops{1024};
+  Spsc<std::vector<Op>> ops{1024}, spent{1024};  // spent: batches the audio thread is done with, freed by service()
   Spsc<Node> deadQ{65536};
   Spsc<Notice> noticeQ{65536};
   std::vector<Notice> notices;

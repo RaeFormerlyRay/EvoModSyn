@@ -112,6 +112,44 @@ struct Space {
 // a list of voices with stealing: a free one, or the oldest
 template <class V> V& pick(std::vector<V>& vs) { V* b = &vs[0]; for (auto& v : vs) { if (!v.on) return v; if (v.age < b->age) b = &v; } return *b; }
 
+// ---------------------------------------------------------------- records with named fields (the cores' sound objects)
+// A JavaScript object such as a track's sound: numbers by key, NAN where the key is missing (undefined), strings as a
+// number that is equal for equal strings and true unless empty. An array value [a, b] fills key and key_1.
+inline bool truthy(double x) { return x == x && x != 0; }
+inline double jval(const J& j) {
+  if (j.isNum()) return j.n;
+  if (j.t == J::Str) { if (j.s.empty()) return 0; uint32_t h = 2166136261u; for (unsigned char c : j.s) h = (h ^ c) * 16777619u; return 1e6 + h; }
+  return NAN;
+}
+struct Keys {
+  std::unordered_map<std::string, int> ix; int n = 0;
+  Keys(std::initializer_list<const char*> names) { for (auto* k : names) ix[k] = n++; }
+  int operator()(const std::string& k) const { auto it = ix.find(k); return it == ix.end() ? -1 : it->second; }
+};
+struct Rec {
+  std::vector<double> v;
+  Rec() = default;
+  explicit Rec(const Keys& K) : v(K.n, NAN) {}
+  double operator[](int k) const { return v[k]; }
+  double& operator[](int k) { return v[k]; }
+  void assign(const J& o, const Keys& K) {
+    if (v.size() < (size_t)K.n) v.resize(K.n, NAN);
+    for (auto& kv : o.o) { const int i = K(kv.first); if (i < 0) continue;
+      if (kv.second.t == J::Arr) { v[i] = kv.second.a.empty() ? NAN : jval(kv.second.a[0]); const int j = K(kv.first + "_1"); if (j >= 0) v[j] = kv.second.a.size() > 1 ? jval(kv.second.a[1]) : NAN; }
+      else v[i] = jval(kv.second); }
+  }
+  // own keys over a prototype's
+  static Rec over(const Rec& proto, const Rec& own) { Rec r = proto; for (size_t i = 0; i < r.v.size() && i < own.v.size(); i++) if (own.v[i] == own.v[i]) r.v[i] = own.v[i]; return r; }
+};
+
+// a core's settings object S: Object.assign(S, o) for the keys it lists
+struct Fields {
+  std::vector<std::pair<const char*, double*>> f;
+  Fields(std::initializer_list<std::pair<const char*, double*>> l) : f(l) {}
+  void assign(const J& o) const { for (auto& p : f) if (o.has(p.first)) *p.second = jval(o[p.first]); }
+};
+#define F_(k) {#k, &k}
+
 // ---------------------------------------------------------------- a core and the processor that runs it
 struct Core {
   virtual ~Core() = default;
@@ -119,7 +157,7 @@ struct Core {
   virtual void on(const J&) {}
   virtual void render(float* oL, float* oR, int a, int c, const float* iL, const float* iR, const float* kL, std::vector<float*>* cv) = 0;
   virtual bool msg(std::string&) { return false; }   // what the page's screen shows: a JSON object
-  virtual void data(const J&) {}
+  virtual void data(const std::shared_ptr<const J>&, const J&) {}  // keep the first to keep the second (it is part of it)
 };
 
 // a JSON object written field by field (for msg)
@@ -139,15 +177,19 @@ template <class LibT> LibT& libFor(Context* cx, const std::string& kind, double 
 }
 
 struct HwProc : WorkletProc {
-  std::function<Core*(Context*, double)> make; std::unique_ptr<Core> c; std::vector<J> q; int run = 1, n16 = 0; double sr; std::vector<float> z = std::vector<float>(Q, 0.0f); std::vector<float*> cvp; std::string out;
+  std::function<Core*(Context*, double)> make; std::unique_ptr<Core> c; int run = 1, n16 = 0; double sr; std::vector<float> z = std::vector<float>(Q, 0.0f); std::vector<float*> cvp; std::string out;
   explicit HwProc(double rate) : sr(rate) {}
   void ready() { if (!c) c.reset(make(cx, sr)); }
-  void message(const std::string& s) override {
-    ready(); J d; if (!parseJson(s, d)) return;
+  // events wait in q (a few at a time) as pointers into their message
+  struct Ev { double t; std::shared_ptr<const J> m; const J* e; };
+  std::vector<Ev> q2;
+  bool message(const std::shared_ptr<const J>& p) override {
+    ready(); const J& d = *p;
     if (d.has("run")) run = (int)d["run"].num(run);
     if (d.has("set")) c->set(d["set"]);
-    if (d.has("ev")) { const J& e = d["ev"]; const double t = e["t"].num(); size_t i = q.size(); while (i > 0 && q[i - 1]["t"].num() > t) i--; q.insert(q.begin() + i, e); }
-    if (d.has("data")) c->data(d["data"]);
+    if (d.has("ev")) { const J& e = d["ev"]; const double t = e["t"].num(); size_t i = q2.size(); while (i > 0 && q2[i - 1].t > t) i--; q2.insert(q2.begin() + i, Ev{t, p, &e}); }
+    if (d.has("data")) c->data(p, d["data"]);
+    return true;
   }
   bool process(std::vector<Bus>& in, std::vector<Bus>& outs, Param**, int n) override {
     ready(); const double t0 = cx->frame.load(std::memory_order_relaxed) / sr;
@@ -158,10 +200,10 @@ struct HwProc : WorkletProc {
     std::vector<float*>* cv = nullptr; if (outs.size() > 1) { cvp.resize(outs[1].ch); for (int k = 0; k < outs[1].ch; k++) cvp[k] = outs[1][k]; cv = &cvp; }
     if (!run) {
       std::fill(oL, oL + n, 0.0f); std::fill(oR, oR + n, 0.0f); if (cv) for (auto* p : *cv) std::fill(p, p + n, 0.0f);
-      while (!q.empty() && q.front()["t"].num() < t0) q.erase(q.begin());
+      while (!q2.empty() && q2.front().t < t0) q2.erase(q2.begin());
     } else {
       int a = 0;
-      while (!q.empty()) { const int f = (int)jround((q.front()["t"].num() - t0) * sr); if (f >= n) break; const int b = std::max(a, f); if (b > a) c->render(oL, oR, a, b, iL, iR, kL, cv); a = b; J e = std::move(q.front()); q.erase(q.begin()); c->on(e); }
+      while (!q2.empty()) { const int f = (int)jround((q2.front().t - t0) * sr); if (f >= n) break; const int b = std::max(a, f); if (b > a) c->render(oL, oR, a, b, iL, iR, kL, cv); a = b; Ev e = std::move(q2.front()); q2.erase(q2.begin()); c->on(*e.e); }
       if (a < n) c->render(oL, oR, a, n, iL, iR, kL, cv);
       for (int i = 0; i < n; i++) { if (!(oL[i] < 8 && oL[i] > -8)) oL[i] = 0; if (!(oR[i] < 8 && oR[i] > -8)) oR[i] = 0; }
     }

@@ -319,9 +319,9 @@ struct WorkletNode : Node {
   }
   bool producesWithoutInput() const override { return true; }
   bool finished() const override { return !alive; }
-  void message(const std::string& json) override {
+  void message(const std::string& json, const std::shared_ptr<const J>& parsed) override {
     if (json.find("\"end\":1") != std::string::npos && json.size() < 16) { alive = false; return; }  // E.endNode: the module has gone
-    if (proc) proc->message(json);
+    if (proc && !(parsed && proc->message(parsed))) proc->message(json);
   }
   void process(int n) override {
     for (int k = 0; k < numOut; k++) {

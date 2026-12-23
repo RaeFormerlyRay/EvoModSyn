@@ -10,11 +10,12 @@
 namespace wa {
 
 struct J {
-  enum T { Null, Bool, Num, Str, Arr, Obj } t = Null;
+  enum T { Null, Bool, Num, Str, Arr, Obj, F32 } t = Null;
   double n = 0;
   std::string s;
   std::vector<J> a;
   std::map<std::string, J> o;
+  std::shared_ptr<std::vector<float>> f;  // F32: a Float32Array, decoded by decodeF32 (off the audio thread)
   bool isNum() const { return t == Num || t == Bool; }
   double num(double d = 0) const { return isNum() ? n : d; }
   const J& operator[](int i) const { return at((size_t)i); }
@@ -64,7 +65,13 @@ inline std::string jsonStr(const std::string& s) {
 
 inline std::vector<float> b64floats(const std::string& s);
 // a float array from the page: a plain array, or {__f32: base64} for a Float32Array
-inline std::vector<float> floatsOf(const J& j) { if (j.t == J::Obj) return b64floats(j["__f32"].s); std::vector<float> v; v.reserve(j.a.size()); for (auto& x : j.a) v.push_back((float)x.num()); return v; }
+inline std::vector<float> floatsOf(const J& j) { if (j.t == J::F32) return *j.f; if (j.t == J::Obj) return b64floats(j["__f32"].s); std::vector<float> v; v.reserve(j.a.size()); for (auto& x : j.a) v.push_back((float)x.num()); return v; }
+
+// turns every {__f32: base64} inside j into an F32 value
+inline void decodeF32(J& j) {
+  if (j.t == J::Obj) { auto it = j.o.find("__f32"); if (it != j.o.end() && j.o.size() == 1 && it->second.t == J::Str) { auto v = std::make_shared<std::vector<float>>(b64floats(it->second.s)); j.o.clear(); j.t = J::F32; j.f = std::move(v); return; } for (auto& kv : j.o) decodeF32(kv.second); }
+  else if (j.t == J::Arr) for (auto& x : j.a) decodeF32(x);
+}
 
 // little-endian float32 array as base64
 inline std::vector<float> b64floats(const std::string& s) {

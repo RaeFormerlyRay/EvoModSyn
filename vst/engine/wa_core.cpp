@@ -209,6 +209,7 @@ Context::Context(double sr) : sampleRate(sr) {
 }
 Context::~Context() {
   while (auto* b = ops.pop()) delete b;
+  while (auto* b = spent.pop()) delete b;
   for (auto* nd : nodes) delete nd;
   while (auto* nd = deadQ.pop()) delete nd;
   while (auto* x = noticeQ.pop()) delete x;
@@ -255,7 +256,7 @@ void Context::collect() {
 }
 
 void Context::render(float* const* out, int nout, const float* const* inp, int nin, int n) {
-  while (auto* batch = ops.pop()) { for (auto& op : *batch) apply(op); delete batch; }  // the batch is small; freeing it here is rare
+  while (auto* batch = ops.pop()) { for (auto& op : *batch) apply(op); if (!spent.push(batch)) delete batch; }  // service() frees it
   hostIn = inp; hostInCount = nin;
   int done = 0;
   while (done < n) {
@@ -320,7 +321,7 @@ void Context::apply(Op& op) {
     case Op::Start: op.a->start(op.d0, op.d1, op.d2); break;
     case Op::Stop: op.a->stop(op.d0); break;
     case Op::Release: op.a->jsAlive = false; collectPending = true; break;
-    case Op::Message: op.a->message(op.s); break;
+    case Op::Message: op.a->message(op.s, std::static_pointer_cast<const J>(op.data)); break;
     case Op::DisconnectAll: break;
     case Op::Channels: op.a->channelCount = std::max(1, std::min(MAXCH, op.x)); if (op.y >= 0) op.a->mode = (CountMode)op.y; if (op.d0 >= 0) op.a->interp = (Interp)(int)op.d0; break;
   }
@@ -397,7 +398,7 @@ std::string Context::submit(const std::string& json) {
     else if (k == "stop") { op.kind = Op::Stop; op.a = node(o[1]); if (!op.a) continue; op.d0 = o[2].num(); }
     else if (k == "ended") { Node* nd = node(o[1]); if (nd) nd->wantsEnded = true; continue; }
     else if (k == "free") { op.kind = Op::Release; op.a = node(o[1]); if (!op.a || op.a == destination) continue; }
-    else if (k == "msg") { op.kind = Op::Message; op.a = node(o[1]); if (!op.a) continue; op.s = o[2].s; }
+    else if (k == "msg") { op.kind = Op::Message; op.a = node(o[1]); if (!op.a) continue; op.s = o[2].s; auto pj = std::make_shared<J>(); if (parseJson(op.s, *pj)) { decodeF32(*pj); op.data = pj; } }
     else { problems += "unknown op " + k + "; "; continue; }
     batch->push_back(std::move(op));
   }
@@ -407,6 +408,7 @@ std::string Context::submit(const std::string& json) {
 }
 
 void Context::service() {
+  while (auto* b = spent.pop()) delete b;
   while (auto* nd = deadQ.pop()) { auto it = ids.find(nd->id); if (it != ids.end() && it->second == nd) ids.erase(it); delete nd; }
   while (auto* x = noticeQ.pop()) { notices.push_back(std::move(*x)); delete x; }
 }
