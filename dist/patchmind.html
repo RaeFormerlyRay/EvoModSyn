@@ -623,7 +623,8 @@ canvas.scr{display:block;width:100%;background:#0a100c;border:1px solid #000;bor
 .tile.go .stop{padding:7px 6px;width:50px;white-space:normal}
 .tile.screen{background:linear-gradient(#262220,#171412);padding:9px 10px}
 .glass{display:flex;flex-direction:column;gap:3px;height:92px;padding:7px 11px;border-radius:4px;background:linear-gradient(168deg,#221204,#130a02);box-shadow:inset 0 0 0 1px #000,inset 0 2px 9px #000,0 1px 0 #ffffff1f;color:var(--amber);font-family:var(--f-mono)}
-.glass textarea{flex:none;height:40px;min-height:0;resize:none;border:0;padding:0;background:none;color:#ffc87a;font:500 14px/20px var(--f-mono);text-shadow:0 0 7px #ff9a2a66}.glass textarea:focus{outline:none;box-shadow:0 1px 0 #ffb34799}
+.glass textarea{flex:none;height:40px;min-height:0;resize:none;border:0;padding:0;background:none;color:#ffc87a;font:500 14px/20px var(--f-mono);text-shadow:0 0 7px #ff9a2a66}.glass textarea{cursor:text;border-radius:2px;box-shadow:0 1px 0 #ffb34733}.glass textarea:hover{background:#ffb34714}.glass textarea:focus{outline:none;background:#ffb34714;box-shadow:0 1px 0 #ffb347}.glass textarea::placeholder{color:#c98a3f}
+#task2{width:100%}.actrow{margin:7px 0 11px}.actrow .btn{flex:1}.actrow+.hint{margin:0 0 5px}
 .thought{font-size:11.5px;line-height:15px;color:#e79a3f;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .thought .state{color:#ffc87a;margin-right:8px;font-weight:500}.thought .state::after{content:":"}.thought.busy .state{animation:blink 1.2s infinite}
 .thought.all{position:absolute;left:10px;right:10px;top:54px;z-index:30;-webkit-line-clamp:unset;background:#1b0f04;padding:4px 11px 10px;border-radius:0 0 4px 4px;box-shadow:0 12px 24px #000c,inset 0 0 0 1px #000}
@@ -679,6 +680,8 @@ body[data-layer="B"] .rackrow::after{box-shadow:inset 0 0 0 2px #ffb347aa}
 .tl{background:#14100e;border-top:1px solid #000;--field:#211c18;--field-edge:#3b332c}.tl-bar{background:#1b1613;border-bottom-color:#000}.tbtn{display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}.tbtn.on{background:#ffb347;border-color:#ffb347;color:#1b1206}.tl-corner,.tl-heads{background:#191411}.tl-corner{letter-spacing:0;text-transform:none;font-size:11.5px}.tl-time{color:var(--amber);background:#160c03}.tl-pop{background:#1d1713;border-color:#5b4c3f}.tl-pop .ph,.tl-drop{font-family:inherit;letter-spacing:0;text-transform:none;font-size:13.5px;font-weight:600}
 .songbar{background:#14100e}.pianoroll{background:#1a1512;border-top:1px solid var(--amber);max-height:min(560px,88%)}.prk{background:#1a1512}
 .zoomer [aria-pressed=true]{background:linear-gradient(#ffc466,#e8962c);color:#231402}
+#aihand.flip span,#aihand2.flip span{left:auto;right:34px}
+.case,.stage{overflow:clip}
 
 </style>
 
@@ -687,11 +690,16 @@ body[data-layer="B"] .rackrow::after{box-shadow:inset 0 0 0 2px #ffb347aa}
     <nav class="dtabs" aria-label="Performer: open a panel"></nav>
     <div class="dscroll">
     <div class="dhide"><span>Performer</span><button type="button" class="dbtn">Hide</button></div>
- <div class="brief" id="brief" aria-live="polite" hidden></div>
-    <section class="dp open" data-panel="ask" data-tab="Ideas">
-      <h2><button type="button" class="dph" aria-expanded="true">Try asking for</button></h2>
-      <div class="dpb"><div class="chips scroll" id="taskchips"></div></div>
+    <section class="dp open" data-panel="ask">
+      <h2><button type="button" class="dph" aria-expanded="true">Action</button></h2>
+      <div class="dpb">
+        <textarea id="task2" rows="3" aria-label="Action: what should the AI do?" placeholder="Say what you want to hear"></textarea>
+        <div class="row actrow"><button class="btn primary" type="button" id="run2" title="Do it (Ctrl+Enter)">Perform</button><button class="btn" type="button" id="stop2" disabled>Stop AI</button></div>
+        <p class="hint">Try asking for</p>
+        <div class="chips scroll" id="taskchips"></div>
+      </div>
     </section>
+    <div class="brief" id="brief" aria-live="polite" hidden></div>
     <section class="dp open" data-panel="next">
       <h2><button type="button" class="dph" aria-expanded="true">Next step</button></h2>
       <div class="dpb"><div class="nextfield" id="nextfield">
@@ -788,7 +796,7 @@ body[data-layer="B"] .rackrow::after{box-shadow:inset 0 0 0 2px #ffb347aa}
     <div class="unit" aria-label="Control row">
       <div class="tile go"><button class="bigb" id="run" title="Do what the display says (Ctrl+Enter)">Perform</button><button class="btn stop" id="stop" disabled>Stop AI</button></div>
       <div class="tile screen"><div class="glass">
-        <textarea id="task" rows="2" aria-label="What should the AI do?">Use Fathom to make a song like it's from Drukqs</textarea>
+        <textarea id="task" rows="2" aria-label="What should the AI do?" title="Click to type what you want to hear" placeholder="Click here and say what you want to hear">Use Fathom to make a song like it's from Drukqs</textarea>
         <div class="thought" id="thought" title="Click to read all of it"><span class="state" id="aistate">Idle</span><span id="aitext">Type what you want in your own words, then press Perform. Name instruments, artists, albums, tempo, length: the AI does what it says.</span></div>
       </div></div>
       <div class="tile trans">
@@ -4869,7 +4877,7 @@ const UI = (() => {
       const step = () => {
         const k = prog(), e = ease(k);
         H.pos.x = sx + (x - sx) * e; H.pos.y = sy + (y - sy) * e - Math.sin(k * Math.PI) * Math.min(60, dist * 0.12);
-        H.el.style.transform = `translate(${H.pos.x}px,${H.pos.y}px)`;
+        H.el.style.transform = `translate(${H.pos.x}px,${H.pos.y}px)`; H.el.classList.toggle('flip', H.pos.x > wrap.scrollLeft + wrap.clientWidth - 240); // near the edge the label goes to the left, or it would widen the rack
         if (H.temp && H.temp.followHand) H.temp.b = { x: H.pos.x, y: H.pos.y };
         k < 1 ? U.frame(step) : res();
       };
@@ -14321,7 +14329,7 @@ const AI = (() => {
   };
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   A.think = (state, text) => { $('#aistate').textContent = state; if (text != null) $('#aitext').textContent = text; };
-  const setBusy = b => { A.busy = b; if (!b) { UI.pinView = false; E.L = E.V; } $('#thought').classList.toggle('busy', b); $('#run').disabled = b; $('#stop').disabled = !b; if (!b) UI.handOff(); };
+  const setBusy = b => { A.busy = b; if (!b) { UI.pinView = false; E.L = E.V; } $('#thought').classList.toggle('busy', b); $('#run').disabled = b; $('#stop').disabled = !b; $('#run2').disabled = b; $('#stop2').disabled = !b; if (!b) UI.handOff(); };
 
   // where the music is right now: what taste and learning are filed under
   A.context = () => {
@@ -22184,6 +22192,11 @@ const NextStep = (() => {
   $('#follow').onchange = e => { UI.followMode = e.target.value; UI.syncFollow?.(); };
   $('#twohands').onchange = e => UI.setTwoHands(e.target.checked);
   $('#fast').onchange = e => { UI.speed = e.target.checked ? 0.45 : 1; };
+  // the action can be typed in the case's display or in the Performer panel: two views of one text, also when code sets it
+  { const t = $('#task'), t2 = $('#task2'), V = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value'); t2.value = t.value;
+    Object.defineProperty(t, 'value', { configurable: true, get() { return V.get.call(t); }, set(v) { V.set.call(t, v); t2.value = v; } });
+    t.addEventListener('input', () => { t2.value = t.value; }); t2.addEventListener('input', () => V.set.call(t, t2.value));
+    t2.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#run').click(); }); $('#run2').onclick = () => $('#run').click(); $('#stop2').onclick = () => $('#stop').click(); }
   $('#task').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#run').click(); });
 
   // ----- optional Claude brain (only inside a Claude artifact viewer) -----

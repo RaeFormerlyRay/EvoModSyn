@@ -126,6 +126,11 @@
   $('#follow').onchange = e => { UI.followMode = e.target.value; UI.syncFollow?.(); };
   $('#twohands').onchange = e => UI.setTwoHands(e.target.checked);
   $('#fast').onchange = e => { UI.speed = e.target.checked ? 0.45 : 1; };
+  // the action can be typed in the case's display or in the Performer panel: two views of one text, also when code sets it
+  { const t = $('#task'), t2 = $('#task2'), V = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value'); t2.value = t.value;
+    Object.defineProperty(t, 'value', { configurable: true, get() { return V.get.call(t); }, set(v) { V.set.call(t, v); t2.value = v; } });
+    t.addEventListener('input', () => { t2.value = t.value; }); t2.addEventListener('input', () => V.set.call(t, t2.value));
+    t2.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#run').click(); }); $('#run2').onclick = () => $('#run').click(); $('#stop2').onclick = () => $('#stop').click(); }
   $('#task').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) $('#run').click(); });
 
   // ----- optional Claude brain (only inside a Claude artifact viewer) -----
