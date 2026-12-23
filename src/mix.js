@@ -33,6 +33,7 @@ const Mix = (() => {
     if (k === 'Grains') return 'texture';
     if (k === 'Titan') return 'bass';
     if (k === 'Brick') return E.order.some(x => (E.mods[x].kind === 'Drums' || E.mods[x].kind === 'SC808') && E.cables.some(c => c.from.mod === x)) ? 'perc' : 'drums';
+    if (k === 'Totentanz') return E.order.some(x => (E.mods[x].kind === 'Drums' || E.mods[x].kind === 'SC808') && E.cables.some(c => c.from.mod === x)) ? 'perc' : 'drums';
     if (k === 'Knuckle') return 'perc';
     if (k === 'Murmur') return 'texture';
     if (!E.findCable(id, 'NOTE') && { Fathom: 1, Undertow: 1, Satchel: 1 }[k]) return k === 'Fathom' ? 'lead' : 'arp'; // they play themselves from the clock

@@ -468,3 +468,12 @@ Fathom is built around the Elektron Digitone; the other ten follow well-loved ha
 Forty forms and 24 grooves are drawn per song. The one that is played fits the genre and your ratings, and is unlike your last twelve songs, which are remembered in the browser. **More like this** and **Less like this** move these chances too.
 
 **Variety** in the console sets the distance: familiar, fresh (the default) or wild. A form you pick in the menu or name in the brief is kept as it is.
+
+## Totentanz riot machine (23 December 2026)
+
+**Totentanz** is what would be bolted to the DJ booth at the Maelstrom club of that name in Cyberpunk 2077: industrial techno and neo-death metal in one box. It is an original instrument, written from scratch, with no sound or picture from the game.
+
+- Four skeletons with red optics each play a part: a **KICK** with a rolling rumble, a down-tuned, palm-muted **RIFF**, **SCRAP** metal and a growling **THROAT**. Click a skeleton to send its part off the floor. Click the steps for a hit, a hard hit or none, and drag a RIFF step up or down to change its note.
+- Everything runs through the club: **PA** (overdrive), **Cab** (the speakers), **Concrete** (the room) and **Duck** (the pump under the kick). Patch any sound into **IN** and it plays over the same PA.
+- **Riot** adds drive and stray hits and speeds up the **body count**; **BODY** fires a trigger at every dozen. **Short** cuts the power: the last eighth note loops and sags until it comes back, and a gate can do it.
+- The AI adds it to hard styles, writes its riffs, growls and scrap, and puts more or fewer dancers on the floor as the song moves. It rests the kick when the rack already has drums.

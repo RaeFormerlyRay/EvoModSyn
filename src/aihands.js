@@ -245,7 +245,7 @@
         }
         case 'program': { // program a hardware-style module's own data: { mod, call, args }
           const m = E.mods[a.mod], args = Array.isArray(a.args) ? a.args : []; if (!m) break;
-          const DO = { write: 'writes a pattern', load: 'loads a sound', sound: 'shapes a sound', queue: 'lines up the next pattern', setSteps: 'sets the steps', setSeq: 'sets the sequences', setMatrix: 'patches the matrix', drop: 'drops a note in', record: 'records a loop', grab: 'grabs the last bar', press: 'presses a pad', speed: 'changes a loop\'s speed', mute: 'mutes or unmutes a track', line: 'writes a line' };
+          const DO = { write: 'writes a pattern', load: 'loads a sound', sound: 'shapes a sound', queue: 'lines up the next pattern', setSteps: 'sets the steps', setSeq: 'sets the sequences', setMatrix: 'patches the matrix', drop: 'drops a note in', record: 'records a loop', grab: 'grabs the last bar', press: 'presses a pad', speed: 'changes a loop\'s speed', mute: 'mutes or unmutes a track', line: 'writes a line', dance: 'sends a part on or off the floor' };
           if (!DO[a.call]) { A.log('err', `skipped program ${esc(a.call)}: not something a module can be told`); break; }
           if (a.why) await HU.aiPoint(UI.modEls[a.mod].querySelector('.nm'), a.mod, `${m.name}: ${DO[a.call]}`);
           if (a.call === 'mute') { if (m.tr?.[args[0]]) { m.tr[args[0]].mute = !!args[1]; m.ui?.redraw?.(); } }

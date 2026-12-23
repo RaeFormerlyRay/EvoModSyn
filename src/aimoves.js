@@ -15,7 +15,7 @@
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon', 'Oddling', 'Marrow', 'Satchel'];
-  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'palm', 'fathom', 'brick', 'knuckle', 'undertow', 'murmur', 'oddling', 'marrow', 'satchel', 'petri', 'dusk', 'smudge', 'cdj'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'palm', 'fathom', 'brick', 'knuckle', 'undertow', 'murmur', 'oddling', 'marrow', 'satchel', 'petri', 'dusk', 'smudge', 'totentanz', 'cdj'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -478,11 +478,11 @@
     Grains: [['freeze', 'bar', 'the grains hold one moment, then move on']], Echoes: [['freeze', 'bar', 'the echoes hold, then let go']], Horizon: [['freeze', 'bar', 'the cloud hangs still for part of the bar']],
     Cipher: [['hold', 'bar', 'the vocoder holds its shape in turn']], Petri: [['hold', 'bar', 'the loop is held in time']], Dusk: [['lon', 'bar', 'the micro loop catches in time']], Sampler: [['rev', 'beat', 'some hits play backwards']],
     Twin: [['poles', 'beat', 'the filter goes steep and gentle in time']], Strata: [['route', 'bar', 'the filters swap between side by side and in a row']], Kiln: [['body', 'beat', 'the weight comes and goes']], Treadle: [['type', 'bar', 'the pump changes filter']],
-    Knuckle: [['sync', 'beat', 'hard sync on and off'], ['mode', 'bar', 'the filter flips']], Murmur: [['vib', 'bar', 'the vibrato comes in turns'], ['link', 'bar', 'the two halves meet and part']], Smudge: [['gate', 'beat', 'the effects switch in rhythm']], Bounce: [['r1', 'bar', 'the tape turns round']]
+    Totentanz: [['short', 'bar', 'the power fails and comes back']], Knuckle: [['sync', 'beat', 'hard sync on and off'], ['mode', 'bar', 'the filter flips']], Murmur: [['vib', 'bar', 'the vibrato comes in turns'], ['link', 'bar', 'the two halves meet and part']], Smudge: [['gate', 'beat', 'the effects switch in rhythm']], Bounce: [['r1', 'bar', 'the tape turns round']]
   };
   const STEPPED = {
     Phaser: [['stages', 'bar']], Ensemble: [['mode', 'bar']], Stutter: [['type', 'bar']], Petri: [['vari', 'bar']], Treadle: [['pat', 'bar']], Titan: [['t1', 'bar']], Facet: [['alg', 'bar']], Oddling: [['type', 'bar']],
-    Marrow: [['set', 'bar']], Satchel: [['eng', 'bar']], Chameleon: [['engine', 'bar']], Cubit: [['x', 'bar'], ['y', 'beat']], Vellum: [['engine', 'beat']], Helix: [['ratio', 'bar']]
+    Totentanz: [['chord', 'bar']], Marrow: [['set', 'bar']], Satchel: [['eng', 'bar']], Chameleon: [['engine', 'bar']], Cubit: [['x', 'bar'], ['y', 'beat']], Vellum: [['engine', 'beat']], Helix: [['ratio', 'bar']]
   };
   const PACE = { bar: ['4BAR', '2BAR', 'BAR'], beat: ['1/2', '1/4'] };
   // event outputs that run at that pace: the clock, a clock divider set to it, or something that fires by chance

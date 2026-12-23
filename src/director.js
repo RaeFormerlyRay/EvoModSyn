@@ -244,7 +244,7 @@ ORDER: ${LINESONLY}
       default: return null;
     }
   }
-  const NEEDCLK = new Set(['StepSeq', 'Drums', 'Fathom', 'Brick', 'Stride', 'Scrawl', 'Palm', 'Dial', 'Knuckle', 'Undertow', 'Weave', 'Comper', 'Entropy', 'Terrain', 'Prime']);
+  const NEEDCLK = new Set(['StepSeq', 'Drums', 'Fathom', 'Brick', 'Stride', 'Scrawl', 'Palm', 'Dial', 'Knuckle', 'Undertow', 'Weave', 'Comper', 'Entropy', 'Terrain', 'Prime', 'Totentanz']);
   // what is wrong with the piece as it stands, in words Claude can act on
   function faults(secs) {
     const out = [], used = new Set(secs.flatMap(s => s.acts.map(x => x.a)).filter(a => a.do === 'select' || a.call === 'queue').map(a => `${a.mod}/${Manual.letter(a.call === 'queue' ? a.args[0] : a.pat)}`)), only = D.brief.asks.some(a => /no effects|without effects|\bdry\b/i.test(a.ask));
