@@ -5,7 +5,9 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <cstring>
 #include "hw.h"
+#include "exp2tab.h"
 
 namespace wa {
 namespace parts {
@@ -14,7 +16,7 @@ using namespace hw;
 // ---------------------------------------------------------------- the kit (Kit in parts.js), on top of hwcore's Lib
 struct Kit : Lib {
   double X[4097];
-  explicit Kit(double rate) : Lib(rate) { for (int i = 0; i < 4097; i++) X[i] = std::pow(2.0, i / 4096.0); }
+  explicit Kit(double rate) : Lib(rate) { for (int i = 0; i < 4097; i++) std::memcpy(&X[i], &kExp2Tab[i], 8); } // V8's values: std::pow rounds ~400 entries differently
   double exp2(double x) const {
     if (x > 20) x = 20; else if (x < -30) return 0;
     const double f = std::floor(x), r = (x - f) * 4096; const int i = (int)r; const double y = X[i] + (X[i + 1] - X[i]) * (r - i);
