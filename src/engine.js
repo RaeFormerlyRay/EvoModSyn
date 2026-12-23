@@ -19,7 +19,13 @@ const Engine = (() => {
   const mkLayer = i => { const bus = ctx.createGain(), sink = ctx.createGain(); bus.gain.value = i ? 0 : 1; sink.gain.value = 0; sink.connect(bus); if (!i) bus.connect(E.out);
     return { i, name: 'AB'[i], mods: {}, order: [], cables: [], harmony: [], bus, sink, level: i ? 0 : 1, awake: !i, sleepT: 0 }; };
   E.layers = [mkLayer(0), mkLayer(1)]; E.L = 0; E.V = 0;
-  { const ca = ctx.createAnalyser.bind(ctx); ctx.createAnalyser = (...a) => { const n = ca(...a); if (E._collect) n.connect(E.layers[E.L].sink); return n; }; } // only analysers inside modules (never one on the master)
+  { const ca = ctx.createAnalyser.bind(ctx); ctx.createAnalyser = (...a) => { const n = ca(...a); if (E._collect) { n._feeds = []; n.connect(E.layers[E.L].sink); } return n; }; } // only analysers inside modules (never one on the master)
+  // An analyser keeps everything in front of it running, heard or not. So the wires into a module's analysers are remembered,
+  // and a module with no cable at all sleeps: its analysers are unplugged and the browser stops computing its circuit.
+  { const P = AudioNode.prototype, on = P.connect, off = P.disconnect;
+    P.connect = function (d, ...a) { if (d?._feeds) { d._feeds.push([this, a]); (this._fed = this._fed || new Set()).add(d); if (d._asleep) return d; } return on.call(this, d, ...a); };
+    P.disconnect = function (...a) { if (this._fed) for (const d of a[0] instanceof AudioNode ? (this._fed.has(a[0]) ? [a[0]] : []) : this._fed) { d._feeds = d._feeds.filter(f => f[0] !== this); this._fed.delete(d); if (d._asleep && a[0] === d) return; } return off.apply(this, a); };
+    E.sleepMod = (m, yes) => { if (!!m.asleep === yes) return; m.asleep = yes; for (const n of m._srcs?.nodes || []) { if (!n._feeds) continue; n._asleep = yes; for (const [src, a] of n._feeds) { try { if (yes) off.call(src, n); else on.call(src, n, ...a); } catch (e) { /* already apart */ } } } }; }
   E.wakeLayer = L => { const Ly = E.layers[L]; clearTimeout(Ly.sleepT); if (!Ly.awake) { Ly.bus.connect(E.out); Ly.awake = true; E.fire('layersleep', { L, asleep: false }); } };
   const sleepLater = (L, ms) => { const Ly = E.layers[L]; clearTimeout(Ly.sleepT);
     Ly.sleepT = setTimeout(() => { if (Ly.level < 1e-4 && Ly.awake) { Ly.bus.disconnect(); Ly.awake = false; E.fire('layersleep', { L, asleep: true }); } }, ms); };
@@ -322,6 +328,9 @@ const Engine = (() => {
   // Stalls longer than that are covered by the audio thread (worklets.js): with every pass it gets the plan for the
   // next PLAN steps of every sequencer and drum machine that is wired straight to the clock and plays a main voice.
   const LOOK = 0.3, PLAN = 16;
+  // which modules have a cable. m.alwaysOn: the module works without one (it records, or it is heard by itself)
+  const naps = () => { for (const Ly of E.layers) { const has = new Set(); for (const c of Ly.cables) { has.add(c.from.mod); has.add(c.to.mod); } for (const id in Ly.mods) { const m = Ly.mods[id]; E.sleepMod(m, !m.alwaysOn && !has.has(id)); } } };
+  E.on('change', naps); E.on('modules', naps);
   const swingOf = (step, dur) => E.swingGrid === '8TH' ? [0, 0.6, 1.2, 0.6][((step % 4) + 4) % 4] * E.swing * dur : (step % 2 === 1) ? E.swing * dur * 0.5 : 0;
   E.tickStep = -1; E.replaying = false; let epoch = 0, planT = 0;
   function plan() {
@@ -333,7 +342,9 @@ const Engine = (() => {
     }
     return ev.sort((a, b) => a.t - b.t);
   }
+  let napIn = 0;
   function pass() {
+    if (--napIn < 0) { napIn = 20; naps(); }
     const now = ctx.currentTime;
     const horizon = now + LOOK, on = E.audio?.on;
     let ticked = false;

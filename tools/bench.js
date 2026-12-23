@@ -6,7 +6,9 @@
 'use strict';
 const fs = require('fs'), { open } = require('../tests/page.js');
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const renderer = () => { let best = 0; for (const p of fs.readdirSync('/proc')) if (/^\d+$/.test(p)) try { const c = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8'); if (c.includes('--type=renderer') && +p > best) best = +p; } catch (e) { /* gone */ } return best; };
+// the page's own process: the newest renderer that this program started
+const mine = p => { while (p > 1) { if (p === process.pid) return true; p = +fs.readFileSync(`/proc/${p}/stat`, 'utf8').split(') ').pop().split(' ')[1]; } return false; };
+const renderer = () => { let best = 0; for (const p of fs.readdirSync('/proc')) if (/^\d+$/.test(p)) try { const c = fs.readFileSync(`/proc/${p}/cmdline`, 'utf8'); if (c.includes('--type=renderer') && +p > best && mine(+p)) best = +p; } catch (e) { /* gone */ } return best; };
 const read = pid => { const o = {}; for (const t of fs.readdirSync(`/proc/${pid}/task`)) try { const s = fs.readFileSync(`/proc/${pid}/task/${t}/stat`, 'utf8'), name = s.slice(s.indexOf('(') + 1, s.lastIndexOf(')')), k = /Audio/.test(name) ? 'sound' : /^(chrome|headless_shell|CrRendererMain|chrome-headless)/.test(name) && +t === pid ? 'page' : /Compositor|Raster|CompositorTile/.test(name) ? 'paint' : 'other'; o[k] = (o[k] || 0) + +fs.readFileSync(`/proc/${pid}/task/${t}/schedstat`, 'utf8').split(' ')[0] / 1e9; } catch (e) { /* gone */ } return o; };
 async function measure(pid, sec) { const a = read(pid), t = Date.now(); await wait(sec * 1000); const b = read(pid), w = (Date.now() - t) / 1000, o = {}; for (const k in b) o[k] = Math.round((b[k] - (a[k] || 0)) / w * 1000) / 10; return o; }
 

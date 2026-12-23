@@ -180,7 +180,7 @@ const Duet = (() => {
 
   function DuetMod(id) {
     const m = new M(id, { name: 'Duet', sub: 'audio in · follows your tempo, key & chords', width: 470, stripe: '#e0a15a' });
-    m.family = 'fx';
+    m.family = 'fx'; m.alwaysOn = true; // it listens to your interface without a cable
     // ---- signal path: interface and/or patch → input gain → analysis taps and the THRU out ----
     const patchIn = gain(1), patchIn2 = gain(1), patchGate = gain(0), micGate = gain(1), pre = gain(1), thru = gain(0), envOut = ctx.createConstantSource(), tempoOut = ctx.createConstantSource();
     envOut.offset.value = 0; tempoOut.offset.value = 0; envOut.start(); tempoOut.start();

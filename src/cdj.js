@@ -214,7 +214,7 @@ const CDJ = (() => {
 
   // ======================= THE MODULE =======================
   function CDJMod(id) {
-    const m = new M(id, { name: 'CDJ Deck', sub: 'two decks · sync · hot cues · loops · fx · crossfader', width: 1000, stripe: '#e0533d', family: 'fx' });
+    const m = new M(id, { name: 'CDJ Deck', sub: 'two decks · sync · hot cues · loops · fx · crossfader', width: 1000, stripe: '#e0533d', family: 'fx' }); m.alwaysOn = true;
     const master = gain(1), mvol = gain(0.8), tame = ctx.createBiquadFilter(), lim = ctx.createDynamicsCompressor(), out = gain(1), cueBus = gain(1);
     tame.type = 'highshelf'; tame.frequency.value = 7000; lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.15;
     master.connect(mvol); mvol.connect(tame); tame.connect(lim); lim.connect(out);
