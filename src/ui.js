@@ -656,7 +656,7 @@ const UI = (() => {
       const step = () => {
         const k = prog(), e = ease(k);
         H.pos.x = sx + (x - sx) * e; H.pos.y = sy + (y - sy) * e - Math.sin(k * Math.PI) * Math.min(60, dist * 0.12);
-        H.el.style.transform = `translate(${H.pos.x}px,${H.pos.y}px)`;
+        H.el.style.transform = `translate(${H.pos.x}px,${H.pos.y}px)`; H.el.classList.toggle('flip', H.pos.x > wrap.scrollLeft + wrap.clientWidth - 240); // near the edge the label goes to the left, or it would widen the rack
         if (H.temp && H.temp.followHand) H.temp.b = { x: H.pos.x, y: H.pos.y };
         k < 1 ? U.frame(step) : res();
       };

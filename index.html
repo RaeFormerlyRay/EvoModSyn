@@ -10,7 +10,7 @@
 <meta name="claude:search" content="PatchMind Modular is a browser modular synthesizer: a rack of about eighty modules joined by patch cables, with sequencers, drum machines, synth voices, effects, samplers and a mixer. An AI performer does what a typed request says: it looks up the music it names, builds the patch, writes the song and plays it. MP3s dropped on its library teach it new music. Looks like a real Eurorack case: a wooden box with painted faceplates, knobs and cables. Also known as a virtual Eurorack, groovebox or AI music maker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo+Black&family=Barlow+Condensed:wght@500;600&family=Black+Ops+One&family=Bowlby+One&family=Cinzel:wght@700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Limelight&family=Lobster&family=Michroma&family=Monoton&family=Pixelify+Sans:wght@400;500&family=Righteous&family=Special+Elite&family=VT323&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo+Black&family=Barlow+Condensed:wght@500;600&family=Black+Ops+One&family=Bowlby+One&family=Cinzel:wght@700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Limelight&family=Lobster&family=Michroma&family=Monoton&family=Pirata+One&family=Pixelify+Sans:wght@400;500&family=Righteous&family=Special+Elite&family=VT323&display=swap">
 <link rel="stylesheet" href="src/style.css">
 
 <main class="desk">
@@ -18,11 +18,16 @@
     <nav class="dtabs" aria-label="Performer: open a panel"></nav>
     <div class="dscroll">
     <div class="dhide"><span>Performer</span><button type="button" class="dbtn">Hide</button></div>
- <div class="brief" id="brief" aria-live="polite" hidden></div>
-    <section class="dp open" data-panel="ask" data-tab="Ideas">
-      <h2><button type="button" class="dph" aria-expanded="true">Try asking for</button></h2>
-      <div class="dpb"><div class="chips scroll" id="taskchips"></div></div>
+    <section class="dp open" data-panel="ask">
+      <h2><button type="button" class="dph" aria-expanded="true">Action</button></h2>
+      <div class="dpb">
+        <textarea id="task2" rows="3" aria-label="Action: what should the AI do?" placeholder="Say what you want to hear"></textarea>
+        <div class="row actrow"><button class="btn primary" type="button" id="run2" title="Do it (Ctrl+Enter)">Perform</button><button class="btn" type="button" id="stop2" disabled>Stop AI</button></div>
+        <p class="hint">Try asking for</p>
+        <div class="chips scroll" id="taskchips"></div>
+      </div>
     </section>
+    <div class="brief" id="brief" aria-live="polite" hidden></div>
     <section class="dp open" data-panel="next">
       <h2><button type="button" class="dph" aria-expanded="true">Next step</button></h2>
       <div class="dpb"><div class="nextfield" id="nextfield">
@@ -119,7 +124,7 @@
     <div class="unit" aria-label="Control row">
       <div class="tile go"><button class="bigb" id="run" title="Do what the display says (Ctrl+Enter)">Perform</button><button class="btn stop" id="stop" disabled>Stop AI</button></div>
       <div class="tile screen"><div class="glass">
-        <textarea id="task" rows="2" aria-label="What should the AI do?">Use Fathom to make a song like it's from Drukqs</textarea>
+        <textarea id="task" rows="2" aria-label="What should the AI do?" title="Click to type what you want to hear" placeholder="Click here and say what you want to hear">Use Fathom to make a song like it's from Drukqs</textarea>
         <div class="thought" id="thought" title="Click to read all of it"><span class="state" id="aistate">Idle</span><span id="aitext">Type what you want in your own words, then press Perform. Name instruments, artists, albums, tempo, length: the AI does what it says.</span></div>
       </div></div>
       <div class="tile trans">
@@ -256,6 +261,7 @@
 <script src="src/petri.js"></script>
 <script src="src/dusk.js"></script>
 <script src="src/smudge.js"></script>
+<script src="src/totentanz.js"></script>
 <script src="src/catalog.js"></script>
 <script src="src/loadmeter.js"></script>
 <script src="src/cdj.js"></script>

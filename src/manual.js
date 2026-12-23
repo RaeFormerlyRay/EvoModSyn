@@ -28,6 +28,7 @@ ${extra}`; };
     Drums: m => `${m.id} (Drums) needs clock.CLK in CLK. Lanes ${m.INST.join(' ')}: {"do":"drumbank","mod":"${m.id}","pat":"A","rows":{"BD":"X...x...X...x...","SD":"....X.......X..."}} writes a whole pattern of 16 (X accent, x hit, . rest), {"do":"drums","mod":"${m.id}","inst":"CH","pat":"A","pattern":"x.x.x.x.x.x.x.x."} one lane, {"do":"mute","mod":"${m.id}","inst":"BD","on":true}, {"do":"select","mod":"${m.id}","pat":"B"}. CB is never used.`,
     Knuckle: m => `${m.id} (Knuckle): {"do":"program","mod":"${m.id}","call":"setSteps","args":[[8 x {"p":semitones -24..24,"v":velocity 0-1}]]}.`,
     Undertow: m => `${m.id} (Undertow): {"do":"program","mod":"${m.id}","call":"setSeq","args":[[[4 degrees],[4 degrees]]]}.`,
+    Totentanz: m => `${m.id} (Totentanz) has its own sequencer: patch clock.CLK to its CLK. {"do":"program","mod":"${m.id}","call":"write","args":["KICK|RIFF|SCRAP|THROAT","X...x...X...x...",[16 scale degrees -7..7, RIFF only]]} writes one part's sixteen 16ths: x a normal hit, X a hard one, . silence; on RIFF x is a palm-muted chug and X an open chord that rings until the next step, on THROAT x is a bark and X a held growl. {"do":"program","mod":"${m.id}","call":"dance","args":["KICK",true|false]} brings one part in or takes it out. The danc knob is how many parts may play, in the order KICK, RIFF, SCRAP, THROAT: turn it for the sections. A cable into NOTE replaces the RIFF line.`,
     Oddling: m => `${m.id} (Oddling): {"do":"program","mod":"${m.id}","call":"setMatrix","args":["SOURCE","DEST",-1..1]} patches its modulation matrix.`,
     Stride: m => `${m.id} (Stride): {"do":"stages","mod":"${m.id}","stages":[up to 8 x {"deg":-7..14,"pul":1-8 pulses,"rat":1-4,"gate":"REST" for silence}]}.`,
     Dial: m => `${m.id} (Dial): {"do":"chords","mod":"${m.id}","prog":[up to 8 x {"deg":scale degree,"shape":"${Dial.SHAPE_NAMES.join('|')}"}]}.`,
@@ -77,7 +78,7 @@ ${extra}`; };
       case 'drums': case 'drumbank': case 'mute': { const m = M(a.mod = a.mod || 'drums'); if (!m) return no(a.mod); if (a.do === 'mute' && m.box && a.track != null) { Object.assign(a, { do: 'program', call: 'mute', args: [+a.track, !!a.on] }); return check(a); } if (!m.INST) return `${a.mod} is not a drum machine with lanes`; if (a.pat != null && pat(a.pat)) return pat(a.pat);
         const bad = (a.do === 'drumbank' ? Object.keys(a.rows || {}) : [a.inst]).filter(i => !m.INST.includes(String(i).toUpperCase())); return bad.length ? `${a.mod} has no lane ${bad.join(', ')} (${m.INST.join(' ')})` : null; }
       case 'program': { const m = M(a.mod); if (!m) return no(a.mod); const x = Array.isArray(a.args) ? a.args : a.args = [];
-        if (!m.box) return a.call === 'line' || typeof m[a.call] === 'function' ? null : `${a.mod} cannot be told to "${a.call}"`;
+        if (!m.box) return m.refuse ? m.refuse(a.call, x) : a.call === 'line' || typeof m[a.call] === 'function' ? null : `${a.mod} cannot be told to "${a.call}"`;
         if (a.call === 'queue') { x[0] = letter(x[0]); return pat(x[0]); }
         if (!['write', 'load', 'sound', 'mute'].includes(a.call)) return `${a.mod} cannot be told to "${a.call}" (write, load, sound, mute, queue)`;
         if (a.call === 'write') { x[0] = letter(x[0]); if (pat(x[0])) return pat(x[0]); }

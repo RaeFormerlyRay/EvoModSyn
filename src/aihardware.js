@@ -1,4 +1,4 @@
-// aihardware.js: how the performer plays the eleven hardware-inspired modules. Patches for the voices, patterns for the
+// aihardware.js: how the performer plays the eleven hardware-inspired modules and Totentanz. Patches for the voices, patterns for the
 // two grooveboxes, moves that add and shape each of them, and what they do when the song moves to another section.
 'use strict';
 (() => {
@@ -173,13 +173,33 @@
   const knuckleSteps = () => { const d = pick([[0, 0, 12, 0, 7, 0, 3, -5], [0, 12, 0, 5, 0, 0, 7, 12], [0, 0, 0, 7, 0, 3, 0, 10]]), v = pick([[1, 0, 0.6, 0.3, 0.8, 0, 0.5, 0.4], [0.9, 0.4, 0, 0.7, 0, 0.6, 0.3, 0], [1, 0.3, 0.5, 0, 0.8, 0.3, 0, 0.6]]); return d.map((p, i) => ({ p, v: v[i] })); };
   const subSeq = () => [pick([[0, 2, 4, 2], [0, 0, 4, 7], [0, -3, 2, 4]]), pick([[0, 4, 2, 0], [0, 2, 0, -3], [4, 0, 2, 0]])];
 
+  // ---------- Totentanz ----------
+  // one bar for the guitar: chugs around the lowest string, with an open chord or two that leave it
+  const riffLine = () => { const s = pick(['x.xX..x.x.xX.xx.', 'X..xx.x.X..xx.xx', 'x.x.X...x.xx..X.', 'xx.xx.X.xx.x..X.', 'X.....xxX...x.x.']), away = pick([[1, 0, 3], [0, -2, 1], [3, 1, 0], [0, 4, 1]]); let n = 0; return [s, [...s].map(c => c === 'X' ? away[n++ % 3] : 0)]; };
+  const throatLine = () => pick(['......x.......X.', 'X...........x...', '..........x.x...', '....X...........', '......x...x.....']);
+  const scrapLine = () => pick(['....X.......X..x', '....X..x....X...', '......x.....X...', '..x...X...x...X.']);
+  // the kick stays off the floor when the rack already has drums, and the riff when it has a bass line of its own
+  const crowded = () => [...(routed('drums') || routed('sc808') || routed('brick') ? ['KICK'] : []), ...(['titan', 'acid'].some(routed) && rnd() < 0.5 ? ['RIFF'] : [])];
+  Object.assign(MOVES, {
+    'add riot machine': { fx: { novelty: 1.2, energy: 0.8, chaos: 0.3 }, ok: () => addOk('totentanz') && !soft(), make: () => {
+      const off = crowded(), h = hard(), ag = tr('aggression'), [s, deg] = riffLine();
+      return started('Totentanz', 'totentanz', `Adding Totentanz, a riot machine from a Cyberpunk club: ${off.includes('KICK') ? 'its guitar, scrap metal and throat over the drums that are already here' : 'a piledriver kick, a down-tuned guitar, scrap metal and a growling throat'}, all through one overdriven PA.`,
+        [...key('totentanz'), K('totentanz', 'groove', pick(['PIT', 'MARCH', 'MACHINE', ...(h ? ['BLAST'] : ['CRAWL'])]), 'who is on the floor'), prog('totentanz', 'write', ['RIFF', s, deg], 'a riff around the lowest string'), ...off.map(l => prog('totentanz', 'dance', [l, false], `the ${l.toLowerCase()} sits out: the rack already has one`)),
+          K('totentanz', 'danc', songy() ? '3' : '4'), K('totentanz', 'gain', clamp(0.35 + ag * 0.4)), K('totentanz', 'pa', clamp(0.25 + ag * 0.3), 'the PA is pushed'), K('totentanz', 'riot', clamp(0.1 + ag * 0.35)), K('totentanz', 'cab', 0.55 + rnd() * 0.12, 'the cabinet keeps the top end dark'), clk('totentanz')], off.length ? 0.38 : 0.52, 0.08); } },
+    'riot riff': { fx: { novelty: 0.8 }, ok: () => routed('totentanz'), make: () => [prog('totentanz', 'write', ['RIFF', ...riffLine()], 'another riff on the low string')] },
+    'riot voices': { fx: { novelty: 0.6, chaos: 0.2 }, ok: () => routed('totentanz'), make: () => [prog('totentanz', 'write', ['THROAT', throatLine()], 'the throat growls somewhere else in the bar'), K('totentanz', 'vow', clamp(0.1 + rnd() * 0.6), null, 2000), ...(rnd() < 0.5 ? [prog('totentanz', 'write', ['SCRAP', scrapLine()], 'and the scrap metal falls differently')] : [])] },
+    'riot level': { fx: { energy: 0.5, chaos: 0.4 }, ok: () => routed('totentanz'), make: () => { const n = E.mods.totentanz.params.riot.n; return [K('totentanz', 'riot', n > 0.45 ? 0.1 + rnd() * 0.15 : 0.5 + rnd() * 0.25, n > 0.45 ? 'the crowd calms down' : 'the crowd kicks off', 4000)]; } },
+    'riot concrete': { fx: { motion: 0.4 }, ok: () => routed('totentanz'), make: () => [nudge('totentanz', 'conc', (rnd() - 0.5) * 0.3, 'closer to the speakers, or further back in the room', 4000), nudge('totentanz', 'cab', (rnd() - 0.6) * 0.2, null, 4000)] }
+  });
+
   // ---------- registering ----------
-  for (const w of [['add FM groovebox', 'Fathom'], ['add sample groovebox', 'Brick'], ['add percussion synth', 'Knuckle'], ['add subharmonic synth', 'Undertow'], ['add drone organism', 'Murmur'], ['add hybrid synth', 'Oddling'], ['add morphing polysynth', 'Marrow'], ['add pocket studio', 'Satchel'], ['add grain pedal', 'Petri'], ['add slow clock pedal', 'Dusk'], ['add performance effects', 'Smudge']]) WILD.push(w);
+  for (const w of [['add FM groovebox', 'Fathom'], ['add sample groovebox', 'Brick'], ['add percussion synth', 'Knuckle'], ['add subharmonic synth', 'Undertow'], ['add drone organism', 'Murmur'], ['add hybrid synth', 'Oddling'], ['add morphing polysynth', 'Marrow'], ['add pocket studio', 'Satchel'], ['add grain pedal', 'Petri'], ['add slow clock pedal', 'Dusk'], ['add performance effects', 'Smudge'], ['add riot machine', 'Totentanz']]) WILD.push(w);
   for (const k of ['Petri', 'Dusk', 'Smudge']) PROC.add(k);
   Object.assign(MODT, {
     Fathom: [['cut', 0.08, 0.2], ['bright', 0.1, 0.3]], Brick: [['cut', 0.08, 0.2]], Knuckle: [['cut', 0.12, 0.3], ['fm', 0.12, 0.35], ['adec', 0.1, 0.25]], Undertow: [['cut', 0.12, 0.3], ['res', 0.1, 0.25]], Murmur: [['tone', 0.1, 0.25], ['m1', 0.12, 0.3], ['m3', 0.12, 0.3]],
     Oddling: [['timb', 0.15, 0.4], ['wave', 0.2, 0.45], ['cut', 0.1, 0.25]], Marrow: [['sc1', 0.2, 0.45], ['md1', 0.15, 0.35], ['morph', 0.2, 0.45], ['cut', 0.08, 0.22]], Satchel: [['c1', 0.15, 0.4], ['c2', 0.15, 0.4], ['spin', 0.15, 0.3]],
-    Petri: [['act', 0.15, 0.35], ['shape', 0.2, 0.4]], Dusk: [['wmod', 0.15, 0.35], ['tone', 0.1, 0.25]], Smudge: [['a1', 0.12, 0.3]]
+    Petri: [['act', 0.15, 0.35], ['shape', 0.2, 0.4]], Dusk: [['wmod', 0.15, 0.35], ['tone', 0.1, 0.25]], Smudge: [['a1', 0.12, 0.3]],
+    Totentanz: [['vow', 0.15, 0.4], ['cab', 0.08, 0.2], ['st', 0.1, 0.25]]
   });
 
   // ---------- when the song moves on ----------
@@ -189,6 +209,9 @@
     const i = PAT[role] ?? 0, acts = [], names = [];
     for (const id of boxes()) { const m = E.mods[id]; if ((m.next ?? m.cur) !== i && m.has(i)) { acts.push(prog(id, 'queue', [i], `pattern ${'ABC'[i]} for the ${role}`)); names.push(m.name); } }
     if (routed('knuckle')) { const lv = [0.3, 0.75, 0.5][i ? (i === 1 ? 1 : 0) : 2], p = E.mods.knuckle.params.adec; if (Math.abs(p.n - lv * 0.7) > 0.1) acts.push(K('knuckle', 'adec', clamp(lv * 0.7), `${i === 1 ? 'longer' : 'shorter'} hits for the ${role}`, 1500)); }
+    if (routed('totentanz')) { // one dancer more or less with every step up or down
+      const n = role === 'intro' || role === 'outro' ? 2 : [3, 4, 2][i], p = E.mods.totentanz.params; if (p.danc.choice !== n) acts.push(K('totentanz', 'danc', String(n), `${n} on the floor for the ${role}`)); if (i === 1 && p.short.choice === 'SHORT' && !E.findCable('totentanz', '@short')) acts.push(K('totentanz', 'short', 'OFF', 'the power is back'));
+    }
     if (fxOn('petri') && E.mods.petri.params.hold.choice === 'ON' && i === 1) acts.push(K('petri', 'hold', 'OFF', 'lets go for the big section'));
     if (routed('murmur')) acts.push(K('murmur', 'h2', i === 1 ? 0.45 : 0.2, i === 1 ? 'all eight voices up for the big section' : 'the upper voices settle back', 4000));
     return acts.length ? [say(`${names.length ? names.join(' and ') + ` to pattern ${'ABC'[i]}` : 'The hardware voices follow'} for the ${role}.`), ...acts] : acts;
