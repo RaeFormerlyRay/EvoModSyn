@@ -226,7 +226,7 @@ Keep what works. Be specific (name the module and why). Use only module ids and 
       const cv = spectrogram(M); const img = $('#critimg'); img.src = cv.toDataURL('image/png'); img.hidden = false;
       const local = localJudge(M, P); // also fills M.outOfKey
       let J = null;
-      if ($('#brain').value === 'claude' && AI.claude && (manual || AI.busy)) { setStatus('Asking Claude what works and what doesn\'t…'); const png = await new Promise(r => cv.toBlob(r, 'image/png')); J = await askClaude(M, P, png); }
+      if ($('#brain').value === 'claude' && AI.claude && (manual || (AI.busy && (Director.playing || !Director.on())))) { setStatus('Asking Claude what works and what doesn\'t…'); const png = await new Promise(r => cv.toBlob(r, 'image/png')); J = await askClaude(M, P, png); }
       J = J || local;
       if (Director.context() && J.by !== 'Claude') J.fixes = J.fixes.filter(f => f.mod === 'mixer' && f.key === 'master'); // the built-in critic knows genres, not what was asked for: it may only turn the volume
       const { frames, ...keep } = M;
@@ -248,7 +248,7 @@ Keep what works. Be specific (name the module and why). Use only module ids and 
       <ul>${li('ok', J.working.slice(0, 4))}${li('bad', J.notWorking.slice(0, 4))}${li('clash', J.discordant.slice(0, 4))}</ul>
       <div class="critnums">heard ${esc(M.heardKey)} (${M.keyConfidence}) · out of key ${Math.round((M.outOfKey || 0) * 100)}% · roughness ${M.roughness} · ${M.rmsDb} dB · ${M.centroidHz} Hz</div>`;
   }
-  setInterval(() => { if (C.on && !C.busy && E.running && E.ctx.state === 'running' && performance.now() - C.last > C.every * 1000) critique(false); }, 2000);
+  setInterval(() => { if (C.on && !C.busy && E.running && !Director.writing && E.ctx.state === 'running' && performance.now() - C.last > C.every * 1000) critique(false); }, 2000);
 
   $('#critnow').onclick = () => critique(true);
   $('#criton').onchange = e => { C.on = e.target.checked; C.last = performance.now(); };

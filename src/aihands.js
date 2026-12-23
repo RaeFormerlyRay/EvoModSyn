@@ -298,7 +298,7 @@
     const el = UI.knobs[mod + '.' + key], p = E.mods[mod].params[key];
     if (el) { const c = UI.elCenter(el.querySelector('.dial')); await HU.handTo(c.x, c.y, `${E.mods[mod].name} · ${p.label} mod depth`); el.classList.add('ai'); }
     const d0 = p.modDepth, prog = UI.clock(ms ?? 500 + Math.abs(d - d0) * 900);
-    await new Promise(res => { const st = () => { const k = prog(); E.setModDepth(mod, key, d0 + (d - d0) * k); k < 1 ? requestAnimationFrame(st) : res(); }; st(); });
+    await new Promise(res => { const st = () => { const k = prog(); E.setModDepth(mod, key, d0 + (d - d0) * k); k < 1 ? UI.frame(st) : res(); }; st(); });
     E.setModDepth(mod, key, d);
     if (el) setTimeout(() => el.classList.remove('ai'), 1200);
   }

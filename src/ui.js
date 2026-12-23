@@ -17,9 +17,11 @@ const UI = (() => {
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   U.sleep = sleep;
+  // the next frame of a hand movement. A tab in the background draws no frames, and the hands must not wait for it to come back
+  U.frame = f => { let done = false; const go = () => { if (!done) { done = true; f(); } }; if (!document.hidden) requestAnimationFrame(go); setTimeout(go, document.hidden ? 0 : 250); };
   // Progress of a move that lasts `base` ms at speed 1. It reads UI.speed every frame, so a move already under way
   // speeds up or slows down when the speed changes (Tutor Mode's Skip button relies on this).
-  U.clock = base => { let k = 0, last = performance.now(); return () => { const t = performance.now(); k += (t - last) / Math.max(1, base * U.speed); last = t; return Math.min(1, k); }; };
+  U.clock = base => { let k = 0, last = performance.now(); return () => { if (document.hidden) return 1; const t = performance.now(); k += (t - last) / Math.max(1, base * U.speed); last = t; return Math.min(1, k); }; };
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   function fitCanvas(c, hgt) { const w = c.clientWidth || 200; c.width = w * dpr(); c.height = hgt * dpr(); c.style.height = hgt + 'px'; const g = c.getContext('2d'); g.setTransform(dpr(), 0, 0, dpr(), 0, 0); return { g, w, h: hgt }; }
 
@@ -581,7 +583,7 @@ const UI = (() => {
         H.pos.x = sx + (x - sx) * e; H.pos.y = sy + (y - sy) * e - Math.sin(k * Math.PI) * Math.min(60, dist * 0.12);
         H.el.style.transform = `translate(${H.pos.x}px,${H.pos.y}px)`;
         if (H.temp && H.temp.followHand) H.temp.b = { x: H.pos.x, y: H.pos.y };
-        k < 1 ? requestAnimationFrame(step) : res();
+        k < 1 ? U.frame(step) : res();
       };
       step();
     });
@@ -604,7 +606,7 @@ const UI = (() => {
       await H.handTo(c.x, c.y, label || `${m.name} · ${p.label}`);
       el.classList.add(hi ? 'ai2' : 'ai');
       const n0 = p.n, prog = U.clock(ms ?? 500 + Math.abs(n - n0) * 900);
-      await new Promise(res => { const st = () => { const k = prog(); p.setNorm(n0 + (n - n0) * ease(k)); k < 1 ? requestAnimationFrame(st) : res(); }; st(); });
+      await new Promise(res => { const st = () => { const k = prog(); p.setNorm(n0 + (n - n0) * ease(k)); k < 1 ? U.frame(st) : res(); }; st(); });
       p.setNorm(n);
       setTimeout(() => el.classList.remove(hi ? 'ai2' : 'ai'), 1400);
       return true;

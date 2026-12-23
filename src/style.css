@@ -55,6 +55,7 @@ select{min-width:0;width:100%;background:var(--field);border:1px solid var(--fie
 
 .thought{border:1px solid #1d4a50;background:linear-gradient(#0f1d20,#0b1416);border-radius:4px;padding:10px 12px;min-height:58px;
   font-family:var(--f-mono);font-size:12px;line-height:1.45;color:#bff6fb;position:relative}
+.thought.busy{position:sticky;top:0;bottom:0;z-index:6;box-shadow:0 0 0 6px var(--console)} /* what the performer is doing stays in view, wherever the panel is scrolled */
 .thought .state{font-family:var(--f-display);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ai);display:block;margin-bottom:4px}
 .thought.busy .state::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ai);margin-left:8px;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.15}}
@@ -478,6 +479,7 @@ body.tutor #tutorskip{border-color:#2b6b73;color:var(--ai)}
 .brief h2,.lib h2{margin:0}
 .brief p{margin:0;overflow-wrap:anywhere}
 .brief .said{font-size:13.5px}
+.brief .stuck{color:#ff9a8a;font-weight:500}
 .brief ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
 .brief .asks li{position:relative;padding-left:20px}
 .brief .asks li::before{content:"○";position:absolute;left:2px;color:var(--ink-faint)}

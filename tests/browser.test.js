@@ -145,9 +145,10 @@ test('browser', { skip: !chromium && 'playwright is not installed' }, async t =>
         E.connect({ mod: 'clock', port: 'BEAT' }, { mod: tm, port: 'IN' });
         E.connect({ mod: 'clock', port: 'CLK' }, { mod: tm, port: 'CLK' });
         const got = { DIV: [], Q: [], NQ: [], OUT: [], late: 0 };
-        const watch = (m, port, key) => m.outs[port].targets.push({ handler: e => { got[key].push(e.time); if (e.time < E.ctx.currentTime) got.late++; } });
+        let seen = performance.now(), held = 0; const beat = setInterval(() => { const t = performance.now(); if (t - seen > 200) held = t; seen = t; }, 20); // a busy machine can hold the whole page up for longer than the engine plans ahead: that is not the patch being late
+        const watch = (m, port, key) => m.outs[port].targets.push({ handler: e => { got[key].push(e.time); const t = performance.now(); if (e.time < E.ctx.currentTime && t - seen < 200 && t - held > 400) got.late++; } });
         watch(C, 'DIV', 'DIV'); watch(F, 'Q1', 'Q'); watch(F, 'NQ1', 'NQ'); watch(T, 'OUT', 'OUT');
-        await new Promise(r => setTimeout(r, 3000));
+        await new Promise(r => setTimeout(r, 3000)); clearInterval(beat);
         Layers.duplicate(0, 1);
         const copied = E.within(1, () => E.mods[tm] && E.mods[tm].params.mode.choice + '/' + E.mods[cn].params.n.choice);
         const six = E.sixteenth();

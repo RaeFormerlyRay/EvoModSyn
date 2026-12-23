@@ -2,7 +2,8 @@
 //   1. READ     Claude works out what was asked, as a list of things to do, and looks up the music it names (web search,
 //               and the measurements in the reference library)
 //   2. RACK     the modules the plan needs, and only those
-//   3. WRITE    sounds, patterns, cables and the form, line by line, played in by the hands as the lines arrive
+//   3. WRITE    one instrument at a time, line by line, played in by the hands as the lines arrive; the clock starts with the
+//               first one, so the piece is heard growing. Then the effects, the mix and the form
 //   4. CHECK    every line against the rack, every request against the result; what failed goes back to Claude once
 //   5. PLAY     the form as a score: each change lands on its bar
 // Nothing here picks a genre, a recipe or a random extra. When Claude cannot be reached, it says so and changes nothing.
@@ -12,10 +13,13 @@ const Director = (() => {
   const nap = ms => new Promise(r => setTimeout(r, ms)), num = v => Number.isFinite(+v) ? +v : null;
 
   // ======================= ASKING =======================
-  const WHY = { not_granted: 'Claude needs your permission to answer. Press Perform again and allow it.', sampling_disabled: 'Claude is switched off for this page.', rate_limited: 'Claude is at its usage limit for now. Try again in a little while.', refused: 'Claude would not do that one. Try wording it differently.', invalid_json: 'Claude\'s answer could not be read. Press Perform to try again.' };
+  const WHY = { not_granted: 'Claude needs your permission to answer. Press Perform again and allow it.', sampling_disabled: 'Claude is switched off for this page.', rate_limited: 'Claude is at its usage limit for now. Try again in a little while.', refused: 'Claude would not do that one. Try wording it differently.', empty_completion: 'Claude sent back nothing that time.', upstream_error: 'The connection to Claude broke off.', session_expired: 'You need to sign in to Claude again.', invalid_json: 'Claude\'s answer could not be read. Press Perform to try again.' };
   const reason = e => WHY[e?.code] || `Claude could not be reached (${e?.message || e?.code || 'no reason given'}).`;
+  // Claude thinks before it writes, sometimes for a minute or more: the state line counts the time, so waiting never looks like stopping
   async function ask(prompt, o = {}) { // resolves to { text, sources, truncated }
-    const ctl = D.ctl = new AbortController(), r = await A.claude(prompt, { cache: false, modelTier: 'default', ...o, signal: ctl.signal }); if (A.abort) throw Object.assign(new Error('stopped'), { stopped: true }); return r;
+    const ctl = D.ctl = new AbortController(), t0 = performance.now(), { onText, ...rest } = o; let got = 0;
+    const show = () => { const s = Math.round((performance.now() - t0) / 1000); $('#aistate').textContent = `${A.stateName} · ${got ? 'writing' : 'thinking'} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, tick = setInterval(show, 1000); show();
+    try { const r = await A.claude(prompt, { cache: false, modelTier: 'default', ...rest, signal: ctl.signal, onText: u => { got = 1; onText?.(u); } }); if (A.abort) throw Object.assign(new Error('stopped'), { stopped: true }); return r; } finally { clearInterval(tick); }
   }
   // whole {…} objects out of text that may still be arriving
   function objects() {
@@ -118,15 +122,49 @@ Sections play in the order you write them. "chords" is optional: modules whose f
 - Something changes at least every 8 bars, and sections differ in more than volume.
 - Mix as you go: one thing in front at a time, the low end belongs to one part at a time, repeating high sounds stay low.
 - The last section ends the piece on purpose.`;
-  const writePrompt = b => `You are the musician inside a browser modular synthesizer, and you have planned a piece. Now play it in: every sound, every note, every cable, then the form. What you write is carried out line by line as you write it.
+  const holds = (ids, max = 9000) => JSON.stringify(ids.map(id => E.mods[id]).filter(m => m && (m.box || m.kind === 'StepSeq' || m.INST)).map(m => m.box ? { id: m.id, patterns: Object.fromEntries(m.banks.map((B, k) => [k, B.map((T, t) => ({ track: t, muted: m.tr[t].mute || undefined, len: T.len, steps: Object.fromEntries(Object.entries(T.steps).map(([i, s]) => [i, { d: s.d, v: s.v }])) })).filter(T => Object.keys(T.steps).length)]).filter(([, B]) => B.length)) } : m.INST ? { id: m.id, pattern: 'ABCDEFGH'[m.cur], lanes: Object.fromEntries(m.INST.map((n, i) => [n, m.pats[m.cur][i].map(v => v ? 'x' : '.').join('')]).filter(([, r]) => /x/.test(r))) } : { id: m.id, patterns: Object.fromEntries(m.pats.map((P, k) => ['ABCDEFGH'[k], P.map(s => s.g ? s.n : null)]).filter(([, P]) => P.some(v => v != null))) })).slice(0, max);
+  const LINESONLY = 'Reply with one JSON object per line: no other text, no code fence, no comments.';
+  // the instruments that make sound, each with whatever plays it; the rest (effects, modulation) is the last call's work
+  function parts(b) {
+    const ids = b.plan.modules.filter(m => E.mods[m.id]), src = ids.filter(m => sounds(m.id)), rest = ids.filter(m => !sounds(m.id)), P = src.map(m => ({ ids: [m.id], name: m.role ? `${m.role} on ${E.mods[m.id].name}` : E.mods[m.id].name }));
+    // sequencers go with a voice their role or name mentions, else in turn
+    const seq = rest.filter(m => NEEDCLK.has(m.type)); seq.forEach((m, i) => { const w = `${m.id} ${m.role} ${m.why}`.toLowerCase(), k = src.findIndex(x => w.includes(x.id) || w.includes(E.mods[x.id].name.toLowerCase())); if (P.length) P[k >= 0 ? k : i % P.length].ids.push(m.id); });
+    while (P.length > 4) { const x = P.pop(), y = P[P.length - 1]; y.ids.push(...x.ids); y.name += `, ${x.name}`; } return P;
+  }
+  const partPrompt = (b, p, done, first) => `You are the musician inside a browser modular synthesizer. You have planned a piece and you play it in one instrument at a time. Now write this part: ${p.name} (${p.ids.join(', ')}). What you write is carried out line by line as you write it, and the clock is already going, so start with what is heard first.
 
 ${about(b)}
 ${heard(b)}
 ${HOUSE}
 
+THE MODULES OF THIS PART (id, kind, ports, then knobs with their range and where they are now; ports are audio, cv or ev)
+${[...p.ids, 'clock'].map(Manual.line).join('\n')}
+The other modules in the rack: ${E.order.filter(id => !p.ids.includes(id)).map(id => `${id} (${E.mods[id].kind})`).join(', ')}. Leave them alone; they are written in their own turn.
+CABLES: ${Manual.cables()}
+${done.length ? `\nWRITTEN ALREADY (fit with it: leave it room, answer it, share its accents)\n${holds(done)}\n` : ''}
+HOW TO PROGRAM THEM
+${Manual.how(p.ids)}
+
+ACTIONS
+${Manual.ACTIONS}
+
+${CRAFT}
+
+ORDER: ${LINESONLY}
+1. {"do":"say","text":"..."} with what this part does, in a few plain words.
+2. The clock cable (clock.CLK to what keeps time), note cables, the sound of each track or voice, then "route"${first ? ' (from here on it is heard)' : ''}.
+3. The first pattern whole, then the others the form needs: usually 2 to 4 patterns, 6 at most. Write every pattern out, none of them a copy of another with a note moved.
+4. This part's own knobs and modulation. Do not write sections: the form comes last.`;
+  const formPrompt = b => `You are the musician inside a browser modular synthesizer. Every instrument of your piece is written and playing. What is missing is what makes it a piece: the effects, the modulation, the mix and the form.
+
+${about(b)}
+${b.listen.length ? heard(b).slice(0, 5000) : ''}
+${HOUSE}
+
 THE RACK (id, kind, ports, then knobs with their range and where they are now; ports are audio, cv or ev)
 ${Manual.rack()}
 CABLES: ${Manual.cables()}
+WHAT EACH PATTERN HOLDS: ${holds(E.order, 14000)}
 
 HOW TO PROGRAM THESE MODULES
 ${Manual.how()}
@@ -139,13 +177,12 @@ ${SECTION}
 
 ${CRAFT}
 
-ORDER: one JSON object per line, no other text, no code fence, no comments.
-1. Set-up lines: cables (clock.CLK to everything that keeps time), sounds, every pattern the piece will need, effects, modulation, "route" for each sound source, levels. Add {"do":"say","text":"..."} now and then with what you are doing in a few plain words.
-2. Then the ${b.kind === 'patch' ? 'one section, which loops for as long as they like: {"section":"Loop","bars":8,"energy":0.6,"do":[]}. Put the movement in the patterns and the modulation.' : `sections, ${b.kind === 'set' ? `the first ${Math.min(10, Math.max(4, Math.round(b.minutes)))} of a set of ${b.minutes} minutes (you will be asked for more while it plays)` : `the whole form, about ${Math.round(b.minutes * b.plan.bpm / 4)} bars in all for ${b.minutes} minutes`}.`}
-The clock starts by itself when the last line is in.`;
+ORDER: ${LINESONLY}
+1. Set-up lines: plug in the effects and modulators that are in the rack, "insert" one after any sound that has none, then levels. Do not rewrite the patterns.
+2. Then the ${b.kind === 'patch' ? 'one section, which loops for as long as they like: {"section":"Loop","bars":8,"energy":0.6,"do":[]}. Put the movement in the modulation.' : `sections, ${b.kind === 'set' ? `the first ${Math.min(10, Math.max(4, Math.round(b.minutes)))} of a set of ${b.minutes} minutes (you will be asked for more while it plays)` : `the whole form, about ${Math.round(b.minutes * b.plan.bpm / 4)} bars in all for ${b.minutes} minutes`}. Use only patterns that hold something.`}`;
 
   // lines in, music out: checks each line, hands it to the hands, keeps the sections; returns when everything is done
-  function desk({ h = 0, live = false } = {}) {
+  function desk({ h = 0, live = false, onLine = null } = {}) {
     const pull = objects(), todo = [], bad = [], secs = []; let open = true, done = 0;
     const why = a => { if (a.do === 'program' && !a.why) a.why = a.call === 'write' ? `pattern ${'ABCDEFGH'[Manual.letter(a.args?.[0])] || ''}, track ${+a.args?.[1] + 1}` : a.call === 'sound' || a.call === 'load' ? `track ${+a.args?.[0] + 1}` : ''; return a; };
     const go = (async () => {
@@ -157,7 +194,7 @@ The clock starts by itself when the last line is in.`;
         if (Array.isArray(o.actions)) { todo.unshift(...o.actions); continue; }
         const text = JSON.stringify(o), e = Manual.check(o); if (e) { bad.push({ line: text.slice(0, 260), why: e }); continue; }
         const batch = [why(o)]; if (o.do === 'knob') while (todo[0]?.do === 'knob' && batch.length < 8 && !Manual.check(todo[0])) batch.push(todo.shift()); // knobs side by side, one for each hand
-        const sp = UI.speed; if (!live && typeof Tutor !== 'undefined' && !Tutor.on) UI.speed = Math.min(sp, todo.length > 8 ? 0.2 : 0.45); try { await hands(batch, h); } finally { UI.speed = sp; } done += batch.length;
+        const sp = UI.speed; if (!live && typeof Tutor !== 'undefined' && !Tutor.on) UI.speed = Math.min(sp, todo.length > 8 ? 0.2 : 0.45); try { await hands(batch, h); done += batch.length; await onLine?.(o); } catch (e2) { console.error(e2); bad.push({ line: text.slice(0, 260), why: `it failed: ${e2.message}` }); } finally { UI.speed = sp; }
       }
     })();
     return { feed: text => { todo.push(...pull(text)); }, end: async () => { open = false; await go; return { bad, secs, done }; }, get lines() { return done + secs.length; } };
@@ -167,10 +204,30 @@ The clock starts by itself when the last line is in.`;
     for (const a of Array.isArray(o.do) ? o.do : []) { if (a?.do === 'say') continue; const text = JSON.stringify(a), at = clamp(num(a?.at) || 0, 0, bars - 0.0625), glide = num(a?.bars), e = Manual.check(a); if (e) { bad.push({ line: `in section "${s.name}": ${text.slice(0, 220)}`, why: e }); continue; } s.acts.push({ a, at, glide }); }
     return s;
   }
+  // one answer, carried out as it arrives. When it breaks off part of the way, what arrived is kept
   async function write(prompt, o = {}) {
-    const d = desk(o); let n = 0; const tick = ({ text }) => { d.feed(text); if (d.lines !== n) { n = d.lines; $('#aistate').textContent = `${A.stateName} · ${n} lines`; } };
-    try { const r = await ask(prompt, { modelTier: o.tier || 'complex', onText: tick }); d.feed(r.text); const out = await d.end(); out.cut = !!r.truncated; return out; } catch (e) { if (!e.text || A.abort) { await d.end(); throw e; } const out = await d.end(); out.cut = true; return out; } // it broke off part of the way: keep what arrived
+    const d = desk(o), get = effort => ask(prompt, { modelTier: 'default', effort, onText: ({ text }) => d.feed(text) });
+    try {
+      let r; try { r = await get('medium'); } catch (e) { if (e.text || A.abort || !['empty_completion', 'upstream_error'].includes(e.code)) throw e; A.log('sys', `${esc(reason(e))} Asking once more.`); r = await get('low'); }
+      d.feed(r.text); const out = await d.end(); out.cut = !!r.truncated; return out;
+    } catch (e) { const out = await d.end(); if (A.abort || !(out.done + out.secs.length)) throw e; out.cut = true; return out; }
   }
+  // the whole piece: each part in turn, then the form. `b.at` is how far it got, so that it can be taken up again
+  async function compose(b) {
+    const w = b.w = b.w || { bad: [], secs: [], done: 0, cut: false }, P = b.parts = b.parts || parts(b), all = P.length + 1; b.at = b.at || 0; D.writing = true;
+    try {
+      for (; b.at < P.length && !A.abort; b.at++) {
+        const p = P[b.at]; A.stateName = `Writing part ${b.at + 1} of ${all}`; A.think(A.stateName, `${p.name}.${E.running ? ' What is playing is the piece so far.' : ''}`);
+        const r = await write(partPrompt(b, p, P.slice(0, b.at).flatMap(x => x.ids), !b.at), { onLine: start }); w.bad.push(...r.bad); w.done += r.done; card();
+      }
+      if (A.abort) return w; A.stateName = `Writing part ${all} of ${all}`; A.think(A.stateName, 'Effects, mix and form. What is playing is the piece so far.');
+      const r = await write(formPrompt(b), { onLine: start }); w.bad.push(...r.bad); w.secs.push(...r.secs); w.cut = r.cut; b.at++; return w;
+    } finally { D.writing = false; }
+  }
+  // the clock starts as soon as something can be heard
+  async function start(a) { if (E.running || A.abort || !['route', 'program', 'pattern', 'drumbank', 'drums'].includes(a.do) || !E.order.some(id => sounds(id) && A.routed(id) && (!E.mods[id].box || E.mods[id].has(E.mods[id].cur)))) return; await house(); await A.run({ do: 'transport', run: true }); A.log('sys', 'you are hearing the piece as it is written'); }
+  // the planned form with the patterns there are: what plays when Claude never got to writing the form
+  function planned(b) { const F = b.plan.form.length ? b.plan.form : [{ name: b.plan.title, bars: 16 }]; return F.map((f, i) => ({ name: f.name || `Part ${i + 1}`, bars: f.bars, energy: i === 0 || i === F.length - 1 ? 0.4 : 0.7, chords: null, per: 1, n: null, acts: E.order.map(id => E.mods[id]).map(m => { const have = m.box ? m.banks.map((_, k) => k).filter(k => m.has(k)) : m.kind === 'StepSeq' ? m.pats.map((_, k) => k).filter(k => m.hasNotes(k)) : []; if (have.length < 2) return null; const a = { do: 'select', mod: m.id, pat: 'ABCDEFGH'[have[i % have.length]] }; return Manual.check(a) ? null : { a, at: 0, glide: null }; }).filter(Boolean) })); }
 
   // ======================= 4. CHECK =======================
   const DRUMKINDS = new Set(['Drums', 'SC808', 'Brick', 'Vellum', 'Prime', 'Terrain', 'Ricochet', 'Flourish']), sounds = id => SoundRules.SOURCES.has(E.mods[id].kind);
@@ -238,7 +295,7 @@ SECTIONS
 ${SECTION}
 To replace a section, write it whole with "n": its number above. Without "n" it is added at the end.
 
-Reply with one JSON object per line and nothing else, only what is needed.`, { tier: 'default' });
+Reply with one JSON object per line and nothing else, only what is needed.`);
         for (const s of r.secs) { if (s.n != null && w.secs[s.n]) w.secs[s.n] = s; else w.secs.push(s); } w.bad.push(...r.bad); w.cut = r.cut;
       } catch (e) { if (e.stopped || A.abort) throw e; A.log('err', `could not finish the corrections: ${esc(reason(e))} Playing it as it is.`); return; }
     }
@@ -315,7 +372,7 @@ SECTIONS
 ${SECTION}
 ${CRAFT}
 
-Reply with one JSON object per line: the next 5 to 9 sections, ${left < 90 ? 'which bring the set to its end' : 'which lead on and do not end the set'}. New notes go inside the sections as "program" write or "pattern" changes, at the bar where they start, so that nothing now playing changes early.`, { h: 1, live: true, tier: 'default' });
+Reply with one JSON object per line: the next 5 to 9 sections, ${left < 90 ? 'which bring the set to its end' : 'which lead on and do not end the set'}. New notes go inside the sections as "program" write or "pattern" changes, at the bar where they start, so that nothing now playing changes early.`, { h: 1, live: true });
       if (!r.secs.length) throw new Error('no sections came back'); add(r.secs);
     } catch (e) { if (A.abort) return; A.log('err', `${esc(reason(e))} The set goes on with what is written.`); const again = D.secs.slice(1, -1).slice(-6); add((again.length ? again : D.secs).map(s => ({ ...s }))); }
   }
@@ -332,13 +389,24 @@ Reply with one JSON object per line: the next 5 to 9 sections, ${left < 90 ? 'wh
       Song.stop(); A.songForm = null; const base = A.parseBrief(task, persona); A.prof = { ...base, genre: b.genre || base.genre, mode: 'perform', dur: b.minutes * 60, directed: true };
       if (b.listen.length) A.log('ear', `working from what I heard on ${esc(Library.records().filter(r => b.listen.includes(r.id)).map(r => [r.artist, r.album].filter(Boolean).join(', ')).join(' · '))}`);
       E.stop(); clear(); A.sections = null; A.parts.drawTimeline(); await rack(b); if (A.abort) return;
-      A.stateName = 'Writing the piece'; A.think(A.stateName, b.plan.sound || b.reading); const w = await write(writePrompt(b)); if (A.abort) return;
-      await repair(b, w); if (A.abort) return; await house(); if (!w.secs.length) w.secs.push({ name: b.plan.title, bars: 16, energy: 0.6, chords: null, per: 1, acts: [] });
-      D.secs = w.secs; D.checks = b.asks.map(a => test(a.check, D.secs)); card(); report(w); D.snap = Layers.snapshot(0); await play(b);
-    } catch (e) { if (!e.stopped && !A.abort) { if (!e.code) console.error(e); const t = reason(e); A.think('Nothing was changed', D.brief?.task === task && D.brief.task ? `${t} The rack is as far as I got.` : t); if (D.brief?.task === task) $('#aistate').textContent = 'Not finished'; A.log('err', esc(t)); } }
+      await finish(b);
+    } catch (e) { failed(e, task); }
     finally { end(); }
   };
-  function end() { if (A.abort) { D.playing = false; ev = []; ramps = []; A.think('Stopped', 'You stopped the AI. The patch keeps playing as it is.'); A.log('sys', 'stopped by you'); } A.setBusy(false); card(); }
+  async function finish(b) {
+    let w; try { w = await compose(b); } catch (e) {
+      if (e.stopped || A.abort || b.at < b.parts.length) throw e; w = b.w; A.log('err', `${esc(reason(e))} Playing the parts in the order that was planned.`); // everything is written but the form
+    }
+    if (A.abort) return; if (b.at > b.parts.length) await repair(b, w); if (A.abort) return; await house(); if (!w.secs.length) w.secs.push(...planned(b));
+    D.secs = w.secs; D.checks = b.asks.map(a => test(a.check, D.secs)); card(); report(w); D.snap = Layers.snapshot(0); await play(b);
+  }
+  // it broke off: say so where it is seen, and offer to take it up from there
+  function failed(e, task) {
+    if (e.stopped || A.abort) return; if (!e.code) console.error(e); const t = reason(e), b = D.brief?.task === task ? D.brief : null; A.log('err', esc(t));
+    if (!b) { A.think('Nothing was changed', t); return; } b.stuck = t; A.think('Not finished', `${t} ${E.running ? 'What is written keeps playing.' : 'The rack is as far as I got.'} Press Carry on to take it up from here.`);
+  }
+  D.carryOn = async () => { const b = D.brief; if (A.busy || !b?.stuck) return; if (E.ctx.state !== 'running') await E.ctx.resume(); b.stuck = null; A.abort = false; A.setBusy(true); card(); try { await finish(b); } catch (e) { failed(e, b.task); } finally { end(); } };
+  function end() { if (A.abort) { if (D.brief && !D.secs.length && D.brief.parts) D.brief.stuck = 'You stopped it before it was finished.'; D.playing = false; ev = []; ramps = []; A.think('Stopped', 'You stopped the AI. The patch keeps playing as it is.'); A.log('sys', 'stopped by you'); } A.setBusy(false); card(); }
   function report(w) { D.brief.asks.forEach((a, i) => A.log(D.checks[i] === false ? 'err' : 'sys', `${D.checks[i] === false ? 'not managed' : D.checks[i] ? 'checked' : 'done my way'}: ${esc(a.ask)}`)); if (w.bad.length) A.log('sys', `${w.bad.length} line${w.bad.length > 1 ? 's' : ''} of the score could not be carried out and ${w.bad.length > 1 ? 'were' : 'was'} left out`); }
   D.again = async () => { if (A.busy || !D.snap) return; if (E.ctx.state !== 'running') await E.ctx.resume(); A.abort = false; A.setBusy(true); try { E.stop(); E.within(0, () => Layers.clear(0)); Layers.load(0, D.snap); UI.syncCables(); UI.layout(); await play(D.brief); } catch (e) { console.error(e); A.log('err', esc(e.message)); } finally { end(); } };
 
@@ -354,7 +422,7 @@ ${b?.asks?.length ? b.asks.map(a => `- ${a.ask}: ${a.how}`).join('\n') + '\n' : 
 THE RACK
 ${Manual.rack()}
 CABLES: ${Manual.cables()}
-${live ? `NOW PLAYING: section "${on?.name}". STILL TO COME: ${rest.map(s => `"${s.name}" ${s.bars} bars [${s.acts.map(x => JSON.stringify({ ...x.a, at: x.at })).join(',').slice(0, 1200)}]`).join('\n') || 'nothing'}\nIf what is still to come would undo the change, write ALL the remaining sections again. Otherwise write no sections.\nSECTIONS: ${SECTION}\n` : ''}WHAT EACH PATTERN HOLDS: ${JSON.stringify(E.order.map(id => E.mods[id]).filter(m => m.box || m.kind === 'StepSeq').map(m => m.box ? { id: m.id, pattern: m.cur, tracks: m.banks[m.cur].map((T, t) => ({ track: t, muted: m.tr[t].mute, len: T.len, steps: Object.fromEntries(Object.entries(T.steps).map(([k, s]) => [k, { d: s.d, v: s.v }])) })) } : { id: m.id, pattern: 'ABCDEFGH'[m.cur], notes: m.pats[m.cur].map(s => s.g ? s.n : null) })).slice(0, 9000)}
+${live ? `NOW PLAYING: section "${on?.name}". STILL TO COME: ${rest.map(s => `"${s.name}" ${s.bars} bars [${s.acts.map(x => JSON.stringify({ ...x.a, at: x.at })).join(',').slice(0, 1200)}]`).join('\n') || 'nothing'}\nIf what is still to come would undo the change, write ALL the remaining sections again. Otherwise write no sections.\nSECTIONS: ${SECTION}\n` : ''}WHAT EACH PATTERN HOLDS: ${holds(E.order)}
 
 MODULE TYPES YOU CAN ADD: ${Object.keys(Mods.TYPES).join(', ')}
 HOW TO PROGRAM THESE MODULES
@@ -363,7 +431,7 @@ ACTIONS
 ${Manual.ACTIONS}
 {"do":"select","mod":"id","pat":"B"} changes pattern at the end of the current one.
 
-Reply with one JSON object per line and nothing else. Start with {"do":"say","text":"what you are changing, in a few plain words"}. If the change cannot be done here, say so in that line and stop.`, { h: live ? 1 : 0, live, tier: 'default' });
+Reply with one JSON object per line and nothing else. Start with {"do":"say","text":"what you are changing, in a few plain words"}. If the change cannot be done here, say so in that line and stop.`, { h: live ? 1 : 0, live });
     if (A.abort) return; if (r.secs.length && live) { D.secs = [...D.secs.slice(0, D.secs.indexOf(on) + 1)]; ev = ev.filter(x => x.step < (on.bar + on.bars) * 16); add(r.secs); }
     for (const x of r.bad) A.log('err', `could not do part of it: ${esc(x.why)}`); await house(); if (!E.running && !live) await A.run({ do: 'transport', run: true });
     if (!r.done && !r.secs.length) A.log('err', 'nothing was changed'); return r;
@@ -378,6 +446,7 @@ Reply with one JSON object per line and nothing else. Start with {"do":"say","te
   // ======================= THE CARD: what it understood =======================
   function card() {
     const el = $('#brief'), b = D.brief; if (!el) return; el.textContent = ''; el.hidden = !b; if (!b) return; const add = (tag, text, cls, to = el) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; to.append(x); return x; }, link = (url, text, to) => { const x = add('a', text, '', to); x.href = url; x.target = '_blank'; x.rel = 'noopener noreferrer'; return x; };
+    if (b.stuck) { const s = add('p', b.stuck, 'stuck'), g = add('button', 'Carry on', 'btn'); s.setAttribute('role', 'alert'); g.type = 'button'; g.disabled = A.busy; g.onclick = D.carryOn; }
     add('h2', 'What I understood'); add('p', b.reading, 'said');
     const ul = add('ul', null, 'asks'); b.asks.forEach((a, i) => { const c = D.checks[i], li = add('li', null, c === false ? 'no' : c ? 'yes' : '', ul); add('b', a.ask, '', li); add('span', a.how, '', li); li.title = c === false ? 'Checked: this did not work out' : c ? 'Checked against the finished piece' : D.checks.length ? 'Done, but only your ears can judge it' : 'Not checked yet'; });
     if (b.unsure.length) add('p', `Best guess: ${b.unsure.join(' ')}`, 'hint');

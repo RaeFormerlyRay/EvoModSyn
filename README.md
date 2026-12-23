@@ -87,7 +87,7 @@ With **Claude plans** selected (the default when the page is opened inside Claud
 
 1. **Read.** Claude lists every separate thing you asked for, works out what the names mean ("Druqs" is Aphex Twin's *Drukqs*), searches the web for how that music is made, and picks the records in its library to work from. **What I understood** shows its reading, its guesses and its sources.
 2. **Rack.** It adds the modules the plan needs and nothing else. "Use Fathom" means Fathom makes the sound.
-3. **Write.** Claude writes every sound, pattern, cable and section for those modules, and the hands play each line in as it arrives. `src/manual.js` describes the live rack to Claude and checks each line against it.
+3. **Write.** Claude writes one instrument at a time, and the hands play each line in as it arrives. The clock starts with the first one, so you hear the piece grow. Effects, mix and form come last. The status line counts the time while Claude thinks. If it breaks off, what is written keeps playing and **Carry on** takes it up from there. `src/manual.js` describes the live rack to Claude and checks each line against it.
 4. **Check.** The result is tested: the modules, tempo, key, length and "only" or "without" requests, plus anything unplugged, silent or empty. What failed goes back to Claude, twice at most. What still does not hold is marked as not managed.
 5. **Play.** Each section and each change lands on its bar. **Next step** changes one thing while the piece plays, and **Play it again** repeats the piece.
 
