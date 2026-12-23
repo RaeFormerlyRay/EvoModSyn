@@ -269,13 +269,14 @@ const Engine = (() => {
     const o = E.mods[from.mod]?.outs[from.port], i = E.mods[to.mod]?.ins[to.port] || (E.isModPort(to.port) && E.modIn(to.mod, to.port.slice(1)));
     if (!o || !i) return false;
     if (i.knob && from.mod === to.mod) return false;
-    return i.knob || (o.kind === 'ev') === (i.kind === 'ev');
+    return i.knob || i.gateIn || (o.kind === 'ev') === (i.kind === 'ev'); // a gateIn takes anything
   };
+  const wire = (o, i) => o.poly && i.poly ? o.poly : o.node; // between two workshop parts a cable carries every voice (parts.js)
   E.connect = (from, to, opt = {}) => {
     if (!E.canConnect(from, to)) return null;
     const old = E.findCable(to.mod, to.port); if (old) E.disconnect(old);
     const o = E.mods[from.mod].outs[from.port], i = E.mods[to.mod].ins[to.port];
-    if (o.kind === 'ev') o.targets.push(i); else o.node.connect(i.node);
+    if (o.kind === 'ev') o.targets.push(i); else wire(o, i).connect(i.node);
     const c = { id: 'c' + Math.random().toString(36).slice(2, 8), from: { ...from }, to: { ...to }, color: opt.color || COLORS[colorIx++ % COLORS.length], born: performance.now() };
     if (i.knob) plugKnob(E.mods[to.mod], i, o.kind === 'ev');
     E.cables.push(c);
@@ -285,7 +286,7 @@ const Engine = (() => {
   E.disconnect = (c, opt = {}) => {
     const o = E.mods[c.from.mod].outs[c.from.port], i = E.mods[c.to.mod].ins[c.to.port];
     if (o.kind === 'ev') o.targets = o.targets.filter(t => t !== i);
-    else { try { o.node.disconnect(i.node); } catch (e) { /* already gone */ } }
+    else { try { wire(o, i).disconnect(i.node); } catch (e) { /* already gone */ } }
     if (i.knob) unplugKnob(E.mods[c.to.mod], i);
     E.cables = E.cables.filter(x => x !== c);
     E.fire('change', { type: 'disconnect', cable: c, ai: opt.ai });

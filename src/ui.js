@@ -589,7 +589,7 @@ const UI = (() => {
     if (!A) { rack.classList.remove('patching', 'fromout'); rack.querySelectorAll('.nofit').forEach(x => x.classList.remove('nofit')); return; }
     rack.classList.add('patching'); rack.classList.toggle('fromout', A.dir === 'out');
     const mine = A.dir === 'out' ? E.layers[L].mods[A.mod]?.outs[A.port] : E.layers[L].mods[A.mod]?.ins[A.port];
-    for (const j of rack.querySelectorAll('.jack')) { const l = +j.closest('.mod').dataset.layer, m = E.layers[l].mods[j.dataset.mod], d = j.dataset.dir === 'in' ? m?.ins[j.dataset.port] : m?.outs[j.dataset.port]; j.classList.toggle('nofit', l !== L || j.dataset.dir === A.dir || !d || (d.kind === 'ev') !== (mine?.kind === 'ev')); }
+    for (const j of rack.querySelectorAll('.jack')) { const l = +j.closest('.mod').dataset.layer, m = E.layers[l].mods[j.dataset.mod], d = j.dataset.dir === 'in' ? m?.ins[j.dataset.port] : m?.outs[j.dataset.port]; j.classList.toggle('nofit', l !== L || j.dataset.dir === A.dir || !d || (!d.gateIn && !mine?.gateIn && (d.kind === 'ev') !== (mine?.kind === 'ev'))); }
     if (A.dir === 'out') for (const k of rack.querySelectorAll(TARGET)) { const el = k.closest('.mod'); k.classList.toggle('nofit', !el || +el.dataset.layer !== L || el.dataset.mod === A.mod); }
   }
   let hoverEl = null;
