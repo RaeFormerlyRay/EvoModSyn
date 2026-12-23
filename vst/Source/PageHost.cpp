@@ -120,6 +120,7 @@ juce::WebBrowserComponent::Options PageHost::makeOptions() {
         o->setProperty ("state", proc.getState());
         o->setProperty ("standalone", proc.isStandalone());
         o->setProperty ("effect", (bool) PM_IS_EFFECT);
+        o->setProperty ("probe", juce::SystemStats::getEnvironmentVariable ("PM_PROBE", {}).isNotEmpty());
         done (juce::var (o));
     });
     opts = opts.withNativeFunction ("pm_log", [] (const juce::Array<juce::var>& a, Done done) {

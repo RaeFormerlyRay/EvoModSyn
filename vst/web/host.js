@@ -24,7 +24,10 @@
   for (const k of ['error', 'warn']) { const o = console[k].bind(console); console[k] = (...a) => { o(...a); log(k, a); }; }
   window.addEventListener('error', e => log('uncaught', [e.message + ' @' + e.filename + ':' + e.lineno, e.error]));
   window.addEventListener('unhandledrejection', e => log('rejection', [e.reason]));
-  const H = window.__pmHost = { call, ready: false, sampleRate: window.__pmSR || 48000 };
+  // the page's modules (Engine, Session, AI...) are top-level consts: not properties of window, but visible to code
+  // compiled in the global scope
+  const G = n => { try { return Function('return typeof ' + n + ' === "undefined" ? undefined : ' + n)(); } catch (e) { return undefined; } };
+  const H = window.__pmHost = { call, ready: false, sampleRate: window.__pmSR || 48000, G };
 
   // ---------------------------------------------------------------- clock
   let clockT = 0, clockAt = performance.now();
@@ -74,12 +77,12 @@
     addEventListener(t, f) { if (t === 'midimessage') this.__ls.push(f); }, removeEventListener(t, f) { this.__ls = this.__ls.filter(x => x !== f); }, open: async function () { return this; }, close: async function () { return this; } };
   const access = { inputs: new Map([['daw', midiIn]]), outputs: new Map(), sysexEnabled: false, onstatechange: null, addEventListener() {}, removeEventListener() {} };
   navigator.requestMIDIAccess = async () => access;
-  const midi = list => { for (const [t, ...bytes] of list) { const ev = { data: Uint8Array.from(bytes), timeStamp: performance.now() + Math.max(0, (t - engineTime()) * 1000), target: midiIn, type: 'midimessage' }; try { midiIn.onmidimessage?.(ev); } catch (e) { console.error(e); } for (const f of midiIn.__ls) { try { f(ev); } catch (e) { console.error(e); } } } };
+  const midi = list => { H.midiIn = (H.midiIn || 0) + list.length; for (const [t, ...bytes] of list) { const ev = { data: Uint8Array.from(bytes), timeStamp: performance.now() + Math.max(0, (t - engineTime()) * 1000), target: midiIn, type: 'midimessage' }; try { midiIn.onmidimessage?.(ev); } catch (e) { console.error(e); } for (const f of midiIn.__ls) { try { f(ev); } catch (e) { console.error(e); } } } };
 
   // ---------------------------------------------------------------- transport and tempo from the DAW
   let wasPlaying = null, lastBpm = 0;
   const transport = tr => {
-    const E = window.Engine; if (!E || !E.start || !H.ready) return;
+    const E = G('Engine'); if (!E || !E.start || !H.ready) return;
     if (tr.bpm && Math.abs(tr.bpm - lastBpm) > 0.01) { lastBpm = tr.bpm; if (E.setBpm) E.setBpm(tr.bpm); }
     if (!tr.host) return;  // the standalone app has no transport of its own: the page's play button is the clock
     if (tr.playing && wasPlaying !== true) {
@@ -87,7 +90,7 @@
       // line the page's steps up with the DAW's sixteenths
       const q = tr.ppq * 4, next = Math.ceil(q - 1e-6), spb = 60 / (tr.bpm || E.bpm) / 4;
       E.step = next; E.nextTime = tr.t + (next - q) * spb; if (E.nextTime < engineTime() + 0.02) { E.step++; E.nextTime += spb; }
-    } else if (!tr.playing && wasPlaying === true) E.stop();
+    } else if (!tr.playing && wasPlaying !== false) { if (E.running) E.stop(); }
     wasPlaying = !!tr.playing;
   };
 
@@ -105,14 +108,18 @@
 
   // ---------------------------------------------------------------- saving with the project
   let lastSaved = '';
-  const save = () => { try { if (!H.ready || !window.Session) return; const s = JSON.stringify(Session.capture()); if (s !== lastSaved) { lastSaved = s; call('pm_state', s); } } catch (e) { console.warn('save', e); } };
+  const save = () => { try { const S = G('Session'); if (!H.ready || !S) return; const s = JSON.stringify(S.capture()); if (s !== lastSaved) { lastSaved = s; call('pm_state', s); } } catch (e) { console.warn('save', e); } };
   H.boot = async () => {
     const info = await call('pm_ready'); H.sampleRate = info.sr || 48000; H.info = info;
     // wait for the page to finish building itself, then put the saved patch in
-    const ok = () => window.Engine && window.Session && Engine.cables;
+    const ok = () => G('Engine') && G('Session') && G('Engine').cables;
     for (let i = 0; i < 400 && !ok(); i++) await new Promise(r => rt.setTimeout(r, 25));
-    if (info.state) { try { await Session.apply(JSON.parse(info.state)); lastSaved = info.state; } catch (e) { console.warn('restore', e); } }
+    if (info.state) { try { await G('Session').apply(JSON.parse(info.state)); lastSaved = info.state; } catch (e) { console.warn('restore', e); } }
     H.ready = true; setInterval(save, 2000);
+    // the DAW's MIDI is always connected: notes play the rack's voices (or a Keys module) as a keyboard does in the browser
+    try { const P = G('Play'); if (P && P.connectMidi) await P.connectMidi(); } catch (e) { console.warn('midi', e); }
+    // PM_PROBE=1 in the plugin's environment: the page reports its state to the log every few seconds (tests, support)
+    if (info.probe) rt.setInterval(() => { try { const E = G('Engine'); call('pm_log', 'probe: ' + JSON.stringify({ t: +engineTime().toFixed(2), on: E && E.on, running: E && E.running, bpm: E && E.bpm, mods: E && E.order && E.order.length, cables: E && E.cables && E.cables.length, ctx: E && E.ctx && E.ctx.state, timers: timers.size, midiIn: H.midiIn || 0, midi: G('Play') && G('Play').midiState, hooked: !!midiIn.onmidimessage })); } catch (e) { call('pm_log', 'probe failed: ' + e); } }, 3000);
   };
   window.addEventListener('load', () => H.boot());
 })();

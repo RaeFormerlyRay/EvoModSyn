@@ -95,3 +95,11 @@ pm_plugin (PatchMindFX "PatchMind FX" Pmw2 1 "${PM_FX_FORMATS}")
 # ---- tests
 add_executable (wa_render tests/wa_render.cpp)
 target_link_libraries (wa_render PRIVATE ${PM_ENGINE_LINK})
+
+# a minimal DAW stand-in that loads the built VST3 and checks it end to end (tests/host_test.cpp)
+juce_add_console_app (pm_host_test PRODUCT_NAME "pm_host_test")
+target_sources (pm_host_test PRIVATE tests/host_test.cpp)
+target_compile_definitions (pm_host_test PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries (pm_host_test PRIVATE juce::juce_audio_processors juce::juce_gui_extra juce::juce_audio_formats
+    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+set_target_properties (pm_host_test PROPERTIES EXCLUDE_FROM_ALL TRUE)
