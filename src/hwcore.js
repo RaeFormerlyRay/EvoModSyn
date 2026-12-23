@@ -138,7 +138,7 @@ const HW = (() => {
       }
       const w = wait; wait = []; w.forEach(post);
     });
-    m.dispose = () => { if (dead) return; if (node) { node.port.postMessage({ end: 1 }); node.disconnect(); } if (sp) { sp.onaudioprocess = null; sp.disconnect(); } inp.disconnect(); dead = true; wait = []; };
+    m.dispose = () => { if (dead) return; E.endNode(node); if (sp) { sp.onaudioprocess = null; sp.disconnect(); } inp.disconnect(); dead = true; wait = []; };
     const h = {
       inp, out, tap,
       send(o) { if (!pend) { pend = {}; queueMicrotask(flush); } Object.assign(pend, o); },

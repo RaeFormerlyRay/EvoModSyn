@@ -131,17 +131,19 @@ const FX = (() => {
     const S = shell(m, 0.35);
     const hp = filt('highpass', 60, 0.7), pre = ctx.createDelay(1), convs = [ctx.createConvolver(), ctx.createConvolver()], cg = [gain(1), gain(0)], sum = gain(1);
     const tone = filt('lowpass', 9000, 0.5), cho = ctx.createDelay(0.05), choCS = constSrc(0.25), W = widener(), modG = gain(0);
-    S.inp.connect(hp); hp.connect(pre); convs.forEach((c, i) => { pre.connect(c); c.connect(cg[i]); cg[i].connect(sum); });
+    S.inp.connect(hp); hp.connect(pre); convs.forEach((c, i) => { c.connect(cg[i]); cg[i].connect(sum); }); pre.connect(convs[0]);
     sum.connect(tone); tone.connect(cho); cho.connect(W.inp); W.out.connect(S.wet);
     cho.delayTime.value = 0.008; const lo = lfoOsc(0, choCS); lo.connect(modG); modG.connect(cho.delayTime);
     // shimmer: the tail, an octave up, fed back into the room
     const ps = pitchShifter(0.07), shimG = gain(0), shHp = filt('highpass', 400, 0.7); ps.set(2);
-    sum.connect(ps.inp); ps.out.connect(shHp); shHp.connect(shimG); shimG.connect(pre);
-    let live = 0, tmr = 0;
+    ps.out.connect(shHp); shHp.connect(shimG); shimG.connect(pre); // sum feeds it only while Shimmer is up (E.only, below)
+    let live = 0, tmr = 0; const fed = [true, false];
+    // only the room you hear is worked out: the old one is unplugged once the new one has faded in
+    const feed = i => { if (!fed[i]) { fed[i] = true; pre.connect(convs[i]); } }, rest = i => setTimeout(() => { if (i !== live && fed[i] && !m.disposed) { fed[i] = false; pre.disconnect(convs[i]); } }, 700);
     const regen = () => { clearTimeout(tmr); tmr = setTimeout(() => {
       const ir = makeIR(m.params.type.choice, m.v('decay'), m.v('size'), m.v('damp'));
-      const nx = 1 - live; convs[nx].buffer = ir; m.ir = ir;
-      const t = now(); cg[nx].gain.setTargetAtTime(1, t + 0.03, 0.06); cg[live].gain.setTargetAtTime(0, t + 0.03, 0.06); live = nx;
+      const nx = 1 - live, was = live; convs[nx].buffer = ir; m.ir = ir; feed(nx);
+      const t = now(); cg[nx].gain.setTargetAtTime(1, t + 0.03, 0.06); cg[live].gain.setTargetAtTime(0, t + 0.03, 0.06); live = nx; rest(was);
       m.ui?.ir?.();
     }, m.ir ? 140 : 0); };
     m.p('type', { label: 'Space', steps: HALL_TYPES, def: 0, apply: regen });
@@ -152,7 +154,7 @@ const FX = (() => {
     m.p('tone', { label: 'Tone', min: 800, max: 18000, curve: 'exp', def: 0.62, fmt: hz, ar: v => [[tone.frequency, v, 0.02]] });
     m.p('locut', { label: 'Low cut', min: 20, max: 1000, curve: 'exp', def: 0.35, fmt: hz, ar: v => [[hp.frequency, v, 0.02]] });
     m.p('mod', { label: 'Motion', def: 0.25, fmt: pct, ar: v => [[modG.gain, v * 0.004, 0.02], [choCS.offset, 0.15 + v * 0.6, 0.02]] });
-    m.p('shim', { label: 'Shimmer', min: 0, max: 0.8, def: 0, fmt: pct, ar: v => [[shimG.gain, v, 0.02]] });
+    m.p('shim', { label: 'Shimmer', min: 0, max: 0.8, def: 0, fmt: pct, ar: v => [[shimG.gain, v, 0.02]] }); E.only(m, 'shim', sum, ps.inp, 0.3);
     m.p('width', { label: 'Width', min: 0, max: 1.5, def: 0.7, fmt: pct, apply: v => W.set(v) });
     m.layout = [{ custom: 'fxview' }, { k: ['type', 'decay', 'size', 'damp', 'pre', 'tone', 'locut', 'mod', 'shim', 'width', 'mix'], cls: 'kgrid' }];
     return m;

@@ -1,6 +1,6 @@
 // worklets.js: everything that runs on the browser's audio thread, plus the small main-thread side that talks to it.
 //
-//  * conductor  keeps the beat. The page works out notes 0.3 s ahead and also sends a plan for the next two bars'
+//  * conductor  keeps the beat. The page works out notes 0.1 to 0.3 s ahead and also sends a plan for the next two bars'
 //               worth of steps. If the page stalls (a busy screen, a long AI thought) and a step was never confirmed,
 //               the conductor plays it from the plan, on time. When the page comes back it carries on from there.
 //  * voice      the note engine of the main voices: pitch with glide, filter envelope, amplifier, wobble LFO, all
@@ -102,7 +102,7 @@ const AudioThread = (() => {
     class DrumPlayer extends AudioWorkletProcessor {
       constructor(o) {
         super(); this.key = o.processorOptions.key; this.buf = new Map(); this.q = []; this.on = []; this.dead = false; G.voices.set(this.key, this);
-        this.port.onmessage = ({ data: d }) => { if (d.keep) for (const k of [...this.buf.keys()]) if (!d.keep.some(x => k.startsWith(x + '/'))) this.buf.delete(k); if (d.key) this.buf.set(d.key, d.ch); };
+        this.port.onmessage = ({ data: d }) => { if (d.end) return; if (d.keep) for (const k of [...this.buf.keys()]) if (!d.keep.some(x => k.startsWith(x + '/'))) this.buf.delete(k); if (d.key) this.buf.set(d.key, d.ch); };
       }
       push(e) { insert(this.q, e); }
       set(s) { if (s.dispose) { this.dead = true; G.voices.delete(this.key); } }
@@ -172,7 +172,7 @@ const AudioThread = (() => {
   // block. Returns stop(). Uses the old ScriptProcessor only where the audio thread cannot be reached.
   T.tap = (src, onBlock, { channels = 1, size = 2048, sink = ctx.destination, onEnd } = {}) => {
     let node = null, done = false; const mute = ctx.createGain(); mute.gain.value = 0; mute.connect(sink);
-    const unplug = () => { try { src.disconnect(node); } catch (e) { /* gone */ } try { node.disconnect(); mute.disconnect(); } catch (e) { /* gone */ } };
+    const unplug = () => { try { src.disconnect(node); } catch (e) { /* gone */ } if (node.port) E.endNode(node); try { node.disconnect(); mute.disconnect(); } catch (e) { /* gone */ } };
     T.ready.then(ok => {
       if (done) { onEnd?.(); return; }
       if (ok) {

@@ -41,7 +41,7 @@ const Kiln = (() => {
   const WORKLET = CORE + `
   class KilnProc extends AudioWorkletProcessor {
     constructor() { super(); this.k = makeKiln(sampleRate); this.n = 0; this.port.onmessage = e => Object.assign(this.k.S, e.data); }
-    process(ins, outs) { const i = ins[0] && ins[0][0], o = outs[0]; this.k.process(i, o[0], o[1] || o[0], o[0].length); if (++this.n % 32 === 0) this.port.postMessage(this.k.peak()); return true; }
+    process(ins, outs) { if (this.k.S.end) return false; const i = ins[0] && ins[0][0], o = outs[0]; this.k.process(i, o[0], o[1] || o[0], o[0].length); if (++this.n % 32 === 0) this.port.postMessage(this.k.peak()); return true; }
   }
   registerProcessor('kiln-proc', KilnProc);`;
   let ready = null;
@@ -98,7 +98,7 @@ const Kiln = (() => {
     m.outAudio('OUT', out, 'the filtered sound (Out picks LP, BP or both)');
     m.outAudio('BP', bpOut, 'the band-pass on its own');
     let running = -1;
-    m.kill = () => { if (m.dead) return; m.dead = true; try { node?.port.postMessage({ run: 0 }); node?.disconnect(); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
+    m.kill = () => { if (m.dead) return; m.dead = true; try { E.endNode(node); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
     live.add(m);
     m.tick = function () {
       const on = E.cablesFrom(this.id).length > 0 && E.cables.some(c => c.to.mod === this.id && (c.to.port === 'IN' || c.to.port === 'IN2')) ? 1 : 0;

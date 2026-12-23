@@ -20,7 +20,7 @@ jobs:
         include:
           - { name: core, files: 'tests/brain.test.js tests/logic.test.js tests/logic2.test.js tests/cdj.test.js tests/duet.test.js tests/chance.test.js tests/listen.test.js tests/director.test.js' }
           - { name: browser, files: 'tests/browser.test.js' }
-          - { name: app, files: 'tests/app.test.js tests/gates.test.js' }
+          - { name: app, files: 'tests/app.test.js tests/gates.test.js tests/light.test.js' }
           - { name: genres, files: 'tests/designs1.test.js tests/designs2.test.js tests/designs3.test.js' }
           - { name: sound, files: 'tests/tune.test.js tests/sound.test.js' }
           - { name: hardware, files: 'tests/hardware.test.js' }

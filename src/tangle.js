@@ -42,7 +42,7 @@ const Tangle = (() => {
   const WORKLET = CORE + `
   class TangleProc extends AudioWorkletProcessor {
     constructor() { super(); this.t = makeTangle(sampleRate); this.n = 0; this.port.onmessage = e => Object.assign(this.t.S, e.data); }
-    process(_, outs) { const o = outs[0]; this.t.process(o[0], o[1] || o[0], o[0].length); if (++this.n % 24 === 0) this.port.postMessage(this.t.reg()); return true; }
+    process(_, outs) { if (this.t.S.end) return false; const o = outs[0]; this.t.process(o[0], o[1] || o[0], o[0].length); if (++this.n % 24 === 0) this.port.postMessage(this.t.reg()); return true; }
   }
   registerProcessor('tangle-proc', TangleProc);`;
   let ready = null;
@@ -84,7 +84,7 @@ const Tangle = (() => {
     m.outAudio('RUNG', rungG, 'the rungler as stepped CV (0..1)', true);
     // the DSP only runs while something is patched from Tangle and Level is up (Rae finds the app CPU-heavy); removed → stop
     let running = -1;
-    m.kill = () => { if (m.dead) return; m.dead = true; try { node?.port.postMessage({ run: 0 }); node?.disconnect(); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
+    m.kill = () => { if (m.dead) return; m.dead = true; try { E.endNode(node); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
     live.add(m);
     m.tick = function () {
       const live = E.cablesFrom(this.id).length > 0 && this.v('level') > 0.001 ? 1 : 0;

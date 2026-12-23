@@ -139,8 +139,9 @@ const DuetCore = (() => {
   // worklet source: the ODF state above plus a processor that posts frames in small batches
   const workletSrc = () => `${OdfState.toString()}
 class DuetTap extends AudioWorkletProcessor {
-  constructor() { super(); this.st = new OdfState(sampleRate, 512); this.odf = []; this.rms = []; this.t0 = 0; this.port.onmessage = e => { if (e.data && e.data.w) this.st.weights(e.data.w[0], e.data.w[1]); }; }
+  constructor() { super(); this.st = new OdfState(sampleRate, 512); this.odf = []; this.rms = []; this.t0 = 0; this.port.onmessage = e => { if (e.data && e.data.end) this.end = true; if (e.data && e.data.w) this.st.weights(e.data.w[0], e.data.w[1]); }; }
   process(inputs) {
+    if (this.end) return false;
     const ins = inputs[0], ch = ins && ins[0];
     if (ch) {
       const c2 = ins[1];
@@ -179,7 +180,7 @@ const Duet = (() => {
 
   function DuetMod(id) {
     const m = new M(id, { name: 'Duet', sub: 'audio in · follows your tempo, key & chords', width: 470, stripe: '#e0a15a' });
-    m.family = 'fx';
+    m.family = 'fx'; m.alwaysOn = true; // it listens to your interface without a cable
     // ---- signal path: interface and/or patch → input gain → analysis taps and the THRU out ----
     const patchIn = gain(1), patchIn2 = gain(1), patchGate = gain(0), micGate = gain(1), pre = gain(1), thru = gain(0), envOut = ctx.createConstantSource(), tempoOut = ctx.createConstantSource();
     envOut.offset.value = 0; tempoOut.offset.value = 0; envOut.start(); tempoOut.start();
@@ -484,7 +485,7 @@ const Duet = (() => {
       // density: strums per second over the last 4 s
       let n = 0; for (const o of this.onsets) if (t - o.t < 4) n++; this.density = n / 4;
     };
-    m.dispose = () => { m.disconnectInterface(true); try { node?.disconnect(); node?.port.close(); } catch (e) { /* gone */ } };
+    m.dispose = () => { m.disconnectInterface(true); E.endNode(node); };
     m.status = () => ({ bpm: m.tempo?.bpm, conf: m.tempo?.conf, key: m.key?.name, keyConf: m.key?.conf, chord: m.chord?.name, loop: m.loop?.chords, playing: m.playing, level: m.level, density: m.density, engine: m.engine, mic: m.micState });
     D.last = m;
     return m;

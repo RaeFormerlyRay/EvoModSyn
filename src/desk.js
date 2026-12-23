@@ -41,7 +41,7 @@ const Desk = (() => {
   function slot(from, to, bus, key, onGr) {
     let node = null, on = false, vals = {}; from.connect(to);
     const put = ok => { if (!on || node) return; if (ok) { node = new AudioWorkletNode(ctx, 'pm-strip', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { bus } }); node.port.onmessage = e => onGr(e.data); node.port.postMessage(vals); if (key) key.connect(node, 0, 1); } else { node = ctx.createDynamicsCompressor(); node.set = v => { const k = bus ? v.glue : v.k; node.threshold.value = -8 - 24 * (k || 0); node.ratio.value = 3; }; node.set(vals); } from.connect(node, 0, 0); node.connect(to); from.disconnect(to); };
-    return { set(v, need) { vals = { ...vals, ...v }; if (node) node.port ? node.port.postMessage(v) : node.set(vals); if (need && !on) { on = true; load().then(put); } else if (!need && on) { on = false; if (node) { from.connect(to); from.disconnect(node); node.disconnect(); if (key) try { key.disconnect(node); } catch (e) { /* was not connected */ } node.port?.postMessage({ end: 1 }); node = null; onGr(0); } } }, get on() { return on; } };
+    return { set(v, need) { vals = { ...vals, ...v }; if (node) node.port ? node.port.postMessage(v) : node.set(vals); if (need && !on) { on = true; load().then(put); } else if (!need && on) { on = false; if (node) { from.connect(to); from.disconnect(node); if (key) try { key.disconnect(node); } catch (e) { /* was not connected */ } if (node.port) E.endNode(node); else node.disconnect(); node = null; onGr(0); } } }, get on() { return on; } };
   }
 
   const CH = ['l', 'p', 's', 'h', 'e', 'b', 'f', 'c', 'k', 't', 'x', 'm', 'g'], BUS = ['dfb', 'dly', 'verb', 'ga', 'gb', 'ret', 'glue', 'drive', 'tilt', 'wide'];
@@ -65,8 +65,12 @@ const Desk = (() => {
       const inp = gain(1), cut = filt('highpass', 10, 0.7), lo = filt('lowshelf', 160), mid = filt('peaking', 1100, 0.8), hi = filt('highshelf', 5000), a = gain(1), pan = ctx.createStereoPanner(), lv = gain(0.7), post = gain(1), sd = gain(0), ax = gain(0), an = ctx.createAnalyser();
       an.fftSize = 2048; an.smoothingTimeConstant = 0; // per-channel meter for the auto-mix
       pan.channelCount = 2; pan.channelCountMode = 'explicit'; // a mono source panned to the middle keeps its level
-      inp.connect(lo); lo.connect(mid); mid.connect(hi); const comp = slot(hi, a, false, null, v => { m.gr[i - 1] = v; }); a.connect(pan); pan.connect(lv); lv.connect(post); post.connect(sum); post.connect(sd); sd.connect(fx); post.connect(ax); ax.connect(aux); post.connect(an);
+      const hiIn = gain(1); inp.connect(lo); lo.connect(mid); mid.connect(hi); hi.connect(hiIn); const comp = slot(hiIn, a, false, null, v => { m.gr[i - 1] = v; }); a.connect(pan); pan.connect(lv); lv.connect(post); post.connect(sum); post.connect(sd); sd.connect(fx); post.connect(ax); ax.connect(aux); post.connect(an);
       let cutIn = false; const c = { inp, lv, sd, an, post, dest: sum, cut, lo, mid, hi }; m.ch.push(c);
+      // a channel with no cable is unplugged at its end, so the browser does not compute it. The three EQ bands do the same
+      // while they are flat: a flat band passes the sound untouched, so it can come and go without a click
+      c.on = true; c.wire = on => { if (on === c.on) return; c.on = on; const f = on ? 'connect' : 'disconnect'; for (const d of [c.dest, sd, ax, an]) post[f](d); };
+      c.eq = true; c.flat = 0; c.eqIn = on => { if (on === c.eq) return; c.eq = on; const from = cutIn ? cut : inp; if (on) { from.connect(lo); hi.connect(hiIn); from.disconnect(hiIn); } else { from.connect(hiIn); from.disconnect(lo); hi.disconnect(hiIn); } };
       m.p('l' + i, { label: 'Ch' + i, def: 0.7, fmt: F.pct, small: true, ar: v => [[lv.gain, v * v * 1.4, 0.02]] });
       m.p('s' + i, { label: 'Fx' + i, def: 0.1, fmt: F.pct, small: true, ar: v => [[sd.gain, v * 0.9, 0.02]] });
       m.p('p' + i, { label: 'Pan' + i, min: -1, max: 1, def: 0.5, fmt: side, small: true, ar: v => [[pan.pan, v, 0.02]] });
@@ -74,13 +78,14 @@ const Desk = (() => {
       m.p('e' + i, { label: 'Mid' + i, min: -18, max: 12, def: 0.6, fmt: F.db, small: true, ar: v => [[mid.gain, v, 0.02], [mid.Q, midQ(i, v), 0.02]] });
       m.p('b' + i, { label: 'Lo' + i, min: -18, max: 12, def: 0.6, fmt: F.db, small: true, ar: v => [[lo.gain, v, 0.02]] });
       m.p('f' + i, { label: 'Mid Hz' + i, min: 150, max: 8000, curve: 'exp', def: Math.log(1100 / 150) / Math.log(8000 / 150), fmt: F.hz, small: true, ar: v => [[mid.frequency, v, 0.02]] });
-      m.p('c' + i, { label: 'Low cut' + i, min: 15, max: 1500, curve: 'exp', def: 0, fmt: v => v < 17 ? 'OFF' : F.hz(v), small: true, apply: v => { const on = v >= 17; if (on !== cutIn) { cutIn = on; if (on) { inp.connect(cut); cut.connect(lo); inp.disconnect(lo); } else { inp.connect(lo); inp.disconnect(cut); cut.disconnect(lo); } } smooth(cut.frequency, v); } });
+      m.p('c' + i, { label: 'Low cut' + i, min: 15, max: 1500, curve: 'exp', def: 0, fmt: v => v < 17 ? 'OFF' : F.hz(v), small: true, apply: v => { const on = v >= 17; if (on !== cutIn) { cutIn = on; const to = c.eq ? lo : hiIn; if (on) { inp.connect(cut); cut.connect(to); inp.disconnect(to); } else { inp.connect(to); inp.disconnect(cut); cut.disconnect(to); } } smooth(cut.frequency, v); } });
       m.p('k' + i, { label: 'Squeeze' + i, def: 0, fmt: v => v < 0.01 ? 'OFF' : F.pct(v), small: true, apply: v => comp.set({ k: v }, v >= 0.01) });
       m.p('t' + i, { label: 'Trim' + i, min: -24, max: 24, def: 0.5, fmt: F.db, small: true, ar: v => [[inp.gain, Math.pow(10, v / 20), 0.02]] });
       m.p('x' + i, { label: 'Aux' + i, def: 0, fmt: F.pct, small: true, ar: v => [[ax.gain, v, 0.02]] });
       m.p('m' + i, { label: 'Mute' + i, steps: ['OFF', 'ON'], def: 0, apply: gates });
       m.p('o' + i, { label: 'Solo' + i, steps: ['OFF', 'ON'], def: 0, apply: gates });
-      m.p('g' + i, { label: 'Group' + i, steps: ['MAIN', 'A', 'B'], def: 0, apply: v => { const d = v ? group[v - 1] : sum; if (d !== c.dest) { post.connect(d); post.disconnect(c.dest); c.dest = d; } m.ui?.paint?.(); } });
+      m.p('g' + i, { label: 'Group' + i, steps: ['MAIN', 'A', 'B'], def: 0, apply: v => { const d = v ? group[v - 1] : sum; if (d !== c.dest) { if (c.on) { post.connect(d); post.disconnect(c.dest); } c.dest = d; } m.ui?.paint?.(); } });
+      for (const k of ['h', 'e', 'b']) m.params[k + i].listeners.push(p => { if (Math.abs(p.value) > 0.001) { c.flat = 0; c.eqIn(true); } });
       m.inAudio('IN' + i, inp, 'channel ' + i);
     }
     const glued = () => { if (!m.params.drive) return; const t = m.v('type'), g = m.v('glue'), d = m.v('drive'); busSlot.set({ glue: g, drive: d, type: t }, g >= 0.01 || d >= 0.01 || t > 0); };
@@ -88,7 +93,7 @@ const Desk = (() => {
     m.p('ga', { label: 'Group A', def: 0.7, fmt: F.pct, small: true, ar: v => [[group[0].gain, v * v / 0.49, 0.02]] });
     m.p('gb', { label: 'Group B', def: 0.7, fmt: F.pct, small: true, ar: v => [[group[1].gain, v * v / 0.49, 0.02]] });
     const DT = ['1/16', '1/8', '3/16', '1/4', '3/8', '1/2'], DTB = [0.25, 0.5, 0.75, 1, 1.5, 2];
-    const setDT = () => smooth(dl.delayTime, Math.min(1.9, 60 / E.bpm * DTB[m.v('dtime')]), 0.08);
+    let still = 0, wetOn = true; const setDT = () => smooth(dl.delayTime, Math.min(1.9, 60 / E.bpm * DTB[m.v('dtime')]), 0.08);
     m.p('dtime', { label: 'Delay', steps: DT, def: 0.4, small: true, apply: setDT });
     m.p('dfb', { label: 'Feedback', min: 0, max: 0.92, def: 0.4, fmt: F.pct, small: true, ar: v => [[fb.gain, v, 0.02]] });
     m.p('dly', { label: 'Dly Ret', def: 0.45, fmt: F.pct, small: true, ar: v => [[dret.gain, v, 0.02]] });
@@ -104,7 +109,12 @@ const Desk = (() => {
     m.store = i => { m.scenes[i] = Object.fromEntries(keys().map(k => [k, m.params[k].n])); m.ui?.scene?.(); };
     m.p('scene', { label: 'Scene', def: 0, fmt: v => v < 0.02 ? 'A' : v > 0.98 ? 'B' : F.pct(v), small: true, nomod: true, apply: v => { const [A, B] = m.scenes; if (!A || !B) return; for (const k of keys()) { const a = A[k], b = B[k], p = m.params[k]; if (a === undefined || b === undefined || a === b || p.locked) continue; p.setNorm(p.steps ? (v < 0.5 ? a : b) : a + (b - a) * v); } } });
     m.getData = () => ({ scenes: m.scenes }); m.setData = d => { if (Array.isArray(d?.scenes)) { m.scenes = d.scenes.slice(0, 2); m.ui?.scene?.(); } };
-    E.on('bpm', setDT); m.tick = () => { const k = E.findCable(id, 'KEY') ? 1 : 0; if (k !== m._k) { m._k = k; busSlot.set({ keyed: k }, busSlot.on); } };
+    E.on('bpm', setDT); m.tick = () => { const k = E.findCable(id, 'KEY') ? 1 : 0; if (k !== m._k) { m._k = k; busSlot.set({ keyed: k }, busSlot.on); }
+      const has = new Set(); for (const c of E.cables) if (c.to.mod === id) has.add(c.to.port);
+      let sends = false; m.ch.forEach((c, j) => { const i = j + 1, on = has.has('IN' + i), p = k => m.params[k + i]; c.wire(on); if (on && (p('s').n > 0.001 || p('s')._ar)) sends = true;
+        const need = ['h', 'e', 'b'].some(k => p(k)._ar || Math.abs(p(k).value) > 0.03); if (need) { c.flat = 0; c.eqIn(true); } else if (c.eq && ++c.flat > 20) c.eqIn(false); });
+      // the delay and the plate stop too, once nothing has been sent to them for as long as they can ring
+      if (sends) still = 0; else still++; const ring = Math.max(3.5, dl.delayTime.value * 7 / -Math.log(Math.min(0.95, Math.max(0.05, fb.gain.value)))), wet = still * 0.025 < ring; if (wet !== wetOn) { wetOn = wet; const f = wet ? 'connect' : 'disconnect'; fx[f](dl); fx[f](conv); dret[f](sum); vret[f](sum); } };
     m.inAudio('RET', auxR, 'comes back into the mix: what AUX went out to'); m.inAudio('KEY', key, 'side-chain for Glue: patch the kick here and the mix ducks under it');
     m.outAudio('OUT', master, 'stereo mix'); m.outAudio('AUX', aux, 'the Aux sends of all channels, for an effect of your own'); m.outAudio('GRP A', group[0], 'group A alone'); m.outAudio('GRP B', group[1], 'group B alone');
     const man = ctx.createAnalyser(); man.fftSize = 1024; man.smoothingTimeConstant = 0; master.connect(man); m.masterAn = man; // master meter
