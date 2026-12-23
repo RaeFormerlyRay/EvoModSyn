@@ -664,7 +664,16 @@ body[data-layer="B"] .rackrow::after{box-shadow:inset 0 0 0 2px #ffb347aa}
 .mset{display:flex;flex-direction:column;gap:3px}.mrow{display:grid;grid-template-columns:78px minmax(0,1fr) 48px;gap:8px;align-items:center;min-height:24px;font-size:12px}.mrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow select{grid-column:2/4;padding:2px 5px}.mrow input[type=checkbox]{justify-self:start}.mrow output,.mmod output{font-size:11.5px;color:var(--ink-dim);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mlist{display:flex;flex-direction:column;gap:7px}.mmod{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding-left:9px;border-left:3px solid var(--cc);font-size:12px}
 /* find a module */
-.pop-add{padding-bottom:14px}.browse,.bbox,.bmain{display:flex;flex-direction:column;gap:9px;min-width:0}.bsearch{width:100%;background:var(--field);border:1px solid var(--field-edge);border-radius:4px;padding:7px 9px;color:var(--ink)}
+.pop-add{padding-bottom:14px}.browse,.bbox,.bmain{display:flex;flex-direction:column;gap:9px;min-width:0}.bhead{position:sticky;top:0;z-index:3;background:var(--console);margin:0 -14px;padding:4px 14px 7px;box-shadow:0 6px 8px -7px #000}
+.mag{display:inline-block;flex:none;position:relative;width:14px;height:14px}.mag::before{content:"";position:absolute;left:0;top:0;width:10px;height:10px;box-sizing:border-box;border:2px solid currentColor;border-radius:50%}.mag::after{content:"";position:absolute;left:8px;top:9.5px;width:6px;height:2px;background:currentColor;border-radius:1px;transform:rotate(45deg)}
+.bfield{display:flex;align-items:center;gap:9px;padding-left:11px;background:#efe6d4;color:#1d1510;border-radius:5px;box-shadow:inset 0 1px 3px #0007}.bfield:focus-within{outline:2px solid var(--amber);outline-offset:2px}
+.dock .bsearch{flex:1;min-width:0;appearance:none;background:none;border:0;outline:0;padding:10px 0;font:500 14.5px/1.2 var(--f-body);color:#1d1510}.bsearch::placeholder{color:#62564a;opacity:1}.bsearch::-webkit-search-cancel-button{display:none}
+.bclear{align-self:stretch;width:36px;border:0;background:none;color:#1d1510;font-size:19px;line-height:1;cursor:pointer}.bclear[hidden]{display:none}.dock .bsay{font-size:12px;color:var(--ink-dim);margin-top:7px}
+.bmain.found .bgrid{grid-template-columns:1fr;gap:0;max-height:none;overflow:visible}.bres{display:flex;align-items:center;gap:8px;padding:0 6px 0 0;border-bottom:1px solid #ffffff12;border-left:3px solid transparent}.bres.on{background:#ffffff12;border-left-color:var(--amber)}.bres>.btn{flex:none}
+.bgo2{flex:1;min-width:0;display:flex;gap:9px;align-items:center;padding:7px 0 7px 5px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}.bgo2:hover b{color:var(--amber)}.bgo2 img{flex:none;width:42px;height:46px;object-fit:cover;object-position:top;border-radius:3px}.bgo2>span{display:flex;flex-direction:column;gap:2px;min-width:0}.bgo2 b{font-weight:600;font-size:13px;line-height:1.2}
+.bwhy{font-size:11px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere}.browse mark{background:#ffb34738;color:inherit;border-radius:2px}.bgrid .binfo{padding:10px 6px 14px;border-bottom:1px solid #ffffff12}.binfo[hidden]{display:none}
+.foot .btn{flex:none;white-space:nowrap}.foot .lnote{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#addfind{display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap}
 .bcats{display:flex;flex-wrap:wrap;gap:3px}.bcat{display:flex;gap:5px;background:none;border:1px solid transparent;border-radius:3px;padding:3px 6px;font-size:12px;cursor:pointer;color:var(--ink-dim)}.bcat span{color:var(--ink-faint)}.bcat:hover{color:var(--ink)}.bcat.on{background:#ffffff16;color:var(--ink)}
 .bgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:430px;overflow-y:auto;scrollbar-width:thin;align-content:start}.bgrid h4,.bgrid p{grid-column:1/-1}
 .bcard{position:relative;display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--field);border:1px solid transparent;border-radius:4px;padding:5px;cursor:pointer;color:var(--ink);min-width:0}.bcard:hover{border-color:#6b5e52}.bcard.on{border-color:var(--amber)}.bpic{height:104px;border-radius:3px;overflow:hidden;background:#0b0c0f;display:block}.bpic img{width:100%;height:100%;object-fit:cover;object-position:top}.bbig{width:100%;object-fit:contain;border-radius:3px}.binfo h3{font-size:15px}.bcard b{font-size:12.5px}
@@ -673,7 +682,7 @@ body[data-layer="B"] .rackrow::after{box-shadow:inset 0 0 0 2px #ffb347aa}
 .stage>.choice{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;width:min(560px,calc(100% - 40px));z-index:32;border-color:var(--amber);background:#1d1713;box-shadow:0 18px 50px #000d}
 .toast{background:#1d1713f5;border-color:#5b4c3f;color:var(--ink);font-family:var(--f-body);font-size:13px}
 .timeline .sec i{background:#ffb34740}
-@media (max-width:820px){body{overflow:auto;display:block}.desk{display:flex;flex-direction:column}.stage{order:-1}.case{height:86vh;flex:none}.dock{width:auto!important}.dock .dscroll{display:block!important}.dock .dtabs{display:none!important}.dbtn{display:none}.unit{grid-template-columns:1fr 1fr!important}.tile.screen{order:-1;grid-column:1/-1}}
+@media (max-width:820px){body{overflow:auto;display:block}.desk{display:flex;flex-direction:column}.stage{order:-1}.case{height:86vh;flex:none}.dock{width:auto!important;overflow:visible}.foot{flex-wrap:wrap}.dock .dscroll{display:block!important}.dock .dtabs{display:none!important}.dbtn{display:none}.unit{grid-template-columns:1fr 1fr!important}.tile.screen{order:-1;grid-column:1/-1}}
 .rmap{background:#17120fe0;border:1px solid #4d4137;opacity:0;pointer-events:none;transition:opacity .3s}.rmap:hover,.rmap.on,.rmap.pin{opacity:1;pointer-events:auto}
 /* the timeline in the same colours */
 .tl{background:#14100e;border-top:1px solid #000;--field:#211c18;--field-edge:#3b332c}.tl-bar{background:#1b1613;border-bottom-color:#000}.tbtn{display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}.tbtn.on{background:#ffb347;border-color:#ffb347;color:#1b1206}.tl-corner,.tl-heads{background:#191411}.tl-corner{letter-spacing:0;text-transform:none;font-size:11.5px}.tl-time{color:var(--amber);background:#160c03}.tl-pop{background:#1d1713;border-color:#5b4c3f}.tl-pop .ph,.tl-drop{font-family:inherit;letter-spacing:0;text-transform:none;font-size:13.5px;font-weight:600}
@@ -19324,7 +19333,7 @@ const Dock = (() => {
 
   for (const [side, d] of Object.entries(docks)) for (const el of d.querySelectorAll('.dp')) {
     const name = el.dataset.panel, head = el.querySelector('.dph'), body = el.querySelector('.dpb'), title = head.textContent; secs[name] = { name, side, el, head, body, title }; head.dataset.pop = '';
-    const t = h('button', 'dtab', el.dataset.tab || title); t.type = 'button'; t.onclick = () => open(name); d.querySelector('.dtabs').append(t);
+    const t = h('button', 'dtab', el.dataset.tab || title); t.type = 'button'; t.onclick = () => name === 'add' ? Browse.open() : open(name); d.querySelector('.dtabs').append(t);
     if (!head.id) head.onclick = () => toggle(name);
   }
   const isOpen = n => secs[n].el.classList.contains('open') && !st.off[secs[n].side];
@@ -19747,8 +19756,81 @@ const Copilot = (() => {
 
 </script>
 <script>
+// find.js: what the search box in Add a module looks through. It knows the words people use for things (VCO, low-pass,
+// 909), accepts small typing mistakes, and says which word matched when the card itself does not show it. The performer
+// uses Catalog.match instead, so nothing here changes what the AI picks.
+'use strict';
+const Find = (() => {
+  // Other words for what a module does, or the gear it is modelled on or inspired by. Separate them with commas.
+  // A new module is found by its name, description, category, tags and presets without a line here.
+  const ALSO = {
+    StepSeq: 'acid sequencer, 303 slides and accents, song mode, pattern', Entropy: 'random sequencer, generative', Marbles: 'random voltage, sample and hold, quantizer, Mutable Instruments Marbles', Workout: "clock divider, clock multiplier, Euclidean, Pamela's Workout",
+    Comper: 'chord generator, strum, voicing', Weave: 'arpeggiator, arp', Terrain: 'Mutable Instruments Grids, drum sequencer', Prime: 'Euclidean, Numeric Repetitor, trigger sequencer', Tumbler: 'binary sequencer', Scribe: 'XY pad, gesture, automation', Ricochet: 'bouncing ball, ratchet', Flourish: 'drum roll, flam',
+    Stride: 'step sequencer, eight stages', Scrawl: 'Euclidean, text sequencer, live coding', Dial: 'chord progression', Palm: 'touch keyboard, pads, controller', Keys: 'MIDI keyboard, computer keyboard, controller, note input',
+    Brick: 'Elektron Digitakt, sampler, breakbeat', Drums: 'TR-808, TR-909, Roland, kick, snare, clap, hi-hat, tom, cymbal, acoustic kit', SC808: 'TR-808, Roland, kick, snare, clap, hi-hat, tom, conga, maracas', Vellum: 'snare, clap, rimshot, physical modelling',
+    Analog: 'VCO, oscillator, subtractive, analogue synth, Moog ladder, MS-20, TB-303, Jupiter-8, Prophet-5, Oberheim SEM, ARP Odyssey, Roland, Korg, polysynth, mono synth', Titan: 'NI Massive, wavetable, oscillator, wobble, growl, reese, supersaw', Chip: 'chiptune, 8-bit, pulse wave, noise, NES, Game Boy', Bodies: 'physical modelling, string, marimba, membrane, tube, resonator',
+    Reel: 'Mellotron, strings, flute, choir, cello', Sampler: 'piano, electric piano, organ, sax, flute, harp, guitar, drum breaks', Helix: 'VCO, oscillator, Buchla, FM, wavefolder, west coast', Facet: 'FM synthesis, 4-operator, electric piano', Fathom: 'Elektron Digitone, FM synthesis', Knuckle: 'Moog DFAM, VCO, analogue drum', Undertow: 'Moog Subharmonicon, VCO, polyrhythm',
+    Murmur: 'SOMA Lyra-8, drone synth', Oddling: 'Arturia MicroFreak, oscillator, wavetable, supersaw, Karplus, speech, FM', Marrow: 'ASM Hydrasynth, wavetable, oscillator sync, polysynth', Satchel: 'Teenage Engineering OP-1, tape, portable', Mantle: 'drone synth, oscillator, chord', Chameleon: 'Mutable Instruments, macro oscillator, VCO, FM, supersaw, formant, noise', Cubit: 'oscillator, bytebeat, bitcrushed, wavetable', Tangle: 'Benjolin, rungler, Rob Hordijk, oscillator', Geiger: 'radiation, random triggers, clicks',
+    VCFQ: 'VCF, low-pass, high-pass, band-pass, notch, resonance, Serge, cutoff', Twin: 'VCF, low-pass, high-pass, band-pass, notch, cutoff', Molt: 'VCF, low-pass, auto-wah, envelope filter, Mutronics Mutator, cutoff', Kiln: 'VCF, low-pass, band-pass, ladder, saturation, cutoff', Strata: 'VCF, low-pass, high-pass, band-pass, cutoff', Treadle: 'VCF, low-pass, trance gate, cutoff', Vowel: 'formant, talk box, wah',
+    Petri: 'Hologram Microcosm, granular, delay, looper', Dusk: 'Chase Bliss MOOD, reverb, delay, looper', Smudge: 'SP-404, vinyl simulator, isolator, DJ looper, chorus, reverb, delay, bitcrusher', Halls: 'plate, spring, hall, room, cathedral, gated reverb, shimmer', Echoes: 'tape echo, ping-pong delay, multi-head', Ensemble: 'chorus, flanger, vibrato, string ensemble, dimension', Phaser: 'phase shifter, sweep', Heat: 'tube, valve, tape saturation, fuzz, overdrive, distortion, bitcrusher, rectifier',
+    Fold: 'Serge, wave multiplier, distortion, west coast', Bode: 'ring modulator, Moog Bode, detune', Sympathy: 'resonator, sitar, strings', Pump: 'compressor, OTT, multiband, sidechain, limiter, ducking', Stutter: 'beat repeat, reverse, tape stop', Prism: 'pitch shifter, harmony, octave', Cassette: 'wow and flutter, hiss, vinyl, lo-fi', Horizon: 'feedback, drone', Grains: 'granular, freeze, Mutable Instruments Clouds', Glacier: 'Paulstretch, freeze, slow down', Spools: 'tape loop, looper, Disintegration Loops', Cipher: 'talk box, robot voice',
+    CDJ: 'turntable, Pioneer, DJ deck, three-band EQ, crossfader, load MP3', Duet: 'microphone, guitar input, audio interface, line in, accompaniment', Bounce: 'four-track, Portastudio, looper, overdub',
+    Slope: 'Serge, ADSR, attack decay, slew, function generator', Contour: 'Make Noise Maths, ADSR, attack decay, slew, function generator', Swarm: 'low-frequency oscillator, vibrato, tremolo', Orbit: 'low-frequency oscillator, vibrato, tremolo', Performer: 'NI Massive performer, step LFO, drawn curve', Attractor: 'random modulation, Lorenz', Macros: 'macro knob, riser, drop', Follower: 'ducking, trigger, audio to CV', LPG: 'VCA, vactrol, Buchla, amplifier', Climb: 'staircase, step CV, riser',
+    Logic: 'boolean, gate combiner', Compare: 'comparator, threshold, window', Edge: 'pulse width, trigger, gate converter', Flip: 'T flip-flop, latch, clock divider', Count: 'clock divider, counter', Timing: 'gate delay, one-shot, ratchet',
+    Mixer: 'VCA, channel strip, sends, volume, pan, mixing console', Lattice: 'matrix, routing, VCA', Toolbox: 'VCA, attenuator, attenuverter, offset, sample and hold, S&H, slew limiter, crossfader', Lens: 'oscilloscope, spectrum analyser, tuner, meter'
+  };
+
+  // the same thing written different ways becomes one word, in the index and in what is typed
+  const SAME = [[/\bhi(gh)?[\s-]*pass\b|\bhpf?\b/g, 'highpass'], [/\blow?[\s-]*pass\b|\blpf?\b/g, 'lowpass'], [/\bband[\s-]*pass\b|\bbpf?\b/g, 'bandpass'], [/\b(tr|tb|ms|sh|op|sp|dx)[\s-]?(\d+)/g, '$1$2 $2'], [/\b(jupiter|prophet|lyra)[\s-]?(\d+)/g, '$1 $2'], [/\bhi[\s-]?hats?\b/g, 'hihat'], [/\blo[\s-]?fi\b/g, 'lofi'],
+    [/\bre?verbs?\b/g, 'reverb'], [/\bequali[sz]ers?\b/g, 'eq'], [/\banalogue\b/g, 'analog'], [/\bmodelling\b/g, 'modeling'], [/\banalyser\b/g, 'analyzer'], [/\bs\s?&\s?h\b/g, 'sample hold'], [/\blow[\s-]frequency[\s-]oscillator/g, 'lfo'], [/\b(\d+)[\s-]?bit\b/g, '$1bit']];
+  const SKIP = new Set('a an and the of for to with in on or that it some my module synthesizer'.split(' '));
+  const canon = s => { s = String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, ''); for (const [a, b] of SAME) s = s.replace(a, b); return s; };
+  const every = s => (canon(s).match(/[a-z0-9]+/g) || []).map(w => w.length > 3 ? w.replace(/([^s])s$/, '$1') : w);
+  const words = s => { const w = every(s), x = w.filter(v => !SKIP.has(v)); return x.length ? x : w; };
+
+  // where a word can be found, and how much each place counts
+  let index = null, size = -1;
+  function build() {
+    const kinds = Object.keys(Catalog.KINDS).filter(k => Mods.TYPES[k] && k !== 'Tape'); if (index && size === kinds.length) return index; size = kinds.length;
+    return index = kinds.map(k => {
+      const d = Catalog.KINDS[k], f = []; let seen = ''; const put = (text, w, say) => { const ws = words(text); f.push({ ws, w, say: say && !seen.includes(` ${ws.join(' ')} `) ? say : null }); };
+      const name = Mods.TYPES[k].label || k; seen = ' ' + words(name + ' ' + d.desc).join(' ') + ' '; put(k + ' ' + name, 10); put(k, 3); put(d.cat, 4); d.tags.forEach(t => put(t, 4, t)); (ALSO[k] || '').split(/,\s*/).filter(Boolean).forEach(t => put(t, 6, t)); put(d.desc, 2); Object.keys(d.presets).forEach(n => put(n, 2, `preset ${n}`));
+      return { k, f }; // `say` is what a result shows as its reason, unless its name or description says it already
+    });
+  }
+  // typing mistakes: letters added, dropped, changed or swapped
+  function slips(a, b) {
+    const m = []; for (let i = 0; i <= a.length; i++) { m[i] = [i]; for (let j = 1; j <= b.length; j++) { m[i][j] = !i ? j : Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] !== b[j - 1])); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) m[i][j] = Math.min(m[i][j], m[i - 2][j - 2] + 1); } }
+    return m[a.length][b.length];
+  }
+  const near = (q, w) => q.length >= 4 && w.length >= 4 && slips(q, w) <= (q.length >= 8 ? 2 : 1);
+  const fit = (q, w) => w === q ? 1.5 : w.startsWith(q) ? 1 : q.length >= 4 && w.includes(q) ? 0.5 : 0;
+
+  // → { hits: [{ k, why }], close }: best first. `close` means no module matches every word, so these match some of them
+  function search(text) {
+    const qs = [...new Set(words(text))], ix = build(); if (!qs.length) return { hits: [], close: false };
+    // a word nothing contains is taken as a typing mistake
+    const test = qs.map(q => ix.some(m => m.f.some(f => f.ws.some(w => fit(q, w)))) ? fit : (a, w) => near(a, w) ? 0.8 : 0);
+    const out = [];
+    ix.forEach((m, i) => {
+      let s = 0, n = 0; const why = new Set();
+      qs.forEach((q, j) => {
+        let best = 0, sum = 0, say = null;
+        for (const f of m.f) { const x = f.w * Math.max(0, ...f.ws.map(w => test[j](q, w))); sum += x; if (x > best) { best = x; say = f.say; } }
+        if (best) { n++; s += best + sum / 10; if (say) why.add(say); }
+      });
+      if (n) out.push({ k: m.k, n, s, i, why: [...why].join(', ') });
+    });
+    const full = out.filter(x => x.n === qs.length), top = Math.max(0, ...out.map(x => x.n)), r = full.length ? full : out.filter(x => x.n === top);
+    return { hits: r.sort((a, b) => b.s - a.s || a.i - b.i), close: !full.length && r.length > 0 };
+  }
+  return { search, words, ALSO };
+})();
+
+</script>
+<script>
 // browse.js: find a module (search, categories, favourites, pictures, what goes well with it) and the preset menu that
-// every module carries in its header. All of the text comes from catalog.js.
+// every module carries in its header. All of the text comes from catalog.js, and find.js does the searching.
 'use strict';
 const Browse = (() => {
   const E = Engine, h = UI.h, $ = s => document.querySelector(s), H = Session.History, btn = Session.btn;
@@ -19764,15 +19846,26 @@ const Browse = (() => {
   // ---------- the browser ----------
   const back = h('div', 'browse');
   back.innerHTML = `<div class="bbox">
-    <div class="bhead"><input class="bsearch" type="search" placeholder="Search by name or sound: warm filter, random, dub" aria-label="Search modules"></div>
+    <div class="bhead"><div class="bfield"><i class="mag" aria-hidden="true"></i><input class="bsearch" type="search" placeholder="Search modules" aria-label="Search modules by name, sound or gear" aria-describedby="bsay" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button" class="bclear" aria-label="Clear the search" hidden>×</button></div>
+    <p class="bsay" id="bsay" aria-live="polite"></p></div>
     <div class="bmain"><nav class="bcats" aria-label="Categories"></nav><aside class="binfo"></aside><div class="bgrid" tabindex="-1"></div></div></div>`;
-  const inp = back.querySelector('.bsearch'), cats = back.querySelector('.bcats'), grid = back.querySelector('.bgrid'), info = back.querySelector('.binfo');
+  const inp = back.querySelector('.bsearch'), clear = back.querySelector('.bclear'), say = back.querySelector('.bsay'), main = back.querySelector('.bmain'), cats = back.querySelector('.bcats'), grid = back.querySelector('.bgrid'), info = back.querySelector('.binfo');
   const all = () => Object.keys(Catalog.KINDS).filter(k => Mods.TYPES[k] && k !== 'Tape');
-  function list() {
-    if (S.q.trim()) { const r = Catalog.match(S.q).filter(x => Mods.TYPES[x.kind] && x.kind !== 'Tape'), full = r.filter(x => x.all); return (full.length > 2 ? full : r).map(x => x.kind).slice(0, 24); }
-    if (S.cat === 'Favourites') return all().filter(k => favs.has(k));
-    if (S.cat === 'All') return all();
-    return all().filter(k => Catalog.KINDS[k].cat === S.cat);
+  const inCat = (k, c) => c === 'All' || (c === 'Favourites' ? favs.has(k) : Catalog.KINDS[k].cat === c);
+  const searching = () => !!S.q.trim();
+  const found = () => searching() ? Find.search(S.q) : { hits: all().map(k => ({ k })), close: false };
+  const list = () => found().hits.map(x => x.k).filter(k => inCat(k, S.cat));
+  // a search result: one line each, with its own Add button. Pressing the line opens the details under it
+  function result({ k, why }) {
+    const r = h('div', 'bres' + (k === S.pick ? ' on' : '')), b = h('button', 'bgo2'), im = new Image(), t = h('span'), n = h('b'), d = h('span', 'bdesc'); r.dataset.kind = k; b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+    im.src = thumb(k); im.alt = ''; mark2(n, title(k)); mark2(d, Catalog.KINDS[k].desc); t.append(n, d); if (why) { const w = h('span', 'bwhy'); mark2(w, why); t.append(w); }
+    b.append(im, t); b.onclick = () => { S.shown = S.shown === k ? null : k; select(k); };
+    const a = btn('Add', () => add(k), 'mini'); a.setAttribute('aria-label', 'Add ' + title(k)); r.append(b, a); return r;
+  }
+  // the text, with the typed words picked out
+  function mark2(el, text) {
+    const ws = S.q.trim().split(/\s+/).filter(w => w.length > 1).map(w => w.replace(/[^\p{L}\p{N}-]/gu, '')).filter(Boolean); if (!ws.length) { el.textContent = text; return; }
+    text.split(new RegExp(`\\b(${ws.join('|')})`, 'gi')).forEach((x, i) => { if (!x) return; if (i % 2) { const m = h('mark'); m.textContent = x; el.append(m); } else el.append(x); });
   }
   function card(k) {
     const c = h('button', 'bcard' + (k === S.pick ? ' on' : '')); c.type = 'button'; c.dataset.kind = k;
@@ -19783,19 +19876,25 @@ const Browse = (() => {
     return c;
   }
   function draw() {
-    cats.innerHTML = '';
-    for (const c of ['All', 'Favourites', ...Catalog.CATS]) { const n = c === 'All' ? all().length : c === 'Favourites' ? favs.size : all().filter(k => Catalog.KINDS[k].cat === c).length; const b = h('button', 'bcat' + (c === S.cat && !S.q ? ' on' : '')); b.type = 'button'; b.append(c, h('span', '', String(n))); b.onclick = () => { S.cat = c; S.q = inp.value = ''; draw(); }; cats.append(b); }
-    grid.innerHTML = ''; const ks = list();
+    const on = searching(), f = found(), ks = f.hits.filter(x => inCat(x.k, S.cat)), at = f.hits.map(x => x.k); clear.hidden = !S.q; main.classList.toggle('found', on); cats.innerHTML = '';
+    for (const c of ['All', 'Favourites', ...Catalog.CATS]) { const n = at.filter(k => inCat(k, c)).length; if (on && !n && c !== S.cat) continue; const b = h('button', 'bcat' + (c === S.cat ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', c === S.cat); b.append(c, h('span', '', String(n))); b.onclick = () => { S.cat = c; draw(); }; cats.append(b); }
+    grid.innerHTML = ''; grid.scrollTop = 0; main.insertBefore(info, grid);
+    say.textContent = !on ? `${all().length} modules. Try low-pass, 909, warm or random.` : !ks.length ? 'Nothing matches. Try a simpler word, such as bass, delay or random.' : f.close ? 'Nothing matches every word. These come close:' : `${ks.length} ${ks.length === 1 ? 'module' : 'modules'}. Enter adds the marked one.`;
+    if (on) { S.pick = ks[0]?.k || null; S.shown = null; ks.forEach(x => grid.append(result(x))); detail(); return; }
     // with nothing searched for, start from the module you were just working on
-    const near = S.cat === 'All' && !S.q && S.last && (Catalog.get(S.last)?.goes || []).filter(k => Mods.TYPES[k]);
+    const near = S.cat === 'All' && S.last && (Catalog.get(S.last)?.goes || []).filter(k => Mods.TYPES[k]);
     if (near?.length) { grid.append(h('h4', '', `Goes well with ${title(S.last)}`)); near.forEach(k => grid.append(card(k))); grid.append(h('h4', '', 'All modules')); }
-    ks.forEach(k => grid.append(card(k)));
-    if (!ks.length) grid.append(h('p', 'hint', S.cat === 'Favourites' && !S.q ? 'No favourites yet. Open a module and press the star.' : 'Nothing matches. Try a simpler word, such as bass, delay or random.'));
+    ks.forEach(x => grid.append(card(x.k)));
+    if (!ks.length) grid.append(h('p', 'hint', 'No favourites yet. Open a module and press the star.'));
     detail();
   }
-  function select(k) { S.pick = k; grid.querySelectorAll('.bcard').forEach(c => c.classList.toggle('on', c.dataset.kind === k)); detail(); }
+  const rows = () => [...grid.querySelectorAll('.bres')];
+  function select(k) {
+    S.pick = k; grid.querySelectorAll('.bcard, .bres').forEach(c => c.classList.toggle('on', c.dataset.kind === k));
+    rows().forEach(r => { const o = r.dataset.kind === S.shown; r.firstChild.setAttribute('aria-expanded', o); if (o) r.after(info); }); detail();
+  }
   function detail() {
-    const k = S.pick; info.innerHTML = ''; if (!k) { info.append(h('p', 'hint', 'Pick a module to see what it does. Double-click one to add it straight away.')); return; }
+    const k = S.pick; info.innerHTML = ''; info.hidden = searching() && S.shown !== k; if (info.hidden) return; if (!k) { info.append(h('p', 'hint', 'Pick a module to see what it does. Double-click one to add it straight away.')); return; }
     const d = Catalog.KINDS[k], i = new Image(); i.src = thumb(k); i.alt = title(k) + ' panel'; i.className = 'bbig';
     const t = h('h3'); t.textContent = title(k); const p = h('p'); p.textContent = d.desc + '.';
     const cost = d.cost >= 2 ? 'Heavy on the CPU' : d.cost >= 1 ? 'Average CPU use' : 'Light on the CPU', have = E.order.filter(id => E.mods[id].kind === k).length;
@@ -19803,7 +19902,7 @@ const Browse = (() => {
     const row = h('div', 'poprow'), f = btn(favs.has(k) ? '★ Favourite' : '☆ Favourite', () => { favs.has(k) ? favs.delete(k) : favs.add(k); Session.store.set('favs', [...favs]).catch(() => {}); draw(); }); f.setAttribute('aria-pressed', favs.has(k));
     row.append(btn('Add to rack', () => add(k), 'primary'), f); info.append(row);
     const ps = Object.keys(d.presets); if (ps.length) { info.append(h('h4', '', 'Add with a preset')); const r = h('div', 'poprow'); ps.forEach(n => r.append(btn(n, () => add(k, n), 'mini'))); info.append(r); }
-    const g = d.goes.filter(x => Mods.TYPES[x]); if (g.length) { info.append(h('h4', '', 'Goes well with')); const r = h('div', 'bgoes'); g.forEach(x => { const b = h('button', 'bgo'), im = new Image(); b.type = 'button'; im.src = thumb(x); im.alt = ''; const s = h('span'); s.textContent = title(x); b.append(im, s); b.onclick = () => { S.q = inp.value = ''; if (S.cat !== 'All') { S.cat = 'All'; draw(); } select(x); grid.querySelector(`.bcard.on`)?.scrollIntoView({ block: 'nearest' }); }; r.append(b); }); info.append(r); }
+    const g = d.goes.filter(x => Mods.TYPES[x]); if (g.length) { info.append(h('h4', '', 'Goes well with')); const r = h('div', 'bgoes'); g.forEach(x => { const b = h('button', 'bgo'), im = new Image(); b.type = 'button'; im.src = thumb(x); im.alt = ''; const s = h('span'); s.textContent = title(x); b.append(im, s); b.onclick = () => { const was = searching(); S.q = inp.value = ''; if (was || S.cat !== 'All') { S.cat = 'All'; draw(); } select(x); grid.querySelector(`.bcard.on`)?.scrollIntoView({ block: 'nearest' }); }; r.append(b); }); info.append(r); }
   }
   function add(k, preset) {
     let id; const L = E.V;
@@ -19816,14 +19915,30 @@ const Browse = (() => {
   }
   // it lives in its own panel beside the case, and stays open while you add several
   Session.PANELS.add = p => { p.append(back); draw(); };
-  function open(q = '', anchor) { S.q = inp.value = q; const was = Dock.isOpen('add'); Dock.open('add', anchor); if (!(was && anchor)) { draw(); inp.focus({ preventScroll: true }); } }
+  function open(q = '', anchor) {
+    S.q = inp.value = q; if (q) S.cat = 'All'; const was = Dock.isOpen('add'); Dock.open('add', anchor); if (was && anchor) return;
+    draw(); inp.focus({ preventScroll: true }); back.closest('.dp').scrollIntoView({ block: 'start' });
+  }
   const close = () => {};
+  const type = q => { S.q = q; S.cat = 'All'; draw(); };
   let deb = 0;
-  inp.oninput = () => { clearTimeout(deb); deb = setTimeout(() => { S.q = inp.value; draw(); const f = grid.querySelector('.bcard'); if (S.q && f) select(f.dataset.kind); }, 80); };
+  inp.oninput = () => { clearTimeout(deb); deb = setTimeout(() => type(inp.value), 80); };
+  const wipe = () => { clearTimeout(deb); inp.value = ''; type(''); inp.focus({ preventScroll: true }); };
+  clear.onclick = wipe;
   back.addEventListener('keydown', e => {
     e.stopPropagation(); // typing here must not play notes or fire shortcuts
-    if (e.key === 'Escape') { S.q = inp.value = ''; draw(); return; }
-    if (e.key === 'Enter' && e.target === inp && S.pick) { e.preventDefault(); add(S.pick); return; }
+    if (e.key === 'Escape') { e.preventDefault(); wipe(); return; }
+    if (e.target !== inp) return;
+    if (S.q !== inp.value) { clearTimeout(deb); type(inp.value); } // a quick Enter must not act on the previous results
+    if (!searching()) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const r = rows(), i = r.findIndex(x => x.dataset.kind === S.pick), n = r[Math.max(0, Math.min(r.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (n) { S.shown = null; select(n.dataset.kind); n.scrollIntoView({ block: 'nearest' }); } }
+    if (e.key === 'Enter') { e.preventDefault(); if (S.pick) add(S.pick); }
+  });
+  // always in sight under the rack, even with the panels folded away; / does the same from anywhere
+  const go = btn('Add module', () => open()); go.id = 'addfind'; go.title = 'Search the modules and add one (press /)'; go.prepend(h('i', 'mag')); $('.foot').prepend(go);
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || e.target.closest?.('textarea, select, input:not([type=range]):not([type=checkbox]), [contenteditable]')) return;
+    e.preventDefault(); open();
   });
   $('#browse').onclick = e => open('', e.currentTarget);
   // the blank plate at the end of the rack asks for a module

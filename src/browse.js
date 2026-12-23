@@ -1,5 +1,5 @@
 // browse.js: find a module (search, categories, favourites, pictures, what goes well with it) and the preset menu that
-// every module carries in its header. All of the text comes from catalog.js.
+// every module carries in its header. All of the text comes from catalog.js, and find.js does the searching.
 'use strict';
 const Browse = (() => {
   const E = Engine, h = UI.h, $ = s => document.querySelector(s), H = Session.History, btn = Session.btn;
@@ -15,15 +15,26 @@ const Browse = (() => {
   // ---------- the browser ----------
   const back = h('div', 'browse');
   back.innerHTML = `<div class="bbox">
-    <div class="bhead"><input class="bsearch" type="search" placeholder="Search by name or sound: warm filter, random, dub" aria-label="Search modules"></div>
+    <div class="bhead"><div class="bfield"><i class="mag" aria-hidden="true"></i><input class="bsearch" type="search" placeholder="Search modules" aria-label="Search modules by name, sound or gear" aria-describedby="bsay" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button" class="bclear" aria-label="Clear the search" hidden>×</button></div>
+    <p class="bsay" id="bsay" aria-live="polite"></p></div>
     <div class="bmain"><nav class="bcats" aria-label="Categories"></nav><aside class="binfo"></aside><div class="bgrid" tabindex="-1"></div></div></div>`;
-  const inp = back.querySelector('.bsearch'), cats = back.querySelector('.bcats'), grid = back.querySelector('.bgrid'), info = back.querySelector('.binfo');
+  const inp = back.querySelector('.bsearch'), clear = back.querySelector('.bclear'), say = back.querySelector('.bsay'), main = back.querySelector('.bmain'), cats = back.querySelector('.bcats'), grid = back.querySelector('.bgrid'), info = back.querySelector('.binfo');
   const all = () => Object.keys(Catalog.KINDS).filter(k => Mods.TYPES[k] && k !== 'Tape');
-  function list() {
-    if (S.q.trim()) { const r = Catalog.match(S.q).filter(x => Mods.TYPES[x.kind] && x.kind !== 'Tape'), full = r.filter(x => x.all); return (full.length > 2 ? full : r).map(x => x.kind).slice(0, 24); }
-    if (S.cat === 'Favourites') return all().filter(k => favs.has(k));
-    if (S.cat === 'All') return all();
-    return all().filter(k => Catalog.KINDS[k].cat === S.cat);
+  const inCat = (k, c) => c === 'All' || (c === 'Favourites' ? favs.has(k) : Catalog.KINDS[k].cat === c);
+  const searching = () => !!S.q.trim();
+  const found = () => searching() ? Find.search(S.q) : { hits: all().map(k => ({ k })), close: false };
+  const list = () => found().hits.map(x => x.k).filter(k => inCat(k, S.cat));
+  // a search result: one line each, with its own Add button. Pressing the line opens the details under it
+  function result({ k, why }) {
+    const r = h('div', 'bres' + (k === S.pick ? ' on' : '')), b = h('button', 'bgo2'), im = new Image(), t = h('span'), n = h('b'), d = h('span', 'bdesc'); r.dataset.kind = k; b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+    im.src = thumb(k); im.alt = ''; mark2(n, title(k)); mark2(d, Catalog.KINDS[k].desc); t.append(n, d); if (why) { const w = h('span', 'bwhy'); mark2(w, why); t.append(w); }
+    b.append(im, t); b.onclick = () => { S.shown = S.shown === k ? null : k; select(k); };
+    const a = btn('Add', () => add(k), 'mini'); a.setAttribute('aria-label', 'Add ' + title(k)); r.append(b, a); return r;
+  }
+  // the text, with the typed words picked out
+  function mark2(el, text) {
+    const ws = S.q.trim().split(/\s+/).filter(w => w.length > 1).map(w => w.replace(/[^\p{L}\p{N}-]/gu, '')).filter(Boolean); if (!ws.length) { el.textContent = text; return; }
+    text.split(new RegExp(`\\b(${ws.join('|')})`, 'gi')).forEach((x, i) => { if (!x) return; if (i % 2) { const m = h('mark'); m.textContent = x; el.append(m); } else el.append(x); });
   }
   function card(k) {
     const c = h('button', 'bcard' + (k === S.pick ? ' on' : '')); c.type = 'button'; c.dataset.kind = k;
@@ -34,19 +45,25 @@ const Browse = (() => {
     return c;
   }
   function draw() {
-    cats.innerHTML = '';
-    for (const c of ['All', 'Favourites', ...Catalog.CATS]) { const n = c === 'All' ? all().length : c === 'Favourites' ? favs.size : all().filter(k => Catalog.KINDS[k].cat === c).length; const b = h('button', 'bcat' + (c === S.cat && !S.q ? ' on' : '')); b.type = 'button'; b.append(c, h('span', '', String(n))); b.onclick = () => { S.cat = c; S.q = inp.value = ''; draw(); }; cats.append(b); }
-    grid.innerHTML = ''; const ks = list();
+    const on = searching(), f = found(), ks = f.hits.filter(x => inCat(x.k, S.cat)), at = f.hits.map(x => x.k); clear.hidden = !S.q; main.classList.toggle('found', on); cats.innerHTML = '';
+    for (const c of ['All', 'Favourites', ...Catalog.CATS]) { const n = at.filter(k => inCat(k, c)).length; if (on && !n && c !== S.cat) continue; const b = h('button', 'bcat' + (c === S.cat ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', c === S.cat); b.append(c, h('span', '', String(n))); b.onclick = () => { S.cat = c; draw(); }; cats.append(b); }
+    grid.innerHTML = ''; grid.scrollTop = 0; main.insertBefore(info, grid);
+    say.textContent = !on ? `${all().length} modules. Try low-pass, 909, warm or random.` : !ks.length ? 'Nothing matches. Try a simpler word, such as bass, delay or random.' : f.close ? 'Nothing matches every word. These come close:' : `${ks.length} ${ks.length === 1 ? 'module' : 'modules'}. Enter adds the marked one.`;
+    if (on) { S.pick = ks[0]?.k || null; S.shown = null; ks.forEach(x => grid.append(result(x))); detail(); return; }
     // with nothing searched for, start from the module you were just working on
-    const near = S.cat === 'All' && !S.q && S.last && (Catalog.get(S.last)?.goes || []).filter(k => Mods.TYPES[k]);
+    const near = S.cat === 'All' && S.last && (Catalog.get(S.last)?.goes || []).filter(k => Mods.TYPES[k]);
     if (near?.length) { grid.append(h('h4', '', `Goes well with ${title(S.last)}`)); near.forEach(k => grid.append(card(k))); grid.append(h('h4', '', 'All modules')); }
-    ks.forEach(k => grid.append(card(k)));
-    if (!ks.length) grid.append(h('p', 'hint', S.cat === 'Favourites' && !S.q ? 'No favourites yet. Open a module and press the star.' : 'Nothing matches. Try a simpler word, such as bass, delay or random.'));
+    ks.forEach(x => grid.append(card(x.k)));
+    if (!ks.length) grid.append(h('p', 'hint', 'No favourites yet. Open a module and press the star.'));
     detail();
   }
-  function select(k) { S.pick = k; grid.querySelectorAll('.bcard').forEach(c => c.classList.toggle('on', c.dataset.kind === k)); detail(); }
+  const rows = () => [...grid.querySelectorAll('.bres')];
+  function select(k) {
+    S.pick = k; grid.querySelectorAll('.bcard, .bres').forEach(c => c.classList.toggle('on', c.dataset.kind === k));
+    rows().forEach(r => { const o = r.dataset.kind === S.shown; r.firstChild.setAttribute('aria-expanded', o); if (o) r.after(info); }); detail();
+  }
   function detail() {
-    const k = S.pick; info.innerHTML = ''; if (!k) { info.append(h('p', 'hint', 'Pick a module to see what it does. Double-click one to add it straight away.')); return; }
+    const k = S.pick; info.innerHTML = ''; info.hidden = searching() && S.shown !== k; if (info.hidden) return; if (!k) { info.append(h('p', 'hint', 'Pick a module to see what it does. Double-click one to add it straight away.')); return; }
     const d = Catalog.KINDS[k], i = new Image(); i.src = thumb(k); i.alt = title(k) + ' panel'; i.className = 'bbig';
     const t = h('h3'); t.textContent = title(k); const p = h('p'); p.textContent = d.desc + '.';
     const cost = d.cost >= 2 ? 'Heavy on the CPU' : d.cost >= 1 ? 'Average CPU use' : 'Light on the CPU', have = E.order.filter(id => E.mods[id].kind === k).length;
@@ -54,7 +71,7 @@ const Browse = (() => {
     const row = h('div', 'poprow'), f = btn(favs.has(k) ? '★ Favourite' : '☆ Favourite', () => { favs.has(k) ? favs.delete(k) : favs.add(k); Session.store.set('favs', [...favs]).catch(() => {}); draw(); }); f.setAttribute('aria-pressed', favs.has(k));
     row.append(btn('Add to rack', () => add(k), 'primary'), f); info.append(row);
     const ps = Object.keys(d.presets); if (ps.length) { info.append(h('h4', '', 'Add with a preset')); const r = h('div', 'poprow'); ps.forEach(n => r.append(btn(n, () => add(k, n), 'mini'))); info.append(r); }
-    const g = d.goes.filter(x => Mods.TYPES[x]); if (g.length) { info.append(h('h4', '', 'Goes well with')); const r = h('div', 'bgoes'); g.forEach(x => { const b = h('button', 'bgo'), im = new Image(); b.type = 'button'; im.src = thumb(x); im.alt = ''; const s = h('span'); s.textContent = title(x); b.append(im, s); b.onclick = () => { S.q = inp.value = ''; if (S.cat !== 'All') { S.cat = 'All'; draw(); } select(x); grid.querySelector(`.bcard.on`)?.scrollIntoView({ block: 'nearest' }); }; r.append(b); }); info.append(r); }
+    const g = d.goes.filter(x => Mods.TYPES[x]); if (g.length) { info.append(h('h4', '', 'Goes well with')); const r = h('div', 'bgoes'); g.forEach(x => { const b = h('button', 'bgo'), im = new Image(); b.type = 'button'; im.src = thumb(x); im.alt = ''; const s = h('span'); s.textContent = title(x); b.append(im, s); b.onclick = () => { const was = searching(); S.q = inp.value = ''; if (was || S.cat !== 'All') { S.cat = 'All'; draw(); } select(x); grid.querySelector(`.bcard.on`)?.scrollIntoView({ block: 'nearest' }); }; r.append(b); }); info.append(r); }
   }
   function add(k, preset) {
     let id; const L = E.V;
@@ -67,14 +84,30 @@ const Browse = (() => {
   }
   // it lives in its own panel beside the case, and stays open while you add several
   Session.PANELS.add = p => { p.append(back); draw(); };
-  function open(q = '', anchor) { S.q = inp.value = q; const was = Dock.isOpen('add'); Dock.open('add', anchor); if (!(was && anchor)) { draw(); inp.focus({ preventScroll: true }); } }
+  function open(q = '', anchor) {
+    S.q = inp.value = q; if (q) S.cat = 'All'; const was = Dock.isOpen('add'); Dock.open('add', anchor); if (was && anchor) return;
+    draw(); inp.focus({ preventScroll: true }); back.closest('.dp').scrollIntoView({ block: 'start' });
+  }
   const close = () => {};
+  const type = q => { S.q = q; S.cat = 'All'; draw(); };
   let deb = 0;
-  inp.oninput = () => { clearTimeout(deb); deb = setTimeout(() => { S.q = inp.value; draw(); const f = grid.querySelector('.bcard'); if (S.q && f) select(f.dataset.kind); }, 80); };
+  inp.oninput = () => { clearTimeout(deb); deb = setTimeout(() => type(inp.value), 80); };
+  const wipe = () => { clearTimeout(deb); inp.value = ''; type(''); inp.focus({ preventScroll: true }); };
+  clear.onclick = wipe;
   back.addEventListener('keydown', e => {
     e.stopPropagation(); // typing here must not play notes or fire shortcuts
-    if (e.key === 'Escape') { S.q = inp.value = ''; draw(); return; }
-    if (e.key === 'Enter' && e.target === inp && S.pick) { e.preventDefault(); add(S.pick); return; }
+    if (e.key === 'Escape') { e.preventDefault(); wipe(); return; }
+    if (e.target !== inp) return;
+    if (S.q !== inp.value) { clearTimeout(deb); type(inp.value); } // a quick Enter must not act on the previous results
+    if (!searching()) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const r = rows(), i = r.findIndex(x => x.dataset.kind === S.pick), n = r[Math.max(0, Math.min(r.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (n) { S.shown = null; select(n.dataset.kind); n.scrollIntoView({ block: 'nearest' }); } }
+    if (e.key === 'Enter') { e.preventDefault(); if (S.pick) add(S.pick); }
+  });
+  // always in sight under the rack, even with the panels folded away; / does the same from anywhere
+  const go = btn('Add module', () => open()); go.id = 'addfind'; go.title = 'Search the modules and add one (press /)'; go.prepend(h('i', 'mag')); $('.foot').prepend(go);
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || e.target.closest?.('textarea, select, input:not([type=range]):not([type=checkbox]), [contenteditable]')) return;
+    e.preventDefault(); open();
   });
   $('#browse').onclick = e => open('', e.currentTarget);
   // the blank plate at the end of the rack asks for a module
