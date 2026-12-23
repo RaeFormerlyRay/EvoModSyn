@@ -401,7 +401,7 @@ const UI = (() => {
   U.makeKnob = makeKnob; // custom panels that lay out their own knobs (cdj.js)
   let buildingId = null;
   U.anim = f => { f._mod = buildingId; f._layer = E.L; U.animated.push(f); };
-  const FIXED = new Set(['clock', 'mixer', 'monitor']), DENSE = new Set(['Mixer', 'Weave', 'Ricochet', 'Dial', 'Helix', 'Drums', 'Palm', 'Terrain', 'Lattice', 'Cubit']); // panels with no room to spare
+  const FIXED = new Set(['clock', 'mixer', 'monitor']), DENSE = new Set(['Mixer', 'Weave', 'Ricochet', 'Dial', 'Helix', 'Drums', 'Palm', 'Terrain', 'Lattice', 'Cubit', 'Molt']); // panels with no room to spare
 
   // a faceplate's name is set in its own lettering, as large as the plate has room for
   const pen = document.createElement('canvas').getContext('2d');
