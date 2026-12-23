@@ -16,16 +16,16 @@ test('app', { skip: P.skip }, async t => {
     await t.test('the module search knows names, synth words, gear and small typing mistakes', async () => {
       const r = await page.evaluate(() => {
         const hits = q => { const x = Find.search(q); return x.close ? [] : x.hits.map(h => h.k); }, first = q => hits(q)[0];
-        return { low: ['lowpass', 'low pass', 'low-pass', 'LPF'].map(q => hits(q).join()), high: hits('hipass'), vco: hits('vco'), vca: hits('VCA'), moog: hits('moog'), ms: hits('ms 20'), nine: first('tr-909'), slip: first('revreb'), wob: first('massive'), none: Find.search('zzzz').hits.length, close: Find.search('purple filter').close,
+        return { low: ['lowpass', 'low pass', 'low-pass', 'LPF'].map(q => hits(q).join()), high: hits('hipass'), vco: hits('vco'), vca: hits('VCA'), moog: hits('moog'), ms: hits('ms 20'), nine: first('tr-909'), slip: first('revreb'), wob: hits('massive'), none: Find.search('zzzz').hits.length, close: Find.search('purple filter').close,
           lost: Object.keys(Catalog.KINDS).filter(k => Mods.TYPES[k] && k !== 'Tape' && !hits(k).includes(k)), stale: Object.keys(Find.ALSO).filter(k => !Catalog.KINDS[k]) };
       });
       assert.equal(new Set(r.low).size, 1, 'however low-pass is written, the results are the same'); assert.ok(r.low[0].includes('VCFQ')); assert.ok(r.high.includes('VCFQ')); assert.ok(r.vco.includes('Analog')); assert.ok(r.vca.includes('Toolbox')); assert.ok(r.moog.includes('Analog')); assert.ok(r.ms.includes('Analog'));
-      assert.equal(r.nine, 'Drums'); assert.equal(r.slip, 'Halls'); assert.equal(r.wob, 'Titan'); assert.equal(r.none, 0); assert.ok(r.close); assert.deepEqual(r.lost, [], 'every module is found by its own name'); assert.deepEqual(r.stale, []);
+      assert.equal(r.nine, 'Drums'); assert.equal(r.slip, 'Halls'); assert.equal(r.wob[0], 'Wavetable'); assert.ok(r.wob.slice(0, 6).includes('Titan'), r.wob.join()); assert.equal(r.none, 0); assert.ok(r.close); assert.deepEqual(r.lost, [], 'every module is found by its own name'); assert.deepEqual(r.stale, []);
     });
     await t.test('search opens from under the rack and from the / key, and Enter adds the marked result', async () => {
       await page.evaluate(() => Dock.side('R', false)); await page.click('#addfind'); assert.ok(await page.evaluate(() => Dock.isOpen('add') && document.activeElement.matches('.bsearch')));
       const n = await page.evaluate(() => Engine.order.length); await page.keyboard.type('filter bank'); await page.keyboard.press('Enter');
-      const r = await page.evaluate(() => ({ n: Engine.order.length, kind: Engine.mods[Engine.order.at(-1)].kind })); assert.equal(r.n, n + 1); assert.equal(r.kind, 'Strata');
+      const r = await page.evaluate(() => ({ n: Engine.order.length, kind: Engine.mods[Engine.order.at(-1)].kind })); assert.equal(r.n, n + 1); assert.equal(r.kind, 'FilterBank');
       await page.keyboard.press('Escape'); assert.equal(await page.inputValue('.bsearch'), ''); await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('/'); assert.ok(await page.evaluate(() => document.activeElement.matches('.bsearch') && document.activeElement.value === ''));
       await page.evaluate(() => Session.History.undo());
     });

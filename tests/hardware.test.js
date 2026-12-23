@@ -35,7 +35,7 @@ test('the performer plays the hardware modules, and they save', { skip: P.skip }
       AI.prof = { tr: { aggression: 0.5, calm: 0.4, chaos: 0.5 }, genre: 'techno', task: '', persona: '' }; AI.busy = true;
       // switch positions the performer names must exist
       const known = acts => { for (const x of acts) { const m = x.do === 'knob' && E.mods[x.mod]; if (m && (!m.params[x.key] || (typeof x.to === 'string' && m.params[x.key].normOf(x.to) == null))) wrong.add(`${x.mod}.${x.key} = ${x.to}`); } };
-      const names = Object.keys(ai.MOVES), play = names.slice(names.indexOf('add FM groovebox'), names.indexOf('add leveler')).filter(n => !n.startsWith('add '));
+      const names = Object.keys(ai.MOVES), play = names.slice(names.indexOf('add FM groovebox'), names.indexOf('build analog voice')).filter(n => !n.startsWith('add '));
       await ai.runAll([{ do: 'add', type: 'Chameleon', id: 'cham' }, { do: 'patch', from: 'seq1.NOTE', to: 'cham.NOTE' }, { do: 'route', mod: 'cham', level: 0.5, send: 0 }]); base.add('cham');
       const used = new Set();
       for (const [mv, kind] of ai.WILD.slice(ai.WILD.findIndex(w => w[1] === 'Fathom')).slice(0, 12)) {

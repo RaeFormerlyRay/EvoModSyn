@@ -181,7 +181,7 @@ const Catalog = (() => {
     // ---- the workshop's parts, to build a sound from nothing (parts.js). Every one has a drop-down of types
     VCO: D(PART, 'A plain oscillator, the start of any sound: Moog, MS-20, Jupiter, Prophet, 303, Buchla and six more', 0.5, ['LowPass', 'VCA', 'Envelope'], 'oscillator analog bass lead scratch', {
       'Fat bass': { type: 'LADDER 70 · after Moog', wave: 0.6667, oct: '-1', sub: 0.5, color: 0.4 }, 'Seven saws': { type: 'SWARM 96 · after JP-8000', wave: 0.6667, color: 0.45, voices: '4' }, 'Moving pulse': { type: 'DCO 82 · after Juno-106', wave: 1, color: 0.6, sub: 0.35, voices: '4' } }),
-    Wavetable: D(PART, 'Scans 24 wavetables and bends them the way NI Massive does: Spectrum, Bend, Formant and nine more', 0.7, ['MultiFilter', 'Envelope', 'StepMod'], 'oscillator digital massive bass scratch', {
+    Wavetable: D(PART, 'Scans 24 wavetables and bends them the way NI Massive does: Spectrum, Bend, Formant and nine more', 0.7, ['MultiFilter', 'Envelope', 'StepMod'], 'oscillator digital bass scratch', {
       'Growl': { table: 'GROWL', type: 'BEND +/- · both ways', pos: 0.4, amt: 0.6, uni: '3', det: 0.2 }, 'Talking': { table: 'VOWELS', type: 'FORMANT · tone moves, pitch stays', pos: 0.3, amt: 0.3 }, 'Wide saws': { table: 'SAW→SQUARE', type: 'SPECTRUM · harmonics off the top', pos: 0, amt: 1, uni: '7', det: 0.35, width: 1 } }),
     Additive: D(PART, 'Thirty-two sine partials: organ, choir, endless climb, clouds', 0.9, ['VCA', 'Dimension', 'Halls'], 'oscillator pad ambient organ scratch', {
       'Drawbars': { type: 'DRAWBAR · tonewheel organ', center: 0.25, spread: 0.5, voices: '4' }, 'Choir': { type: 'VOICE · moving formants', center: 0.3, spread: 0.4, drift: 0.5, voices: '4' }, 'Endless climb': { type: 'ENDLESS · Shepard climb', center: 0.4, stretch: 0.7 } }),
@@ -199,7 +199,7 @@ const Catalog = (() => {
       'Squelch': { type: 'SILVER 82 · after TB-303', cut: 0.35, res: 0.8, env: 0.85, chr: 0.6 }, 'Scream': { type: 'PATCH 78 · after Korg MS-20', cut: 0.5, res: 0.8, drive: 0.5, chr: 0.6 }, 'Warm': { type: 'LADDER 70 · after Moog 904A', cut: 0.45, res: 0.2, drive: 0.35, chr: 0.6 } }),
     HighPass: D(PART, 'High-pass filter in ten circuits, with a follower that makes room for the kick', 0.5, ['Mixer', 'Noise', 'Feedback'], 'filter dub scratch', {
       'Dub throw': { type: 'BIG KNOB · dub desk', cut: 0.5, chr: 0.6 }, 'Under the kick': { type: 'JOVE 81 · after Jupiter-8', cut: 0.15, duck: 0.8 }, 'Thin air': { type: 'CLIFF · 48 dB', cut: 0.6 } }),
-    MultiFilter: D(PART, 'Sixteen shapes: every NI Massive filter, the Xpander\'s fifteen modes, vowels, twin peaks', 0.6, ['Wavetable', 'StepMod', 'Envelope'], 'filter massive scratch', {
+    MultiFilter: D(PART, 'Sixteen shapes: every NI Massive filter, the Xpander\'s fifteen modes, vowels, twin peaks', 0.6, ['Wavetable', 'StepMod', 'Envelope'], 'filter scratch', {
       'Scream': { type: 'SCREAM · feedback inside', cut: 0.45, res: 0.6, wid: 0.5 }, 'Mouth': { type: 'VOWEL · a mouth', wid: 0.3, res: 0.4 }, 'Double notch sweep': { type: 'DOUBLE NOTCH · two holes', cut: 0.5, wid: 0.5 } }),
     Comb: D(PART, 'Echoes so short they make a pitch: combs, plucked string, flanger, barber pole', 0.7, ['Noise', 'VCO', 'Halls'], 'filter comb flanger string scratch', {
       'Plucked': { type: 'STRING · after Karplus', fb: 0.97, damp: 0.4, mix: 1 }, 'For ever up': { type: 'BARBER · for ever', chr: 0.1, fb: 0.85 }, 'Tape flange': { type: 'FLANGE · two reels', rate: 0.2, depth: 0.6, fb: 0.7 } }),
@@ -212,7 +212,7 @@ const Catalog = (() => {
     RingMod: D(PART, 'Two sounds make a third: ring, diodes, xor, frequency shift', 0.6, ['VCO', 'Operator', 'Halls'], 'ring shifter metallic scratch', {
       'Slow shift': { type: 'SHIFT · after Bode 1630', hz: 0.56, fb: 0.4, mix: 0.6 }, 'Robot': { type: 'DIODES · after the BBC', ratio: 0.3, amt: 0.8 } }),
     Dimension: D(PART, 'Makes a plain sound wide: Dimension D, Massive\'s expander, Juno chorus, string ensemble', 0.7, ['VCO', 'Additive', 'Mixer'], 'chorus stereo wide scratch', {
-      'Button 3': { type: 'DIMENSION 79 · after Roland', mode: '3', amt: 0.8 }, 'String machine': { type: 'ENSEMBLE 75 · string machine', amt: 0.8, depth: 0.5 }, 'Massive': { type: 'EXPANDER · after NI Massive', amt: 0.6 } }),
+      'Button 3': { type: 'DIMENSION 79 · after Roland', mode: '3', amt: 0.8 }, 'String machine': { type: 'ENSEMBLE 75 · string machine', amt: 0.8, depth: 0.5 }, 'Double wall': { type: 'EXPANDER · after NI Massive', amt: 0.6 } }),
     Feedback: D(PART, 'A feedback loop that cannot run away: put your own effects inside it', 0.6, ['LowPass', 'Shaper', 'Halls'], 'feedback delay dub scratch', {
       'Dub tape': { type: 'TAPE · darker each time', sync: '3/16', amt: 0.65, hi: 0.5 }, 'Singing wire': { type: 'OSC · sings', time: 0.3, amt: 0.8 }, 'Hold it': { type: 'FREEZE · for ever', time: 0.8, chr: 0.5 } }),
     Envelope: D(PART, 'A shape for every note, from a Moog contour to a bouncing ball', 0.3, ['VCA', 'LowPass', 'Shaper'], 'envelope modulation scratch', {
