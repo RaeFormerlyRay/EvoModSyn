@@ -170,14 +170,19 @@ test('browser', { skip: !chromium && 'playwright is not installed' }, async t =>
       await page.waitForFunction(() => /logic for /.test(document.querySelector('#log').innerText), null, { timeout: 180000 });
       const r = await page.evaluate(() => {
         const E = Engine, by = k => E.order.filter(id => E.mods[id].kind === k && E.cablesFrom(id).length);
-        const shift = AI.logicShift('break', 'test').filter(a => a.do === 'knob').map(a => `${a.mod}.${a.key}`);
-        return { logic: by('Logic'), edge: by('Edge'), cmp: by('Compare'), flip: by('Flip'), count: by('Count'), timing: by('Timing'), drums: E.findCable('drums', 'TRIG')?.from.mod, into: E.findCable(by('Timing')[0], 'IN')?.from.mod, shift };
+        // the song may be in its break already, and then a break has nothing to turn; a break and a drop differ in every setting
+        const turns = role => AI.logicShift(role, 'test').filter(a => a.do === 'knob').map(a => `${a.mod}.${a.key}`), shift = [...turns('break'), ...turns('drop')];
+        // and once the knobs are where a section wants them, only the other section turns any
+        const at = role => { for (const a of AI.logicShift(role, 'test')) if (a.do === 'knob') { const p = E.mods[a.mod].params[a.key]; p.setNorm(typeof a.to === 'string' ? p.normOf(a.to) : a.to); } return [turns('break').length, turns('drop').length]; };
+        const inBreak = at('break'), inDrop = at('drop');
+        return { logic: by('Logic'), edge: by('Edge'), cmp: by('Compare'), flip: by('Flip'), count: by('Count'), timing: by('Timing'), drums: E.findCable('drums', 'TRIG')?.from.mod, into: E.findCable(by('Timing')[0], 'IN')?.from.mod, shift, inBreak, inDrop };
       });
       await page.evaluate(() => { AI.abort = true; Song.stop(); });
       assert.equal(r.logic.length, 1, 'one patched Logic'); assert.equal(r.edge.length, 1, 'one patched Edge'); assert.equal(r.cmp.length, 1, 'one patched Compare');
       assert.equal(r.timing.length, 1, 'one patched Timing'); assert.equal(r.count.length, 1, 'one patched Count'); assert.equal(r.flip.length, 1, 'one patched Flip');
       assert.equal(r.drums, r.timing[0], 'Timing plays the drums'); assert.equal(r.into, r.logic[0], 'Logic feeds Timing');
-      assert.ok(r.shift.some(k => k.endsWith('.fn')) || r.shift.length, 'a section change turns logic knobs');
+      assert.ok(r.shift.some(k => k.endsWith('.fn')), 'a section change turns logic knobs');
+      assert.ok(r.inBreak[0] === 0 && r.inBreak[1] >= 5 && r.inDrop[1] === 0 && r.inDrop[0] >= 5, `a section already set turns nothing, the other one turns them all: ${r.inBreak} and ${r.inDrop}`);
     });
 
     await t.test('Next step: builds a Moog voice on top of the patch, then an LFO on "that synth"\'s pitch', async () => {

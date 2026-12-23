@@ -107,7 +107,8 @@ const UI = (() => {
         seen.add(el); ringed.add(el);
         if (!el.classList.contains('modded')) el.classList.add('modded');
         if (p.isSwitch || !el.classList.contains('knob')) continue; // a switch shows what the gate does by flipping
-        const mr = el.querySelector('.mr'), md = el.querySelector('.md');
+        if (!onScreen.has(L + ':' + c.to.mod)) continue;
+        const mr = el.__mr || (el.__mr = el.querySelector('.mr')), md = el.__md || (el.__md = el.querySelector('.md'));
         const a0 = -135 + p.n * 270, a1 = -135 + Math.max(0, Math.min(1, p.n + p.modDepth)) * 270;
         setA(mr, 'd', Math.abs(a1 - a0) > 0.5 ? arc(Math.min(a0, a1), Math.max(a0, a1), 46) : ''); setA(mr, 'stroke', c.color);
         const an = (-135 + p.nm * 270) * Math.PI / 180; setA(md, 'cx', (50 + 46 * Math.sin(an)).toFixed(1)); setA(md, 'cy', (50 - 46 * Math.cos(an)).toFixed(1)); setA(md, 'fill', c.color);
@@ -366,7 +367,7 @@ const UI = (() => {
   document.fonts?.addEventListener?.('loadingdone', () => { for (const L of [0, 1]) for (const id in LU[L].modEls) { const m = E.layers[L].mods[id]; if (m) fitName(m, LU[L].modEls[id]); } });
   // ---------- build rack ----------
   function renderModule(m, isNew) {
-    const id = m.id; buildingId = id;
+    const id = m.id; buildingId = id; E._heard = m._heard = [];
     const el = h('div', 'mod' + (isNew ? ' mod-new' : '')); el.style.width = m.width + 'px'; el.style.setProperty('--stripe', m.stripe); el.dataset.mod = id; el.dataset.layer = E.L;
     const pk = Panels.key(m); if (pk) { Panels.dress(el, pk); el.classList.add('worn'); if (Panels.light(pk)) el.classList.add('light'); }
     if (DENSE.has(m.kind) || m.part) el.classList.add('dense');
@@ -392,7 +393,7 @@ const UI = (() => {
     for (const f of U.decorate) f(m, el, E.L);
     // the header's buttons wait in one group that shows when you point at the module; the Module panel has them all the time
     { const hd = el.querySelector('.mod-h'), t = h('span', 'mtools'); t.append(...hd.querySelectorAll('button')); hd.append(t); fitName(m, el); }
-    buildingId = null;
+    buildingId = E._heard = null;
     if (isNew) setTimeout(() => el.classList.remove('mod-new'), 2200);
     return el;
   }
@@ -490,6 +491,10 @@ const UI = (() => {
     return `M${ax.toFixed(1)} ${ay.toFixed(1)} C${(ax + dx * 0.15 + bow).toFixed(1)} ${(ay + sag).toFixed(1)} ${(bx - dx * 0.15 + bow).toFixed(1)} ${(by + sag).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
   }
   function drawCable(g, a, b, born, ai, kb = 1) {
+    // same ends, same zoom, and done swinging: nothing to work out
+    const e = g.__e || (g.__e = []), z0 = U.rz || 1, swings = born && performance.now() - born < 2100;
+    if (!swings && e[0] === a.x && e[1] === a.y && e[2] === b.x && e[3] === b.y && e[4] === z0 && g.__ai === !!ai) return;
+    e[0] = a.x; e[1] = a.y; e[2] = b.x; e[3] = b.y; e[4] = swings ? 0 : z0;
     const d = cablePath(a, b, born, 1, kb);
     if (g.__d !== d) { // only touch the SVG when the cable actually moved
       g.__d = d; const ps = g.__ps || (g.__ps = g.querySelectorAll('path')); ps.forEach(p => p.setAttribute('d', d));
@@ -698,18 +703,22 @@ const UI = (() => {
 
   // ---------- frame loop ----------
   // Displays (scopes, meters, step lights) are only drawn for modules that are on screen, at about 30 frames a
-  // second while the audio runs and about 8 when it is off. Cables and knobs still follow every frame.
+  // second while the audio runs and about 8 when it is off. Playheads, lamps, cables and modulation rings change in those
+  // same frames, so that the browser paints the rack 30 times a second and not 60; a cable that is being carried
+  // still follows every frame.
   const onScreen = new Set();
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { const k = e.target.dataset.layer + ':' + e.target.dataset.mod; if (e.isIntersecting) onScreen.add(k); else onScreen.delete(k); }), { rootMargin: '120px' }) : null;
   U.watchModule = el => { if (io) io.observe(el); else onScreen.add(el.dataset.layer + ':' + el.dataset.mod); };
   U.unwatchModule = el => { if (io) io.unobserve(el); onScreen.delete(el.dataset.layer + ':' + el.dataset.mod); };
-  let fn = 0, lastT = 0, turn = 0;
+  let fn = 0, lastT = 0, lastUI = 0, turn = 0;
   function frame(t) {
     requestAnimationFrame(frame);
-    E.flushUI();
-    drawAllCables(); drawModRings();
-    const every = E.ctx.state === 'running' ? 30 : 120; // ms between display redraws
-    if (t - lastT < every) return; lastT = t; fn++;
+    const moving = drag || U.temp || hands[0].temp || hands[1].temp, due = t - lastT >= (E.ctx.state === 'running' ? 30 : 120); // ms between display redraws
+    if (moving) { E.flushUI(); drawAllCables(); }
+    if (t - lastUI < 30) return; lastUI = t;
+    if (!moving) { E.flushUI(); drawAllCables(); }
+    drawModRings();
+    if (!due) return; lastT = t; fn++;
     // at most 7 ms of drawing per pass: when a rack has more displays than that, they take turns, so a busy screen
     // slows its own pictures down and never the music
     const t0 = performance.now(), A = U.animated; let n = A.length;

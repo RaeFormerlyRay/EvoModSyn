@@ -65,6 +65,7 @@ const Molt = (() => {
   class MoltProc extends AudioWorkletProcessor {
     constructor() { super(); this.k = makeMolt(sampleRate); this.n = 0; this.port.onmessage = e => Object.assign(this.k.S, e.data); }
     process(ins, outs) {
+      if (this.k.S.end) return false;
       const a = ins[0] || [], x = ins[1] && ins[1][0], o = outs[0];
       this.k.process(a[0], a[1] || a[0], x, o[0], o[1], o[2], o[0].length);
       if (++this.n % 16 === 0) this.port.postMessage(this.k.info());
@@ -128,7 +129,7 @@ const Molt = (() => {
     m.outAudio('OUT', out, 'the filtered sound, in stereo');
     m.outAudio('ENV', envOut, 'the follower (0..1): patch into any knob\'s modulation input', true);
     let running = -1, extOn = -1, bpm = E.bpm;
-    m.kill = () => { if (m.dead) return; m.dead = true; try { node?.port.postMessage({ run: 0 }); node?.disconnect(); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
+    m.kill = () => { if (m.dead) return; m.dead = true; try { E.endNode(node); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
     live.add(m);
     m.tick = function () {
       const ins = E.cables.filter(c => c.to.mod === this.id), outs = E.cablesFrom(this.id).length;

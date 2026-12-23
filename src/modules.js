@@ -268,6 +268,7 @@ const Mods = (() => {
   // ======================= DRUM MACHINE =======================
   const INST = ['BD', 'SD', 'CP', 'CH', 'OH', 'LT', 'HT', 'RS', 'CB', 'CY'];
   const KITS = ['808', '909', 'DIRT', 'LOFI', 'ACOUSTIC', 'JAZZ', 'BOOMBAP', 'LATIN', 'HAND', 'HOUSE', 'HARD', 'TRAP']; // the last eight are sampled (sampler.js)
+  const RENDERED = new Map(); // rendered kits by name, shared by every drum machine, so a rack that is rebuilt does not render them again
   function Drums(id) {
     const m = new M(id, { name: 'Rhythm Composer', sub: '808 / 909-style analog drums', width: 440, stripe: '#ff7a4a', family: 'drums' });
     const bus = gain(1), pre = gain(1), sh = shaper(DSP.curveTanh(0)), out = gain(0.8);
@@ -389,7 +390,10 @@ const Mods = (() => {
         const kit = m.params.kit.choice, tu = m.v('tune'), dk = m.v('decay'), lanes = {};
         try {
           if (window.Samples && Samples.isKit(kit)) { const K = Samples.get(kit) || await Samples.load(kit); if (!K) { if (want === name) want = null; return; } for (const [l, list] of Object.entries(K.lanes)) lanes[l] = list; }
-          else await Promise.all(INST.map(async ins => { lanes[ins] = await Promise.all(Array.from({ length: VAR[ins] || 1 }, () => { const oc = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * Math.min(5, TAIL[ins] * Math.max(0.4, dk) + 0.1)), ctx.sampleRate), g = oc.createGain(); g.gain.value = 0; g.connect(oc.destination); synth(oc, oc.destination, g, ins, 0, 1, kit, tu, dk); return oc.startRendering(); })); }));
+          else {
+            let K = RENDERED.get(name); if (!K) { RENDERED.set(name, K = {}); if (RENDERED.size > 8) RENDERED.delete(RENDERED.keys().next().value); K.ready = Promise.all(INST.map(async ins => { K[ins] = await Promise.all(Array.from({ length: VAR[ins] || 1 }, () => { const oc = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * Math.min(5, TAIL[ins] * Math.max(0.4, dk) + 0.1)), ctx.sampleRate), g = oc.createGain(); g.gain.value = 0; g.connect(oc.destination); synth(oc, oc.destination, g, ins, 0, 1, kit, tu, dk); return oc.startRendering(); })); })); K.ready.catch(() => RENDERED.delete(name)); }
+            await K.ready; for (const ins of INST) lanes[ins] = K[ins];
+          }
         } catch (e) { console.warn('drum kit render', e); if (want === name) want = null; return; }
         if (want !== name || m.disposed) return;
         player.port.postMessage({ keep: [name, kitKey || name] }); // hits already on their way still need the old kit
