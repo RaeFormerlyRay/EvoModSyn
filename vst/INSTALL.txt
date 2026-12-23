@@ -1,0 +1,37 @@
+PatchMind - plugin install
+==========================
+
+This is the whole browser version of PatchMind as a plugin: the same Eurorack case, every module and building block,
+the studio gear, the Mix Desk, scenes and the timeline. The AI performer is left out. The sound is made by a native
+engine inside the plugin, not by a browser.
+
+What is in the zip
+  PatchMind.vst3        the instrument (MIDI in, stereo out)
+  PatchMind FX.vst3     the same rack as an audio effect: the track's audio reaches Duet's audio input
+  PatchMind.component / PatchMind FX.component   (macOS) Audio Units, for Logic and GarageBand
+  PatchMind.app / PatchMind.exe / PatchMind      a standalone app (no DAW needed)
+
+It does not replace the older "PatchMind Rack" plugin: both can be installed side by side.
+
+Windows
+  Copy both .vst3 folders to  C:\Program Files\Common Files\VST3\
+  Then rescan plugins in your DAW. The window uses Microsoft Edge WebView2, which Windows 10 and 11 already include.
+
+macOS
+  Copy the .vst3 folders to    ~/Library/Audio/Plug-Ins/VST3/
+  Copy the .component files to ~/Library/Audio/Plug-Ins/Components/
+  The plugins are not notarised by Apple, so macOS blocks them at first. In Terminal, run:
+      xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/PatchMind*
+      xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/PatchMind*
+  (and the same for the .app if you use it), then rescan in your DAW.
+
+Linux
+  Copy the .vst3 folders to ~/.vst3/   (needs libwebkit2gtk-4.1 for the window)
+
+Playing it
+  * Put PatchMind on an instrument track. The starter rack plays while the DAW's transport runs and follows its tempo;
+    the sequencers line up with the DAW's bars.
+  * The track's MIDI plays the rack like a keyboard does in the browser version: notes go to a voice that is patched
+    (choose another one in the Keys panel), channel 10 plays the drums, and MIDI learn works on every knob.
+  * The rack keeps running with its window closed. Everything you patch is saved with your DAW project.
+  * The standalone app has the browser version's own Power and transport buttons.
