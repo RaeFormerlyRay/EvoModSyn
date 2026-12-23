@@ -92,6 +92,8 @@ const Catalog = (() => {
     // ---- filters
     VCFQ: D(FILT, 'Clean multimode filter with a resonance that can ring', 0.4, ['Slope', 'Orbit'], 'filter', { 'Warm low-pass': { mode: 'LP', freq: 0.5, q: 0.2 }, 'Thin it out': { mode: 'HP', freq: 0.4, q: 0.1 } }),
     Twin: D(FILT, 'Two filters side by side for stereo sweeps', 0.8, ['Drums', 'Analog', 'Orbit'], 'filter stereo movement', { 'Slow stereo sweep': { mode: 'LP', cutoff: 0.55, spread: 0.6, motion: 0.4, rate: 0.2, res: 0.3 }, 'Band focus': { mode: 'BP', cutoff: 0.5, res: 0.35, spread: 0.3, mix: 0.7 } }),
+    Molt: D(FILT, 'Stereo filter that moves by itself: a follower and an LFO sweep it, or the drums chop it', 0.9, ['Mantle', 'Comper', 'Drums'], 'filter movement sidechain dub', {
+      'Breathing': { mode: 'ENV', sweep: 0.3, rel: 0.4, ldepth: 0.1 }, 'Stereo sweep': { mode: 'ENV', sweep: 0.7, ldepth: 0.35, stereo: 'INVERT', lshape: 'TRI' }, 'Chopped': { mode: 'GATE', sweep: 0.6, rel: 0.3 } }),
     Kiln: D(FILT, 'Warm low-pass that saturates inside each stage', 0.8, ['Analog', 'Facet', 'SC808'], 'filter warm', { 'Gentle warmth': { slope: '12dB', cut: 0.7, res: 0.1, heat: 0.4, mix: 1 }, 'Heavy and dark': { slope: '24dB', cut: 0.42, res: 0.3, heat: 0.7, body: 'ON' } }),
     Strata: D(FILT, 'Four filters stacked across the spectrum, scanned or stepped in time', 0.9, ['Mantle', 'Drums', 'Climb'], 'filter movement', { 'Slow scan': { route: 'PARALLEL', type: 'BP', spread: 0.5, res: 0.25, motion: '4', depth: 0.5, mix: 0.7 } }),
     Treadle: D(FILT, 'A filter pumped by a rhythm pattern, or by the kick', 0.6, ['Mantle', 'Reel', 'Drums'], 'filter rhythm pump', { 'Eighth-note pump': { mode: 'FILTER', type: 'LP', base: 0.3, depth: 0.6, attack: 0.1, decay: 0.4, mix: 1 } }),

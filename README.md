@@ -477,3 +477,10 @@ Forty forms and 24 grooves are drawn per song. The one that is played fits the g
 - Everything runs through the club: **PA** (overdrive), **Cab** (the speakers), **Concrete** (the room) and **Duck** (the pump under the kick). Patch any sound into **IN** and it plays over the same PA.
 - **Riot** adds drive and stray hits and speeds up the **body count**; **BODY** fires a trigger at every dozen. **Short** cuts the power: the last eighth note loops and sags until it comes back, and a gate can do it.
 - The AI adds it to hard styles, writes its riffs, growls and scrap, and puts more or fewer dancers on the floor as the song moves. It rests the kick when the rack already has drums.
+
+## Molt animated filter (daily run, 23 December 2026)
+
+- **Molt**, inspired by the Mutronics Mutator (which Behringer announced a version of on 22 December), is a stereo filter that moves by itself. An envelope follower and an LFO sweep two warm four-pole low-pass channels.
+- The follower listens to the sound, or to the **EXT** sidechain. **Sweep** pushes the cutoff up or down on each hit. **GATE** mode opens fully above the line and also gates the sound, so the drums can chop a pad.
+- The LFO can run in sync with the tempo and go to the filter, the level or both. **Stereo INVERT** turns the right side's LFO upside down, so a mono sound sweeps across the speakers.
+- The AI uses Molt three ways (a slow stereo sweep, a part that breathes with the drums, or a part chopped by them). It can also let Molt's follower move a knob on another part.
