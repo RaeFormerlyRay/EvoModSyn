@@ -13,7 +13,8 @@ const Play = (() => {
   const playable = L => E.within(L, () => E.order.filter(id => { const m = E.mods[id]; return m.ins.NOTE && m.kind !== 'Duet'; }));
   function target() {
     if (P.target && E.layers[P.layer].mods[P.target]) return E.layers[P.layer].mods[P.target];
-    const ids = playable(E.V); P.layer = E.V; const routed = ids.find(id => id === 'lead') || ids[0]; P.target = routed || null; return routed ? E.layers[E.V].mods[routed] : null;
+    const ids = playable(E.V); P.layer = E.V; const heard = id => E.within(E.V, () => E.cables.some(c => c.from.mod === id)); const routed = ids.find(id => id === 'lead' && heard(id)) || ids.find(heard) || ids[0]; P.target = routed || null; // prefers a voice that is patched somewhere, so a key is heard
+    return routed ? E.layers[E.V].mods[routed] : null;
   }
   const keyOf = () => { const id = E.within(P.layer, () => AI.activeSeqs?.()[0] || E.order.find(x => E.mods[x].kind === 'StepSeq')), m = E.layers[P.layer].mods[id]; return m ? { root: m.v('root'), scale: m.params.scale.choice } : { root: 0, scale: 'MINOR' }; };
   const inKey = (midi, k) => { const s = DSP.SCALES[k.scale]; for (let d = 0; d < 7; d++) for (const x of d ? [midi - d, midi + d] : [midi]) if (s.includes((((x - k.root) % 12) + 12) % 12)) return x; return midi; };
