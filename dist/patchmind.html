@@ -286,6 +286,7 @@ canvas.scr.flash{box-shadow:0 0 0 1px #fff8,0 0 14px #fff6}
 #tutorbubble .tb-skip{border:0;background:none;color:#141414;padding:2px 0;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;animation:tb-blink 1s steps(2) infinite}
 #tutorbubble .tb-skip:hover,#tutorbubble .tb-skip:focus-visible{color:#b0201a;animation:none}
 @keyframes tb-blink{50%{opacity:.45}}
+#tutorbubble:not(.on) .tb-skip{animation:none} /* a hidden animation still makes the page lay itself out 60 times a second */
 /* the pointer: a black triangle on the edge nearest the hand */
 #tutorbubble .tb-tail{position:absolute;left:22px;top:-10px;width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:10px solid #000}
 #tutorbubble[data-side="l"] .tb-tail{left:auto;right:22px}
@@ -1545,7 +1546,13 @@ const Engine = (() => {
   const mkLayer = i => { const bus = ctx.createGain(), sink = ctx.createGain(); bus.gain.value = i ? 0 : 1; sink.gain.value = 0; sink.connect(bus); if (!i) bus.connect(E.out);
     return { i, name: 'AB'[i], mods: {}, order: [], cables: [], harmony: [], bus, sink, level: i ? 0 : 1, awake: !i, sleepT: 0 }; };
   E.layers = [mkLayer(0), mkLayer(1)]; E.L = 0; E.V = 0;
-  { const ca = ctx.createAnalyser.bind(ctx); ctx.createAnalyser = (...a) => { const n = ca(...a); if (E._collect) n.connect(E.layers[E.L].sink); return n; }; } // only analysers inside modules (never one on the master)
+  { const ca = ctx.createAnalyser.bind(ctx); ctx.createAnalyser = (...a) => { const n = ca(...a); if (E._collect) { n._feeds = []; n.connect(E.layers[E.L].sink); } return n; }; } // only analysers inside modules (never one on the master)
+  // An analyser keeps everything in front of it running, heard or not. So the wires into a module's analysers are remembered,
+  // and a module with no cable at all sleeps: its analysers are unplugged and the browser stops computing its circuit.
+  { const P = AudioNode.prototype, on = P.connect, off = P.disconnect;
+    P.connect = function (d, ...a) { if (d?._feeds) { d._feeds.push([this, a]); (this._fed = this._fed || new Set()).add(d); if (d._asleep) return d; } return on.call(this, d, ...a); };
+    P.disconnect = function (...a) { if (this._fed) for (const d of a[0] instanceof AudioNode ? (this._fed.has(a[0]) ? [a[0]] : []) : this._fed) { d._feeds = d._feeds.filter(f => f[0] !== this); this._fed.delete(d); if (d._asleep && a[0] === d) return; } return off.apply(this, a); };
+    E.sleepMod = (m, yes) => { if (!!m.asleep === yes) return; m.asleep = yes; for (const n of m._srcs?.nodes || []) { if (!n._feeds) continue; n._asleep = yes; for (const [src, a] of n._feeds) { try { if (yes) off.call(src, n); else on.call(src, n, ...a); } catch (e) { /* already apart */ } } } }; }
   E.wakeLayer = L => { const Ly = E.layers[L]; clearTimeout(Ly.sleepT); if (!Ly.awake) { Ly.bus.connect(E.out); Ly.awake = true; E.fire('layersleep', { L, asleep: false }); } };
   const sleepLater = (L, ms) => { const Ly = E.layers[L]; clearTimeout(Ly.sleepT);
     Ly.sleepT = setTimeout(() => { if (Ly.level < 1e-4 && Ly.awake) { Ly.bus.disconnect(); Ly.awake = false; E.fire('layersleep', { L, asleep: true }); } }, ms); };
@@ -1564,17 +1571,23 @@ const Engine = (() => {
     if (to <= 1e-4) sleepLater(L, (t - now + Math.max(0.01, sec)) * 1000 + 1500);
     E.fire('layerfade', { L, to, sec, at: t });
   };
-  // Record every source node a module starts while it is being built, so the module can be removed cleanly later
+  // Record every node a module makes while it is being built, so the module can be removed cleanly later. The browser keeps
+  // computing whatever still hangs together (a display's analyser, a delay that feeds itself), so all of it is unplugged.
+  // Nodes that belong to a cable are made with E._collect off.
   E._collect = null;
-  ['createOscillator', 'createConstantSource', 'createBufferSource'].forEach(name => {
-    const orig = ctx[name].bind(ctx);
-    ctx[name] = (...a) => { const n = orig(...a); if (E._collect) E._collect.push(n); return n; };
-  });
+  for (const name of ['Oscillator', 'ConstantSource', 'BufferSource', 'Analyser', 'BiquadFilter', 'ChannelMerger', 'ChannelSplitter', 'Convolver', 'Delay', 'DynamicsCompressor', 'Gain', 'IIRFilter', 'Panner', 'ScriptProcessor', 'StereoPanner', 'WaveShaper']) {
+    const key = 'create' + name, orig = ctx[key]?.bind(ctx), source = /Oscillator|Source/.test(name); if (!orig) continue;
+    ctx[key] = (...a) => { const n = orig(...a), c = E._collect; if (c) { c.nodes?.push(n); if (source) c.push(n); } return n; };
+  }
+  // Let go of an AudioWorkletNode for good. Its processor has to stop on { end: 1 }; without that, and with an open message
+  // port, the browser keeps the node and everything it points to until the page is closed
+  E.endNode = node => { if (!node) return; try { node.disconnect(); } catch (e) { /* not connected */ } node.onprocessorerror = null; node.port.onmessage = null; node.port.postMessage({ end: 1 }); setTimeout(() => node.port.close(), 500); };
   E.noise = DSP.noiseBuffer(ctx, 2);
   E.lfsr = DSP.lfsrBuffer(ctx, false);
   E.lfsrShort = DSP.lfsrBuffer(ctx, true);
 
-  E.on = (ev, fn) => (E.listeners[ev] = E.listeners[ev] || []).push(fn);
+  E.on = (ev, fn) => { (E.listeners[ev] = E.listeners[ev] || []).push(fn); (E._heard || E._collect?.heard)?.push([ev, fn]); }; // a module's listeners, and its panel's (E._heard, ui.js), leave with it
+  E.off = (ev, fn) => { E.listeners[ev] = (E.listeners[ev] || []).filter(f => f !== fn); };
   E.fire = (ev, d) => (E.listeners[ev] || []).forEach(f => f(d));
   // Run fn when the audio clock reaches time t (for playheads, LEDs)
   E.at = (t, fn) => E.uiq.push({ t, fn });
@@ -1679,7 +1692,7 @@ const Engine = (() => {
   E.Module = Module;
 
   // Build a module and remember the sources it started
-  E.build = (fn) => { E._collect = []; let m; try { m = fn(); } finally { m && (m._srcs = E._collect); E._collect = null; } return m; };
+  E.build = (fn) => { E._collect = Object.assign([], { nodes: [], heard: [] }); let m; try { m = fn(); } finally { m && (m._srcs = E._collect); E._collect = null; } return m; };
   E.newId = (prefix, reserved) => { for (let i = 2; ; i++) { const id = prefix + i; if (!E.mods[id] && !(reserved && reserved.has(id))) return id; } };
   E.remove = (id) => {
     const m = E.mods[id]; if (!m) return false;
@@ -1688,9 +1701,12 @@ const Engine = (() => {
     if (m.lfo) { try { m.lfo.stop(); } catch (e) { /* stopped */ } }
     if (m.dispose) { try { m.dispose(); } catch (e) { /* gone */ } } // e.g. Duet lets go of the audio interface
     for (const o of Object.values(m.outs)) if (o.node) { try { o.node.disconnect(); } catch (e) { /* none */ } }
+    for (const n of m._srcs?.nodes || []) { try { n.disconnect(); } catch (e) { /* none */ } }
     m.disposed = true; m.ui = null;
     delete E.mods[id]; E.order = E.order.filter(x => x !== id);
     E.fire('modules', { type: 'remove', id });
+    for (const [ev, f] of [...(m._srcs?.heard || []), ...(m._heard || [])]) E.off(ev, f);
+    m._srcs = m._heard = null;
     return true;
   };
   E.add = (mod) => {
@@ -1709,7 +1725,7 @@ const Engine = (() => {
   //    to the nearest position; a switch flips while the signal is above a quarter of full level.
   //  * a gate, note or clock pulse pushes the knob by its depth while it is high. On a switch it flips it for as long
   //    as the gate lasts. A trigger has no length: it flips a switch, and moves a stepped knob on by one position.
-  // Gates are kept as a list with their exact times (p.gates), because notes are handled 0.3 s before they sound.
+  // Gates are kept as a list with their exact times (p.gates), because notes are handled up to 0.3 s before they sound.
   const HIGH = 0.25;
   E.modIn = (id, key) => {
     const m = E.mods[id], p = m?.params[key]; if (!p || !p.modable) return null;
@@ -1792,6 +1808,14 @@ const Engine = (() => {
     };
   };
   E.findCable = (toMod, toPort) => E.cables.find(c => c.to.mod === toMod && c.to.port === toPort);
+  // E.only(m, 'shim', src, dst): plug src into dst only while a knob is above its lowest position or has a cable. For the
+  // costly parts of an effect that a knob at zero makes silent. `ring`: seconds it may still be heard after that
+  E.only = (m, key, src, dst, ring = 0.5) => {
+    const p = m.params[key]; let on = false, idle = 0;
+    const need = () => p.n > 0 || !!p._ar || !!p.gates || E.layers.some(Ly => Ly.mods[m.id] === m && Ly.cables.some(c => c.to.mod === m.id && c.to.port === '@' + key));
+    const upd = () => { const yes = need(); clearTimeout(idle); if (yes && !on) { on = true; src.connect(dst); } else if (!yes && on) idle = setTimeout(() => { if (on && !need()) { on = false; try { src.disconnect(dst); } catch (e) { /* removed */ } } }, ring * 1000); };
+    p.listeners.push(upd); E.on('change', upd); upd();
+  };
   E.canConnect = (from, to) => {
     const o = E.mods[from.mod]?.outs[from.port], i = E.mods[to.mod]?.ins[to.port] || (E.isModPort(to.port) && E.modIn(to.mod, to.port.slice(1)));
     if (!o || !i) return false;
@@ -1833,12 +1857,25 @@ const Engine = (() => {
     return h.chords[((i % n) + n) % n];
   };
   // ---------- Scheduler ----------
-  // how far ahead events are scheduled. The page's own work (AI moves, animations, canvases) can stall the 25 ms
-  // timer for 200 ms or more on a busy machine; events scheduled after their time play late and the groove drags,
-  // so the scheduler looks 0.3 s ahead and rides over stalls that long.
-  // Stalls longer than that are covered by the audio thread (worklets.js): with every pass it gets the plan for the
-  // next PLAN steps of every sequencer and drum machine that is wired straight to the clock and plays a main voice.
-  const LOOK = 0.3, PLAN = 16;
+  // how far ahead events are scheduled: 0.1 s while the page keeps up, so an edit is heard almost at once. The page's own
+  // work (AI moves, animations, canvases) can hold up the 25 ms timer for 200 ms or more on a busy machine; events
+  // scheduled after their time play late and the groove drags. So every pass measures how late it comes: after a hold-up
+  // the scheduler at once looks far enough ahead (0.3 s at most) to ride over another one like it, and after ten calm
+  // seconds it comes back down a little at a time. It starts at 0.3 s, because loading is the busiest moment of all.
+  // The first hold-up of a kind, and any longer than that, is covered by the audio thread (worklets.js): with every pass
+  // it gets the plan for the next PLAN steps of every sequencer and drum machine wired straight to the clock and
+  // playing a main voice.
+  const NEAR = 0.1, FAR = 0.3, PLAN = 16; let look = FAR, calm = 0, lastPass = 0;
+  E.lookahead = FAR;
+  // late: ms since the last pass. Returns the lookahead in seconds
+  E.lookFor = (late, now) => {
+    const need = Math.min(FAR, Math.max(NEAR, late / 1000 * 1.25 + 0.04));
+    if (need >= look - 0.01) { look = Math.max(look, need); calm = now; } else if (now - calm > 10000) look = Math.max(need, look - Math.min(late, 50) / 1000 * 0.1);
+    return E.lookahead = look;
+  };
+  // which modules have a cable. m.alwaysOn: the module works without one (it records, or it is heard by itself)
+  const naps = () => { for (const Ly of E.layers) { const has = new Set(); for (const c of Ly.cables) { has.add(c.from.mod); has.add(c.to.mod); } for (const id in Ly.mods) { const m = Ly.mods[id]; E.sleepMod(m, !m.alwaysOn && !has.has(id)); } } };
+  E.on('change', naps); E.on('modules', naps);
   const swingOf = (step, dur) => E.swingGrid === '8TH' ? [0, 0.6, 1.2, 0.6][((step % 4) + 4) % 4] * E.swing * dur : (step % 2 === 1) ? E.swing * dur * 0.5 : 0;
   E.tickStep = -1; E.replaying = false; let epoch = 0, planT = 0;
   function plan() {
@@ -1850,9 +1887,11 @@ const Engine = (() => {
     }
     return ev.sort((a, b) => a.t - b.t);
   }
+  let napIn = 0;
   function pass() {
+    if (--napIn < 0) { napIn = 20; naps(); }
     const now = ctx.currentTime;
-    const horizon = now + LOOK, on = E.audio?.on;
+    const wall = performance.now(), horizon = now + E.lookFor(lastPass ? wall - lastPass : 0, wall), on = E.audio?.on; lastPass = wall;
     let ticked = false;
     if (E.running) {
       if (E.nextTime < now - (on ? 8 : 0.2)) E.nextTime = now + 0.02;
@@ -1894,7 +1933,7 @@ const Engine = (() => {
 <script>
 // worklets.js: everything that runs on the browser's audio thread, plus the small main-thread side that talks to it.
 //
-//  * conductor  keeps the beat. The page works out notes 0.3 s ahead and also sends a plan for the next two bars'
+//  * conductor  keeps the beat. The page works out notes 0.1 to 0.3 s ahead and also sends a plan for the next two bars'
 //               worth of steps. If the page stalls (a busy screen, a long AI thought) and a step was never confirmed,
 //               the conductor plays it from the plan, on time. When the page comes back it carries on from there.
 //  * voice      the note engine of the main voices: pitch with glide, filter envelope, amplifier, wobble LFO, all
@@ -1996,7 +2035,7 @@ const AudioThread = (() => {
     class DrumPlayer extends AudioWorkletProcessor {
       constructor(o) {
         super(); this.key = o.processorOptions.key; this.buf = new Map(); this.q = []; this.on = []; this.dead = false; G.voices.set(this.key, this);
-        this.port.onmessage = ({ data: d }) => { if (d.keep) for (const k of [...this.buf.keys()]) if (!d.keep.some(x => k.startsWith(x + '/'))) this.buf.delete(k); if (d.key) this.buf.set(d.key, d.ch); };
+        this.port.onmessage = ({ data: d }) => { if (d.end) return; if (d.keep) for (const k of [...this.buf.keys()]) if (!d.keep.some(x => k.startsWith(x + '/'))) this.buf.delete(k); if (d.key) this.buf.set(d.key, d.ch); };
       }
       push(e) { insert(this.q, e); }
       set(s) { if (s.dispose) { this.dead = true; G.voices.delete(this.key); } }
@@ -2066,7 +2105,7 @@ const AudioThread = (() => {
   // block. Returns stop(). Uses the old ScriptProcessor only where the audio thread cannot be reached.
   T.tap = (src, onBlock, { channels = 1, size = 2048, sink = ctx.destination, onEnd } = {}) => {
     let node = null, done = false; const mute = ctx.createGain(); mute.gain.value = 0; mute.connect(sink);
-    const unplug = () => { try { src.disconnect(node); } catch (e) { /* gone */ } try { node.disconnect(); mute.disconnect(); } catch (e) { /* gone */ } };
+    const unplug = () => { try { src.disconnect(node); } catch (e) { /* gone */ } if (node.port) E.endNode(node); try { node.disconnect(); mute.disconnect(); } catch (e) { /* gone */ } };
     T.ready.then(ok => {
       if (done) { onEnd?.(); return; }
       if (ok) {
@@ -2356,6 +2395,7 @@ const Mods = (() => {
   // ======================= DRUM MACHINE =======================
   const INST = ['BD', 'SD', 'CP', 'CH', 'OH', 'LT', 'HT', 'RS', 'CB', 'CY'];
   const KITS = ['808', '909', 'DIRT', 'LOFI', 'ACOUSTIC', 'JAZZ', 'BOOMBAP', 'LATIN', 'HAND', 'HOUSE', 'HARD', 'TRAP']; // the last eight are sampled (sampler.js)
+  const RENDERED = new Map(); // rendered kits by name, shared by every drum machine, so a rack that is rebuilt does not render them again
   function Drums(id) {
     const m = new M(id, { name: 'Rhythm Composer', sub: '808 / 909-style analog drums', width: 440, stripe: '#ff7a4a', family: 'drums' });
     const bus = gain(1), pre = gain(1), sh = shaper(DSP.curveTanh(0)), out = gain(0.8);
@@ -2477,7 +2517,10 @@ const Mods = (() => {
         const kit = m.params.kit.choice, tu = m.v('tune'), dk = m.v('decay'), lanes = {};
         try {
           if (window.Samples && Samples.isKit(kit)) { const K = Samples.get(kit) || await Samples.load(kit); if (!K) { if (want === name) want = null; return; } for (const [l, list] of Object.entries(K.lanes)) lanes[l] = list; }
-          else await Promise.all(INST.map(async ins => { lanes[ins] = await Promise.all(Array.from({ length: VAR[ins] || 1 }, () => { const oc = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * Math.min(5, TAIL[ins] * Math.max(0.4, dk) + 0.1)), ctx.sampleRate), g = oc.createGain(); g.gain.value = 0; g.connect(oc.destination); synth(oc, oc.destination, g, ins, 0, 1, kit, tu, dk); return oc.startRendering(); })); }));
+          else {
+            let K = RENDERED.get(name); if (!K) { RENDERED.set(name, K = {}); if (RENDERED.size > 8) RENDERED.delete(RENDERED.keys().next().value); K.ready = Promise.all(INST.map(async ins => { K[ins] = await Promise.all(Array.from({ length: VAR[ins] || 1 }, () => { const oc = new OfflineAudioContext(1, Math.ceil(ctx.sampleRate * Math.min(5, TAIL[ins] * Math.max(0.4, dk) + 0.1)), ctx.sampleRate), g = oc.createGain(); g.gain.value = 0; g.connect(oc.destination); synth(oc, oc.destination, g, ins, 0, 1, kit, tu, dk); return oc.startRendering(); })); })); K.ready.catch(() => RENDERED.delete(name)); }
+            await K.ready; for (const ins of INST) lanes[ins] = K[ins];
+          }
         } catch (e) { console.warn('drum kit render', e); if (want === name) want = null; return; }
         if (want !== name || m.disposed) return;
         player.port.postMessage({ keep: [name, kitKey || name] }); // hits already on their way still need the old kit
@@ -3367,17 +3410,19 @@ const FX = (() => {
     const S = shell(m, 0.35);
     const hp = filt('highpass', 60, 0.7), pre = ctx.createDelay(1), convs = [ctx.createConvolver(), ctx.createConvolver()], cg = [gain(1), gain(0)], sum = gain(1);
     const tone = filt('lowpass', 9000, 0.5), cho = ctx.createDelay(0.05), choCS = constSrc(0.25), W = widener(), modG = gain(0);
-    S.inp.connect(hp); hp.connect(pre); convs.forEach((c, i) => { pre.connect(c); c.connect(cg[i]); cg[i].connect(sum); });
+    S.inp.connect(hp); hp.connect(pre); convs.forEach((c, i) => { c.connect(cg[i]); cg[i].connect(sum); }); pre.connect(convs[0]);
     sum.connect(tone); tone.connect(cho); cho.connect(W.inp); W.out.connect(S.wet);
     cho.delayTime.value = 0.008; const lo = lfoOsc(0, choCS); lo.connect(modG); modG.connect(cho.delayTime);
     // shimmer: the tail, an octave up, fed back into the room
     const ps = pitchShifter(0.07), shimG = gain(0), shHp = filt('highpass', 400, 0.7); ps.set(2);
-    sum.connect(ps.inp); ps.out.connect(shHp); shHp.connect(shimG); shimG.connect(pre);
-    let live = 0, tmr = 0;
+    ps.out.connect(shHp); shHp.connect(shimG); shimG.connect(pre); // sum feeds it only while Shimmer is up (E.only, below)
+    let live = 0, tmr = 0; const fed = [true, false];
+    // only the room you hear is worked out: the old one is unplugged once the new one has faded in
+    const feed = i => { if (!fed[i]) { fed[i] = true; pre.connect(convs[i]); } }, rest = i => setTimeout(() => { if (i !== live && fed[i] && !m.disposed) { fed[i] = false; pre.disconnect(convs[i]); } }, 700);
     const regen = () => { clearTimeout(tmr); tmr = setTimeout(() => {
       const ir = makeIR(m.params.type.choice, m.v('decay'), m.v('size'), m.v('damp'));
-      const nx = 1 - live; convs[nx].buffer = ir; m.ir = ir;
-      const t = now(); cg[nx].gain.setTargetAtTime(1, t + 0.03, 0.06); cg[live].gain.setTargetAtTime(0, t + 0.03, 0.06); live = nx;
+      const nx = 1 - live, was = live; convs[nx].buffer = ir; m.ir = ir; feed(nx);
+      const t = now(); cg[nx].gain.setTargetAtTime(1, t + 0.03, 0.06); cg[live].gain.setTargetAtTime(0, t + 0.03, 0.06); live = nx; rest(was);
       m.ui?.ir?.();
     }, m.ir ? 140 : 0); };
     m.p('type', { label: 'Space', steps: HALL_TYPES, def: 0, apply: regen });
@@ -3388,7 +3433,7 @@ const FX = (() => {
     m.p('tone', { label: 'Tone', min: 800, max: 18000, curve: 'exp', def: 0.62, fmt: hz, ar: v => [[tone.frequency, v, 0.02]] });
     m.p('locut', { label: 'Low cut', min: 20, max: 1000, curve: 'exp', def: 0.35, fmt: hz, ar: v => [[hp.frequency, v, 0.02]] });
     m.p('mod', { label: 'Motion', def: 0.25, fmt: pct, ar: v => [[modG.gain, v * 0.004, 0.02], [choCS.offset, 0.15 + v * 0.6, 0.02]] });
-    m.p('shim', { label: 'Shimmer', min: 0, max: 0.8, def: 0, fmt: pct, ar: v => [[shimG.gain, v, 0.02]] });
+    m.p('shim', { label: 'Shimmer', min: 0, max: 0.8, def: 0, fmt: pct, ar: v => [[shimG.gain, v, 0.02]] }); E.only(m, 'shim', sum, ps.inp, 0.3);
     m.p('width', { label: 'Width', min: 0, max: 1.5, def: 0.7, fmt: pct, apply: v => W.set(v) });
     m.layout = [{ custom: 'fxview' }, { k: ['type', 'decay', 'size', 'damp', 'pre', 'tone', 'locut', 'mod', 'shim', 'width', 'mix'], cls: 'kgrid' }];
     return m;
@@ -4311,7 +4356,8 @@ const UI = (() => {
         seen.add(el); ringed.add(el);
         if (!el.classList.contains('modded')) el.classList.add('modded');
         if (p.isSwitch || !el.classList.contains('knob')) continue; // a switch shows what the gate does by flipping
-        const mr = el.querySelector('.mr'), md = el.querySelector('.md');
+        if (!onScreen.has(L + ':' + c.to.mod)) continue;
+        const mr = el.__mr || (el.__mr = el.querySelector('.mr')), md = el.__md || (el.__md = el.querySelector('.md'));
         const a0 = -135 + p.n * 270, a1 = -135 + Math.max(0, Math.min(1, p.n + p.modDepth)) * 270;
         setA(mr, 'd', Math.abs(a1 - a0) > 0.5 ? arc(Math.min(a0, a1), Math.max(a0, a1), 46) : ''); setA(mr, 'stroke', c.color);
         const an = (-135 + p.nm * 270) * Math.PI / 180; setA(md, 'cx', (50 + 46 * Math.sin(an)).toFixed(1)); setA(md, 'cy', (50 - 46 * Math.cos(an)).toFixed(1)); setA(md, 'fill', c.color);
@@ -4570,7 +4616,7 @@ const UI = (() => {
   document.fonts?.addEventListener?.('loadingdone', () => { for (const L of [0, 1]) for (const id in LU[L].modEls) { const m = E.layers[L].mods[id]; if (m) fitName(m, LU[L].modEls[id]); } });
   // ---------- build rack ----------
   function renderModule(m, isNew) {
-    const id = m.id; buildingId = id;
+    const id = m.id; buildingId = id; E._heard = m._heard = [];
     const el = h('div', 'mod' + (isNew ? ' mod-new' : '')); el.style.width = m.width + 'px'; el.style.setProperty('--stripe', m.stripe); el.dataset.mod = id; el.dataset.layer = E.L;
     const pk = Panels.key(m); if (pk) { Panels.dress(el, pk); el.classList.add('worn'); if (Panels.light(pk)) el.classList.add('light'); }
     if (DENSE.has(m.kind) || m.part) el.classList.add('dense');
@@ -4596,7 +4642,7 @@ const UI = (() => {
     for (const f of U.decorate) f(m, el, E.L);
     // the header's buttons wait in one group that shows when you point at the module; the Module panel has them all the time
     { const hd = el.querySelector('.mod-h'), t = h('span', 'mtools'); t.append(...hd.querySelectorAll('button')); hd.append(t); fitName(m, el); }
-    buildingId = null;
+    buildingId = E._heard = null;
     if (isNew) setTimeout(() => el.classList.remove('mod-new'), 2200);
     return el;
   }
@@ -4694,6 +4740,10 @@ const UI = (() => {
     return `M${ax.toFixed(1)} ${ay.toFixed(1)} C${(ax + dx * 0.15 + bow).toFixed(1)} ${(ay + sag).toFixed(1)} ${(bx - dx * 0.15 + bow).toFixed(1)} ${(by + sag).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
   }
   function drawCable(g, a, b, born, ai, kb = 1) {
+    // same ends, same zoom, and done swinging: nothing to work out
+    const e = g.__e || (g.__e = []), z0 = U.rz || 1, swings = born && performance.now() - born < 2100;
+    if (!swings && e[0] === a.x && e[1] === a.y && e[2] === b.x && e[3] === b.y && e[4] === z0 && g.__ai === !!ai) return;
+    e[0] = a.x; e[1] = a.y; e[2] = b.x; e[3] = b.y; e[4] = swings ? 0 : z0;
     const d = cablePath(a, b, born, 1, kb);
     if (g.__d !== d) { // only touch the SVG when the cable actually moved
       g.__d = d; const ps = g.__ps || (g.__ps = g.querySelectorAll('path')); ps.forEach(p => p.setAttribute('d', d));
@@ -4902,18 +4952,22 @@ const UI = (() => {
 
   // ---------- frame loop ----------
   // Displays (scopes, meters, step lights) are only drawn for modules that are on screen, at about 30 frames a
-  // second while the audio runs and about 8 when it is off. Cables and knobs still follow every frame.
+  // second while the audio runs and about 8 when it is off. Playheads, lamps, cables and modulation rings change in those
+  // same frames, so that the browser paints the rack 30 times a second and not 60; a cable that is being carried
+  // still follows every frame.
   const onScreen = new Set();
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { const k = e.target.dataset.layer + ':' + e.target.dataset.mod; if (e.isIntersecting) onScreen.add(k); else onScreen.delete(k); }), { rootMargin: '120px' }) : null;
   U.watchModule = el => { if (io) io.observe(el); else onScreen.add(el.dataset.layer + ':' + el.dataset.mod); };
   U.unwatchModule = el => { if (io) io.unobserve(el); onScreen.delete(el.dataset.layer + ':' + el.dataset.mod); };
-  let fn = 0, lastT = 0, turn = 0;
+  let fn = 0, lastT = 0, lastUI = 0, turn = 0;
   function frame(t) {
     requestAnimationFrame(frame);
-    E.flushUI();
-    drawAllCables(); drawModRings();
-    const every = E.ctx.state === 'running' ? 30 : 120; // ms between display redraws
-    if (t - lastT < every) return; lastT = t; fn++;
+    const moving = drag || U.temp || hands[0].temp || hands[1].temp, due = t - lastT >= (E.ctx.state === 'running' ? 30 : 120); // ms between display redraws
+    if (moving) { E.flushUI(); drawAllCables(); }
+    if (t - lastUI < 30) return; lastUI = t;
+    if (!moving) { E.flushUI(); drawAllCables(); }
+    drawModRings();
+    if (!due) return; lastT = t; fn++;
     // at most 7 ms of drawing per pass: when a rack has more displays than that, they take turns, so a busy screen
     // slows its own pictures down and never the music
     const t0 = performance.now(), A = U.animated; let n = A.length;
@@ -9595,7 +9649,7 @@ const Tangle = (() => {
   const WORKLET = CORE + `
   class TangleProc extends AudioWorkletProcessor {
     constructor() { super(); this.t = makeTangle(sampleRate); this.n = 0; this.port.onmessage = e => Object.assign(this.t.S, e.data); }
-    process(_, outs) { const o = outs[0]; this.t.process(o[0], o[1] || o[0], o[0].length); if (++this.n % 24 === 0) this.port.postMessage(this.t.reg()); return true; }
+    process(_, outs) { if (this.t.S.end) return false; const o = outs[0]; this.t.process(o[0], o[1] || o[0], o[0].length); if (++this.n % 24 === 0) this.port.postMessage(this.t.reg()); return true; }
   }
   registerProcessor('tangle-proc', TangleProc);`;
   let ready = null;
@@ -9637,7 +9691,7 @@ const Tangle = (() => {
     m.outAudio('RUNG', rungG, 'the rungler as stepped CV (0..1)', true);
     // the DSP only runs while something is patched from Tangle and Level is up (Rae finds the app CPU-heavy); removed → stop
     let running = -1;
-    m.kill = () => { if (m.dead) return; m.dead = true; try { node?.port.postMessage({ run: 0 }); node?.disconnect(); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
+    m.kill = () => { if (m.dead) return; m.dead = true; try { E.endNode(node); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
     live.add(m);
     m.tick = function () {
       const live = E.cablesFrom(this.id).length > 0 && this.v('level') > 0.001 ? 1 : 0;
@@ -9714,7 +9768,7 @@ const Kiln = (() => {
   const WORKLET = CORE + `
   class KilnProc extends AudioWorkletProcessor {
     constructor() { super(); this.k = makeKiln(sampleRate); this.n = 0; this.port.onmessage = e => Object.assign(this.k.S, e.data); }
-    process(ins, outs) { const i = ins[0] && ins[0][0], o = outs[0]; this.k.process(i, o[0], o[1] || o[0], o[0].length); if (++this.n % 32 === 0) this.port.postMessage(this.k.peak()); return true; }
+    process(ins, outs) { if (this.k.S.end) return false; const i = ins[0] && ins[0][0], o = outs[0]; this.k.process(i, o[0], o[1] || o[0], o[0].length); if (++this.n % 32 === 0) this.port.postMessage(this.k.peak()); return true; }
   }
   registerProcessor('kiln-proc', KilnProc);`;
   let ready = null;
@@ -9771,7 +9825,7 @@ const Kiln = (() => {
     m.outAudio('OUT', out, 'the filtered sound (Out picks LP, BP or both)');
     m.outAudio('BP', bpOut, 'the band-pass on its own');
     let running = -1;
-    m.kill = () => { if (m.dead) return; m.dead = true; try { node?.port.postMessage({ run: 0 }); node?.disconnect(); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
+    m.kill = () => { if (m.dead) return; m.dead = true; try { E.endNode(node); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
     live.add(m);
     m.tick = function () {
       const on = E.cablesFrom(this.id).length > 0 && E.cables.some(c => c.to.mod === this.id && (c.to.port === 'IN' || c.to.port === 'IN2')) ? 1 : 0;
@@ -10197,8 +10251,9 @@ const Bounce = (() => {
   }`;
   const WORKLET = CORE + `
   class BounceProc extends AudioWorkletProcessor {
-    constructor() { super(); this.b = makeBounce(sampleRate); this.n = 0; this.port.onmessage = e => this.b.cmd(e.data); }
+    constructor() { super(); this.b = makeBounce(sampleRate); this.n = 0; this.port.onmessage = e => { if (e.data.end) this.end = true; else this.b.cmd(e.data); }; }
     process(ins, outs) {
+      if (this.end) return false;
       const o = outs[0], n = o[0].length; this.b.process(ins[0] || [], o, n, currentFrame);
       for (const m of this.b.take()) this.port.postMessage(m);
       if (++this.n % 16 === 0) this.port.postMessage({ pos: [0, 1, 2, 3].map(k => this.b.pos(k, currentFrame)) });
@@ -10257,7 +10312,7 @@ const Bounce = (() => {
     m.p('level', { label: 'Level', def: 0.8, fmt: pct, apply: v => out.gain.setTargetAtTime(v, now(), 0.03) });
     for (let k = 1; k <= 4; k++) m.inAudio('IN' + k, ins[k - 1], 'track ' + k + ' input');
     m.outAudio('OUT', out, 'the four tracks, mixed, with tape colour');
-    m.kill = () => { if (m.dead) return; m.dead = true; try { [0, 1, 2, 3].forEach(k => post({ cmd: 'clear', track: k })); node?.disconnect(); if (sp) { sp.onaudioprocess = null; sp.disconnect(); } } catch (e) { /* gone */ } };
+    m.kill = () => { if (m.dead) return; m.dead = true; try { [0, 1, 2, 3].forEach(k => post({ cmd: 'clear', track: k })); E.endNode(node); if (sp) { sp.onaudioprocess = null; sp.disconnect(); } } catch (e) { /* gone */ } };
     live.add(m);
     m.layout = [{ custom: 'bounce' }, { k: ['bars', 't1', 't2', 't3', 't4', 'tape', 'r1', 'r2', 'r3', 'r4', 'level'], cls: 'kgrid six' }];
     return m;
@@ -10494,6 +10549,7 @@ const Molt = (() => {
   class MoltProc extends AudioWorkletProcessor {
     constructor() { super(); this.k = makeMolt(sampleRate); this.n = 0; this.port.onmessage = e => Object.assign(this.k.S, e.data); }
     process(ins, outs) {
+      if (this.k.S.end) return false;
       const a = ins[0] || [], x = ins[1] && ins[1][0], o = outs[0];
       this.k.process(a[0], a[1] || a[0], x, o[0], o[1], o[2], o[0].length);
       if (++this.n % 16 === 0) this.port.postMessage(this.k.info());
@@ -10557,7 +10613,7 @@ const Molt = (() => {
     m.outAudio('OUT', out, 'the filtered sound, in stereo');
     m.outAudio('ENV', envOut, 'the follower (0..1): patch into any knob\'s modulation input', true);
     let running = -1, extOn = -1, bpm = E.bpm;
-    m.kill = () => { if (m.dead) return; m.dead = true; try { node?.port.postMessage({ run: 0 }); node?.disconnect(); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
+    m.kill = () => { if (m.dead) return; m.dead = true; try { E.endNode(node); m.sp?.disconnect(); if (m.sp) m.sp.onaudioprocess = null; } catch (e) { /* gone */ } };
     live.add(m);
     m.tick = function () {
       const ins = E.cables.filter(c => c.to.mod === this.id), outs = E.cablesFrom(this.id).length;
@@ -10738,7 +10794,7 @@ const HW = (() => {
       }
       const w = wait; wait = []; w.forEach(post);
     });
-    m.dispose = () => { if (dead) return; if (node) { node.port.postMessage({ end: 1 }); node.disconnect(); } if (sp) { sp.onaudioprocess = null; sp.disconnect(); } inp.disconnect(); dead = true; wait = []; };
+    m.dispose = () => { if (dead) return; E.endNode(node); if (sp) { sp.onaudioprocess = null; sp.disconnect(); } inp.disconnect(); dead = true; wait = []; };
     const h = {
       inp, out, tap,
       send(o) { if (!pend) { pend = {}; queueMicrotask(flush); } Object.assign(pend, o); },
@@ -12042,7 +12098,7 @@ const Desk = (() => {
   function slot(from, to, bus, key, onGr) {
     let node = null, on = false, vals = {}; from.connect(to);
     const put = ok => { if (!on || node) return; if (ok) { node = new AudioWorkletNode(ctx, 'pm-strip', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { bus } }); node.port.onmessage = e => onGr(e.data); node.port.postMessage(vals); if (key) key.connect(node, 0, 1); } else { node = ctx.createDynamicsCompressor(); node.set = v => { const k = bus ? v.glue : v.k; node.threshold.value = -8 - 24 * (k || 0); node.ratio.value = 3; }; node.set(vals); } from.connect(node, 0, 0); node.connect(to); from.disconnect(to); };
-    return { set(v, need) { vals = { ...vals, ...v }; if (node) node.port ? node.port.postMessage(v) : node.set(vals); if (need && !on) { on = true; load().then(put); } else if (!need && on) { on = false; if (node) { from.connect(to); from.disconnect(node); node.disconnect(); if (key) try { key.disconnect(node); } catch (e) { /* was not connected */ } node.port?.postMessage({ end: 1 }); node = null; onGr(0); } } }, get on() { return on; } };
+    return { set(v, need) { vals = { ...vals, ...v }; if (node) node.port ? node.port.postMessage(v) : node.set(vals); if (need && !on) { on = true; load().then(put); } else if (!need && on) { on = false; if (node) { from.connect(to); from.disconnect(node); if (key) try { key.disconnect(node); } catch (e) { /* was not connected */ } if (node.port) E.endNode(node); else node.disconnect(); node = null; onGr(0); } } }, get on() { return on; } };
   }
 
   const CH = ['l', 'p', 's', 'h', 'e', 'b', 'f', 'c', 'k', 't', 'x', 'm', 'g'], BUS = ['dfb', 'dly', 'verb', 'ga', 'gb', 'ret', 'glue', 'drive', 'tilt', 'wide'];
@@ -12066,8 +12122,12 @@ const Desk = (() => {
       const inp = gain(1), cut = filt('highpass', 10, 0.7), lo = filt('lowshelf', 160), mid = filt('peaking', 1100, 0.8), hi = filt('highshelf', 5000), a = gain(1), pan = ctx.createStereoPanner(), lv = gain(0.7), post = gain(1), sd = gain(0), ax = gain(0), an = ctx.createAnalyser();
       an.fftSize = 2048; an.smoothingTimeConstant = 0; // per-channel meter for the auto-mix
       pan.channelCount = 2; pan.channelCountMode = 'explicit'; // a mono source panned to the middle keeps its level
-      inp.connect(lo); lo.connect(mid); mid.connect(hi); const comp = slot(hi, a, false, null, v => { m.gr[i - 1] = v; }); a.connect(pan); pan.connect(lv); lv.connect(post); post.connect(sum); post.connect(sd); sd.connect(fx); post.connect(ax); ax.connect(aux); post.connect(an);
+      const hiIn = gain(1); inp.connect(lo); lo.connect(mid); mid.connect(hi); hi.connect(hiIn); const comp = slot(hiIn, a, false, null, v => { m.gr[i - 1] = v; }); a.connect(pan); pan.connect(lv); lv.connect(post); post.connect(sum); post.connect(sd); sd.connect(fx); post.connect(ax); ax.connect(aux); post.connect(an);
       let cutIn = false; const c = { inp, lv, sd, an, post, dest: sum, cut, lo, mid, hi }; m.ch.push(c);
+      // a channel with no cable is unplugged at its end, so the browser does not compute it. The three EQ bands do the same
+      // while they are flat: a flat band passes the sound untouched, so it can come and go without a click
+      c.on = true; c.wire = on => { if (on === c.on) return; c.on = on; const f = on ? 'connect' : 'disconnect'; for (const d of [c.dest, sd, ax, an]) post[f](d); };
+      c.eq = true; c.flat = 0; c.eqIn = on => { if (on === c.eq) return; c.eq = on; const from = cutIn ? cut : inp; if (on) { from.connect(lo); hi.connect(hiIn); from.disconnect(hiIn); } else { from.connect(hiIn); from.disconnect(lo); hi.disconnect(hiIn); } };
       m.p('l' + i, { label: 'Ch' + i, def: 0.7, fmt: F.pct, small: true, ar: v => [[lv.gain, v * v * 1.4, 0.02]] });
       m.p('s' + i, { label: 'Fx' + i, def: 0.1, fmt: F.pct, small: true, ar: v => [[sd.gain, v * 0.9, 0.02]] });
       m.p('p' + i, { label: 'Pan' + i, min: -1, max: 1, def: 0.5, fmt: side, small: true, ar: v => [[pan.pan, v, 0.02]] });
@@ -12075,13 +12135,14 @@ const Desk = (() => {
       m.p('e' + i, { label: 'Mid' + i, min: -18, max: 12, def: 0.6, fmt: F.db, small: true, ar: v => [[mid.gain, v, 0.02], [mid.Q, midQ(i, v), 0.02]] });
       m.p('b' + i, { label: 'Lo' + i, min: -18, max: 12, def: 0.6, fmt: F.db, small: true, ar: v => [[lo.gain, v, 0.02]] });
       m.p('f' + i, { label: 'Mid Hz' + i, min: 150, max: 8000, curve: 'exp', def: Math.log(1100 / 150) / Math.log(8000 / 150), fmt: F.hz, small: true, ar: v => [[mid.frequency, v, 0.02]] });
-      m.p('c' + i, { label: 'Low cut' + i, min: 15, max: 1500, curve: 'exp', def: 0, fmt: v => v < 17 ? 'OFF' : F.hz(v), small: true, apply: v => { const on = v >= 17; if (on !== cutIn) { cutIn = on; if (on) { inp.connect(cut); cut.connect(lo); inp.disconnect(lo); } else { inp.connect(lo); inp.disconnect(cut); cut.disconnect(lo); } } smooth(cut.frequency, v); } });
+      m.p('c' + i, { label: 'Low cut' + i, min: 15, max: 1500, curve: 'exp', def: 0, fmt: v => v < 17 ? 'OFF' : F.hz(v), small: true, apply: v => { const on = v >= 17; if (on !== cutIn) { cutIn = on; const to = c.eq ? lo : hiIn; if (on) { inp.connect(cut); cut.connect(to); inp.disconnect(to); } else { inp.connect(to); inp.disconnect(cut); cut.disconnect(to); } } smooth(cut.frequency, v); } });
       m.p('k' + i, { label: 'Squeeze' + i, def: 0, fmt: v => v < 0.01 ? 'OFF' : F.pct(v), small: true, apply: v => comp.set({ k: v }, v >= 0.01) });
       m.p('t' + i, { label: 'Trim' + i, min: -24, max: 24, def: 0.5, fmt: F.db, small: true, ar: v => [[inp.gain, Math.pow(10, v / 20), 0.02]] });
       m.p('x' + i, { label: 'Aux' + i, def: 0, fmt: F.pct, small: true, ar: v => [[ax.gain, v, 0.02]] });
       m.p('m' + i, { label: 'Mute' + i, steps: ['OFF', 'ON'], def: 0, apply: gates });
       m.p('o' + i, { label: 'Solo' + i, steps: ['OFF', 'ON'], def: 0, apply: gates });
-      m.p('g' + i, { label: 'Group' + i, steps: ['MAIN', 'A', 'B'], def: 0, apply: v => { const d = v ? group[v - 1] : sum; if (d !== c.dest) { post.connect(d); post.disconnect(c.dest); c.dest = d; } m.ui?.paint?.(); } });
+      m.p('g' + i, { label: 'Group' + i, steps: ['MAIN', 'A', 'B'], def: 0, apply: v => { const d = v ? group[v - 1] : sum; if (d !== c.dest) { if (c.on) { post.connect(d); post.disconnect(c.dest); } c.dest = d; } m.ui?.paint?.(); } });
+      for (const k of ['h', 'e', 'b']) m.params[k + i].listeners.push(p => { if (Math.abs(p.value) > 0.001) { c.flat = 0; c.eqIn(true); } });
       m.inAudio('IN' + i, inp, 'channel ' + i);
     }
     const glued = () => { if (!m.params.drive) return; const t = m.v('type'), g = m.v('glue'), d = m.v('drive'); busSlot.set({ glue: g, drive: d, type: t }, g >= 0.01 || d >= 0.01 || t > 0); };
@@ -12089,7 +12150,7 @@ const Desk = (() => {
     m.p('ga', { label: 'Group A', def: 0.7, fmt: F.pct, small: true, ar: v => [[group[0].gain, v * v / 0.49, 0.02]] });
     m.p('gb', { label: 'Group B', def: 0.7, fmt: F.pct, small: true, ar: v => [[group[1].gain, v * v / 0.49, 0.02]] });
     const DT = ['1/16', '1/8', '3/16', '1/4', '3/8', '1/2'], DTB = [0.25, 0.5, 0.75, 1, 1.5, 2];
-    const setDT = () => smooth(dl.delayTime, Math.min(1.9, 60 / E.bpm * DTB[m.v('dtime')]), 0.08);
+    let still = 0, wetOn = true; const setDT = () => smooth(dl.delayTime, Math.min(1.9, 60 / E.bpm * DTB[m.v('dtime')]), 0.08);
     m.p('dtime', { label: 'Delay', steps: DT, def: 0.4, small: true, apply: setDT });
     m.p('dfb', { label: 'Feedback', min: 0, max: 0.92, def: 0.4, fmt: F.pct, small: true, ar: v => [[fb.gain, v, 0.02]] });
     m.p('dly', { label: 'Dly Ret', def: 0.45, fmt: F.pct, small: true, ar: v => [[dret.gain, v, 0.02]] });
@@ -12105,7 +12166,12 @@ const Desk = (() => {
     m.store = i => { m.scenes[i] = Object.fromEntries(keys().map(k => [k, m.params[k].n])); m.ui?.scene?.(); };
     m.p('scene', { label: 'Scene', def: 0, fmt: v => v < 0.02 ? 'A' : v > 0.98 ? 'B' : F.pct(v), small: true, nomod: true, apply: v => { const [A, B] = m.scenes; if (!A || !B) return; for (const k of keys()) { const a = A[k], b = B[k], p = m.params[k]; if (a === undefined || b === undefined || a === b || p.locked) continue; p.setNorm(p.steps ? (v < 0.5 ? a : b) : a + (b - a) * v); } } });
     m.getData = () => ({ scenes: m.scenes }); m.setData = d => { if (Array.isArray(d?.scenes)) { m.scenes = d.scenes.slice(0, 2); m.ui?.scene?.(); } };
-    E.on('bpm', setDT); m.tick = () => { const k = E.findCable(id, 'KEY') ? 1 : 0; if (k !== m._k) { m._k = k; busSlot.set({ keyed: k }, busSlot.on); } };
+    E.on('bpm', setDT); m.tick = () => { const k = E.findCable(id, 'KEY') ? 1 : 0; if (k !== m._k) { m._k = k; busSlot.set({ keyed: k }, busSlot.on); }
+      const has = new Set(); for (const c of E.cables) if (c.to.mod === id) has.add(c.to.port);
+      let sends = false; m.ch.forEach((c, j) => { const i = j + 1, on = has.has('IN' + i), p = k => m.params[k + i]; c.wire(on); if (on && (p('s').n > 0.001 || p('s')._ar)) sends = true;
+        const need = ['h', 'e', 'b'].some(k => p(k)._ar || Math.abs(p(k).value) > 0.03); if (need) { c.flat = 0; c.eqIn(true); } else if (c.eq && ++c.flat > 20) c.eqIn(false); });
+      // the delay and the plate stop too, once nothing has been sent to them for as long as they can ring
+      if (sends) still = 0; else still++; const ring = Math.max(3.5, dl.delayTime.value * 7 / -Math.log(Math.min(0.95, Math.max(0.05, fb.gain.value)))), wet = still * 0.025 < ring; if (wet !== wetOn) { wetOn = wet; const f = wet ? 'connect' : 'disconnect'; fx[f](dl); fx[f](conv); dret[f](sum); vret[f](sum); } };
     m.inAudio('RET', auxR, 'comes back into the mix: what AUX went out to'); m.inAudio('KEY', key, 'side-chain for Glue: patch the kick here and the mix ducks under it');
     m.outAudio('OUT', master, 'stereo mix'); m.outAudio('AUX', aux, 'the Aux sends of all channels, for an effect of your own'); m.outAudio('GRP A', group[0], 'group A alone'); m.outAudio('GRP B', group[1], 'group B alone');
     const man = ctx.createAnalyser(); man.fftSize = 1024; man.smoothingTimeConstant = 0; master.connect(man); m.masterAn = man; // master meter
@@ -13592,7 +13658,7 @@ const Parts = (() => {
   function Runner(def, Core, sr, L) {
     const { ins, gates, outs, pars, fast } = def, chans = [], q = [], S = {}, V = {}, I = {}, O = {}, inv = {}, ist = {}; for (const k of pars) V[k] = 0; for (const [k] of ins) { inv[k] = 1; ist[k] = 0; I[k] = null; }
     // two: the inputs that carry left and right. on: the inputs with a cable in them
-    let nv = 1, st = 0, run = 0, lead = 0, seen = 0, two = 0, on = null; const none0 = [], arr = pars.filter(k => !fast.includes(k)), spare = outs.map(() => new Float32Array(128));
+    let nv = 1, st = 0, run = 0, AA = [], lead = 0, seen = 0, two = 0, on = null; const none0 = [], arr = pars.filter(k => !fast.includes(k)), spare = outs.map(() => new Float32Array(128));
     const chan = c => chans[c] || (chans[c] = { core: new Core({ v: st ? c >> 1 : c, side: st ? (c & 1 ? 1 : -1) : 0, sr }), hi: {}, id: {} });
     const send = (c, e) => { const h = chan(c); if (e.off) { if (h.id[e.port] !== e.id) return; e = { ...e, on: 0 }; } else if (e.on) h.id[e.port] = e.id; h.core.ev?.(e.port, e, S); };
     const fire = e => { if (e.voice != null) lead = e.voice % nv; for (let c = 0; c < nv * (st + 1); c++) if (e.voice == null || (st ? c >> 1 : c) === e.voice % nv) send(c, e); };
@@ -13607,8 +13673,8 @@ const Parts = (() => {
       msg() { const h = chans[st ? lead * 2 : lead], x = h?.core.msg ? h.core.msg() : {}; x.two = two; return x; }, // two: which inputs carry left and right
       on() { return run; },
       process(A, B, P, n, t0) {
-        if (on) A = A.map((x, k) => on[ins[k]?.[0]] ? x : none0);
         if (!run) { while (q.length && q[0].t < t0) q.shift(); return; }
+        if (on) { for (let k = 0; k < A.length; k++) AA[k] = on[ins[k]?.[0]] ? A[k] : none0; A = AA; }
         S.now = t0; const N = nv * (st + 1), t1 = t0 + n / sr, now = []; for (const [, k] of ins) { if (A[k]?.length > 1) two |= 1 << k; else if (!A[k]?.length) two &= ~(1 << k); } while (q.length && q[0].t < t1) { const e = q.shift(); now.push([Math.max(0, Math.min(n - 1, Math.round((e.t - t0) * sr))), -1, e]); }
         for (const [name, k] of gates) { const src = A[k]; if (!src || !src.length) { if (seen & (1 << k)) { seen &= ~(1 << k); for (let c = 0; c < N; c++) if (chan(c).hi[name]) { chan(c).hi[name] = 0; now.push([0, c, { port: name, on: 0 }]); } } continue; }
           seen |= 1 << k; for (let c = 0; c < N; c++) { const v = st ? c >> 1 : c, x = src[Math.min(src.length - 1, inv[name] < 2 ? 0 : ist[name] ? v * 2 : v)], h = chan(c); let on = h.hi[name] || 0; for (let i = 0; i < n; i++) if (on ? x[i] < 0.15 : x[i] > 0.3) { on = on ? 0 : 1; now.push([i, c, { port: name, on, vel: 0.8, id: 'sig' }]); } h.hi[name] = on; } }
@@ -13692,7 +13758,7 @@ const Parts = (() => {
   function make(kind, id) {
     const D = KINDS[kind], m = new E.Module(id, { name: D.name, sub: D.sub, width: D.width, stripe: D.stripe || '#e8c98a', family: D.family });
     m.D = D; m.sent = {}; m.seen = {}; m.sigIx = new Map(D.sig.map((x, i) => [x[0], i])); m.types = D.types.map(t => ({ ...t, sub: t.sub || D.sub, title: t.title || D.name, ...PartPlates.dress(t.style) }));
-    let node = null, sp = null, fall = null, dead = false, wait = [], pend = null, run = -1, shape = '';
+    let node = null, sp = null, fall = null, dead = false, wait = [], pend = null, run = -1, shape = '', wide = 0;
     const post = d => { if (dead) return; if (node) node.port.postMessage(d); else if (fall) fall.take(d); else wait.push(d); };
     const flush = () => { if (pend) { const p = pend; pend = null; post({ set: p }); } };
     m.send = o => { Object.assign(m.sent, o); if (!pend) { pend = {}; queueMicrotask(flush); } Object.assign(pend, o); };
@@ -13718,14 +13784,22 @@ const Parts = (() => {
       const p = m.p(k, o); p.apply = () => { m.stale = true; if (fall) fall.P[k][0] = real(k, p.value); };
     }
     const arm = () => { for (const k of D.pars) { const p = m.params[k], prm = node.parameters.get(k); p.ar = v => [[prm, real(k, v), 0.012]]; p.apply = v => { m.stale = true; prm.cancelScheduledValues(ctx.currentTime); prm.setTargetAtTime(real(k, v), ctx.currentTime, 0.012); }; prm.value = real(k, p.value); if (m.ins['@' + k] && E.within(m.layer || 0, () => E.findCable(m.id, '@' + k))) E.arOn(p); } };
+    // The browser spends time on every channel of a worklet's output, used or not. So a part starts with room for two and
+    // gets a new node with more when a chord or a stereo sound reaches it.
+    const roomFor = m => { const x = shapeOf(m), n = x.nv * (x.st + 1); return n > 8 ? CH : n > 2 ? 8 : 2; };
+    const mount = room => {
+      const old = node, mod = old && D.pars.filter(k => m.params[k]._ar); if (old) mod.forEach(k => m.params[k]._ar.off()); wide = room;
+      node = new AudioWorkletNode(ctx, 'part-' + kind, { numberOfInputs: Math.max(1, D.sig.length), numberOfOutputs: D.outs.length * 2, outputChannelCount: D.outs.flatMap(() => [room, 2]), channelInterpretation: 'discrete' });
+      node.port.onmessage = e => { if (e.data.bad) return console.error(kind + ' sound engine: ' + e.data.bad); Object.assign(m.seen, e.data); m.heard?.(e.data); }; node.onprocessorerror = () => console.error(kind + ': the sound engine stopped');
+      D.sig.forEach(([name], i) => gi[name].connect(node, 0, i)); go.forEach(([sum, poly], j) => { node.connect(poly, j * 2); node.connect(sum, j * 2 + 1); }); arm();
+      if (old) { D.sig.forEach(([name], i) => gi[name].disconnect(old, 0, i)); E.endNode(old); post({ set: { ...m.sent } }); if (run >= 0) post({ run }); } // arm() has put modulated knobs back on their cables
+    };
     m.info = () => D.types[m.params.type.value];
     // ---- the engine
     load().then(ok => {
       if (dead || m.disposed) return;
       if (ok) {
-        node = new AudioWorkletNode(ctx, 'part-' + kind, { numberOfInputs: Math.max(1, D.sig.length), numberOfOutputs: D.outs.length * 2, outputChannelCount: D.outs.flatMap(() => [CH, 2]), channelInterpretation: 'discrete' });
-        node.port.onmessage = e => { if (e.data.bad) return console.error(kind + ' sound engine: ' + e.data.bad); Object.assign(m.seen, e.data); m.heard?.(e.data); }; node.onprocessorerror = () => console.error(kind + ': the sound engine stopped');
-        D.sig.forEach(([name], i) => gi[name].connect(node, 0, i)); go.forEach(([sum, poly], j) => { node.connect(poly, j * 2); node.connect(sum, j * 2 + 1); }); arm();
+        E.within(m.layer || 0, () => mount(roomFor(m)));
       } else { // one voice, in mono
         const L = kitAt(ctx.sampleRate), nI = Math.max(1, D.sig.length), nO = D.outs.length, mg = ctx.createChannelMerger(nI), split = ctx.createChannelSplitter(nO); fall = Runner(slim(D), D.core(L), ctx.sampleRate, L); fall.P = Object.fromEntries(D.pars.map(k => [k, new Float32Array([real(k, m.params[k].value)])]));
         D.sig.forEach(([name], i) => { const one = ctx.createGain(); one.channelCount = 1; one.channelCountMode = 'explicit'; gi[name].connect(one); one.connect(mg, 0, i); }); sp = ctx.createScriptProcessor(1024, nI, nO); mg.connect(sp); sp.connect(split); go.forEach(([sum], j) => { split.connect(sum, j); m.outs[D.outs[j][0]].poly = null; });
@@ -13733,12 +13807,12 @@ const Parts = (() => {
       }
       const w = wait; wait = []; w.forEach(post);
     });
-    m.dispose = () => { if (dead) return; if (node) { node.port.postMessage({ end: 1 }); node.disconnect(); } if (sp) { sp.onaudioprocess = null; sp.disconnect(); } for (const [a, b] of go) { a.disconnect(); b.disconnect(); } Object.values(gi).forEach(g => g.disconnect()); dead = true; wait = []; };
+    m.dispose = () => { if (dead) return; E.endNode(node); if (sp) { sp.onaudioprocess = null; sp.disconnect(); } for (const [a, b] of go) { a.disconnect(); b.disconnect(); } Object.values(gi).forEach(g => g.disconnect()); dead = true; wait = []; };
     m.tick = () => {
       const on = E.cablesFrom(m.id).length > 0 ? 1 : 0; if (on !== run) { run = on; post({ run: on }); }
       // a plain module that sends left and right makes this part stereo, for as long as the cable stays
       if (m.seen.two) { m.stereoIn = m.stereoIn || new Set(); for (const [k, i] of m.sigIx) if (m.seen.two & (1 << i)) { const c = E.findCable(id, k); if (c && !partOf(c.from.mod)) m.stereoIn.add(k); } } if (m.stereoIn?.size) for (const k of m.stereoIn) if (!E.findCable(id, k)) m.stereoIn.delete(k);
-      const x = shapeOf(m), key = JSON.stringify(x); if (key !== shape) { shape = key; m.nv = x.nv; m.st = x.st; post({ shape: x }); }
+      const x = shapeOf(m), key = JSON.stringify(x); if (key !== shape) { shape = key; if (node && x.nv * (x.st + 1) > wide) mount(roomFor(m)); m.nv = x.nv; m.st = x.st; post({ shape: x }); }
       D.tick?.(m);
     };
     D.extra?.(m);
@@ -15372,12 +15446,15 @@ const LoadMeter = (() => {
     return best;
   };
   const count = () => E.layers.reduce((n, Ly) => n + Ly.order.length, 0);
+  const ahead = () => Math.round((E.lookahead + (E.ctx.outputLatency || E.ctx.baseLatency || 0)) * 1000);
+  let shown = '';
   function paint() {
     if (!el) return;
     const segs = Math.round(load * 5), lvl = load > 0.7 ? 'hot' : load > 0.4 ? 'warm' : '';
+    const is = [segs, lvl, Math.round(load * 20), count(), gaps, Math.round(ahead() / 20)].join(); if (is === shown) return; shown = is; // the page is only touched when there is something new to show
     el.className = 'btn loadm ' + lvl;
     el.innerHTML = `CPU <span class="segs">${'▮'.repeat(segs)}<i>${'▮'.repeat(5 - segs)}</i></span>`;
-    el.title = `Page load ${Math.round(load * 100)}% · ${count()} modules. ${gaps ? `${gaps} gap${gaps > 1 ? 's' : ''} in the sound so far. ` : ''}Click for the heaviest module.`;
+    el.title = `Page load ${Math.round(load * 100)}% · ${count()} modules. ${gaps ? `${gaps} gap${gaps > 1 ? 's' : ''} in the sound so far. ` : ''}A change to a pattern is heard after about ${ahead()} ms. Click for the heaviest module.`;
   }
   const mount = () => {
     const ref = document.getElementById('undo'); if (!ref || document.getElementById('loadmeter')) return;
@@ -15509,7 +15586,7 @@ const CDJ = (() => {
     const ab = await file.arrayBuffer(), buf = await ctx.decodeAudioData(ab);
     return addBuffer(buf, (file.name || 'track').replace(/\.[a-z0-9]+$/i, ''), { user: true });
   }
-  const libL = []; const fireLib = () => libL.forEach(f => { try { f(); } catch (e) { /* gone */ } });
+  const libL = []; const fireLib = () => { for (let i = libL.length; i--;) if (libL[i]._mod?.disposed) libL.splice(i, 1); return libL.forEach(f => { try { f(); } catch (e) { /* gone */ } }); };
   const revBuf = t => { if (!t.rbuf) { const b = ctx.createBuffer(t.buf.numberOfChannels, t.buf.length, t.buf.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); d.set(t.buf.getChannelData(c)); d.reverse(); } t.rbuf = b; } return t.rbuf; };
   // the shared reverb tail: short, dark and smooth
   let IR = null;
@@ -15519,8 +15596,9 @@ const CDJ = (() => {
   // the grid). Where a worklet cannot load, a ScriptProcessor stands in, patched in only while the knobs are turned down.
   const CRUSH_SRC = `class PMCrush extends AudioWorkletProcessor {
     static get parameterDescriptors() { return [{ name: 'step', defaultValue: 1, minValue: 1, maxValue: 512, automationRate: 'k-rate' }, { name: 'bits', defaultValue: 16, minValue: 1, maxValue: 16, automationRate: 'k-rate' }]; }
-    constructor() { super(); this.ph = 0; this.h = [0, 0]; }
+    constructor() { super(); this.ph = 0; this.h = [0, 0]; this.port.onmessage = e => { if (e.data.end) this.end = true; }; }
     process(ins, outs, p) {
+      if (this.end) return false;
       const i = ins[0], o = outs[0], st = p.step[0], b = p.bits[0], q = b >= 15.95 ? 0 : Math.pow(2, b - 1); let ph0 = this.ph, ph = ph0;
       for (let c = 0; c < o.length; c++) { const x = i[c] || i[0], y = o[c]; if (!x) { y.fill(0); continue; } let h = this.h[c] || 0; ph = ph0;
         for (let n = 0; n < y.length; n++) { ph += 1; if (ph >= st) { ph -= st; h = q ? Math.round(x[n] * q) / q : x[n]; } y[n] = h; } this.h[c] = h; }
@@ -15542,7 +15620,7 @@ const CDJ = (() => {
         else if (!engaged() && sp) { inp.disconnect(); sp.disconnect(); sp.onaudioprocess = null; sp = null; inp.connect(out); }
       }
     };
-    const c = { inp, out, set(st, b) { step = st; bits = b; wire(); }, wire }; crushers.push(c); return c;
+    const c = { inp, out, set(st, b) { step = st; bits = b; wire(); }, wire, end() { E.endNode(node); node = null; crushers.splice(crushers.indexOf(c), 1); } }; crushers.push(c); return c;
   }
   let RAMP = null, WIN = null, SQR = null;
   const shapeBufs = () => {
@@ -15609,7 +15687,7 @@ const CDJ = (() => {
 
   // ======================= THE MODULE =======================
   function CDJMod(id) {
-    const m = new M(id, { name: 'CDJ Deck', sub: 'two decks · sync · hot cues · loops · fx · crossfader', width: 1000, stripe: '#e0533d', family: 'fx' });
+    const m = new M(id, { name: 'CDJ Deck', sub: 'two decks · sync · hot cues · loops · fx · crossfader', width: 1000, stripe: '#e0533d', family: 'fx' }); m.alwaysOn = true;
     const master = gain(1), mvol = gain(0.8), tame = ctx.createBiquadFilter(), lim = ctx.createDynamicsCompressor(), out = gain(1), cueBus = gain(1);
     tame.type = 'highshelf'; tame.frequency.value = 7000; lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.15;
     master.connect(mvol); mvol.connect(tame); tame.connect(lim); lim.connect(out);
@@ -15880,7 +15958,7 @@ const CDJ = (() => {
       }
     };
     // stop the decks' own sources when the module leaves the rack (they were started after it was built)
-    E.on('modules', ev => { if (ev.type === 'remove' && ev.id === m.id && m.disposed && !m._gone) { m._gone = true; D.forEach(d => { kill(d); d.fx?.stop(); d.playing = false; }); } });
+    E.on('modules', ev => { if (ev.type === 'remove' && ev.id === m.id && m.disposed && !m._gone) { m._gone = true; D.forEach(d => { kill(d); d.fx?.stop(); d.cr.end(); d.playing = false; }); } });
     // Layer copies take the same tracks and settings
     m.getData = () => ({ decks: D.map(d => ({ id: d.track?.id ?? null, pos: d.a.pos, sync: d.sync, keylock: d.keylock, quant: d.quant })) });
     m.setData = x => (x?.decks || []).forEach((s, i) => { const d = D[i], tr = lib.find(k => k.id === s.id); Object.assign(d, { sync: !!s.sync, keylock: s.keylock !== false, quant: s.quant !== false }); if (tr) { m.load(d, tr); d.a.pos = s.pos ?? d.a.pos; } });
@@ -15915,7 +15993,7 @@ const CDJ = (() => {
       [r1, r2, r3].forEach(r => { r.style.cssText = 'display:flex;gap:2px'; });
       const sel = h('select', 'cdjsel'); sel.title = 'Load a track from the library'; sel.style.cssText = 'flex:1.6;min-width:0;font:9px var(--f-mono);background:#121418;color:var(--ink);border:1px solid #2c3038;border-radius:2px';
       const fillSel = () => { sel.innerHTML = `<option value="">${lib.length ? '— library —' : '— no tracks —'}</option>` + lib.map(t => `<option value="${t.id}"${d.track === t ? ' selected' : ''}>${t.name.replace(/</g, '&lt;')} · ${t.bpm} · ${camelot(t.pc, t.minor)}</option>`).join(''); };
-      fillSel(); libL.push(fillSel); sel.onchange = () => { const t = lib.find(x => x.id === +sel.value); if (t) inL(() => m.load(d, t)); };
+      fillSel(); libL.push(fillSel); fillSel._mod = m; sel.onchange = () => { const t = lib.find(x => x.id === +sel.value); if (t) inL(() => m.load(d, t)); };
       B.load = sel;
       const ld = mk('file', 'LOAD', 'Load audio files from your computer into this deck (the rest go to the library)'); ld.onclick = () => { fileDeck = d.i; fileIn.click(); };
       const play = mk('play', '▶ ❚❚', 'Play / pause'), cue = mk('cue', 'CUE', 'Paused: set the cue here (hold to preview from it). Playing: back to the cue and pause');
@@ -16175,8 +16253,9 @@ const DuetCore = (() => {
   // worklet source: the ODF state above plus a processor that posts frames in small batches
   const workletSrc = () => `${OdfState.toString()}
 class DuetTap extends AudioWorkletProcessor {
-  constructor() { super(); this.st = new OdfState(sampleRate, 512); this.odf = []; this.rms = []; this.t0 = 0; this.port.onmessage = e => { if (e.data && e.data.w) this.st.weights(e.data.w[0], e.data.w[1]); }; }
+  constructor() { super(); this.st = new OdfState(sampleRate, 512); this.odf = []; this.rms = []; this.t0 = 0; this.port.onmessage = e => { if (e.data && e.data.end) this.end = true; if (e.data && e.data.w) this.st.weights(e.data.w[0], e.data.w[1]); }; }
   process(inputs) {
+    if (this.end) return false;
     const ins = inputs[0], ch = ins && ins[0];
     if (ch) {
       const c2 = ins[1];
@@ -16215,7 +16294,7 @@ const Duet = (() => {
 
   function DuetMod(id) {
     const m = new M(id, { name: 'Duet', sub: 'audio in · follows your tempo, key & chords', width: 470, stripe: '#e0a15a' });
-    m.family = 'fx';
+    m.family = 'fx'; m.alwaysOn = true; // it listens to your interface without a cable
     // ---- signal path: interface and/or patch → input gain → analysis taps and the THRU out ----
     const patchIn = gain(1), patchIn2 = gain(1), patchGate = gain(0), micGate = gain(1), pre = gain(1), thru = gain(0), envOut = ctx.createConstantSource(), tempoOut = ctx.createConstantSource();
     envOut.offset.value = 0; tempoOut.offset.value = 0; envOut.start(); tempoOut.start();
@@ -16520,7 +16599,7 @@ const Duet = (() => {
       // density: strums per second over the last 4 s
       let n = 0; for (const o of this.onsets) if (t - o.t < 4) n++; this.density = n / 4;
     };
-    m.dispose = () => { m.disconnectInterface(true); try { node?.disconnect(); node?.port.close(); } catch (e) { /* gone */ } };
+    m.dispose = () => { m.disconnectInterface(true); E.endNode(node); };
     m.status = () => ({ bpm: m.tempo?.bpm, conf: m.tempo?.conf, key: m.key?.name, keyConf: m.key?.conf, chord: m.chord?.name, loop: m.loop?.chords, playing: m.playing, level: m.level, density: m.density, engine: m.engine, mic: m.micState });
     D.last = m;
     return m;

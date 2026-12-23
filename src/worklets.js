@@ -1,6 +1,6 @@
 // worklets.js: everything that runs on the browser's audio thread, plus the small main-thread side that talks to it.
 //
-//  * conductor  keeps the beat. The page works out notes 0.3 s ahead and also sends a plan for the next two bars'
+//  * conductor  keeps the beat. The page works out notes 0.1 to 0.3 s ahead and also sends a plan for the next two bars'
 //               worth of steps. If the page stalls (a busy screen, a long AI thought) and a step was never confirmed,
 //               the conductor plays it from the plan, on time. When the page comes back it carries on from there.
 //  * voice      the note engine of the main voices: pitch with glide, filter envelope, amplifier, wobble LFO, all

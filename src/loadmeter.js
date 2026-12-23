@@ -27,12 +27,15 @@ const LoadMeter = (() => {
     return best;
   };
   const count = () => E.layers.reduce((n, Ly) => n + Ly.order.length, 0);
+  const ahead = () => Math.round((E.lookahead + (E.ctx.outputLatency || E.ctx.baseLatency || 0)) * 1000);
+  let shown = '';
   function paint() {
     if (!el) return;
     const segs = Math.round(load * 5), lvl = load > 0.7 ? 'hot' : load > 0.4 ? 'warm' : '';
+    const is = [segs, lvl, Math.round(load * 20), count(), gaps, Math.round(ahead() / 20)].join(); if (is === shown) return; shown = is; // the page is only touched when there is something new to show
     el.className = 'btn loadm ' + lvl;
     el.innerHTML = `CPU <span class="segs">${'▮'.repeat(segs)}<i>${'▮'.repeat(5 - segs)}</i></span>`;
-    el.title = `Page load ${Math.round(load * 100)}% · ${count()} modules. ${gaps ? `${gaps} gap${gaps > 1 ? 's' : ''} in the sound so far. ` : ''}Click for the heaviest module.`;
+    el.title = `Page load ${Math.round(load * 100)}% · ${count()} modules. ${gaps ? `${gaps} gap${gaps > 1 ? 's' : ''} in the sound so far. ` : ''}A change to a pattern is heard after about ${ahead()} ms. Click for the heaviest module.`;
   }
   const mount = () => {
     const ref = document.getElementById('undo'); if (!ref || document.getElementById('loadmeter')) return;

@@ -198,7 +198,7 @@ const Engine = (() => {
   //    to the nearest position; a switch flips while the signal is above a quarter of full level.
   //  * a gate, note or clock pulse pushes the knob by its depth while it is high. On a switch it flips it for as long
   //    as the gate lasts. A trigger has no length: it flips a switch, and moves a stepped knob on by one position.
-  // Gates are kept as a list with their exact times (p.gates), because notes are handled 0.3 s before they sound.
+  // Gates are kept as a list with their exact times (p.gates), because notes are handled up to 0.3 s before they sound.
   const HIGH = 0.25;
   E.modIn = (id, key) => {
     const m = E.mods[id], p = m?.params[key]; if (!p || !p.modable) return null;
@@ -281,6 +281,14 @@ const Engine = (() => {
     };
   };
   E.findCable = (toMod, toPort) => E.cables.find(c => c.to.mod === toMod && c.to.port === toPort);
+  // E.only(m, 'shim', src, dst): plug src into dst only while a knob is above its lowest position or has a cable. For the
+  // costly parts of an effect that a knob at zero makes silent. `ring`: seconds it may still be heard after that
+  E.only = (m, key, src, dst, ring = 0.5) => {
+    const p = m.params[key]; let on = false, idle = 0;
+    const need = () => p.n > 0 || !!p._ar || !!p.gates || E.layers.some(Ly => Ly.mods[m.id] === m && Ly.cables.some(c => c.to.mod === m.id && c.to.port === '@' + key));
+    const upd = () => { const yes = need(); clearTimeout(idle); if (yes && !on) { on = true; src.connect(dst); } else if (!yes && on) idle = setTimeout(() => { if (on && !need()) { on = false; try { src.disconnect(dst); } catch (e) { /* removed */ } } }, ring * 1000); };
+    p.listeners.push(upd); E.on('change', upd); upd();
+  };
   E.canConnect = (from, to) => {
     const o = E.mods[from.mod]?.outs[from.port], i = E.mods[to.mod]?.ins[to.port] || (E.isModPort(to.port) && E.modIn(to.mod, to.port.slice(1)));
     if (!o || !i) return false;
@@ -322,12 +330,22 @@ const Engine = (() => {
     return h.chords[((i % n) + n) % n];
   };
   // ---------- Scheduler ----------
-  // how far ahead events are scheduled. The page's own work (AI moves, animations, canvases) can stall the 25 ms
-  // timer for 200 ms or more on a busy machine; events scheduled after their time play late and the groove drags,
-  // so the scheduler looks 0.3 s ahead and rides over stalls that long.
-  // Stalls longer than that are covered by the audio thread (worklets.js): with every pass it gets the plan for the
-  // next PLAN steps of every sequencer and drum machine that is wired straight to the clock and plays a main voice.
-  const LOOK = 0.3, PLAN = 16;
+  // how far ahead events are scheduled: 0.1 s while the page keeps up, so an edit is heard almost at once. The page's own
+  // work (AI moves, animations, canvases) can hold up the 25 ms timer for 200 ms or more on a busy machine; events
+  // scheduled after their time play late and the groove drags. So every pass measures how late it comes: after a hold-up
+  // the scheduler at once looks far enough ahead (0.3 s at most) to ride over another one like it, and after ten calm
+  // seconds it comes back down a little at a time. It starts at 0.3 s, because loading is the busiest moment of all.
+  // The first hold-up of a kind, and any longer than that, is covered by the audio thread (worklets.js): with every pass
+  // it gets the plan for the next PLAN steps of every sequencer and drum machine wired straight to the clock and
+  // playing a main voice.
+  const NEAR = 0.1, FAR = 0.3, PLAN = 16; let look = FAR, calm = 0, lastPass = 0;
+  E.lookahead = FAR;
+  // late: ms since the last pass. Returns the lookahead in seconds
+  E.lookFor = (late, now) => {
+    const need = Math.min(FAR, Math.max(NEAR, late / 1000 * 1.25 + 0.04));
+    if (need >= look - 0.01) { look = Math.max(look, need); calm = now; } else if (now - calm > 10000) look = Math.max(need, look - Math.min(late, 50) / 1000 * 0.1);
+    return E.lookahead = look;
+  };
   // which modules have a cable. m.alwaysOn: the module works without one (it records, or it is heard by itself)
   const naps = () => { for (const Ly of E.layers) { const has = new Set(); for (const c of Ly.cables) { has.add(c.from.mod); has.add(c.to.mod); } for (const id in Ly.mods) { const m = Ly.mods[id]; E.sleepMod(m, !m.alwaysOn && !has.has(id)); } } };
   E.on('change', naps); E.on('modules', naps);
@@ -346,7 +364,7 @@ const Engine = (() => {
   function pass() {
     if (--napIn < 0) { napIn = 20; naps(); }
     const now = ctx.currentTime;
-    const horizon = now + LOOK, on = E.audio?.on;
+    const wall = performance.now(), horizon = now + E.lookFor(lastPass ? wall - lastPass : 0, wall), on = E.audio?.on; lastPass = wall;
     let ticked = false;
     if (E.running) {
       if (E.nextTime < now - (on ? 8 : 0.2)) E.nextTime = now + 0.02;
