@@ -68,7 +68,7 @@ const ValveAmp = (() => {
     }).title = 'Valves and supply voltage, what the tone knobs really do together, and the microphone on the speaker';
   }
   S.define({
-    kind: 'ValveAmp', name: 'Valve Amp', label: 'Valve Amp and speaker', prefix: 'amp', sub: 'heads and cabinets', width: 460, stripe: '#d8a040', types: TYPES, core, art, cls: 'seven',
+    kind: 'ValveAmp', name: 'Valve Amp', label: 'Valve Amp and speaker', prefix: 'amp', sub: 'heads and cabinets', width: 520, stripe: '#d8a040', types: TYPES, core, art, cls: 'eight',
     key: 'moves the volume of the power valves, before they distort: tremolo and ducking that change the dirt', cvs: [['SAG', 'how far the supply has dropped, as a voltage'], ['TREM', 'the tremolo as a voltage']],
     knobs: [['gain', 'Gain', { def: 0.45, fmt: F.pct }], ['bass', 'Bass', { def: 0.5, fmt: F.pct }], ['mids', 'Middle', { def: 0.5, fmt: F.pct }], ['treb', 'Treble', { def: 0.5, fmt: F.pct }], ['pres', 'Presence', { def: 0.4, fmt: F.pct }], ['master', 'Power', { def: 0.45, fmt: F.pct }], ['sag', 'Sag', { def: 0.4, fmt: F.pct }],
       ['trem', 'Tremolo', { def: 0, fmt: F.pct }], ['rate', 'Trem rate', { min: 0.3, max: 14, curve: 'exp', def: 0.72, fmt: F.hz }], ['mic', 'Mic place', { def: 0.35, fmt: F.pct }], ['room', 'Room', { def: 0.2, fmt: F.pct }], ['howl', 'Howl', { def: 0, fmt: F.pct }], ['note', 'Howl note', { min: 33, max: 76, def: 0.5, fmt: v => NOTE(v) }], ['out', 'Output', { min: -18, max: 12, def: 0.6, fmt: F.db }], ['mix', 'Mix', { def: 1, fmt: F.pct }]],

@@ -10,7 +10,7 @@ const Desk = (() => {
   const smooth = (p, v, tc = 0.02) => { p.cancelScheduledValues(ctx.currentTime); p.setTargetAtTime(v, ctx.currentTime, tc); };
   // each console: shelf frequencies, width of the middle band (and how much it narrows when pushed), low-cut resonance, colour
   const TYPES = [
-    { name: 'Clean desk', plate: 'desk', title: 'Mix Desk', sub: '8 channels · tape delay · plate', eq: [160, 5000, 0.8, 0, 0.7], face: 'black' },
+    { name: 'Clean desk', plate: 'mixer', title: 'Mix Desk', sub: '8 channels · tape delay · plate', eq: [160, 5000, 0.8, 0, 0.7], face: 'black' },
     { name: 'British 73', plate: 'desk-73', title: 'British 73', sub: 'iron at both ends of every channel', eq: [110, 12000, 0.6, 0, 0.8], face: 'cream', cap: 'saturate(.85)' },
     { name: 'American 2520', plate: 'desk-2520', title: 'American 2520', sub: 'hits back when you push it', eq: [100, 10000, 0.45, 0.16, 0.7], face: 'cream' },
     { name: 'E series 4K', plate: 'desk-4k', title: 'E Series 4K', sub: 'every record from 1981 to 1996', eq: [80, 8000, 1.1, 0, 0.9], face: 'black' },
@@ -46,7 +46,7 @@ const Desk = (() => {
 
   const CH = ['l', 'p', 's', 'h', 'e', 'b', 'f', 'c', 'k', 't', 'x', 'm', 'g'], BUS = ['dfb', 'dly', 'verb', 'ga', 'gb', 'ret', 'glue', 'drive', 'tilt', 'wide'];
   function Mixer(id) {
-    const m = new M(id, { name: 'Mix Desk', sub: '8 channels · tape delay · plate', width: 800, stripe: '#c9ccd2', family: 'mix' });
+    const m = new M(id, { name: 'Mix Desk', sub: '8 channels · tape delay · plate', width: 840, stripe: '#c9ccd2', family: 'mix' });
     const sum = gain(1), master = gain(0.8), fx = gain(1), dl = ctx.createDelay(2), fb = gain(0.35), dlp = filt('lowpass', 3500), dret = gain(0.4), conv = ctx.createConvolver(), vret = gain(0.3), aux = gain(1), auxR = gain(0.7), key = gain(1);
     conv.buffer = DSP.impulse(ctx); key.channelCount = 1; key.channelCountMode = 'explicit';
     fx.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(dret); dret.connect(sum);
@@ -122,8 +122,8 @@ const Desk = (() => {
     const grids = PAGES.map(([n, ks], i) => { const g = h('div', 'kgrid mixgrid deskpage'); for (const k of ks) for (let c = 1; c <= 8; c++) g.append(UI.makeKnob(m, k + c)); left.append(g); const b = h('button', 'modb desktab', n); b.type = 'button'; b.onclick = () => show(i); tabs.append(b); return { g, b, ks }; });
     let page = 0; const show = i => { page = i; grids.forEach((q, j) => { q.g.classList.toggle('hid', j !== i); q.b.setAttribute('aria-pressed', j === i); }); if (el.closest('.mod')) UI.layout(); }; show(0);
     m.reveal = key => { const i = grids.findIndex(q => /\d$/.test(key) && q.ks.includes(key[0]) && key.length === 2); if (i >= 0 && i !== page) show(i); };
-    needles(m, right); const kg = h('div', 'kgrid deskbus'); ['dtime', 'dfb', 'dly', 'verb', 'ga', 'gb', 'ret', 'scene', 'glue', 'drive', 'tilt', 'wide'].forEach(k => kg.append(UI.makeKnob(m, k))); right.append(kg);
-    const foot = h('div', 'deskfoot'), sc = h('div', 'deskscn'); foot.append(sc, UI.makeKnob(m, 'master')); [0, 1].forEach(i => { const b = h('button', 'modb', 'Keep ' + 'AB'[i]); b.type = 'button'; b.title = `Keep the whole mix as it is now as scene ${'AB'[i]}. The Scene knob fades between the two`; b.onclick = () => m.store(i); sc.append(b); }); right.append(foot);
+    needles(m, right); const kg = h('div', 'kgrid deskbus'); ['dtime', 'dfb', 'dly', 'verb', 'ret', 'glue', 'drive', 'tilt', 'wide', 'scene', 'ga', 'gb'].forEach(k => kg.append(UI.makeKnob(m, k))); right.append(kg);
+    const sc = h('div', 'deskscn'); [0, 1].forEach(i => { const b = h('button', 'modb', 'Keep ' + 'AB'[i]); b.type = 'button'; b.title = `Keep the whole mix as it is now as scene ${'AB'[i]}. The Scene knob fades between the two`; b.onclick = () => m.store(i); sc.append(b); }); kg.append(sc, UI.makeKnob(m, 'master'));
     const scene = () => [...sc.children].forEach((b, i) => b.classList.toggle('on', !!m.scenes[i])); scene(); m.ui = { ...(m.ui || {}), scene };
   };
   const dB = x => x > 1e-5 ? 20 * Math.log10(x) : -100, buf = new Float32Array(2048);
@@ -156,7 +156,7 @@ const Desk = (() => {
   // the master: two needles, and how hard Glue is working between them
   function needles(m, el) {
     const c = h('canvas', 'scr deskvu'); el.append(c); let cx = null, last = 0; const v = [0, 0]; let gr = 0; const b = new Float32Array(1024);
-    UI.anim(() => { const now = performance.now(); if (now - last < 33) return; last = now; if (!cx) cx = UI.fitCanvas(c, 76); const { g, w, h: H } = cx, T = TYPES[m.v('type')], W = (w - 6) / 2; g.clearRect(0, 0, w, H); m.lr.forEach((a, i) => { a.getFloatTimeDomainData(b); let s = 0; for (let k = 0; k < 1024; k++) s += Math.abs(b[k]); v[i] += (s / 1024 * 1.571 - v[i]) * 0.16; S.needle(m, 'vu', g, i * (W + 6), 0, W, H - 14, S.vu(dB(v[i]) + 14), { face: T.face, marks: S.VU, title: 'VU' }); }); gr += ((m.gr[8] || 0) - gr) * 0.3; S.text(g, 'GLUE', 0, H - 2, '#ffffffa0', 9); g.fillStyle = '#ffffff18'; g.fillRect(26, H - 9, w - 26, 6); g.fillStyle = '#ff8a3a'; g.fillRect(w - Math.min(1, gr / 12) * (w - 26), H - 9, Math.min(1, gr / 12) * (w - 26), 6); });
+    UI.anim(() => { const now = performance.now(); if (now - last < 33) return; last = now; if (!cx) cx = UI.fitCanvas(c, 88); const { g, w, h: H } = cx, T = TYPES[m.v('type')], W = (w - 6) / 2; g.clearRect(0, 0, w, H); m.lr.forEach((a, i) => { a.getFloatTimeDomainData(b); let s = 0; for (let k = 0; k < 1024; k++) s += Math.abs(b[k]); v[i] += (s / 1024 * 1.571 - v[i]) * 0.16; S.needle(m, 'vu', g, i * (W + 6), 0, W, H - 14, S.vu(dB(v[i]) + 14), { face: T.face, marks: S.VU, title: 'VU' }); }); gr += ((m.gr[8] || 0) - gr) * 0.3; S.text(g, 'GLUE', 0, H - 2, '#ffffffa0', 9); g.fillStyle = '#ffffff18'; g.fillRect(26, H - 9, w - 26, 6); g.fillStyle = '#ff8a3a'; g.fillRect(w - Math.min(1, gr / 12) * (w - 26), H - 9, Math.min(1, gr / 12) * (w - 26), 6); });
     c.title = 'Master level, left and right. 0 VU is -14 dB. The bar shows how much Glue pulls the mix down';
   }
   Mods.TYPES.Mixer = { label: 'Mix Desk (8 more channels)', prefix: 'mixer', make: id => Mixer(id), desc: `eight channels. For channel N = 1 to 8: lN level, pN pan, sN send to the desk's delay and plate, hN / eN / bN high, middle and low EQ (-18 to 12 dB), fN frequency of the middle band, cN low cut (15 = off, up to 1500 Hz; put 80 to 200 on anything that is not kick or bass), kN Squeeze (one-knob compressor), tN trim, xN send to the AUX output, mN mute, oN solo, gN group (MAIN, A, B). Desk: dtime, dfb, dly, verb, ga, gb, ret (AUX return), glue (bus compressor, 0.2 to 0.4 holds a mix together; KEY makes it duck), drive (Colour), tilt (dark to bright), wide, master, scene. type is the console: ${TYPES.map(t => t.name).join(', ')}` };

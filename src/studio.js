@@ -51,7 +51,7 @@ const Studio = (() => {
     L.stage = (name, { Bp = 280, Rp = 100e3, bias = -1.4, swing = 4 } = {}, N = 513) => {
       const [mu, ex, kg, kp, kvb] = L.TUBES[name], T = new Float32Array(N), ip = (vg, vp) => { if (vp <= 0) return 0; const e = vp / kp * Math.log1p(Math.exp(Math.min(60, kp * (1 / mu + vg / Math.sqrt(kvb + vp * vp))))); return e > 0 ? 2 * Math.pow(e, ex) / kg : 0; };
       const solve = vg => { if (vg > 0) vg = vg / (1 + vg * 2.4); let lo = 0, hi = Bp; for (let i = 0; i < 26; i++) { const v = (lo + hi) / 2; if (Bp - Rp * ip(vg, v) > v) lo = v; else hi = v; } return lo; }; // grid current holds the grid down above 0 V
-      const v0 = solve(bias), k = (solve(bias - 0.02) - solve(bias + 0.02)) / 0.04; for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * swing; T[i] = (solve(bias + x) - v0) / (k || 1); } T.swing = swing; T.k = k; return T;
+      const v0 = solve(bias), k = (solve(bias - 0.02) - solve(bias + 0.02)) / 0.04; for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * swing; T[i] = (v0 - solve(bias + x)) / (k || 1); } /* turned the right way up again */ T.swing = swing; T.k = k; return T;
     };
     L.look = (T, x) => { const n = T.length - 1; let p = (x / T.swing + 1) * 0.5 * n; if (p <= 0) return T[0]; if (p >= n) return T[n]; const i = p | 0; return T[i] + (T[i + 1] - T[i]) * (p - i); };
     // transformer: the core saturates on low notes first. amt 0..1

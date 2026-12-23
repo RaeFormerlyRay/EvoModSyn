@@ -18,7 +18,7 @@ const Variants = (() => {
     else if (t.plate && Panels.F[t.plate]) { m.plate = t.plate; ink = Panels.F[t.plate][1]; Panels.dress(el, t.plate); }
     if (ink) { el.classList.add('worn'); el.classList.toggle('light', light(ink)); }
     s.setProperty('--capf', t.cap || 'none');
-    const no = (/ (\d+)$/.exec(m.name) || [''])[0]; m.title = (t.title || m.name.replace(/ \d+$/, '')) + no; if (t.sub) m.sub = t.sub;
+    const no = +(/ (\d+)$/.exec(m.name) || [])[1] > 2 ? ' #' + m.name.match(/\d+$/)[0] : ''; m.title = (t.title || m.name.replace(/ \d+$/, '')) + no; if (t.sub) m.sub = t.sub;
     if (nm) nm.textContent = m.title; if (sub) sub.textContent = m.sub; UI.fitName?.(m, el);
     m.onVariant?.(m.params.type.value, el);
   }
