@@ -56,9 +56,9 @@
     // all the frames of the table standing behind each other, the one that sounds in front in light
     wavetable(m, p) {
       const { w, h } = p, N = 10, one = (s, pos, amt) => { const V = { ...s.V, pos, det: 0, width: 0, pm: 0, rm: 0, pomod: 0, tune: 0, fine: 0 }; if (amt != null) V.amt = amt; const o = probe('Wavetable', { S: { ...s.S, oct: 0, uni: 1 }, V, n: 1104, before: c => { c.t = 48; } }).OUT, z = 1104 - 368; return Array.from({ length: 64 }, (_, i) => o[z + Math.round(i * 366.9 / 63)]); };
-      const land = made(m, 'land', s => Array.from({ length: N }, (_, i) => one(s, i / (N - 1))), '', ['amt', 'scan']), at = clamp(m.seen.pos ?? m.v('pos')), now = made(m, 'now', s => one(s, at, m.seen.amt), at.toFixed(2) + (m.seen.amt || 0).toFixed(2)); const X = k => 8 + k * 62, Y = k => h - 12 - k * (h - 40), W = w - 92;
-      const front = Math.round(at * (N - 1)); for (let i = N - 1; i >= 0; i--) { const k = i / (N - 1); p.line(t => Y(k) - land[i][Math.round(t * 63)] * 25, { x0: X(k), x1: X(k) + W, n: 63, lw: 1, a: i === front ? 0.15 : 0.5 - k * 0.22 }); }
-      p.line(t => Y(at) - now[Math.round(t * 63)] * 27, { x0: X(at), x1: X(at) + W, n: 63, lw: 2.4, c: p.hi }); p.line([[X(0) + W + 5, Y(0)], [X(1) + W + 5, Y(1)]], { a: 0.4, lw: 1 }); p.dot(X(at) + W + 5, Y(at), 3); p.tag(m.params.table.choice, 6, 11); p.tag(`${m.sent.uni > 1 ? m.sent.uni + '×  ' : ''}${Math.round(at * 100)}%`, w - 6, 11, { align: 'right', c: p.hi });
+      const land = made(m, 'land', s => Array.from({ length: N }, (_, i) => one(s, i / (N - 1))), '', ['amt', 'scan']), at = clamp(m.seen.pos ?? m.v('pos')), now = made(m, 'now', s => one(s, at, m.seen.amt), at.toFixed(2) + (m.seen.amt || 0).toFixed(2)); const X = k => 8 + k * 62, Y = k => h * 0.76 - k * (h * 0.42), W = w - 92;
+      const front = Math.round(at * (N - 1)); for (let i = N - 1; i >= 0; i--) { const k = i / (N - 1); p.line(t => Y(k) - land[i][Math.round(t * 63)] * (h * 0.52), { x0: X(k), x1: X(k) + W, n: 63, lw: 1, a: i === front ? 0.15 : 0.5 - k * 0.22 }); }
+      p.line(t => Y(at) - now[Math.round(t * 63)] * (h * 0.56), { x0: X(at), x1: X(at) + W, n: 63, lw: 2.4, c: p.hi }); p.line([[X(0) + W + 5, Y(0)], [X(1) + W + 5, Y(1)]], { a: 0.4, lw: 1 }); p.dot(X(at) + W + 5, Y(at), 3); p.tag(m.params.table.choice, 6, 11); p.tag(`${m.sent.uni > 1 ? m.sent.uni + '×  ' : ''}${Math.round(at * 100)}%`, w - 6, 11, { align: 'right', c: p.hi });
     },
     // thirty-two partials, standing on water
     additive(m, p) {
@@ -84,7 +84,7 @@
     // snow, as bright as the noise is at that moment, over its spectrum
     noise(m, p) {
       const { w, h } = p, live = E.cablesFrom(m.id).length > 0, x = live ? scope(m) : made(m, 'n', s => probe('Noise', { ...s, n: 2048 }).OUT, Math.floor(p.t * 6) + ''), W = Math.floor(w / 7), H = Math.floor((h - 26) / 7); let k = 0.02; for (let i = 0; i < 2048; i += 3) k = Math.max(k, Math.abs(x[i])); let j = 0;
-      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const v = Math.abs(x[(j++ * 5) & 2047]) / k; if (v > 0.12) p.bar(3 + c * 7, 16 + r * 7, 5.4, 5.4, { a: v * 0.9, c: v > 0.75 ? p.hi : p.fg }); } if (live) { const S = spectrum(m); p.line(t => h - 2 - S(30 * Math.pow(600, t)) * 26, { lw: 1.6, c: p.hi }); }
+      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const q = x[(j++ * 5) & 2047] / k, v = m.sent.type === 5 ? (q > 0 ? 0.95 : 0) : Math.abs(q); if (v > 0.12) p.bar(3 + c * 7, 16 + r * 7, 5.4, 5.4, { a: v * 0.9, c: v > 0.75 ? p.hi : p.fg }); } if (live) { const S = spectrum(m); p.line(t => h - 2 - S(30 * Math.pow(600, t)) * 26, { lw: 1.6, c: p.hi }); }
       p.tag(m.D.types[m.sent.type || 0].name.split(' ·')[0], 6, 11); p.bar(w - 66, 5, 60 * clamp(m.seen.e ?? 1), 5, { c: p.hi });
     },
     // four wheels: each has as many teeth as its divider, and turns that much slower
@@ -105,7 +105,7 @@
     // what the filter lets through, with the sound that is passing behind it
     response(m, p) {
       const { w, h } = p, f = m.seen.f && E.cablesFrom(m.id).length ? m.seen.f : m.v('cut'), top = 13, y = d => clamp(top + (14 - d) / 52 * (h - top - 4), 2, h + 6), q = Math.log2(f).toFixed(1);
-      const c = made(m, 'res', s => response(m.kind, { S: s.S, V: { ...s.V, cut: f, key: 0, duck: 0, throw: 0, drive: Math.min(s.V.drive, 0.15), res: Math.min(0.97, s.V.res), level: 0.75 } }, LOGF, { before: x => { if (x.duty) x.duty = 0; } }), q + (m.seen.mode ?? '') + (m.seen.w || 0).toFixed(1));
+      const c = made(m, 'res', s => response(m.kind, { S: s.S, V: { ...s.V, cut: f, key: 0, duck: 0, throw: 0, drive: Math.min(s.V.drive, 0.15), res: Math.min(0.97, s.V.res), level: 0.75, ...(m.kind === 'LowPass' && s.S.type === 10 ? { chr: 0 } : {}) } }, LOGF, {}), q + (m.seen.mode ?? '') + (m.seen.w || 0).toFixed(1));
       for (const k of [100, 1000, 10000]) { const x = xOf(k, w); p.line([[x, top], [x, h]], { a: 0.18, lw: 1 }); p.text(k < 1000 ? k : k / 1000 + 'k', x + 2, h - 3, { size: 8, a: 0.5 }); } p.line([[0, y(0)], [w, y(0)]], { a: 0.18, lw: 1 });
       if (E.cablesFrom(m.id).length) { const S = spectrum(m); for (let i = 0; i < 54; i++) { const v = S(25 * Math.pow(760, i / 53)); if (v > 0.05) p.bar(i / 54 * w, h - v * (h - 22), w / 54 - 1.6, v * (h - 22), { a: 0.26, c: p.hi }); } }
       p.line(LOGF.map((_, i) => [i / 71 * w, y(c[i])]), { lw: 2.2, fill: 0.14 }); const x = clamp(xOf(f, w), 2, w - 2); p.line([[x, top], [x, h]], { a: 0.55, lw: 1, c: p.hi }); p.dot(x, y(c[Math.round(clamp(x / w) * 71)]), 3.4); p.tag(hzText(f), 6, 11, { size: 11 });
@@ -137,7 +137,7 @@
     },
     // two circles over each other, and the lines of the tones that come out
     ring(m, p) {
-      const { w, h } = p, T = m.sent.type || 0, live = E.cablesFrom(m.id).length > 0, hz = m.seen.hz ?? 261.6 * m.v('ratio'), sh = T === 8, cy = h / 2 + 2, R = h * 0.29, d = R * (1.05 - 0.45 * m.v('amt')); p.ring(38 - d / 2 + 6, cy, R, { lw: 1.6 }); p.ring(38 + d / 2 + 6, cy, R, { lw: 1.6, c: p.hi }); const a = p.t * 2; p.dot(44 - d / 2 + R * Math.cos(a), cy + R * Math.sin(a), 2.4, { c: p.fg }); p.dot(44 + d / 2 + R * Math.cos(a * 1.5), cy + R * Math.sin(a * 1.5), 2.4);
+      const { w, h } = p, T = m.sent.type || 0, live = E.cablesFrom(m.id).length > 0, hz = m.seen.hz ?? 261.6 * m.v('ratio'), sh = T === 8, cy = h / 2 + 2, R = Math.min(27, h * 0.29), d = R * (1.05 - 0.45 * m.v('amt')); p.ring(38 - d / 2 + 6, cy, R, { lw: 1.6 }); p.ring(38 + d / 2 + 6, cy, R, { lw: 1.6, c: p.hi }); const a = p.t * 2; p.dot(44 - d / 2 + R * Math.cos(a), cy + R * Math.sin(a), 2.4, { c: p.fg }); p.dot(44 + d / 2 + R * Math.cos(a * 1.5), cy + R * Math.sin(a * 1.5), 2.4);
       const x0 = 98, W = w - x0 - 6; const o = made(m, 'r', s => probe('RingMod', { S: s.S, V: { ...s.V, follow: 0, mix: 1, level: 1, fb: 0 }, n: 1600, before: c => { c.t = 60; }, feed: i => ({ IN: 0.4 * Math.sin(i * 220 / 48000 * TAU) }) }).OUT); p.line(t => cy - 4 - o[500 + Math.round(t * 900)] * R * 1.7, { x0, x1: x0 + W, lw: 1.8, n: 220 }); if (live) { const S = spectrum(m); for (let i = 0; i < 60; i++) { const v = S(40 * Math.pow(180, i / 59)); if (v > 0.12) p.bar(x0 + i / 60 * W, h - 2 - v * 22, 2, v * 22, { c: p.hi, a: 0.85 }); } }
       p.tag(sh ? `${hz >= 0 ? '+' : ''}${hz.toFixed(1)} Hz` : `${nameOf(midiOf(hz))} ${hzText(Math.abs(hz))}`, x0, 11); p.tag(sh ? (m.v('chr') > 0.5 ? 'DOWN' : 'UP') : 'A × B', w - 6, 11, { align: 'right', c: p.hi });
     },
@@ -203,9 +203,10 @@
   const HINT = { bank: 'Draw the levels of the bands', steps: 'Draw the steps', vector: 'Drag the dot', response: 'Drag: left and right is the cutoff, up is resonance', envelope: 'Drag: left part attack, middle decay and sustain, right release' };
 
   UI.customs.part = (m, el) => {
-    const c = UI.h('canvas', 'scr hwscr partscr'), D = m.D, H = D.H || 86; el.append(c); let cx = null, last = 0, bad = false; TOUCH[D.screen]?.(m, c); c.title = HINT[D.screen] || '';
+    const c = UI.h('canvas', 'scr hwscr partscr'), D = m.D; let H = 86, cx = null, last = 0, bad = false, grown = false; el.append(c); TOUCH[D.screen]?.(m, c); c.title = HINT[D.screen] || '';
     UI.anim(() => {
       const t = performance.now(); if (t - last < 62 || bad) return; last = t; if (!cx || cx.w !== c.clientWidth) { cx = UI.fitCanvas(c, H); if (!c.clientWidth) { cx = null; return; } } m._now = t;
+      if (!grown) { grown = true; const mod = c.closest('.mod'), k = mod?.querySelector('.kgrid.parts')?.getBoundingClientRect(), j = mod?.querySelector('.jacks')?.getBoundingClientRect(); if (k && j) { const z = k.width / (mod.querySelector('.kgrid.parts').clientWidth || k.width) || 1, free = (j.top - k.bottom) / z; if (free > 14) { H = Math.round(Math.min(150, H + free - 9)); cx = UI.fitCanvas(c, H); } } } // the display takes the room that is left
       const p = new Pen(cx.g, cx.w, H, PartPlates.skinOf(m), t / 1000); p.ground(); try { SHOW[D.screen](m, p); } catch (e) { bad = true; console.error(m.kind + ' screen', e); } p.finish();
     });
   };

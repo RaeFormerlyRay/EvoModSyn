@@ -23,7 +23,7 @@
       ev(p, e) { if (!e.on) return; if (p === 'NOTE') this.t = e.midi; else this.pg = 1; }
       msg() { return { f: this.f, r: this.r }; }
       run(I, O, V, P, S, a, b) {
-        const T = S.type | 0, sr = this.sr, c = V.chr, x = I.IN, cv = I.CUT, fm = I.FM, rt = I.RETURN, lad = this.lad, sv = this.sv, s2 = this.s2, k35 = this.k, ac = this.ac, fk = V.fm * V.fm * 5, g = 0.8 + V.drive * V.drive * 14, amt = V.env * Math.abs(V.env), sl = V.slope * 3, si = sl | 0, sf = sl - si, lv = V.level * 0.72, out = O.OUT, band = O.BAND, send = O.SEND, mk = 1 / Math.pow(g, 0.62);
+        const T = S.type | 0, sr = this.sr, c = V.chr, x = I.IN, cv = I.CUT, fm = I.FM, rt = I.RETURN, lad = this.lad, sv = this.sv, s2 = this.s2, k35 = this.k, ac = this.ac, fk = V.fm * V.fm * 5, g = 0.8 + V.drive * V.drive * 14, amt = V.env * Math.abs(V.env), sl = V.slope * 3, si = sl | 0, sf = sl - si, lv = V.level * 1.05, out = O.OUT, band = O.BAND, send = O.SEND, mk = 1 / Math.pow(g, 0.62);
         let r = V.res + (I.RES ? I.RES[a] : 0); r = r < 0 ? 0 : r > 1.05 ? 1.05 : r; this.r = r; const fix = !cv && !fm && T !== 12 && T !== 11; let fc = 0;
         lad.ota = T === 3 ? 1 + c * 1.6 : T === 4 ? 0.8 : T === 7 ? 1.4 + c * 2 : 0; lad.bias = T === 4 ? c * 0.55 : T === 7 ? 0.1 + c * 0.5 : 0; k35.clip = T === 2 ? 0.7 + c * 1.6 : 0.9; sv.soft = T === 9 ? 0.05 : T === 10 ? 0.5 : 0.25;
         const tune = f => { fc = f; if (f > 19000) fc = 19000; switch (T) { case 0: lad.set(fc, r * 4.7); break; case 1: ac.set(fc, r * 1.02); break; case 2: k35.set(fc, r * 2.15); break; case 3: lad.set(fc, r * 4.7); break; case 4: lad.set(fc, r * 4.8); break; case 5: { const q = 0.55 + r * r * 30; sv.set(fc, q); break; } case 6: lad.set(Math.min(fc, 12000 - c * 5000), r * 4.6); break; case 7: lad.set(fc, r * 4.4); break; case 8: k35.set(fc, r * 1.9); break; case 9: case 10: sv.set(fc, 0.6 + r * r * 40); break; case 11: sv.set(fc, 0.55 + r * 2.4); break; case 12: lad.set(fc, r * 4.5); break; } };
@@ -35,7 +35,7 @@
           for (let n = 0; n < 2; n++) {
             const u = n ? q : mid; let o, w;
             switch (T) {
-              case 1: o = ac.run(L.tanh(u * 0.5) * (1 + c * r * 0.8)) * 0.85; o = L.tanh(o * (1.7 + c)); w = ac.b * 2; break;
+              case 1: o = ac.run(L.tanh(u * 0.5) * (1 + c * r * 0.8)) * (r < 1 ? 1.95 - 1.1 * r : 0.85); o = L.tanh(o * (1.7 + c)); w = ac.b * 2; break;
               case 2: { o = k35.run(u * 0.5); if (sl < 2.5) { o = L.mix(k35.bp + o, o, sl / 2.5); } o *= 1.7; w = k35.bp; break; }
               case 5: { const l = sv.run(u * 0.55), m = c * 2; o = m < 1 ? l + sv.hp * m : l * (2 - m) + sv.hp; o *= 1.5; w = sv.bp * 1.2; if (sl > 1.5 && c < 0.5) { s2.g = sv.g; s2.k = 1.2; o = L.mix(o, s2.run(o), (sl - 1.5) / 1.5); } break; }
               case 8: { o = k35.run(L.tanh(u * 0.5 + this.br * c * 2.2 || 0)); this.br = o; o *= 1.6; w = k35.bp; break; }

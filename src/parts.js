@@ -87,7 +87,8 @@ const Parts = (() => {
   // ---------- one part on the audio thread: channels, events, gates, outputs ----------
   function Runner(def, Core, sr, L) {
     const { ins, gates, outs, pars, fast } = def, chans = [], q = [], S = {}, V = {}, I = {}, O = {}, inv = {}, ist = {}; for (const k of pars) V[k] = 0; for (const [k] of ins) { inv[k] = 1; ist[k] = 0; I[k] = null; }
-    let nv = 1, st = 0, run = 0, lead = 0, seen = 0, two = 0; const none = new Float32Array(128), arr = pars.filter(k => !fast.includes(k)), spare = outs.map(() => new Float32Array(128));
+    // two: the inputs that carry left and right. on: the inputs with a cable in them
+    let nv = 1, st = 0, run = 0, lead = 0, seen = 0, two = 0, on = null; const none0 = [], arr = pars.filter(k => !fast.includes(k)), spare = outs.map(() => new Float32Array(128));
     const chan = c => chans[c] || (chans[c] = { core: new Core({ v: st ? c >> 1 : c, side: st ? (c & 1 ? 1 : -1) : 0, sr }), hi: {}, id: {} });
     const send = (c, e) => { const h = chan(c); if (e.off) { if (h.id[e.port] !== e.id) return; e = { ...e, on: 0 }; } else if (e.on) h.id[e.port] = e.id; h.core.ev?.(e.port, e, S); };
     const fire = e => { if (e.voice != null) lead = e.voice % nv; for (let c = 0; c < nv * (st + 1); c++) if (e.voice == null || (st ? c >> 1 : c) === e.voice % nv) send(c, e); };
@@ -95,13 +96,14 @@ const Parts = (() => {
       S, take(d) {
         if (d.set) { Object.assign(S, d.set); for (const h of chans) h?.core.set?.(S); }
         if (d.ev) { let i = q.length; while (i > 0 && q[i - 1].t > d.ev.t) i--; q.splice(i, 0, d.ev); if (q.length > 600) q.shift(); }
-        if (d.shape) { const x = d.shape; if (x.st !== st) chans.length = 0; nv = x.nv; st = x.st; Object.assign(inv, x.inv); Object.assign(ist, x.ist); chans.length = Math.min(chans.length, nv * (st + 1)); lead %= nv; }
+        if (d.shape) { const x = d.shape; if (x.st !== st) chans.length = 0; nv = x.nv; st = x.st; Object.assign(inv, x.inv); Object.assign(ist, x.ist); on = x.inv; chans.length = Math.min(chans.length, nv * (st + 1)); lead %= nv; }
         if (d.run != null) { run = d.run; if (!run) chans.length = 0; }
         if (d.hush) q.length = 0;
       },
       msg() { const h = chans[st ? lead * 2 : lead], x = h?.core.msg ? h.core.msg() : {}; x.two = two; return x; }, // two: which inputs carry left and right
       on() { return run; },
       process(A, B, P, n, t0) {
+        if (on) A = A.map((x, k) => on[ins[k]?.[0]] ? x : none0);
         if (!run) { while (q.length && q[0].t < t0) q.shift(); return; }
         S.now = t0; const N = nv * (st + 1), t1 = t0 + n / sr, now = []; for (const [, k] of ins) { if (A[k]?.length > 1) two |= 1 << k; else if (!A[k]?.length) two &= ~(1 << k); } while (q.length && q[0].t < t1) { const e = q.shift(); now.push([Math.max(0, Math.min(n - 1, Math.round((e.t - t0) * sr))), -1, e]); }
         for (const [name, k] of gates) { const src = A[k]; if (!src || !src.length) { if (seen & (1 << k)) { seen &= ~(1 << k); for (let c = 0; c < N; c++) if (chan(c).hi[name]) { chan(c).hi[name] = 0; now.push([0, c, { port: name, on: 0 }]); } } continue; }
@@ -118,7 +120,7 @@ const Parts = (() => {
           }
           a = b;
         }
-        const g = nv > 1 ? 1 / Math.sqrt(nv) : 1;
+        const g = Math.pow(nv, -0.3); // a chord is a little louder than one note, never as loud as it adds up to
         for (let j = 0; j < outs.length; j++) {
           const poly = B[j * 2], [l, r] = B[j * 2 + 1], cv = outs[j][1] === 'cv';
           for (let c = 0; c < N; c++) { const x = poly[c]; let bad = false; for (let i = 0; i < n; i++) if (!(x[i] < 9 && x[i] > -9)) { x[i] = 0; bad = true; } if (bad) chans[c] = undefined; }
@@ -139,7 +141,7 @@ const Parts = (() => {
       const part=(name,def,core)=>{const C=core(L);registerProcessor('part-'+name,class extends AudioWorkletProcessor{
         static get parameterDescriptors(){return def.pars.map(k=>({name:k,defaultValue:0,automationRate:'a-rate'}));}
         constructor(o){super();this.r=runner(def,C,sampleRate,L);this.n=0;this.port.onmessage=e=>{if(e.data.end)this.end=1;else this.r.take(e.data);};}
-        process(a,b,p){if(this.end)return false;this.r.process(a,b,p,b[0][0].length,currentTime);if(++this.n%12===0&&this.r.on())this.port.postMessage(this.r.msg());return true;}});};
+        process(a,b,p){if(this.end)return false;try{this.r.process(a,b,p,b[0][0].length,currentTime);}catch(e){if(!this.bad){this.bad=1;this.port.postMessage({bad:String(e&&e.stack||e)});}}if(++this.n%12===0&&this.r.on())this.port.postMessage(this.r.msg());return true;}});};
       ${Object.entries(KINDS).map(([k, D]) => `part(${JSON.stringify(k)},${JSON.stringify(slim(D))},${D.core});`).join('\n')}`;
     try { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: 'application/javascript' }))); return true; } catch (e) { console.warn('Parts: no worklet here, using a ScriptProcessor', e); return false; }
   })());
@@ -218,7 +220,7 @@ const Parts = (() => {
       if (dead || m.disposed) return;
       if (ok) {
         node = new AudioWorkletNode(ctx, 'part-' + kind, { numberOfInputs: Math.max(1, D.sig.length), numberOfOutputs: D.outs.length * 2, outputChannelCount: D.outs.flatMap(() => [CH, 2]), channelInterpretation: 'discrete' });
-        node.port.onmessage = e => { Object.assign(m.seen, e.data); m.heard?.(e.data); }; node.onprocessorerror = () => console.error(kind + ': the sound engine stopped');
+        node.port.onmessage = e => { if (e.data.bad) return console.error(kind + ' sound engine: ' + e.data.bad); Object.assign(m.seen, e.data); m.heard?.(e.data); }; node.onprocessorerror = () => console.error(kind + ': the sound engine stopped');
         D.sig.forEach(([name], i) => gi[name].connect(node, 0, i)); go.forEach(([sum, poly], j) => { node.connect(poly, j * 2); node.connect(sum, j * 2 + 1); }); arm();
       } else { // one voice, in mono
         const L = kitAt(ctx.sampleRate), nI = Math.max(1, D.sig.length), nO = D.outs.length, mg = ctx.createChannelMerger(nI), split = ctx.createChannelSplitter(nO); fall = Runner(slim(D), D.core(L), ctx.sampleRate, L); fall.P = Object.fromEntries(D.pars.map(k => [k, new Float32Array([real(k, m.params[k].value)])]));
@@ -231,7 +233,7 @@ const Parts = (() => {
     m.tick = () => {
       const on = E.cablesFrom(m.id).length > 0 ? 1 : 0; if (on !== run) { run = on; post({ run: on }); }
       // a plain module that sends left and right makes this part stereo, for as long as the cable stays
-      if (m.seen.two) { m.stereoIn = m.stereoIn || new Set(); for (const [k, i] of m.sigIx) if (m.seen.two & (1 << i)) m.stereoIn.add(k); } if (m.stereoIn?.size) for (const k of m.stereoIn) if (!E.findCable(id, k)) m.stereoIn.delete(k);
+      if (m.seen.two) { m.stereoIn = m.stereoIn || new Set(); for (const [k, i] of m.sigIx) if (m.seen.two & (1 << i)) { const c = E.findCable(id, k); if (c && !partOf(c.from.mod)) m.stereoIn.add(k); } } if (m.stereoIn?.size) for (const k of m.stereoIn) if (!E.findCable(id, k)) m.stereoIn.delete(k);
       const x = shapeOf(m), key = JSON.stringify(x); if (key !== shape) { shape = key; m.nv = x.nv; m.st = x.st; post({ shape: x }); }
       D.tick?.(m);
     };
