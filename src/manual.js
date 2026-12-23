@@ -37,7 +37,17 @@ ${extra}`; };
     Performer: m => `${m.id} (Performer): {"do":"performer","mod":"${m.id}","lane":1-4,"preset":"${Object.keys(LFO.PRESETS).join('|')}"}.`
   };
   HOW.SC808 = HOW.Drums;
-  const how = (ids = E.order) => { const seen = {}, out = []; for (const id of ids) { const m = E.mods[id]; if (!m || !HOW[m.kind]) continue; if (seen[m.kind]) { out.push(`${id} (${m.kind}) is programmed exactly like ${seen[m.kind]}.`); continue; } seen[m.kind] = id; out.push(HOW[m.kind](m)); } return out.join('\n'); };
+  // the workshop's parts: one text on how a voice is patched, then what is special about each kind that is in the rack
+  const VOICE = 'BUILDING AN INSTRUMENT FROM PARTS. An oscillator (VCO, Wavetable, Additive, Operator, StrangeOsc, Undertone) sounds all the time, so it has to go through a VCA that an Envelope opens: seq.NOTE -> vco.NOTE and seq.NOTE -> env.NOTE; vco.OUT -> lp.IN; lp.OUT -> vca.IN; env.ENV -> vca.CV and env.ENV -> lp.CUT (its env knob is how far); then "route" the VCA, never the oscillator. Set "voices" on the oscillator to 4 or more for chords: filter, VCA and envelope follow by themselves and every note keeps its own. A Resonator needs no VCA (NOTE strikes it, or send Noise into its IN). Any OUT may go into any audio or cv input: an oscillator into FM, AM, PWM or SYNC, a second envelope into FOLD or POS, a SEND through other modules and back into RETURN. The "type" knob changes the whole circuit, and its first words are enough as the position ("LADDER 70"). LFO, StepMod and SampleHold go to inputs with "patch" or onto knobs with "mod". ';
+  const OWN = {
+    StepMod: m => `${m.id} (StepMod): {"do":"program","mod":"${m.id}","call":"write","args":["A",[16 heights 0-1]]} draws row A, "B" row B; it runs with the song by itself, one step every "rate".`,
+    FilterBank: m => `${m.id} (FilterBank): the knobs b0 (lowest) to b11 (highest) are the levels of its twelve bands.`, Feedback: m => `${m.id} (Feedback): ${m.id}.SEND through any effects and back into ${m.id}.RETURN puts them inside the loop; amt above 1 grows by itself.`,
+    Vector: m => `${m.id} (Vector): four sounds into A B C D, x and y choose the mix.`, Envelope: m => `${m.id} (Envelope): a and r low for plucks, a around 0.3 s for pads; ENV rises and falls, INV is upside down, PEAK and END are short gates.`
+  };
+  let told = false;
+  const labels = m => { const t = m.info?.(), l = Object.entries(t?.labels || {}).map(([k, v]) => `${k} is ${v}`); return l.length ? ` With type ${t.name.split(' · ')[0]}, ${l.join(', ')}.` : ''; };
+  if (typeof Parts !== 'undefined') for (const k of Object.keys(Parts.KINDS)) HOW[k] = m => { const first = told ? '' : VOICE + '\n'; told = true; return first + (OWN[k]?.(m) || `${m.id} (${k}): ${Parts.KINDS[k].sub}.`) + labels(m); };
+  const how = (ids = E.order) => { told = false; const seen = {}, out = []; for (const id of ids) { const m = E.mods[id]; if (!m || !HOW[m.kind]) continue; if (seen[m.kind]) { out.push(`${id} (${m.kind}) is programmed exactly like ${seen[m.kind]}.`); continue; } seen[m.kind] = id; out.push(HOW[m.kind](m)); } return out.join('\n'); };
 
   const ACTIONS = `{"do":"knob","mod":"id","key":"knob","val":real value inside the range shown, or a switch position by name,"why":"..."}  ("to":0-1 sets the knob's position instead)
 {"do":"patch","from":"id.PORT","to":"id.PORT"}  ev outputs go only into ev inputs; audio and cv connect to each other. An input holds one cable, an output any number.
@@ -45,7 +55,7 @@ ${extra}`; };
 {"do":"route","mod":"id","level":0-1,"send":0-1}  plugs a module's OUT into a free mixer channel (after any effects already on it). Every sound needs this to be heard. send is the mixer's own reverb and echo. Level 0.4-0.75 is normal.
 {"do":"insert","type":"EffectType","id":"newId","into":"id","set":{"knob":0-1 or switch position}}  puts an effect after a module, before wherever it went
 {"do":"mod","from":"id.CVPORT","to":"id.knob","depth":-1..1}  a modulation cable onto any knob or switch. Knobs take cv, audio or ev outputs. An ev output (gate, clock, note) flips a two-position switch while the gate is high, or once per trigger, and moves a stepped knob on by one position per trigger; {"do":"moddepth","mod":"id","key":"knob","depth":0.3}  {"do":"unmod","mod":"id","key":"knob"}
-{"do":"add","type":"ModuleType","id":"newId"}  ids are lower-case letters and digits; 32 modules at most  {"do":"remove","mod":"id"}`;
+{"do":"add","type":"ModuleType","id":"newId"}  ids are lower-case letters and digits; ${E.RACK} modules at most  {"do":"remove","mod":"id"}`;
 
   // ---------- reading an action back ----------
   const letter = v => typeof v === 'number' ? v : /^[A-H]$/i.test(v) ? 'ABCDEFGH'.indexOf(String(v).toUpperCase()) : /^[0-7]$/.test(v) ? +v : -1;
@@ -66,7 +76,7 @@ ${extra}`; };
       case 'patch': { const e = jack(a.from, true) || jack(a.to, false); if (e) return e; const [fm, fp] = a.from.split('.'), [tm, tp] = a.to.split('.'); return E.canConnect({ mod: fm, port: fp }, { mod: tm, port: tp }) ? null : `${a.from} does not fit ${a.to}: events and audio or cv do not mix`; }
       case 'unpatch': return jack(a.to, false);
       case 'route': { const m = M(a.mod); return !m ? no(a.mod) : m.outs[a.port || 'OUT'] ? null : `${a.mod} has no audio output "${a.port || 'OUT'}"`; }
-      case 'add': return !Mods.TYPES[a.type] ? `there is no module type "${a.type}" (${near(a.type || '-', Object.keys(Mods.TYPES)).join(', ') || 'see the list'})` : a.id && !/^[a-z][a-z0-9]*$/.test(a.id) ? `"${a.id}" cannot be an id: lower-case letters and digits only` : a.id && M(a.id) ? `"${a.id}" is already in the rack` : E.order.length >= 32 ? 'the rack is full (32 modules)' : null;
+      case 'add': return !Mods.TYPES[a.type] ? `there is no module type "${a.type}" (${near(a.type || '-', Object.keys(Mods.TYPES)).join(', ') || 'see the list'})` : a.id && !/^[a-z][a-z0-9]*$/.test(a.id) ? `"${a.id}" cannot be an id: lower-case letters and digits only` : a.id && M(a.id) ? `"${a.id}" is already in the rack` : E.order.length >= E.RACK ? `the rack is full (${E.RACK} modules)` : null;
       case 'insert': return !Mods.TYPES[a.type] ? `there is no effect "${a.type}"` : !M(a.into) ? no(a.into) : a.id && M(a.id) ? `"${a.id}" is already in the rack` : !M(a.into).outs[a.port || 'OUT'] ? `${a.into} has no output to put an effect on` : null;
       case 'remove': return !M(a.mod) ? no(a.mod) : ['clock', 'mixer', 'monitor'].includes(a.mod) ? `${a.mod} has to stay` : null;
       case 'mod': { const [id, k] = String(a.to).split('.'), e = jack(a.from, true) || knob(id, k); if (e) return e; return M(id).params[k].modable ? null : `${id}.${k} cannot be modulated`; }

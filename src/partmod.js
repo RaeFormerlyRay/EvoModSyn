@@ -106,7 +106,7 @@
       tempo(m); m.rows = { A: [1, 0.3, 0.6, 0.2, 0.85, 0.4, 0.15, 0.7, 0.95, 0.25, 0.5, 0.35, 0.75, 0.1, 0.6, 0.45], B: [0.2, 0.8, 0.4, 0.9, 0.3, 0.6, 1, 0.1, 0.5, 0.7, 0.25, 0.85, 0.4, 0.65, 0.15, 0.9], C: [5, 1, 2, 0, 5, 3, 0, 1, 5, 2, 4, 0, 5, 1, 7, 2] };
       const push = () => { m.send({ A: m.rows.A.slice(), B: m.rows.B.slice(), C: m.rows.C.slice() }); m.stale = true; }; push();
       m.getData = () => JSON.parse(JSON.stringify(m.rows)); m.setData = d => { for (const k of 'ABC') if (Array.isArray(d?.[k])) m.rows[k] = Array.from({ length: 16 }, (_, i) => { const x = +d[k][i]; return k === 'C' ? Math.max(0, Math.min(7, Math.round(x || 0))) : DSP.clamp(x || 0); }); push(); };
-      m.draw = (row, i, v) => { m.rows[row][i] = v; push(); };
+      m.draw = (row, i, v) => { m.rows[row][i] = v; push(); }; m.write = (row, vals) => m.setData({ [row]: Array.from({ length: 16 }, (_, i) => vals?.[i % vals.length] ?? 0) }); // the performer's way of drawing
     },
     core: L => class {
       constructor(c) { this.sr = c.sr; this.i = 0; this.t = 0; this.y = this.z = 0; this.pv = 0; this.w = 0; this.f = 0; this.ext = 0; this.ago = 1e9; this.per = 0.125; }

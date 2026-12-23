@@ -25,6 +25,7 @@ const Engine = (() => {
     Ly.sleepT = setTimeout(() => { if (Ly.level < 1e-4 && Ly.awake) { Ly.bus.disconnect(); Ly.awake = false; E.fire('layersleep', { L, asleep: true }); } }, ms); };
   ['mods', 'order', 'cables', 'harmony'].forEach(k => Object.defineProperty(E, k, { get: () => E.layers[E.L][k], set: v => { E.layers[E.L][k] = v; } }));
   E.within = (L, fn) => { const o = E.L; E.L = L; try { return fn(); } finally { E.L = o; } };
+  E.RACK = 40; // how many modules the performer may put in one layer: a voice built from parts takes five or six
   E.hasLayer = L => E.layers[L].order.length > 0;
   E.layerName = L => 'Layer ' + 'AB'[L];
   // fade a layer's master bus to `to` over `sec` seconds, starting at audio time `at` (default now)
@@ -93,7 +94,7 @@ const Engine = (() => {
     get choice() { return this.steps ? this.steps[this.value] : null; }
     normOf(choice) {
       if (!this.steps) return null;
-      const i = this.steps.findIndex(s => String(s).toUpperCase() === String(choice).toUpperCase());
+      const c = String(choice).toUpperCase(), all = this.steps.map(s => String(s).toUpperCase()); let i = all.indexOf(c); if (i < 0) i = all.findIndex(s => s.split(' · ')[0] === c); // 'LADDER 70' is enough for 'LADDER 70 · after Moog'
       return i < 0 ? null : i / Math.max(1, this.steps.length - 1);
     }
     display() {

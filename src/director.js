@@ -66,7 +66,7 @@ Reply with one JSON object and nothing else:
  "plan":{"title":"a title for the new piece","bpm":number,"root":"C#","scale":"one of the scales above","swing":0-0.6,"modules":[{"id":"lower-case id","type":"ModuleType","role":"what it does in this piece","why":"why this one"}],"form":[{"name":"section","bars":8,"what":"what happens"}],"sound":"how the whole thing should sound, in a paragraph"},
  "genre":"the nearest of ${Genres.LIST.join(' ')} (used for mixing levels only)",
  "unsure":["what you had to guess, if anything"]}
-clock, mixer and monitor are always there: leave them out of "modules". Give effects and modulators a place in "modules" too. 4 to 14 modules is usual, 28 the most.`;
+clock, mixer and monitor are always there: leave them out of "modules". Give effects and modulators a place in "modules" too. VCO, LowPass, VCA, Envelope and the other single parts can be built into any instrument you can imagine: list the parts of one such instrument next to each other (oscillators first), and use them when the request asks for a sound from scratch or for a synthesizer that is not in the list. 4 to 14 modules is usual, 28 the most.`;
 
   async function read(task, persona) {
     const s = A.claude, lim = await s.limits?.().catch(() => null); D.search = !!lim?.webSearch;
@@ -126,7 +126,10 @@ Sections play in the order you write them. "chords" is optional: modules whose f
   const LINESONLY = 'Reply with one JSON object per line: no other text, no code fence, no comments.';
   // the instruments that make sound, each with whatever plays it; the rest (effects, modulation) is the last call's work
   function parts(b) {
-    const ids = b.plan.modules.filter(m => E.mods[m.id]), src = ids.filter(m => sounds(m.id)), rest = ids.filter(m => !sounds(m.id)), P = src.map(m => ({ ids: [m.id], name: m.role ? `${m.role} on ${E.mods[m.id].name}` : E.mods[m.id].name }));
+    // workshop parts next to each other in the plan are one instrument: the oscillator is written with its filter, amplifier and envelope
+    const ids = b.plan.modules.filter(m => E.mods[m.id]), voices = []; let run = null;
+    for (const m of ids) { const part = !!E.mods[m.id].part; if (part && sounds(m.id) && !run) voices.push(run = []); if (part && run) run.push(m); else if (m.type !== 'StepSeq') run = null; }
+    const inVoice = new Set(voices.flat().map(m => m.id)), src = ids.filter(m => sounds(m.id) && !voices.some(v => v.indexOf(m) > 0)), rest = ids.filter(m => !sounds(m.id) && !inVoice.has(m.id)), P = src.map(m => ({ ids: (voices.find(v => v[0] === m) || [m]).map(x => x.id), name: m.role ? `${m.role} on ${E.mods[m.id].name}` : E.mods[m.id].name }));
     // sequencers go with a voice their role or name mentions, else in turn
     const seq = rest.filter(m => NEEDCLK.has(m.type)); seq.forEach((m, i) => { const w = `${m.id} ${m.role} ${m.why}`.toLowerCase(), k = src.findIndex(x => w.includes(x.id) || w.includes(E.mods[x.id].name.toLowerCase())); if (P.length) P[k >= 0 ? k : i % P.length].ids.push(m.id); });
     while (P.length > 4) { const x = P.pop(), y = P[P.length - 1]; y.ids.push(...x.ids); y.name += `, ${x.name}`; } return P;

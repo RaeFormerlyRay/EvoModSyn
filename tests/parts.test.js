@@ -95,3 +95,30 @@ test('in the rack', { skip: P.skip }, async t => {
     assert.deepStrictEqual(errors, []);
   } finally { await close(); }
 });
+
+const builds = async half => {
+  const { page, errors, close } = await P.open();
+  try {
+    await P.ears(page);
+    const r = await page.evaluate(async half => {
+      UI.flashMsg = () => {}; UI.speed = 0; const ai = AI.parts, out = [], bad = [], used = new Set(), logs = [], log = AI.log; AI.log = (k, t) => { if (k === 'err') logs.push(t); return log.call(AI, k, t); };
+      AI.prof = AI.kit.parseBrief('techno, dark, driving'); await Parts.load(); const known = acts => { for (const a of acts) if (a.do !== 'say' && a.do !== 'bounce') { const e = a.do === 'add' || a.do === 'insert' ? (Mods.TYPES[a.type] ? null : 'type ' + a.type) : null; if (e) bad.push(e); if (Parts.KINDS[a.type]) for (const [k, v] of Object.entries(a.set || {})) { const o = Parts.KINDS[a.type]?.knobs.find(x => x[0] === k); if (k === 'type' ? !Parts.KINDS[a.type].types.some(t => t.name.split(' · ')[0] === v || t.name === v) : !o) bad.push(`${a.type}.${k} ${v}`); } } };
+      const clear = () => { for (const id of Object.keys(E.mods)) if (!['clock', 'mixer', 'monitor'].includes(id)) UI.removeModule(id, true); }, E = Engine;
+      const list = Object.entries(ai.PARTVOICES).flatMap(([name, V]) => V.roles.map(role => [name, role])).filter((_, i) => i % 3 === half);
+      for (const [name, role] of list) for (let k = 0; k < 6; k++) {
+        clear(); if (!E.running) Engine.start(); const acts = ai.buildVoice(name, role); known(acts); if (k) continue; await ai.runAll(acts);
+        let h = await hear(500); for (let i = 0; i < 7 && h.db < -45; i++) h = await hear(500); out.push({ name, role, db: h.db, pk: h.pk, dry: SoundRules.dry(E).length, rules: SoundRules.check(E, id => ai.routed(id)).map(x => x.why) });
+        const play = Object.keys(ai.MOVES).slice(Object.keys(ai.MOVES).indexOf('build analog voice')); for (const n of play) { AI.lastAdd = -1e9; if (!ai.MOVES[n].ok()) continue; const a = ai.MOVES[n].make(); known(a); if (!a.length) bad.push(n + ' did nothing'); if (/^build/.test(n)) continue; used.add(n); await ai.runAll(a); }
+        for (const s of ['chorus', 'break', 'verse']) await ai.runAll(ai.hwShift(s));
+      }
+      return { out, bad, logs, used: [...used], all: Object.keys(ai.MOVES).slice(Object.keys(ai.MOVES).indexOf('build analog voice')).filter(n => !/^build/.test(n)) };
+    }, half);
+    assert.deepStrictEqual(r.bad, []); assert.deepStrictEqual(r.logs, []);
+    for (const x of r.out) { assert.ok(x.db > -50 && x.pk < 0.999, `${x.name} as ${x.role}: ${x.db.toFixed(1)} dB, peak ${x.pk.toFixed(2)}`); assert.deepStrictEqual(x.rules, [], x.name); }
+    if (process.env.SHOW) console.log(r.out.map(x => `${x.name} ${x.role} ${x.db.toFixed(1)} ${x.pk.toFixed(2)} ${x.dry}`).join('\n'));
+    assert.deepStrictEqual(errors, []); return r;
+  } finally { await close(); }
+};
+test('the performer builds voices from the parts and plays them', { skip: P.skip }, async () => { // three racks side by side
+  const r = await Promise.all([0, 1, 2].map(builds)), used = new Set(r.flatMap(x => x.used)); assert.deepStrictEqual(r[0].all.filter(n => !used.has(n)), [], 'moves that never came up');
+});

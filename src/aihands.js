@@ -101,7 +101,7 @@
         case 'add': {
           if (a.id && E.mods[a.id]) break;
           if (!Mods.TYPES[a.type]) { A.log('err', `skipped adding unknown module type "${esc(a.type)}"`); break; }
-          if (E.order.length >= (a.over ? 33 : 32)) { A.log('err', 'the rack is full (32 modules), skipped adding'); break; } // a.over: Bounce may take one slot more, since it frees slots
+          if (E.order.length >= E.RACK + (a.over ? 1 : 0)) { A.log('err', `the rack is full (${E.RACK} modules), skipped adding`); break; } // a.over: Bounce may take one slot more, since it frees slots
           const id = UI.createModule(a.type, { id: a.id, model: a.model, name: a.name, stripe: a.stripe });
           const el = UI.modEls[id]; U_scroll(el);
           await UI.sleep(350 * UI.speed);
@@ -183,7 +183,7 @@
         case 'unmod': { const c = E.findCable(a.mod, '@' + a.key); if (c) { await HU.aiUnpatch(c, `stop modulating ${E.mods[a.mod].params[a.key].label}`); A.log('act', `<b>unmodulate</b> ${esc(E.mods[a.mod].name)} ${esc(E.mods[a.mod].params[a.key].label)}${a.why ? ' · ' + esc(a.why) : ''}`); } break; }
         case 'insert': { // put an effect after a module's output, before wherever that output went
           if (!Mods.TYPES[a.type] || !E.mods[a.into]) { A.log('err', `skipped insert ${esc(a.type)} after ${esc(a.into)}`); break; }
-          if (E.order.length >= 32) { A.log('err', 'the rack is full (32 modules), skipped the effect'); break; }
+          if (E.order.length >= E.RACK) { A.log('err', `the rack is full (${E.RACK} modules), skipped the effect`); break; }
           if (a.ifBare) { // only if this output still goes straight into the mixer (directive 1B: every sound through an effect)
             if (ai.PROC.has(E.mods[a.into].kind)) break;
             const c0 = E.cables.find(c => c.from.mod === a.into && c.from.port === (a.port || 'OUT') && c.to.port[0] !== '@');
@@ -303,7 +303,8 @@
     if (el) setTimeout(() => el.classList.remove('ai'), 1200);
   }
   const FXK = new Set(Object.keys(FX.TYPES)), MODK = new Set(Object.keys(LFO.TYPES)), LOGK = new Set(['Logic', 'Edge', 'Compare', 'Flip', 'Count', 'Timing']);
-  const isFx = id => FXK.has(E.mods[id]?.kind) || ['Strata', 'Treadle', 'Kiln', 'Molt', 'Petri', 'Dusk', 'Smudge'].includes(E.mods[id]?.kind);
+  const PARTFX = ['LowPass', 'HighPass', 'MultiFilter', 'Comb', 'FilterBank', 'VCA', 'Shaper', 'RingMod', 'Dimension', 'Feedback', 'Vector']; // the workshop's parts that a sound goes through
+  const isFx = id => FXK.has(E.mods[id]?.kind) || ['Strata', 'Treadle', 'Kiln', 'Molt', 'Petri', 'Dusk', 'Smudge', ...PARTFX].includes(E.mods[id]?.kind);
   function freeChannel() { for (let i = 1; i <= 8; i++) if (!E.findCable('mixer', 'IN' + i)) return i; return 8; }
   const patIx = v => typeof v === 'number' ? (v >= 0 && v < 8 ? v | 0 : -1) : 'ABCDEFGH'.indexOf(String(v || '').toUpperCase().trim());
   const kindIs = (id, ...k) => k.includes(E.mods[id]?.kind);
