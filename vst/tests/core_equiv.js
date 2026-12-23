@@ -76,18 +76,21 @@ function runNode(node, msgs) {
     chans.forEach(([k, c], j) => js[j].set(outs[k][c] || new Float32Array(Q), frame - F0));
   }
 
-  // C++
-  const ID = 7, ops0 = [['buf', 1, SR, N, [b64(tL), b64(tR)]], ['new', 2, 'bufsrc', {}], ['prop', 2, 'buffer', 1], ['start', 2, F0 / SR, 0, -1]];
-  const opsN = [['new', ID, 'worklet', { config: JSON.stringify(cfg) }], ['con', 2, 0, ID, 0], ['new', 3, 'merger', { numberOfInputs: chans.length }], ['chan', 0, chans.length, 2, 1]];
-  let sp = 10; for (let k = 0; k < nOut; k++) { opsN.push(['new', sp, 'splitter', { numberOfOutputs: outCh[k] || 1 }], ['con', ID, k, sp, 0]); for (let c = 0; c < (outCh[k] || 1); c++) opsN.push(['con', sp, c, 3, chans.findIndex(x => x[0] === k && x[1] === c)]); sp++; }
-  opsN.push(['con', 3, 0, 0, 0]);
-  const batches = [{ at: F0, ops: ops0.concat(opsN) }];
-  for (const m of plan) { const op = m.data != null ? ['msg', ID, m.data] : m.op.map((x, i) => i === 1 ? ID : x); const b = batches[batches.length - 1]; if (b.at === m.at) b.ops.push(op); else batches.push({ at: m.at, ops: [op] }); }
-  const sf = '/tmp/core_equiv.json', of = '/tmp/core_equiv.f32';
-  fs.writeFileSync(sf, JSON.stringify({ sampleRate: SR, frames: N, start: F0, channels: chans.length, batches }));
-  const t0 = Date.now(); let err = ''; try { execFileSync(RENDER, [sf, of], { stdio: ['ignore', 'ignore', 'pipe'] }); } catch (e) { err = String(e.stderr || e).slice(0, 300); }
-  const ms = Date.now() - t0, raw = fs.existsSync(of) ? new Float32Array(fs.readFileSync(of).buffer.slice(0)) : new Float32Array(N * chans.length);
-  const cpp = chans.map((_, j) => { const a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = raw[i * chans.length + j]; return a; });
+  // C++ (the engine mixes at most 32 channels, so a wide node is rendered in several passes of 32)
+  const ID = 7, ops0 = [['buf', 1, SR, N, [b64(tL), b64(tR)]], ['new', 2, 'bufsrc', {}], ['prop', 2, 'buffer', 1], ['start', 2, F0 / SR, 0, -1]], cpp = []; let ms = 0, err = '';
+  for (let g0 = 0; g0 < chans.length; g0 += 32) {
+    const grp = chans.slice(g0, g0 + 32);
+    const opsN = [['new', ID, 'worklet', { config: JSON.stringify(cfg) }], ['con', 2, 0, ID, 0], ['new', 3, 'merger', { numberOfInputs: grp.length }], ['chan', 0, grp.length, 2, 1]];
+    let sp = 10; for (let k = 0; k < nOut; k++) { opsN.push(['new', sp, 'splitter', { numberOfOutputs: outCh[k] || 1 }], ['con', ID, k, sp, 0]); for (let c = 0; c < (outCh[k] || 1); c++) { const j = grp.findIndex(x => x[0] === k && x[1] === c); if (j >= 0) opsN.push(['con', sp, c, 3, j]); } sp++; }
+    opsN.push(['con', 3, 0, 0, 0]);
+    const batches = [{ at: F0, ops: ops0.concat(opsN) }];
+    for (const m of plan) { const op = m.data != null ? ['msg', ID, m.data] : m.op.map((x, i) => i === 1 ? ID : x); const b = batches[batches.length - 1]; if (b.at === m.at) b.ops.push(op); else batches.push({ at: m.at, ops: [op] }); }
+    const sf = '/tmp/core_equiv.json', of = '/tmp/core_equiv.f32';
+    fs.writeFileSync(sf, JSON.stringify({ sampleRate: SR, frames: N, start: F0, channels: grp.length, batches }));
+    const t0 = Date.now(); try { if (fs.existsSync(of)) fs.unlinkSync(of); execFileSync(RENDER, [sf, of], { stdio: ['ignore', 'ignore', 'pipe'] }); } catch (e) { err = String(e.stderr || e).slice(0, 300); }
+    ms += Date.now() - t0; const raw = fs.existsSync(of) ? new Float32Array(fs.readFileSync(of).buffer.slice(0)) : new Float32Array(N * grp.length);
+    grp.forEach((_, j) => { const a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = raw[i * grp.length + j]; cpp.push(a); });
+  }
   return { name, chans, js, cpp, ms, err };
 }
 
