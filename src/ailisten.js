@@ -10,7 +10,8 @@
   const target = { energy: 0.5, bright: 0.5, loud: -14 };
   let prevSpec = null;
   function listen() {
-    const an = E.mods.monitor.analyser, n = an.frequencyBinCount;
+    const an = E.mods.monitor?.analyser; if (!an) return; // the page is still loading
+    const n = an.frequencyBinCount;
     const td = new Float32Array(an.fftSize), fd = new Float32Array(n);
     an.getFloatTimeDomainData(td); an.getFloatFrequencyData(fd);
     let s = 0, pk = 0; for (let i = 0; i < td.length; i++) { s += td[i] * td[i]; pk = Math.max(pk, Math.abs(td[i])); }
