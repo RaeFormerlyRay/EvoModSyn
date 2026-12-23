@@ -283,50 +283,6 @@ const UI = (() => {
       let cur = -1;
       m.ui = { renderGrid: render, cells, labels, pbs, songBtn, cursor: p => { if (cur >= 0) cells.forEach(row => row[cur].classList.remove('cur')); cells.forEach(row => row[p].classList.add('cur')); cur = p; } };
     },
-    // Mix Desk level meters: one bar per channel (post-fader peak, with a falling peak-hold line) and the master
-    // along the bottom. Green to -12 dB, amber to -3 dB, red above. Draws only while the desk is on screen.
-    mixmeters(m, el) {
-      const c = h('canvas', 'scr mixmeters'); el.append(c); let cx = null;
-      const buf = new Float32Array(2048), lv = new Float32Array(9).fill(-100), hold = new Float32Array(9).fill(-100), held = new Float32Array(9);
-      const db = x => x > 1e-5 ? 20 * Math.log10(x) : -100, pos = d => Math.max(0, Math.min(1, (d + 48) / 51)); // -48..+3 dB
-      const peak = an => { const n = Math.min(an.fftSize, buf.length), b = buf.subarray(0, n); an.getFloatTimeDomainData(b); let p = 0; for (let i = 0; i < n; i++) { const a = Math.abs(b[i]); if (a > p) p = a; } return p; };
-      const col = d => d > -3 ? '#ff4b3a' : d > -12 ? '#ffc246' : '#7be07b';
-      const draw = () => {
-        if (!cx) cx = fitCanvas(c, 34);
-        const { g, w, h: H } = cx, now = performance.now(); g.clearRect(0, 0, w, H);
-        const cw = w / 8, mh = H - 7;
-        for (let i = 0; i < 9; i++) {
-          const an = i < 8 ? m.ch[i].an : m.masterAn, d = db(peak(an));
-          lv[i] = Math.max(d, lv[i] - 1.2); // fall about 36 dB a second
-          if (lv[i] >= hold[i] || now - held[i] > 1200) { hold[i] = lv[i]; held[i] = now; }
-        }
-        for (let i = 0; i < 8; i++) {
-          const x = i * cw + cw * 0.3, bw = cw * 0.4, f = pos(lv[i]);
-          g.fillStyle = '#ffffff10'; g.fillRect(x, 0, bw, mh);
-          for (const [lo, hi] of [[-48, -12], [-12, -3], [-3, 3]]) { const a = pos(lo), b = Math.min(f, pos(hi)); if (b > a) { g.fillStyle = col(hi - 0.1); g.fillRect(x, mh - b * mh, bw, (b - a) * mh); } }
-          if (hold[i] > -48) { g.fillStyle = col(hold[i]); g.fillRect(x, mh - pos(hold[i]) * mh - 1, bw, 2); }
-        }
-        const fm = pos(lv[8]); g.fillStyle = '#ffffff10'; g.fillRect(0, H - 4, w, 4); g.fillStyle = col(lv[8]); g.fillRect(0, H - 4, fm * w, 4);
-        if (hold[8] > -48) g.fillRect(pos(hold[8]) * w - 1, H - 5, 2, 5);
-      };
-      c.title = 'Channel levels (post-fader peak, -48 to +3 dB; red above -3 dB). The bar along the bottom is the master.';
-      U.anim(draw);
-    },
-    // Mix Desk: what is on each channel, its mute, solo and group buttons, and which page of knobs is showing
-    mixstrip(m, el) {
-      const L = E.L, g = h('div', 'mixstrip'), cells = [];
-      for (let i = 1; i <= 8; i++) {
-        const c = h('div', 'msc'), nm = h('span', 'msn', '–'), sw = (k, t, name) => { const b = h('button', 'msb ms' + k, t); b.type = 'button'; b.setAttribute('aria-label', `${name} channel ${i}`); b.title = name; const p = m.params[k + i]; b.onclick = () => { const at = Math.round(p.n * (p.steps.length - 1)); p.setNorm(at === p.steps.length - 1 ? 0 : (at + 1) / (p.steps.length - 1)); }; p.listeners.push(() => paint()); return modTarget(b, m, k + i); };
-        const mu = sw('m', 'M', 'Mute'), so = sw('o', 'S', 'Solo'), gr = sw('g', '·', 'Sub-group'); c.append(nm, mu, so, gr); g.append(c); cells.push({ nm, mu, so, gr });
-      }
-      const pg = h('button', 'modb mspage', 'Show EQ'); pg.type = 'button'; let eq = false;
-      const show = on => { eq = on; const box = el.closest('.mod'); box?.classList.toggle('mixeq', eq); pg.textContent = eq ? 'Show levels' : 'Show EQ'; pg.setAttribute('aria-pressed', eq); if (box) U.layout(); };
-      pg.onclick = () => show(!eq); el.append(g); requestAnimationFrame(() => el.closest('.mod')?.querySelector('.sub')?.after(pg));
-      const paint = () => cells.forEach((c, k) => { const i = k + 1, v = m.v('g' + i); c.mu.classList.toggle('on', !!m.v('m' + i)); c.so.classList.toggle('on', !!m.v('o' + i)); c.gr.firstChild.data = v ? 'AB'[v - 1] : '·'; c.gr.classList.toggle('on', !!v); c.mu.setAttribute('aria-pressed', !!m.v('m' + i)); c.so.setAttribute('aria-pressed', !!m.v('o' + i)); });
-      const names = () => { for (let k = 0; k < 8; k++) { const cb = E.layers[L].cables.find(x => x.to.mod === m.id && x.to.port === 'IN' + (k + 1)), s = cb ? E.layers[L].mods[cb.from.mod]?.name || '–' : '–'; if (cells[k].nm.textContent !== s) { cells[k].nm.textContent = s; cells[k].nm.title = s; } } };
-      const later = () => requestAnimationFrame(names); E.on('change', later); E.on('modules', later); later(); paint();
-      m.ui = { ...(m.ui || {}), paint }; m.reveal = key => { if (/^[heb]\d$/.test(key)) show(true); else if (/^[lsp]\d$/.test(key)) show(false); };
-    },
     modelinfo(m, el) {
       const row = h('div', 'row'), lcd = h('div', 'lcd grow'), led = h('span', 'led'); row.append(lcd, led); el.append(row);
       const upd = () => { lcd.textContent = m.MODEL_INFO[m.params.model.choice]; };
@@ -397,15 +353,15 @@ const UI = (() => {
   U.animated = [];
   U.decorate = []; // (module, panel element, layer) => add header buttons and the like (browse.js, rackview.js)
   U.customs = customs; U.fitCanvas = fitCanvas; U.h = h; // other files register panel displays here
-  U.modTarget = modTarget; U.sheet = sheet;
+  U.modTarget = modTarget; U.sheet = sheet; U.fitName = (m, el) => fitName(m, el);
   U.makeKnob = makeKnob; // custom panels that lay out their own knobs (cdj.js)
   let buildingId = null;
   U.anim = f => { f._mod = buildingId; f._layer = E.L; U.animated.push(f); };
-  const FIXED = new Set(['clock', 'mixer', 'monitor']), DENSE = new Set(['Mixer', 'Weave', 'Ricochet', 'Dial', 'Helix', 'Drums', 'Palm', 'Terrain', 'Lattice', 'Cubit', 'Molt']); // panels with no room to spare
+  const FIXED = new Set(['clock', 'mixer', 'monitor']), DENSE = new Set(['Mixer', 'Weave', 'Ricochet', 'Dial', 'Helix', 'Drums', 'Palm', 'Terrain', 'Lattice', 'Cubit', 'Molt', 'Multitrack', 'EchoRoom', 'Rotary', 'Parametric']); // panels with no room to spare
 
   // a faceplate's name is set in its own lettering, as large as the plate has room for
   const pen = document.createElement('canvas').getContext('2d');
-  function fitName(m, el) { const nm = el.querySelector('.mod-h .nm'), f = Panels.font(Panels.key(m)); if (!f) return; const px = +/(\d+)px/.exec(f)[1]; pen.font = f; const w = pen.measureText(nm.textContent).width || 1, room = m.width - 52; nm.style.fontSize = Math.min(px * 1.25, px * room / w).toFixed(1) + 'px'; }
+  function fitName(m, el) { const nm = el.querySelector('.mod-h .nm'), f = el.style.getPropertyValue('--pf') || Panels.font(Panels.key(m)); if (!f) return; const px = +/(\d+)px/.exec(f)[1]; pen.font = f; const w = pen.measureText(nm.textContent).width || 1, room = m.width - 52; nm.style.fontSize = Math.min(px * 1.25, px * room / w).toFixed(1) + 'px'; }
   document.fonts?.ready.then(() => { for (const L of [0, 1]) for (const id in LU[L].modEls) { const m = E.layers[L].mods[id]; if (m) fitName(m, LU[L].modEls[id]); } }).catch(() => {});
   document.fonts?.addEventListener?.('loadingdone', () => { for (const L of [0, 1]) for (const id in LU[L].modEls) { const m = E.layers[L].mods[id]; if (m) fitName(m, LU[L].modEls[id]); } });
   // ---------- build rack ----------

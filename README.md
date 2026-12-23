@@ -484,3 +484,29 @@ Forty forms and 24 grooves are drawn per song. The one that is played fits the g
 - The follower listens to the sound, or to the **EXT** sidechain. **Sweep** pushes the cutoff up or down on each hit. **GATE** mode opens fully above the line and also gates the sound, so the drums can chop a pad.
 - The LFO can run in sync with the tempo and go to the filter, the level or both. **Stereo INVERT** turns the right side's LFO upside down, so a mono sound sweeps across the speakers.
 - The AI uses Molt three ways (a slow stereo sweep, a part that breathes with the drums, or a part chopped by them). It can also let Molt's follower move a knob on another part.
+
+## Studio gear and a bigger mixer (23 December 2026)
+
+Thirteen modules after the equipment of recording studios, most of it from the seventies. Each one is a family: the drop-down at the top (**Type**) swaps the circuit, the knob names, the faceplate and the display. Type is also a cable input, so a trigger steps through the designs. The sound of each design is written from scratch from published circuits, manuals and papers; the names on the panels are our own and no maker is involved.
+
+| Module | Designs | The unusual part |
+| --- | --- | --- |
+| **Leveler** | Opto cell 2A, FET limiter 76, Vari-mu 670, Diode bridge 54, Glue bus G, Over-easy 160, All buttons in | **HIT** pushes the gain down like a ghost kick; the gain reduction comes out as a voltage |
+| **ProgramEQ** | Valve program EQ 1A, Valve midrange EQ 5, Class A 73, American 550, E channel 4K, Olympic 69, Wide shelves B | **Slide all** moves the whole curve; **Touch** makes it follow the level |
+| **Preamp** | Broadcast valve 72, Beat group valve 47, Class A 73, American 312, Tape machine valve 351, Germanium 69, Field recorder | The bias moves at audio rate; **Starve** lowers the supply voltage |
+| **Transient** | Transient designer, Noise gate 201, Keyed expander, De-esser 902, Breather, Side-chain trance gate | Listens to any band of any other sound |
+| **Multitrack** | Swiss two-inch 800, American valve 351, Mastering half-inch 102, Disco sixteen-track, Four-track cassette, Wire recorder 48 | A thumb on the reel, print-through, and a tape stop on a gate |
+| **EchoRoom** | Steel plate 140, Studio spring, Surf tank, Gold foil 240, Tiled chamber, Electronic 250 | Change the tension of the metal while it rings, or **STRIKE** it |
+| **EchoMachine** | Space tape 201, Magnetic drum, Sliding head 3, Copy cat, Oil can, Bucket brigade | Every playback head has its own switch, gate and output |
+| **Rotary** | Walnut cabinet 122, Big cabinet 147, Guitar drum 16, Lamp vibe, Siren twins, Fairground | Rotors with weight: **PUSH** kicks them, a brake stops them |
+| **ValveAmp** | Tweed 59, Blackface twin, Plexi hundred, Top boost thirty, Fridge bass 300, Solid state 120, Kitchen radio | **Howl** is feedback you can tune and play from **NOTE** |
+| **Exciter** | Aural exciter, Time aligner 882, Vitaliser, Noise reduction trick, Air lifter, Underworld | Only what it adds can follow another sound |
+| **Harmonizer** | Splicer 910, Deglitcher 949, Studio pair 1580, Crystals, Micro pitch, Tape octaver | Plays from **NOTE**, and every splice fires a trigger |
+| **Parametric** | Clean digital, Proportional, Valve bands, Ringing, Swarm | Eight bands you drag on the screen. Each can react to level, all of them can follow notes, stretch, mirror and spin, and two curves morph |
+| **MeterBridge** | Twin needles, Broadcast programme, Magic eye, Stereo scope, Loudness nixies, Plasma analyser | Loudness, bass and treble come out as voltages; **Ride** is a hand on the fader |
+
+**The Mix Desk** keeps every knob it had, and adds four pages per channel: three-band EQ with a movable middle, low cut, **Squeeze** (a one-knob compressor), trim and an aux send. **AUX** goes out to an effect of your own and comes back into **RET**. On the mix itself: **Glue** (a bus compressor, which a kick in **KEY** can duck), **Colour**, **Tilt** and **Width**. The console is one of six, with its own EQ curves and saturation. **Keep A** and **Keep B** store two mixes, and **Scene** fades between them, by hand or by automation.
+
+- The performer adds all of this, uses the aux bus as a studio would, stops the tape, winds up the rotary speaker for choruses, starves valves and throws single moments into the echo (`src/aistudio.js`). Its mix engineer now uses the low cuts, and dips the chords where the lead sits.
+- `src/studio.js` holds what the modules share: valves solved from the triode equations, tape hysteresis, transformers and oversampling. The cores also run without a browser, so `tests/studio.test.js` measures their curves, pitch and loudness.
+- `python3 build.py` puts the first faceplate of each module in the page. The other 72 go to `dist/assets/panels` and load when a design is picked: publish them next to the page.
