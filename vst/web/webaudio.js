@@ -22,8 +22,10 @@
 
   // float arrays travel as base64 of little-endian float32
   const b64 = arr => { const f = arr instanceof Float32Array ? arr : Float32Array.from(arr), u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let s = ''; const C = 0x8000; for (let i = 0; i < u.length; i += C) s += String.fromCharCode.apply(null, u.subarray(i, i + C)); return btoa(s); };
-  const plain = (k, v) => ArrayBuffer.isView(v) ? Array.from(v) : v instanceof ArrayBuffer ? Array.from(new Float32Array(v)) : v instanceof Map ? Object.fromEntries(v) : v instanceof Set ? Array.from(v) : v;
+  const plain = (k, v) => v instanceof Float32Array ? { __f32: b64(v) } : ArrayBuffer.isView(v) ? Array.from(v) : v instanceof ArrayBuffer ? Array.from(new Float32Array(v)) : v instanceof Map ? Object.fromEntries(v) : v instanceof Set ? Array.from(v) : v;
   const json = v => JSON.stringify(v, plain);
+  const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Float32Array(u.buffer); };
+  const unplain = (k, v) => v && typeof v === 'object' && typeof v.__f32 === 'string' ? unb64(v.__f32) : v;
 
   // ---------------------------------------------------------------- events
   class Emitter {
@@ -237,12 +239,8 @@
     const ch = []; for (let c = 0; c < b.numberOfChannels; c++) ch.push(b64(b.getChannelData(c)));
     send(['buf', rec.id, b.sampleRate, b.length, ch]); return rec.id;
   }
-  class AudioBuffer {
-    constructor(o) { const n = o.numberOfChannels || 1; this.length = o.length | 0; this.sampleRate = o.sampleRate; this.numberOfChannels = n; this.duration = this.length / this.sampleRate; this.__d = Array.from({ length: n }, () => new Float32Array(this.length)); }
-    getChannelData(c) { return this.__d[c]; }
-    copyFromChannel(dst, c, start = 0) { dst.set(this.__d[c].subarray(start, start + dst.length)); }
-    copyToChannel(src, c, start = 0) { this.__d[c].set(src.subarray(0, this.length - start), start); }
-  }
+  // buffers are the browser's own (they also go into its OfflineAudioContext); the engine gets a copy when one is used
+  const AudioBuffer = window.AudioBuffer;
   let nextWave = 1;
   class PeriodicWave { constructor(ctx, o = {}) { this.__id = nextWave++; const re = Float32Array.from(o.real || [0, 0]), im = Float32Array.from(o.imag || new Float32Array(re.length)); send(['wave', this.__id, b64(re), b64(im), o.disableNormalization ? 0 : 1]); } }
 
@@ -278,7 +276,7 @@
     createScriptProcessor(size, nin, nout) { return new ScriptProcessorNode(this, size, nin, nout); }
     createMediaStreamSource(stream) { return new MediaStreamAudioSourceNode(this, { mediaStream: stream }); }
     createMediaStreamDestination() { const g = new GainNode(this); g.stream = { getTracks: () => [], getAudioTracks: () => [] }; return g; }
-    createBuffer(n, len, sr) { return new AudioBuffer({ numberOfChannels: n, length: len, sampleRate: sr }); }
+    createBuffer(n, len, sr) { return new AudioBuffer({ numberOfChannels: n, length: len, sampleRate: sr }); }  // the browser's own class
     createPeriodicWave(re, im, o = {}) { return new PeriodicWave(this, { real: re, imag: im, disableNormalization: o.disableNormalization }); }
     // decoding is done by the browser's own offline context, at the engine's rate
     decodeAudioData(data, ok, bad) {
@@ -294,7 +292,7 @@
     for (const n of list) {
       const r = live.get(n.node), node = r instanceof WeakRef ? r.deref() : r; if (!node) continue;
       if (n.kind === 'ended') { live.delete(n.node); node.dispatchEvent({ type: 'ended', target: node }); }
-      else if (n.kind === 'msg' && node.port && !node.port.__closed) { let d; try { d = JSON.parse(n.json); } catch (e) { d = n.json; } node.port.dispatchEvent({ type: 'message', data: d, target: node.port }); }
+      else if (n.kind === 'msg' && node.port && !node.port.__closed) { let d; try { d = JSON.parse(n.json, unplain); } catch (e) { d = n.json; } node.port.dispatchEvent({ type: 'message', data: d, target: node.port }); }
       else if (n.kind === 'done') live.delete(n.node);
     }
   };

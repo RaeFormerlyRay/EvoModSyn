@@ -298,6 +298,8 @@ struct MediaNode : Node {
   }
 };
 
+void attachProcessor(WorkletProc* p);
+
 // ---------------------------------------------------------------- AudioWorkletNode: runs a processor ported to C++
 struct WorkletNode : Node {
   std::unique_ptr<WorkletProc> proc; std::vector<int> outCh; bool alive = true; std::vector<Param*> plist; std::string name;
@@ -313,11 +315,14 @@ struct WorkletNode : Node {
     }
     for (auto& kv : j["parameterData"].o) if (auto* q = param(kv.first)) { q->intrinsic = kv.second.num(); q->last = q->intrinsic; }
     std::string opts = "{}"; if (j.has("processorOptionsJson")) opts = j["processorOptionsJson"].s;
-    if (auto f = findProcessor(name)) { proc.reset(f(opts, cx->sampleRate)); if (proc) { proc->cx = cx; proc->node = this; } }
+    if (auto f = findProcessor(name)) { proc.reset(f(opts, cx->sampleRate)); if (proc) { proc->cx = cx; proc->node = this; attachProcessor(proc.get()); } }
   }
   bool producesWithoutInput() const override { return true; }
   bool finished() const override { return !alive; }
-  void message(const std::string& json) override { if (proc) proc->message(json); }
+  void message(const std::string& json) override {
+    if (json.find("\"end\":1") != std::string::npos && json.size() < 16) { alive = false; return; }  // E.endNode: the module has gone
+    if (proc) proc->message(json);
+  }
   void process(int n) override {
     for (int k = 0; k < numOut; k++) {
       int ch = k < (int)outCh.size() ? outCh[k] : (numIn == 1 && numOut == 1 ? std::max(1, in[0].ch) : 1);

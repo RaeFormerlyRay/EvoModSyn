@@ -62,6 +62,10 @@ inline std::string jsonStr(const std::string& s) {
   std::string o = "\""; for (char c : s) { if (c == '"' || c == '\\') { o += '\\'; o += c; } else if (c == '\n') o += "\\n"; else if ((unsigned char)c < 32) { char b[8]; snprintf(b, 8, "\\u%04x", c); o += b; } else o += c; } return o + "\"";
 }
 
+inline std::vector<float> b64floats(const std::string& s);
+// a float array from the page: a plain array, or {__f32: base64} for a Float32Array
+inline std::vector<float> floatsOf(const J& j) { if (j.t == J::Obj) return b64floats(j["__f32"].s); std::vector<float> v; v.reserve(j.a.size()); for (auto& x : j.a) v.push_back((float)x.num()); return v; }
+
 // little-endian float32 array as base64
 inline std::vector<float> b64floats(const std::string& s) {
   static int T[256]; static bool init = false;
