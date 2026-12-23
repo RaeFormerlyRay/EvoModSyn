@@ -366,7 +366,7 @@ const UI = (() => {
   document.fonts?.addEventListener?.('loadingdone', () => { for (const L of [0, 1]) for (const id in LU[L].modEls) { const m = E.layers[L].mods[id]; if (m) fitName(m, LU[L].modEls[id]); } });
   // ---------- build rack ----------
   function renderModule(m, isNew) {
-    const id = m.id; buildingId = id;
+    const id = m.id; buildingId = id; E._heard = m._heard = [];
     const el = h('div', 'mod' + (isNew ? ' mod-new' : '')); el.style.width = m.width + 'px'; el.style.setProperty('--stripe', m.stripe); el.dataset.mod = id; el.dataset.layer = E.L;
     const pk = Panels.key(m); if (pk) { Panels.dress(el, pk); el.classList.add('worn'); if (Panels.light(pk)) el.classList.add('light'); }
     if (DENSE.has(m.kind) || m.part) el.classList.add('dense');
@@ -392,7 +392,7 @@ const UI = (() => {
     for (const f of U.decorate) f(m, el, E.L);
     // the header's buttons wait in one group that shows when you point at the module; the Module panel has them all the time
     { const hd = el.querySelector('.mod-h'), t = h('span', 'mtools'); t.append(...hd.querySelectorAll('button')); hd.append(t); fitName(m, el); }
-    buildingId = null;
+    buildingId = E._heard = null;
     if (isNew) setTimeout(() => el.classList.remove('mod-new'), 2200);
     return el;
   }

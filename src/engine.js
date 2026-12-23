@@ -38,17 +38,23 @@ const Engine = (() => {
     if (to <= 1e-4) sleepLater(L, (t - now + Math.max(0.01, sec)) * 1000 + 1500);
     E.fire('layerfade', { L, to, sec, at: t });
   };
-  // Record every source node a module starts while it is being built, so the module can be removed cleanly later
+  // Record every node a module makes while it is being built, so the module can be removed cleanly later. The browser keeps
+  // computing whatever still hangs together (a display's analyser, a delay that feeds itself), so all of it is unplugged.
+  // Nodes that belong to a cable are made with E._collect off.
   E._collect = null;
-  ['createOscillator', 'createConstantSource', 'createBufferSource'].forEach(name => {
-    const orig = ctx[name].bind(ctx);
-    ctx[name] = (...a) => { const n = orig(...a); if (E._collect) E._collect.push(n); return n; };
-  });
+  for (const name of ['Oscillator', 'ConstantSource', 'BufferSource', 'Analyser', 'BiquadFilter', 'ChannelMerger', 'ChannelSplitter', 'Convolver', 'Delay', 'DynamicsCompressor', 'Gain', 'IIRFilter', 'Panner', 'ScriptProcessor', 'StereoPanner', 'WaveShaper']) {
+    const key = 'create' + name, orig = ctx[key]?.bind(ctx), source = /Oscillator|Source/.test(name); if (!orig) continue;
+    ctx[key] = (...a) => { const n = orig(...a), c = E._collect; if (c) { c.nodes?.push(n); if (source) c.push(n); } return n; };
+  }
+  // Let go of an AudioWorkletNode for good. Its processor has to stop on { end: 1 }; without that, and with an open message
+  // port, the browser keeps the node and everything it points to until the page is closed
+  E.endNode = node => { if (!node) return; try { node.disconnect(); } catch (e) { /* not connected */ } node.onprocessorerror = null; node.port.onmessage = null; node.port.postMessage({ end: 1 }); setTimeout(() => node.port.close(), 500); };
   E.noise = DSP.noiseBuffer(ctx, 2);
   E.lfsr = DSP.lfsrBuffer(ctx, false);
   E.lfsrShort = DSP.lfsrBuffer(ctx, true);
 
-  E.on = (ev, fn) => (E.listeners[ev] = E.listeners[ev] || []).push(fn);
+  E.on = (ev, fn) => { (E.listeners[ev] = E.listeners[ev] || []).push(fn); (E._heard || E._collect?.heard)?.push([ev, fn]); }; // a module's listeners, and its panel's (E._heard, ui.js), leave with it
+  E.off = (ev, fn) => { E.listeners[ev] = (E.listeners[ev] || []).filter(f => f !== fn); };
   E.fire = (ev, d) => (E.listeners[ev] || []).forEach(f => f(d));
   // Run fn when the audio clock reaches time t (for playheads, LEDs)
   E.at = (t, fn) => E.uiq.push({ t, fn });
@@ -153,7 +159,7 @@ const Engine = (() => {
   E.Module = Module;
 
   // Build a module and remember the sources it started
-  E.build = (fn) => { E._collect = []; let m; try { m = fn(); } finally { m && (m._srcs = E._collect); E._collect = null; } return m; };
+  E.build = (fn) => { E._collect = Object.assign([], { nodes: [], heard: [] }); let m; try { m = fn(); } finally { m && (m._srcs = E._collect); E._collect = null; } return m; };
   E.newId = (prefix, reserved) => { for (let i = 2; ; i++) { const id = prefix + i; if (!E.mods[id] && !(reserved && reserved.has(id))) return id; } };
   E.remove = (id) => {
     const m = E.mods[id]; if (!m) return false;
@@ -162,9 +168,12 @@ const Engine = (() => {
     if (m.lfo) { try { m.lfo.stop(); } catch (e) { /* stopped */ } }
     if (m.dispose) { try { m.dispose(); } catch (e) { /* gone */ } } // e.g. Duet lets go of the audio interface
     for (const o of Object.values(m.outs)) if (o.node) { try { o.node.disconnect(); } catch (e) { /* none */ } }
+    for (const n of m._srcs?.nodes || []) { try { n.disconnect(); } catch (e) { /* none */ } }
     m.disposed = true; m.ui = null;
     delete E.mods[id]; E.order = E.order.filter(x => x !== id);
     E.fire('modules', { type: 'remove', id });
+    for (const [ev, f] of [...(m._srcs?.heard || []), ...(m._heard || [])]) E.off(ev, f);
+    m._srcs = m._heard = null;
     return true;
   };
   E.add = (mod) => {

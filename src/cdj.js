@@ -113,7 +113,7 @@ const CDJ = (() => {
     const ab = await file.arrayBuffer(), buf = await ctx.decodeAudioData(ab);
     return addBuffer(buf, (file.name || 'track').replace(/\.[a-z0-9]+$/i, ''), { user: true });
   }
-  const libL = []; const fireLib = () => libL.forEach(f => { try { f(); } catch (e) { /* gone */ } });
+  const libL = []; const fireLib = () => { for (let i = libL.length; i--;) if (libL[i]._mod?.disposed) libL.splice(i, 1); return libL.forEach(f => { try { f(); } catch (e) { /* gone */ } }); };
   const revBuf = t => { if (!t.rbuf) { const b = ctx.createBuffer(t.buf.numberOfChannels, t.buf.length, t.buf.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); d.set(t.buf.getChannelData(c)); d.reverse(); } t.rbuf = b; } return t.rbuf; };
   // the shared reverb tail: short, dark and smooth
   let IR = null;
@@ -123,8 +123,9 @@ const CDJ = (() => {
   // the grid). Where a worklet cannot load, a ScriptProcessor stands in, patched in only while the knobs are turned down.
   const CRUSH_SRC = `class PMCrush extends AudioWorkletProcessor {
     static get parameterDescriptors() { return [{ name: 'step', defaultValue: 1, minValue: 1, maxValue: 512, automationRate: 'k-rate' }, { name: 'bits', defaultValue: 16, minValue: 1, maxValue: 16, automationRate: 'k-rate' }]; }
-    constructor() { super(); this.ph = 0; this.h = [0, 0]; }
+    constructor() { super(); this.ph = 0; this.h = [0, 0]; this.port.onmessage = e => { if (e.data.end) this.end = true; }; }
     process(ins, outs, p) {
+      if (this.end) return false;
       const i = ins[0], o = outs[0], st = p.step[0], b = p.bits[0], q = b >= 15.95 ? 0 : Math.pow(2, b - 1); let ph0 = this.ph, ph = ph0;
       for (let c = 0; c < o.length; c++) { const x = i[c] || i[0], y = o[c]; if (!x) { y.fill(0); continue; } let h = this.h[c] || 0; ph = ph0;
         for (let n = 0; n < y.length; n++) { ph += 1; if (ph >= st) { ph -= st; h = q ? Math.round(x[n] * q) / q : x[n]; } y[n] = h; } this.h[c] = h; }
@@ -146,7 +147,7 @@ const CDJ = (() => {
         else if (!engaged() && sp) { inp.disconnect(); sp.disconnect(); sp.onaudioprocess = null; sp = null; inp.connect(out); }
       }
     };
-    const c = { inp, out, set(st, b) { step = st; bits = b; wire(); }, wire }; crushers.push(c); return c;
+    const c = { inp, out, set(st, b) { step = st; bits = b; wire(); }, wire, end() { E.endNode(node); node = null; crushers.splice(crushers.indexOf(c), 1); } }; crushers.push(c); return c;
   }
   let RAMP = null, WIN = null, SQR = null;
   const shapeBufs = () => {
@@ -484,7 +485,7 @@ const CDJ = (() => {
       }
     };
     // stop the decks' own sources when the module leaves the rack (they were started after it was built)
-    E.on('modules', ev => { if (ev.type === 'remove' && ev.id === m.id && m.disposed && !m._gone) { m._gone = true; D.forEach(d => { kill(d); d.fx?.stop(); d.playing = false; }); } });
+    E.on('modules', ev => { if (ev.type === 'remove' && ev.id === m.id && m.disposed && !m._gone) { m._gone = true; D.forEach(d => { kill(d); d.fx?.stop(); d.cr.end(); d.playing = false; }); } });
     // Layer copies take the same tracks and settings
     m.getData = () => ({ decks: D.map(d => ({ id: d.track?.id ?? null, pos: d.a.pos, sync: d.sync, keylock: d.keylock, quant: d.quant })) });
     m.setData = x => (x?.decks || []).forEach((s, i) => { const d = D[i], tr = lib.find(k => k.id === s.id); Object.assign(d, { sync: !!s.sync, keylock: s.keylock !== false, quant: s.quant !== false }); if (tr) { m.load(d, tr); d.a.pos = s.pos ?? d.a.pos; } });
@@ -519,7 +520,7 @@ const CDJ = (() => {
       [r1, r2, r3].forEach(r => { r.style.cssText = 'display:flex;gap:2px'; });
       const sel = h('select', 'cdjsel'); sel.title = 'Load a track from the library'; sel.style.cssText = 'flex:1.6;min-width:0;font:9px var(--f-mono);background:#121418;color:var(--ink);border:1px solid #2c3038;border-radius:2px';
       const fillSel = () => { sel.innerHTML = `<option value="">${lib.length ? '— library —' : '— no tracks —'}</option>` + lib.map(t => `<option value="${t.id}"${d.track === t ? ' selected' : ''}>${t.name.replace(/</g, '&lt;')} · ${t.bpm} · ${camelot(t.pc, t.minor)}</option>`).join(''); };
-      fillSel(); libL.push(fillSel); sel.onchange = () => { const t = lib.find(x => x.id === +sel.value); if (t) inL(() => m.load(d, t)); };
+      fillSel(); libL.push(fillSel); fillSel._mod = m; sel.onchange = () => { const t = lib.find(x => x.id === +sel.value); if (t) inL(() => m.load(d, t)); };
       B.load = sel;
       const ld = mk('file', 'LOAD', 'Load audio files from your computer into this deck (the rest go to the library)'); ld.onclick = () => { fileDeck = d.i; fileIn.click(); };
       const play = mk('play', '▶ ❚❚', 'Play / pause'), cue = mk('cue', 'CUE', 'Paused: set the cue here (hold to preview from it). Playing: back to the cue and pause');

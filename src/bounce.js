@@ -44,8 +44,9 @@ const Bounce = (() => {
   }`;
   const WORKLET = CORE + `
   class BounceProc extends AudioWorkletProcessor {
-    constructor() { super(); this.b = makeBounce(sampleRate); this.n = 0; this.port.onmessage = e => this.b.cmd(e.data); }
+    constructor() { super(); this.b = makeBounce(sampleRate); this.n = 0; this.port.onmessage = e => { if (e.data.end) this.end = true; else this.b.cmd(e.data); }; }
     process(ins, outs) {
+      if (this.end) return false;
       const o = outs[0], n = o[0].length; this.b.process(ins[0] || [], o, n, currentFrame);
       for (const m of this.b.take()) this.port.postMessage(m);
       if (++this.n % 16 === 0) this.port.postMessage({ pos: [0, 1, 2, 3].map(k => this.b.pos(k, currentFrame)) });
@@ -104,7 +105,7 @@ const Bounce = (() => {
     m.p('level', { label: 'Level', def: 0.8, fmt: pct, apply: v => out.gain.setTargetAtTime(v, now(), 0.03) });
     for (let k = 1; k <= 4; k++) m.inAudio('IN' + k, ins[k - 1], 'track ' + k + ' input');
     m.outAudio('OUT', out, 'the four tracks, mixed, with tape colour');
-    m.kill = () => { if (m.dead) return; m.dead = true; try { [0, 1, 2, 3].forEach(k => post({ cmd: 'clear', track: k })); node?.disconnect(); if (sp) { sp.onaudioprocess = null; sp.disconnect(); } } catch (e) { /* gone */ } };
+    m.kill = () => { if (m.dead) return; m.dead = true; try { [0, 1, 2, 3].forEach(k => post({ cmd: 'clear', track: k })); E.endNode(node); if (sp) { sp.onaudioprocess = null; sp.disconnect(); } } catch (e) { /* gone */ } };
     live.add(m);
     m.layout = [{ custom: 'bounce' }, { k: ['bars', 't1', 't2', 't3', 't4', 'tape', 'r1', 'r2', 'r3', 'r4', 'level'], cls: 'kgrid six' }];
     return m;

@@ -41,7 +41,7 @@ const Desk = (() => {
   function slot(from, to, bus, key, onGr) {
     let node = null, on = false, vals = {}; from.connect(to);
     const put = ok => { if (!on || node) return; if (ok) { node = new AudioWorkletNode(ctx, 'pm-strip', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { bus } }); node.port.onmessage = e => onGr(e.data); node.port.postMessage(vals); if (key) key.connect(node, 0, 1); } else { node = ctx.createDynamicsCompressor(); node.set = v => { const k = bus ? v.glue : v.k; node.threshold.value = -8 - 24 * (k || 0); node.ratio.value = 3; }; node.set(vals); } from.connect(node, 0, 0); node.connect(to); from.disconnect(to); };
-    return { set(v, need) { vals = { ...vals, ...v }; if (node) node.port ? node.port.postMessage(v) : node.set(vals); if (need && !on) { on = true; load().then(put); } else if (!need && on) { on = false; if (node) { from.connect(to); from.disconnect(node); node.disconnect(); if (key) try { key.disconnect(node); } catch (e) { /* was not connected */ } node.port?.postMessage({ end: 1 }); node = null; onGr(0); } } }, get on() { return on; } };
+    return { set(v, need) { vals = { ...vals, ...v }; if (node) node.port ? node.port.postMessage(v) : node.set(vals); if (need && !on) { on = true; load().then(put); } else if (!need && on) { on = false; if (node) { from.connect(to); from.disconnect(node); if (key) try { key.disconnect(node); } catch (e) { /* was not connected */ } if (node.port) E.endNode(node); else node.disconnect(); node = null; onGr(0); } } }, get on() { return on; } };
   }
 
   const CH = ['l', 'p', 's', 'h', 'e', 'b', 'f', 'c', 'k', 't', 'x', 'm', 'g'], BUS = ['dfb', 'dly', 'verb', 'ga', 'gb', 'ret', 'glue', 'drive', 'tilt', 'wide'];

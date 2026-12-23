@@ -229,7 +229,7 @@ const Parts = (() => {
       }
       const w = wait; wait = []; w.forEach(post);
     });
-    m.dispose = () => { if (dead) return; if (node) { node.port.postMessage({ end: 1 }); node.disconnect(); } if (sp) { sp.onaudioprocess = null; sp.disconnect(); } for (const [a, b] of go) { a.disconnect(); b.disconnect(); } Object.values(gi).forEach(g => g.disconnect()); dead = true; wait = []; };
+    m.dispose = () => { if (dead) return; E.endNode(node); if (sp) { sp.onaudioprocess = null; sp.disconnect(); } for (const [a, b] of go) { a.disconnect(); b.disconnect(); } Object.values(gi).forEach(g => g.disconnect()); dead = true; wait = []; };
     m.tick = () => {
       const on = E.cablesFrom(m.id).length > 0 ? 1 : 0; if (on !== run) { run = on; post({ run: on }); }
       // a plain module that sends left and right makes this part stereo, for as long as the cable stays
