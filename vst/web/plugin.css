@@ -1,0 +1,4 @@
+/* plugin.css: the browser version's interface without the AI performer (Rae's ask for the plugin), and with the
+   rack powered from the start (a plugin has no "press to allow sound" step). */
+#dockL, .tile.go, .tile.screen, #aihand, #handcam, #powerhint, .dp[data-panel="ask"], .dp[data-panel="next"] { display: none !important; }
+.desk { grid-template-columns: minmax(0, 1fr) auto !important; }
