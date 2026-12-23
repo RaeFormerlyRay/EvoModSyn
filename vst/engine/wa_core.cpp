@@ -72,11 +72,20 @@ struct Seg {  // evaluates the automation over time, moving forward
 
 double Param::valueAt(double t) const { Seg s(ev, intrinsic); return s.at(t); }
 
-// recompute the cached start value of every Target event
+// recompute the cached start value of every Target event: the value the events before it reach at its time. Every
+// earlier event starts at or before it (they are sorted) and nothing follows them, so that is the last one's value
+// (what Seg::at gives over those events alone, without copying them), in one pass.
 static void refresh(Param& p) {
   for (size_t i = 0; i < p.ev.size(); i++) if (p.ev[i].type == ParamEvent::Target) {
-    std::vector<ParamEvent> head(p.ev.begin(), p.ev.begin() + i);
-    Seg s(head, p.intrinsic); p.ev[i].dur = s.at(p.ev[i].time);
+    const double t = p.ev[i].time; double v;
+    if (!i) v = p.intrinsic;
+    else { const auto& e = p.ev[i - 1];
+      switch (e.type) {
+        case ParamEvent::Target: v = e.tc > 0 ? e.value + (e.dur - e.value) * std::exp(-(t - e.time) / e.tc) : e.value; break;
+        case ParamEvent::Curve: v = curveV(e, t); break;
+        default: v = e.value;
+      } }
+    p.ev[i].dur = v;
   }
 }
 
