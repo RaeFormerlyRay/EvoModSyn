@@ -39,6 +39,8 @@ class Param {
     if (this.tg) { const g = this.tg; this.v = g.tc > 0 ? g.to + (g.v0 - g.to) * Math.exp(-(t - g.t) / g.tc) : g.to; this.lt = t; this.lv = this.v; }
     return this.clamp();
   }
+  // as in Chromium (and the engine): an event first seen after its time moves to the start of that block
+  block(t0, t1) { for (let j = this.i; j < this.ev.length; j++) { const e = this.ev[j]; if (!e.seen && e.t < t0) e.t = t0; if (e.t < t1) e.seen = true; } }
   clamp() { return this.v < this.min ? this.min : this.v > this.max ? this.max : this.v; }
 }
 
@@ -68,7 +70,7 @@ function runNode(node, msgs) {
     G.__setT(frame / SR, frame);
     const ins = []; for (let k = 0; k < (cfg.numberOfInputs ?? 1); k++) ins.push(k === 0 ? [tL.slice(frame - F0, frame - F0 + Q), tR.slice(frame - F0, frame - F0 + Q)] : []);
     const outs = []; for (let k = 0; k < nOut; k++) outs.push(Array.from({ length: outCh[k] || 1 }, () => new Float32Array(Q)));
-    const pv = {}; for (const d of descs) { const a = new Float32Array(Q), p = params[d.name]; for (let i = 0; i < Q; i++) a[i] = p.at((frame + i) / SR); pv[d.name] = a; }
+    const pv = {}; for (const d of descs) { const a = new Float32Array(Q), p = params[d.name]; p.block(frame / SR, (frame + Q) / SR); for (let i = 0; i < Q; i++) a[i] = p.at((frame + i) / SR); pv[d.name] = a; }
     if (alive && proc.process(ins, outs, pv) === false) alive = false;
     if (process.env.DBG && frame === F0) console.log("dbg", F0, total, tL[F0], ins[0][0] && ins[0][0].slice(0, 3), outs[0][0].slice(0, 3));
     chans.forEach(([k, c], j) => js[j].set(outs[k][c] || new Float32Array(Q), frame - F0));
