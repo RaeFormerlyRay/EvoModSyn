@@ -88,7 +88,7 @@ const HW = (() => {
 
   // ---------- running a core ----------
   const runner = (sr, make, lib, more) => { // splits every block at the note times, so notes start on their exact sample
-    const c = make(sr, more ? more(sr, lib(sr)) : lib(sr)), q = []; let run = 1;
+    const key = more || lib, c = make(sr, key.made || (key.made = more ? more(sr, lib(sr)) : lib(sr))), q = []; let run = 1; // modules of one kind share the library, which also keeps their code fast
     return {
       c, get run() { return run; },
       take(d) { if (d.run != null) run = d.run; if (d.set) c.set(d.set); if (d.ev) { q.push(d.ev); q.sort((a, b) => a.t - b.t); } if (d.data) c.data?.(d.data); },
@@ -122,7 +122,7 @@ const HW = (() => {
     let node = null, sp = null, fall = null, dead = false, wait = [], pend = null, run = -1, bpm = 0, keyed = -1;
     const post = d => { if (dead) return; if (node) node.port.postMessage(d); else if (fall) fall.take(d); else wait.push(d); };
     const flush = () => { if (pend) { const p = pend; pend = null; post({ set: p }); } };
-    // key: a second, mono input (a side-chain). cvs: names and descriptions of control outputs the core fills. more: extra building blocks
+    // key: a second, mono input (a side-chain). cvs: names and descriptions of the extra outputs the core fills (voltages, or sound when a third item says so). more: extra building blocks
     const kin = key ? ctx.createGain() : null, split = cvs ? ctx.createChannelSplitter(cvs.length) : null, ports = cvs ? cvs.map((_, i) => { const g = ctx.createGain(); split.connect(g, i); return g; }) : [];
     if (kin) { kin.channelCount = 1; kin.channelCountMode = 'explicit'; }
     load(name, core, more).then(ok => {
@@ -154,7 +154,7 @@ const HW = (() => {
     m.host = h; m.tick = () => h.tick();
     if (input) m.inAudio('IN', inp, 'audio in');
     if (kin) m.inAudio('KEY', kin, key);
-    h.cv = () => cvs?.forEach(([n, d], i) => m.outAudio(n, ports[i], d, true)); // the control outputs, listed after the module's own OUT
+    h.cv = () => cvs?.forEach(([n, d, sound], i) => m.outAudio(n, ports[i], d, !sound)); // the control outputs, listed after the module's own OUT
     return h;
   }
 

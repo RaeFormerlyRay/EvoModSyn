@@ -58,10 +58,11 @@ const Studio = (() => {
     L.Iron = class { constructor() { this.lo = 0; this.c = L.lp1(90); this.dc = 0; } run(x, amt) { this.lo += (x - this.lo) * this.c; const f = this.lo * (1 + amt * 3), s = L.tanh(f) / (1 + amt * 3 * 0.55) + 0.06 * amt * this.lo * this.lo; const y = x + (s - this.lo) * amt; this.dc += (y - this.dc) * 0.0008; return y - this.dc; } };
     // ---------- tape ----------
     // Jiles-Atherton hysteresis, solved with a second-order Runge-Kutta step. H in, magnetisation out
+    const LA = new Float64Array(1002), LD = new Float64Array(1002); for (let i = 0; i < 1002; i++) { const q = i / 50, c = q ? 1 / Math.tanh(q) : 0; LA[i] = q < 0.03 ? q / 3 : c - 1 / q; LD[i] = q < 0.03 ? 1 / 3 : 1 / (q * q) - c * c + 1; } // Langevin's curve and its slope
     L.Hyst = class {
       constructor() { this.M = 0; this.H = 0; this.dH = 0; this.set(0.5, 0.5, 0.5); }
       set(drive, sat, bias) { this.Ms = 0.5 + 1.5 * (1 - sat); this.a = this.Ms / (0.01 + 6 * drive); this.c = Math.max(0.03, Math.sqrt(bias) - 0.01); this.k = 0.47875; this.al = 0.0016; }
-      f(M, H, dH) { const Q = (H + this.al * M) / this.a; let La, Ld; if (Q < 0.001 && Q > -0.001) { La = Q / 3; Ld = 1 / 3; } else { const ct = 1 / Math.tanh(Q > 20 ? 20 : Q < -20 ? -20 : Q); La = ct - 1 / Q; Ld = 1 / (Q * Q) - ct * ct + 1; } const Md = this.Ms * La - M, d = dH >= 0 ? 1 : -1, on = (d > 0) === (Md > 0) ? 1 : 0, c = this.c, t1 = (1 - c) * on * Md / ((1 - c) * d * this.k - this.al * Md), t2 = c * this.Ms / this.a * Ld; return dH * (t1 + t2) / (1 - this.al * c * this.Ms / this.a * Ld); }
+      f(M, H, dH) { let Q = (H + this.al * M) / this.a, q = Q < 0 ? -Q : Q; if (q > 19.9) q = 19.9; const p = q * 50, i = p | 0, t = p - i, la = LA[i] + (LA[i + 1] - LA[i]) * t, Ld = LD[i] + (LD[i + 1] - LD[i]) * t, Md = this.Ms * (Q < 0 ? -la : la) - M, d = dH >= 0 ? 1 : -1, c = this.c, x = c * this.Ms / this.a * Ld, t1 = (d > 0) === (Md > 0) ? (1 - c) * Md / ((1 - c) * d * this.k - this.al * Md) : 0; return dH * (t1 + x) / (1 - this.al * x); }
       run(H) { const dH = H - this.H, k1 = this.f(this.M, this.H, dH), k2 = this.f(this.M + k1 * 0.5, this.H + dH * 0.5, dH); let m = this.M + k2; if (!(m < 4 && m > -4)) m = 0; this.M = m; this.H = H; return m; }
     };
     // speed error of a transport: slow drift, wow once per capstan turn, flutter, and scrape. Returns -1..1 parts
@@ -85,7 +86,7 @@ const Studio = (() => {
       const words = spec.types.map(t => t.labels || {}), base = Object.fromEntries(spec.knobs.map(([k, l]) => [k, l]));
       m.onVariant = i => Variants.labels(m, { ...base, ...words[i] });
       spec.setup?.(m, h); m.outAudio('OUT', h.out, spec.out || 'the processed sound'); h.cv(); spec.after?.(m, h);
-      m.layout = [{ custom: 'variant' }, { custom: name }, { k: spec.shown || spec.knobs.map(k => k[0]), cls: 'kgrid ' + (spec.cls || 'six') }, ...(spec.rest || [])];
+      m.layout = spec.layout || [{ custom: 'variant' }, { custom: name }, { k: spec.shown || spec.knobs.map(k => k[0]), cls: 'kgrid ' + (spec.cls || 'six') }, ...(spec.rest || [])];
       return m;
     };
     Mods.TYPES[spec.kind] = { label: spec.label || spec.name, desc: spec.desc, prefix: spec.prefix || spec.kind.toLowerCase(), make }; UI.customs[spec.kind.toLowerCase()] = spec.art; return make;

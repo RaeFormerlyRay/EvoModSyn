@@ -26,13 +26,13 @@ const ProgramEQ = (() => {
   const src = JSON.stringify(STEPS);
   const core = new Function('return function core(sr, L) { const STEPS = ' + src + ';' + `
     const S = { type: 0, lf: 0.66, lb: 0, lc: 0, mf: 0.5, mg: 0, mq: 0.4, hf: 0.66, hb: 0, hc: 0, hp: 10, shift: 0, touch: 0, drive: 0.25, out: 0, mix: 1 }, P = L.glide(S, ['type']);
-    const Q = Array.from({ length: 6 }, L.pair), aw = new L.Awake(0.5), tw = [new L.Twice(), new L.Twice()], ir = [new L.Iron(), new L.Iron()], T = L.stage('au7', { Bp: 260, Rp: 47e3, bias: -4, swing: 8 }), vo = new L.Vu(); let n = 0, env = 0, out = 1, dr = 0, ty = 0, dc = [0, 0];
+    const Q = Array.from({ length: 6 }, L.pair), aw = new L.Awake(0.5), tw = [new L.Twice(), new L.Twice()], ir = [new L.Iron(), new L.Iron()], T = L.stage('au7', { Bp: 260, Rp: 47e3, bias: -4, swing: 8 }), vo = new L.Vu(); let n = 0, env = 0, out = 1, dr = 0, ty = 0, dc = [0, 0]; const on = [];
     const at = (t, b, u) => { const a = STEPS[t][b], x = u * (a.length - 1); return a[Math.round(x)]; };
     // the filters of one machine for a set of knobs: [type, frequency, q, gain]. The panel draws from the same list
     const sections = (P, e = 0) => {
       const t = P.type, k = Math.pow(2, P.shift), lf = at(t, 0, P.lf) * k, mf = at(t, 1, P.mf) * k, hf = at(t, 2, P.hf) * k, up = 1 + P.touch * e * 1.6, lb = Math.max(0, P.lb * up), lc = P.lc, mg = P.mg * up, hb = Math.max(0, P.hb * up), hc = P.hc, w = P.mq;
       const O = [['hp', P.hp, 0.7, 0]];
-      if (t === 0) O.push(['ls', lf * 1.9, 0.5, 13.5 * lb], ['ls', lf * 5.2, 0.52, -17.5 * lc], ['pk', mf, 0.7, 10 * mg], ['pk', hf, 0.35 + (1 - w) * 1.5, 18 * hb], ['hs', 9000 * k, 0.5, -16 * hc]);
+      if (t === 0) O.push(['ls', lf * 1.9, 0.5, 13.5 * lb], ['ls', lf * 5.2, 0.52, -17.5 * lc * (1 - 0.55 * lb)], ['pk', mf, 0.7, 10 * mg], ['pk', hf, 0.35 + (1 - w) * 1.5, 18 * hb], ['hs', 9000 * k, 0.5, -16 * hc]);
       else if (t === 1) O.push(['pk', lf, 0.8, 10 * lb], ['pk', lf * 0.7, 0.8, -10 * lc], ['pk', mf, 0.5 + (1 - w), 12 * mg], ['pk', hf, 0.8, 8 * hb], ['pk', hf * 1.3, 0.8, -8 * hc]);
       else if (t === 2) O.push(['ls', lf * 1.3, 0.75, 16 * lb], ['ls', lf * 1.5, 0.6, -16 * lc], ['pk', mf, 0.6 + (1 - w) * 1.4, 18 * mg], ['hs', hf * 0.75, 0.6, 16 * hb], ['hs', hf * 0.6, 0.55, -16 * hc]);
       else if (t === 3) { const q = g => 0.45 + Math.abs(g) * 1.9 * (1.3 - w); O.push(['pk', lf, q(lb), 12 * lb], ['pk', lf, q(lc), -12 * lc], ['pk', mf, q(mg), 12 * mg], ['pk', hf, q(hb), 12 * hb], ['pk', hf, q(hc), -12 * hc]); }
@@ -42,14 +42,14 @@ const ProgramEQ = (() => {
       return O;
     };
     const valve = x => L.look(T, x * (2 + dr * 7)) / (2 + dr * 7) * (1 + dr * 0.35), solid = x => L.tanh(x * (1 + dr * 1.8) + (ty === 5 ? dr * 0.3 * x * x : 0)) / (1 + dr * 1.35);
-    const tick = () => { P.step(); ty = P.type; dr = P.drive; out = L.amp(P.out); sections(P, Math.min(1, env * 2.4)).forEach(([t, f, q, g], i) => { Q[i][0].set(t, f, q, g); Q[i][1].set(t, f, q, g); }); };
+    const tick = () => { P.step(); ty = P.type; dr = P.drive; out = L.amp(P.out); sections(P, Math.min(1, env * 2.4)).forEach(([t, f, q, g], i) => { Q[i][0].set(t, f, q, g); Q[i][1].set(t, f, q, g); on[i] = t === 'hp' ? f > 11 : g > 0.02 || g < -0.02; if (!on[i]) { Q[i][0].clear(); Q[i][1].clear(); } }); };
     return {
       sections, set(o) { Object.assign(S, o); }, on() {}, msg: () => ({ env, v: vo.v }),
       render(oL, oR, from, to, iL, iR) {
         if (!aw.on(from, to, iL, iR)) { oL.fill(0, from, to); oR.fill(0, from, to); return; }
         for (let i = from; i < to; i++) {
           if ((n++ & 15) === 0) tick(); const x = iL[i], y = iR[i], a = Math.abs(x) + Math.abs(y); env += (a * 0.5 - env) * (a * 0.5 > env ? 0.004 : 0.0003);
-          for (let c = 0; c < 2; c++) { const s = c ? y : x; let v = s; for (let k = 0; k < 6; k++) v = Q[k][c].run(v); if (dr > 0.01) { if (ty > 1) v = ir[c].run(v, dr * 0.7); v = tw[c].run(v, ty < 2 ? valve : solid); dc[c] += (v - dc[c]) * 0.0006; v -= dc[c]; } v = v * out * P.mix + s * (1 - P.mix); if (v > 0.95 || v < -0.95) v = L.tanh(v); if (c) oR[i] = v; else oL[i] = v; } vo.run(oL[i]);
+          for (let c = 0; c < 2; c++) { const s = c ? y : x; let v = s; for (let k = 0; k < 6; k++) if (on[k]) v = Q[k][c].run(v); if (dr > 0.01) { if (ty > 1) v = ir[c].run(v, dr * 0.7); v = tw[c].run(v, ty < 2 ? valve : solid); dc[c] += (v - dc[c]) * 0.0006; v -= dc[c]; } v = v * out * P.mix + s * (1 - P.mix); if (v > 0.95 || v < -0.95) v = L.tanh(v); if (c) oR[i] = v; else oL[i] = v; } vo.run(oL[i]);
         }
       }
     };
@@ -67,12 +67,11 @@ const ProgramEQ = (() => {
       PARTS.forEach(([n, a], i) => { const f = [sec[1][1] / (t === 0 ? 1.9 : t === 2 ? 1.3 : 1), sec[3][1], t === 2 ? sec[4][1] / 0.75 : t === 5 ? sec[4][1] / 0.8 : sec[4][1]][i], x = i * w / 3 + 8; S.text(g, n, x, H - 4, '#d8c8a8', 9); S.mono(g, F.hz(f), x + 26, H - 4, c, 9); });
     }).title = 'The curve you hear (bright) and the circuits that make it (faint), over the sound itself';
   }
-  const stepF = b => (v, p) => '';
   const fz = b => function () { const m = this.mod, t = m.params.type ? m.v('type') : 0, a = STEPS[t][b]; return F.hz(a[Math.round(this.nm * (a.length - 1))]); };
   S.define({
     kind: 'ProgramEQ', name: 'Program EQ', label: 'Program EQ (seven classics)', prefix: 'peq', sub: 'broad strokes', width: 470, stripe: '#ffb84a', types: TYPES, core, art, cls: 'seven',
-    knobs: [['lf', 'Low freq', { def: 0.66 }], ['lb', 'Low boost', { def: 0, fmt: F.pct }], ['lc', 'Low cut', { def: 0, fmt: F.pct }], ['mf', 'Mid freq', { def: 0.5 }], ['mg', 'Mid', { min: -1, max: 1, def: 0.5, fmt: F.bip }], ['mq', 'Width', { def: 0.45, fmt: F.pct }], ['drive', 'Drive', { def: 0.25, fmt: F.pct }],
-      ['hf', 'High freq', { def: 0.66 }], ['hb', 'High boost', { def: 0, fmt: F.pct }], ['hc', 'High cut', { def: 0, fmt: F.pct }], ['shift', 'Slide all', { min: -2, max: 2, def: 0.5, fmt: v => (v > 0 ? '+' : '') + v.toFixed(1) + ' oct' }], ['touch', 'Touch', { min: -1, max: 1, def: 0.5, fmt: F.bip }], ['hp', 'Rumble cut', { min: 10, max: 400, curve: 'exp', def: 0, fmt: v => v < 12 ? 'OFF' : F.hz(v) }], ['out', 'Output', { min: -12, max: 12, def: 0.5, fmt: F.db }]],
+    knobs: [['lf', 'Low freq', { def: 0.66 }], ['lb', 'Low boost', { def: 0.3, fmt: F.pct }], ['lc', 'Low cut', { def: 0, fmt: F.pct }], ['mf', 'Mid freq', { def: 0.5 }], ['mg', 'Mid', { min: -1, max: 1, def: 0.5, fmt: F.bip }], ['mq', 'Width', { def: 0.45, fmt: F.pct }], ['drive', 'Drive', { def: 0.25, fmt: F.pct }],
+      ['hf', 'High freq', { def: 0.66 }], ['hb', 'High boost', { def: 0.22, fmt: F.pct }], ['hc', 'High cut', { def: 0, fmt: F.pct }], ['shift', 'Slide all', { min: -2, max: 2, def: 0.5, fmt: v => (v > 0 ? '+' : '') + v.toFixed(1) + ' oct' }], ['touch', 'Touch', { min: -1, max: 1, def: 0.5, fmt: F.bip }], ['hp', 'Rumble cut', { min: 10, max: 400, curve: 'exp', def: 0, fmt: v => v < 12 ? 'OFF' : F.hz(v) }], ['out', 'Output', { min: -12, max: 12, def: 0.5, fmt: F.db }]],
     setup: m => { [['lf', 0], ['mf', 1], ['hf', 2]].forEach(([k, b]) => { const p = m.params[k]; p.fmt = () => fz(b).call(p); m.params.type.listeners.push(() => p.listeners.forEach(f => f(p))); }); },
     desc: 'broad musical equaliser with seven characters (Type): Valve program EQ 1A (boost and cut the lows together for a bump with a scoop above it), Valve midrange EQ 5, Class A 73, American 550 (narrows as you push), E channel 4K, Olympic 69, Wide shelves B. Low freq, Low boost, Low cut, Mid freq, Mid (+/-), Width, High freq, High boost, High cut; frequencies step through that machine\'s own list. Slide all moves every band by up to 2 octaves, Touch lets the level of the sound push the boosts up (+) or pull them back (-), Drive is that machine\'s saturation, Rumble cut, Output'
   });
