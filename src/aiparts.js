@@ -31,7 +31,7 @@
     'build wavetable voice': { kind: 'Wavetable', roles: ['bass', 'lead', 'chords'], draw(role) {
       const pad = role === 'chords', table = low(role) ? pick(['GROWL', 'THROAT', 'TALK BOX', 'SUB BLOOM', 'RAZOR']) : pick(['VOWELS', 'STRINGS', 'REED', 'HOLLOW', 'WOOD', 'PULSE WIDTH']);
       return { say: `${low(role) ? 'a growling' : 'a slowly turning'} wavetable, scanned by ${low(role) ? 'a wobble locked to the beat' : 'an envelope'}, into one of sixteen filter shapes`, voices: pad ? '4' : '1',
-        parts: [['Wavetable', 'wt', { table, type: low(role) ? pick(['BEND +/-', 'FORMANT', 'SPECTRUM']) : pick(['SPECTRUM', 'FORMANT', 'MIRROR', 'SMEAR']), pos: r(0.1, 0.4), amt: low(role) ? 0.65 : 0.8, uni: low(role) ? '3' : pad ? '2' : '3', det: 0.2, oct: low(role) ? '-1' : '0' }], ['MultiFilter', 'vcf', { type: low(role) ? pick(['SCREAM', 'ACID', 'DAFT']) : pick(['LOW 4', 'BAND', 'DAFT']), cut: low(role) ? r(0.4, 0.5) : r(0.45, 0.55), res: r(0.15, 0.35) }], ['VCA', 'vca', { type: 'CURTIS' }], ['Envelope', 'env', pad ? env(0.62, 0.7, 0.7, 0.68, 'LOOPER') : env(0.1, 0.55, low(role) ? 0.7 : 0.4, 0.42)], ['LFO', 'lfo', { type: low(role) ? 'WOBBLE' : 'CROSSFADE', sync: low(role) ? pick(['1/4', '1/8', '1/2', '1/8T']) : pick(['1 bar', '2 bars']) }]],
+        parts: [['Wavetable', 'wt', { table, type: low(role) ? pick(['BEND +/-', 'BEND +', 'SPECTRUM']) : pick(['SPECTRUM', 'FORMANT', 'MIRROR', 'SMEAR']), pos: r(0.1, 0.4), amt: low(role) ? 0.65 : 0.8, uni: low(role) ? '3' : pad ? '2' : '3', det: 0.2, level: 0.6, oct: low(role) ? '-1' : '0' }], ['MultiFilter', 'vcf', { type: low(role) ? pick(['SCREAM', 'ACID', 'DAFT']) : pick(['LOW 4', 'BAND', 'DAFT']), cut: low(role) ? r(0.4, 0.5) : r(0.45, 0.55), res: r(0.15, 0.35) }], ['VCA', 'vca', { type: 'CURTIS' }], ['Envelope', 'env', pad ? env(0.62, 0.7, 0.7, 0.68, 'LOOPER') : env(0.1, 0.55, low(role) ? 0.7 : 0.4, 0.42)], ['LFO', 'lfo', { type: low(role) ? 'WOBBLE' : 'CROSSFADE', sync: low(role) ? pick(['1/4', '1/8', '1/2', '1/8T']) : pick(['1 bar', '2 bars']) }]],
         cables: ['wt.OUT>vcf.IN', 'vcf.OUT>vca.IN', 'env.ENV>vca.CV'], mods: [['lfo.OUT', 'wt.pos', low(role) ? 0.35 : 0.2], ['lfo.OUT', 'vcf.cut', low(role) ? 0.16 : 0.08]], notes: ['wt', 'env'], out: 'vca', send: low(role) ? 0.08 : 0.3 };
     } },
     'build FM voice': { kind: 'Operator', roles: ['bass', 'lead'], draw(role) {
@@ -40,8 +40,8 @@
         parts: [['Operator', 'op', { type, lock: 'WHOLE', ratio: pick([0.064, 0.149]), idx: r(0.15, 0.35), warp: r(0.2, 0.5), oct: low(role) ? '-1' : '0' }], ['VCA', 'vca', { type: pick(['VACTROL', 'CURTIS', 'TUBE']) }], ['Envelope', 'env', env(low(role) ? 0.1 : 0.25, r(0.5, 0.62), low(role) ? 0.45 : 0.4, 0.5, 'FOUR RATE')]],
         cables: ['op.OUT>vca.IN', 'env.ENV>vca.CV', 'env.ENV>op.INDEX'], notes: ['op', 'env'], out: 'vca' };
     } },
-    'build additive pad': { kind: 'Additive', roles: ['chords', 'lead'], draw: () => ({ say: 'thirty-two sine waves per note, tilted and drifting, then spread wide', voices: '4',
-      parts: [['Additive', 'sines', { type: pick(['DRAWBAR', 'VOICE', 'HARMONIC', 'CLOUD', 'HOLLOW', 'OCTAVES']), center: r(0.05, 0.25), spread: r(0.4, 0.6), tilt: 0.35, drift: r(0.3, 0.6) }], ['VCA', 'vca', { type: 'SPECTRAL' }], ['Envelope', 'env', env(0.66, 0.72, 0.75, 0.7, 'SWELL')], ['Dimension', 'wide', { type: pick(['EXPANDER', 'ENSEMBLE 75', 'ORBIT']), amt: 0.6 }]],
+    'build additive pad': { kind: 'Additive', roles: ['chords', 'lead'], draw: role => ({ say: 'thirty-two sine waves per note, tilted and drifting, then spread wide', voices: '4',
+      parts: [['Additive', 'sines', { type: pick(['DRAWBAR', 'VOICE', 'HARMONIC', 'CLOUD', 'HOLLOW', 'OCTAVES']), center: r(0.05, 0.25), spread: r(0.4, 0.6), tilt: 0.35, drift: r(0.3, 0.6) }], ['VCA', 'vca', { type: 'SPECTRAL' }], ['Envelope', 'env', role === 'lead' ? env(0.4, 0.62, 0.6, 0.6) : env(0.66, 0.72, 0.75, 0.7, 'SWELL')], ['Dimension', 'wide', { type: pick(['EXPANDER', 'ENSEMBLE 75', 'ORBIT']), amt: 0.6 }]],
       cables: ['sines.OUT>vca.IN', 'env.ENV>vca.CV', 'vca.OUT>wide.IN'], notes: ['sines', 'env'], out: 'wide', level: 0.5, send: 0.4 }) },
     'build strange voice': { kind: 'StrangeOsc', roles: ['lead', 'bass'], draw(role) {
       const type = pick(['SCANNED', 'GENDY', 'DOUBLE SCROLL', 'FRACTAL', 'TWO LINES', 'CELLS']);
@@ -62,7 +62,7 @@
         cables: ['body.OUT>loop.IN'], notes: ['body'], out: 'loop', level: 0.7, send: 0.25 };
     } },
     'build noise texture': { kind: 'Noise', roles: ['texture'], draw() {
-      const type = pick(soft() ? ['VINYL', 'WIND', 'RAIN', 'BROWN', 'BREATH'] : ['RADIO', 'CRACKLE', 'PINK', 'REGISTER', 'WIND']);
+      const type = pick(soft() ? ['VINYL', 'WIND', 'RAIN', 'BROWN', 'BREATH'] : ['RADIO', 'PINK', 'REGISTER', 'WIND']);
       return { say: `${type.toLowerCase()} through twelve bands that a drifting voltage walks across`,
         parts: [['Noise', 'air', { type, dens: r(0.3, 0.5), move: r(0.4, 0.7), color: 0.45, level: 0.95 }], ['FilterBank', 'bank', { type: pick(['SPECTRAL', 'VOCAL', 'BARK', 'SEVENTHS']), focus: r(0.45, 0.7), tilt: 0.4, level: 1 }], ['SampleHold', 'chance', { type: pick(['FLUCTUATING', 'WALK']), rate: 0.35, slew: 0.6 }]],
         cables: ['air.OUT>bank.IN', 'chance.A>bank.SCAN', 'chance.B>air.COLOR'], notes: [], out: 'bank', level: 0.55, send: 0.35 };

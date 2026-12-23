@@ -23,7 +23,7 @@
       ev(p, e) { if (!e.on) return; if (p === 'NOTE') this.t = e.midi; else this.pg = 1; }
       msg() { return { f: this.f, r: this.r }; }
       run(I, O, V, P, S, a, b) {
-        const T = S.type | 0, sr = this.sr, c = V.chr, x = I.IN, cv = I.CUT, fm = I.FM, rt = I.RETURN, lad = this.lad, sv = this.sv, s2 = this.s2, k35 = this.k, ac = this.ac, fk = V.fm * V.fm * 5, g = 0.8 + V.drive * V.drive * 14, amt = V.env * Math.abs(V.env), sl = V.slope * 3, si = sl | 0, sf = sl - si, lv = V.level * 1.05, out = O.OUT, band = O.BAND, send = O.SEND, mk = 1 / Math.pow(g, 0.62);
+        const T = S.type | 0, sr = this.sr, c = V.chr, x = I.IN, cv = I.CUT, fm = I.FM, rt = I.RETURN, lad = this.lad, sv = this.sv, s2 = this.s2, k35 = this.k, ac = this.ac, fk = V.fm * V.fm * 5, g = 0.8 + V.drive * V.drive * 14, amt = V.env * Math.abs(V.env), sl = V.slope * 3, si = sl | 0, sf = sl - si, lv = V.level * 1.3, out = O.OUT, band = O.BAND, send = O.SEND, mk = 1 / Math.pow(g, 0.62);
         let r = V.res + (I.RES ? I.RES[a] : 0); r = r < 0 ? 0 : r > 1.05 ? 1.05 : r; this.r = r; const fix = !cv && !fm && T !== 12 && T !== 11; let fc = 0;
         lad.ota = T === 3 ? 1 + c * 1.6 : T === 4 ? 0.8 : T === 7 ? 1.4 + c * 2 : 0; lad.bias = T === 4 ? c * 0.55 : T === 7 ? 0.1 + c * 0.5 : 0; k35.clip = T === 2 ? 0.7 + c * 1.6 : 0.9; sv.soft = T === 9 ? 0.05 : T === 10 ? 0.5 : 0.25;
         const tune = f => { fc = f; if (f > 19000) fc = 19000; switch (T) { case 0: lad.set(fc, r * 4.7); break; case 1: ac.set(fc, r * 1.02); break; case 2: k35.set(fc, r * 2.15); break; case 3: lad.set(fc, r * 4.7); break; case 4: lad.set(fc, r * 4.8); break; case 5: { const q = 0.55 + r * r * 30; sv.set(fc, q); break; } case 6: lad.set(Math.min(fc, 12000 - c * 5000), r * 4.6); break; case 7: lad.set(fc, r * 4.4); break; case 8: k35.set(fc, r * 1.9); break; case 9: case 10: sv.set(fc, 0.6 + r * r * 40); break; case 11: sv.set(fc, 0.55 + r * 2.4); break; case 12: lad.set(fc, r * 4.5); break; } };
@@ -70,7 +70,7 @@
       ev(p, e) { if (p === 'NOTE') { if (e.on) this.t = e.midi; } else this.gt = e.on; }
       msg() { return { f: this.f, e: this.e }; }
       run(I, O, V, P, S, a, b) {
-        const T = S.type | 0, sr = this.sr, c = V.chr, x = I.IN, cv = I.CUT, fm = I.FM, dk = I.DUCK, [sv, s2, s3, s4] = this.sv, k35 = this.k, lad = this.lad, g = 0.8 + V.drive * V.drive * 12, mk = 1 / Math.pow(g, 0.7), fk = V.fm * V.fm * 5, amt = V.env * Math.abs(V.env), rel = L.co(V.rel), at = L.co(0.002), lv = V.level; let r = L.clamp(V.res + (I.RES ? I.RES[a] : 0)), fc = 0;
+        const T = S.type | 0, sr = this.sr, c = V.chr, x = I.IN, cv = I.CUT, fm = I.FM, dk = I.DUCK, [sv, s2, s3, s4] = this.sv, k35 = this.k, lad = this.lad, g = 0.8 + V.drive * V.drive * 12, mk = 1 / Math.pow(g, 0.7), fk = V.fm * V.fm * 5, amt = V.env * Math.abs(V.env), rel = L.co(V.rel), at = L.co(0.002), lv = V.level * 1.35; let r = L.clamp(V.res + (I.RES ? I.RES[a] : 0)), fc = 0;
         const STEP = [70, 100, 150, 250, 500, 1000, 2000, 3000, 5000, 7500], fix = !cv && !fm && !dk && !this.gt && this.e < 0.001 && this.th < 0.001; k35.clip = 0.6 + c * 1.4;
         const tune = f => { fc = f < 20 ? 20 : f > 16000 ? 16000 : f; switch (T) { case 0: k35.set(fc, r * 2.1); break; case 1: lad.set(fc, r * 2.2); break; case 3: sv.set(fc, 0.6 + r * r * 18); break; case 4: sv.set(fc, 0.55 + r * r * 12); break; case 5: k35.set(fc, r * 1.9); break; case 6: { let z = 0; while (z < 9 && fc > STEP[z] * 1.2) z++; fc = STEP[z]; sv.set(fc, 1 + c * 1.6); this.o1 = L.tan(fc, 2 * sr); break; } case 7: { const p = V.cut < 60 && fc < 70 ? 0 : fc < 150 ? 1 : fc < 450 ? 2 : 3; this.jp = p; fc = [70, 20, 225, 700][p]; this.o1 = L.tan(fc, 2 * sr); break; } case 8: sv.set(fc, 0.51 + r * 3); s2.set(fc, 0.6); s3.set(fc, 0.9); s4.set(fc, 2.56 + c * 4); break; case 9: sv.set(fc, 0.6 + r * 6); s2.set(L.note(this.t > 52 ? this.t - 12 * Math.ceil((this.t - 52) / 12) : this.t), 6); break; default: this.o1 = L.tan(fc, 2 * sr); } };
         const kf = V.cut * L.exp2((this.t - 60) / 12 * V.key); if (fix) tune(kf);
@@ -130,7 +130,7 @@
                 switch (T) {
                   case 0: o = lad.run(u * 0.6 * (1 + r * 0.7)) * 1.75; break; case 1: o = s1.run(L.tanh(u * 0.5)) * 2; break; case 2: lad.run(u * 0.6); o = (lad.p0 - 4 * lad.p1 + 6 * lad.p2 - 4 * lad.p3 + lad.p4) * 1.8; break; case 3: s1.run(L.tanh(u * 0.5)); o = s1.hp * 2; break;
                   case 4: s1.run(L.tanh(u * 0.5)); o = s2.run(s1.hp) * 2; break; case 5: { const l = s1.run(L.tanh(u * 0.5)); s2.run(L.tanh(u * 0.5)); o = (l + s2.hp) * 1.9; break; } case 6: { const z = L.tanh(u * 0.5); s1.run(z); const n1 = s1.lp + s1.hp; s2.run(n1); o = (s2.lp + s2.hp) * 2; break; }
-                  case 8: { const z = lad.run(u * 0.6 - L.tanh(this.y * (1 + w * 14)) * w * 0.9); this.y = z; o = L.tanh(z * (1 + w * 2.5)) * 1.7; break; } case 9: { s1.soft = 0.02; const l = s1.run(L.tanh(u * 0.5)); this.y = L.tanh(s1.bp); o = l * 2; break; } case 10: o = L.tanh(ac.run(L.tanh(u * 0.5) * (1 + w * r)) * (1.4 + w)) * 1.5; break;
+                  case 8: { const z = lad.run(u * 0.6 - L.tanh(this.y * (1 + w * 14)) * w * 0.9); this.y = z; o = L.tanh(z * (1 + w * 2.5)) * 1.7; break; } case 9: { s1.soft = 0.02; const l = s1.run(L.tanh(u * 0.5)); this.y = L.tanh(s1.bp); o = l * 2; break; } case 10: o = L.tanh(ac.run(L.tanh(u * 0.5) * (1 + w * r)) * (r < 1 ? 2.2 - 1.2 * r : 1) * (1.4 + w)) * 1.5; break;
                   case 11: lad.run(u * 0.6); o = (M[0] * lad.p0 + M[1] * lad.p1 + M[2] * lad.p2 + M[3] * lad.p3 + M[4] * lad.p4) * (1.6 + r * 0.6); o = L.mix(o, L.tanh(o * 1.6), w); break; case 12: { const z = L.tanh(u * 0.5); s1.run(z); s2.run(z); o = (s1.bp * (0.35 + s1.k) + s2.bp * (0.35 + s2.k)) * 1.7; break; }
                   case 13: { const z = L.tanh(u * 0.5); s1.run(z); s2.run(z); s3.run(z); o = (s1.bp * s1.k + s2.bp * s2.k * 0.7 + s3.bp * s3.k * 0.4) * 4.6; break; } case 15: { const l = s1.run(L.tanh(u * 0.5)), m = w * 3; o = m < 1 ? L.mix(l, s1.bp * s1.k * 1.4, m) : m < 2 ? L.mix(s1.bp * s1.k * 1.4, s1.hp, m - 1) : L.mix(s1.hp, l + s1.hp, m - 2); o *= 2; break; }
                 }
@@ -138,7 +138,7 @@
               }
               y *= 0.5;
             }
-            this.x1 = q; y = L.tanh(y * 0.5) * mk; const m = V.mix; O.OUT[i] = (y * m + dry * (1 - m)) * V.level * 1.1; O.REST[i] = L.clamp(dry - y, -1, 1) * V.level;
+            this.x1 = q; y = L.tanh(y * 0.5) * mk; const m = V.mix; O.OUT[i] = (y * m + dry * (1 - m)) * V.level * 1.45; O.REST[i] = L.clamp(dry - y, -1, 1) * V.level;
           }
           this.f = fc;
         }
@@ -176,7 +176,7 @@
             case 8: { let v = 0; for (let k = 0; k < 8; k++) v += this.d.get(D * (0.25 + k * 0.42 * (1 + c * (L.hash(k + (side > 0 ? 20 : 0)) - 0.5) * 1.6)) + 1) * (k & 1 ? -1 : 1) * (1 - k * 0.08); v *= 0.42; this.lp += (v - this.lp) * damp; this.d.put(L.tanh((u + this.lp * fb * 0.85) * dr) / dr); y = this.lp * 1.6; break; }
             case 9: { const A = this.d.get(D), B = this.e.get(D * iv + 1), f = Math.abs(fb); this.lp += (A - this.lp) * damp; this.l3 = (this.l3 || 0) + (B - (this.l3 || 0)) * damp; const v = u * (1 - f * 0.6); this.d.put(L.tanh((v + this.lp * fb) * dr) / dr); this.e.put(L.tanh((v + this.l3 * fb) * dr) / dr); y = (this.lp + this.l3) * 0.9 + v * 0.4; break; }
           }
-          this.dc += (y - this.dc) * 0.001; y = L.tanh((y - this.dc) * 0.62) * 0.85; O.SEND[i] = y * 0.5; const g = V.level * 0.9; O.WET[i] = y * g; O.OUT[i] = (dry * (1 - V.mix) * 1.2 + y * V.mix) * g;
+          this.dc += (y - this.dc) * 0.001; y = L.tanh((y - this.dc) * 0.62) * 0.85; O.SEND[i] = y * 0.5; const g = V.level * 1.2; O.WET[i] = y * g; O.OUT[i] = (dry * (1 - V.mix) * 1.2 + y * V.mix) * g;
         }
       }
     },
@@ -201,7 +201,7 @@
         run(I, O, V, P, S, a, b) {
           const T = S.type | 0, sr = this.sr, side = this.c.side, x = I.IN, n = b - a, sh = V.shift + (I.SHIFT ? I.SHIFT[a] * 24 : 0), ti = V.tilt + (I.TILT ? I.TILT[a] : 0), sc = this.sc = ((V.scan + (I.SCAN ? I.SCAN[a] : 0)) * 11 + this.n + 24) % 12, L0 = FQ[T], G = this.G, K = this.K, H = this.H, A = this.A, q0 = 1.2 + V.q * V.q * 26; this.sh = sh; this.ph = (this.ph + V.rate * n / sr) % 1; const mul = L.exp2(sh / 12), dr = 1 + V.drive * 5;
           for (let k = 0; k < 12; k++) { let f = T === 6 ? L.note(this.t) * (k + 1) : 1000 * Math.pow(L0[k] / 1000, V.spr); f *= mul; const g = L.tan(L.clamp(f, 18, sr * 0.42)); G[k] = g; const q = q0 * (T === 4 ? 1.6 : T === 6 ? 2.5 : 1); K[k] = 1 / q; H[k] = 1 / (1 + g * (g + K[k])); let v = V['b' + k]; v = v * v * 1.6; if (V.focus > 0.005) { let d = Math.abs(k - sc); d = Math.min(d, 12 - d); v *= L.mix(1, 2 * Math.exp(-d * d * (0.3 + V.focus * 2.5)), V.focus); } if (V.motion > 0.005) v *= 1 - V.motion * (0.5 + 0.5 * L.sin(this.ph + k * 5 / 12)); v *= L.exp2(ti * (k - 5.5) * 0.55); if (f > 15000) v = 0; A[k] += (v * (0.7 + 0.12 * q0 / 3) - A[k]) * Math.min(1, n * 0.012); }
-          const lv = V.level * 0.9; let fo = 0; for (let k = 0; k < 12; k++) { let d = Math.abs(k - sc); d = Math.min(d, 12 - d); if (d < 1) fo += this.e[k] * (1 - d); }
+          const lv = V.level * 1.7; let fo = 0; for (let k = 0; k < 12; k++) { let d = Math.abs(k - sc); d = Math.min(d, 12 - d); if (d < 1) fo += this.e[k] * (1 - d); }
           for (let i = a; i < b; i++) {
             const dry = x ? x[i] : 0; let u = L.tanh(dry * dr) / Math.pow(dr, 0.6); if (this.pg > 0.001) { u += this.pg * 1.5; this.pg *= 0.8; } let od = 0, ev = 0;
             for (let k = 0; k < 12; k++) { const g = G[k], hp = (u - (g + K[k]) * this.a[k] - this.b[k]) * H[k], bp = g * hp + this.a[k], lp = g * bp + this.b[k]; this.a[k] = g * hp + bp; this.b[k] = g * bp + lp; const y = bp * K[k] * A[k]; if (k & 1) ev += y; else od += y; const m = Math.abs(bp * K[k]); this.e[k] += (m * 2.5 - this.e[k]) * 0.0015; }

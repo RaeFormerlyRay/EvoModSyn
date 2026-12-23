@@ -73,7 +73,7 @@
         ev(p, e) { this.by = e.on; }
         msg() { return { d: this.d, e: this.e, x: this.x1, by: this.by ? 1 : 0 }; }
         run(I, O, V, P, S, a, b) {
-          const T = S.type | 0, sr = this.sr, x = I.IN, fo = I.FOLD, bi = I.BIAS, ck = I.CLK, c = L.clamp(V.chr + (I.CHAR ? I.CHAR[a] : 0)), tn = L.lp1(V.tone * 1.3), bright = V.tone > 17000, lev = V.level * 0.5, N = T === 11 || T === 12 || T === 13 ? 1 : 4, hold = T === 12 || T === 11;
+          const T = S.type | 0, sr = this.sr, x = I.IN, fo = I.FOLD, bi = I.BIAS, ck = I.CLK, c = L.clamp(V.chr + (I.CHAR ? I.CHAR[a] : 0)), tn = L.lp1(V.tone * 1.3), bright = V.tone > 17000, lev = V.level * 0.6, N = T === 11 || T === 12 || T === 13 ? 1 : 4, hold = T === 12 || T === 11;
           for (let i = a; i < b; i++) {
             const dry = x ? x[i] : 0; this.e += (Math.abs(dry) * 2 - this.e) * (Math.abs(dry) * 2 > this.e ? 0.01 : 0.0006); let d = V.fold + (fo ? fo[i] : 0) + this.e * V.follow * 0.8 - V.follow * 0.2; d = d < 0 ? 0 : d > 1 ? 1 : d; this.d = d; let u = dry * 2 + V.lean * 0.7 + (bi ? bi[i] * V.bias * 2 : 0);
             if (hold) { let take = false; if (ck) { take = ck[i] > 0 && this.pc <= 0; this.pc = ck[i]; } else { const f = T === 12 ? 90 * L.exp2((1 - d) * 7.6) : 400 * L.exp2(c * 6.9); this.ph += f / sr * (T === 12 ? 1 + c * L.noise() : 1); if (this.ph >= 1) { this.ph -= Math.floor(this.ph); take = true; } } if (take) this.h = u; u = this.h; }
@@ -101,7 +101,7 @@
       ev(p, e) { if (!e.on) return; if (p === 'NOTE') this.t = e.midi; else { this.p = 0; this.q = 0; } }
       msg() { return { hz: this.hz, e: this.e }; }
       run(I, O, V, P, S, a, b) {
-        const T = S.type | 0, sr = this.sr, x = I.IN, w = I.WITH, c = V.chr, amt = L.clamp(V.amt + (I.AMT ? I.AMT[a] : 0)), hz = Math.min(sr * 0.4, L.note(this.t + (I.RATE ? I.RATE[a] * 36 : 0)) * V.ratio), fs = V.hz * (I.RATE ? L.exp2(I.RATE[a] * 3) : 1); this.hz = T === 8 ? fs : hz; const d = hz / sr, wv = V.wave * 2, lv = V.level;
+        const T = S.type | 0, sr = this.sr, x = I.IN, w = I.WITH, c = V.chr, amt = L.clamp(V.amt + (I.AMT ? I.AMT[a] : 0)), hz = Math.min(sr * 0.4, L.note(this.t + (I.RATE ? I.RATE[a] * 36 : 0)) * V.ratio), fs = V.hz * (I.RATE ? L.exp2(I.RATE[a] * 3) : 1); this.hz = T === 8 ? fs : hz; const d = hz / sr, wv = V.wave * 2, lv = V.level * 1.45;
         for (let i = a; i < b; i++) {
           this.p += d; if (this.p >= 1) this.p -= 1; const s = L.sin(this.p), o = wv < 1 ? L.mix(s, L.tri((this.p + 0.25) % 1), wv) : L.mix(L.tri((this.p + 0.25) % 1), L.sqr(this.p, d), wv - 1); O.OSC[i] = o * 0.4;
           const dry = x ? x[i] : 0; let A = dry * 2 + this.y * V.fb * 0.8, B = w ? w[i] * 2 : o; this.e += (Math.abs(dry) * 2 - this.e) * (Math.abs(dry) * 2 > this.e ? 0.02 : 0.0004); let y = 0, z = 0;
@@ -142,7 +142,7 @@
             case 6: { const to = (18 + (s > 0 ? 9 : 0) + (s > 0 ? w1 : w2) * D * 12) * ms; this.t += ((this.t ? to : to) - this.t) * (this.t ? 0.0006 : 1); y = d.get(this.t); break; } case 7: y = s > 0 ? d.get((0.4 + D * 34) * ms) : u; break; case 8: { const k = 0.3 + D * 1.7, R = s > 0 ? [4.3, 11.7, 17.9, 23.3, 31.9, 43.1] : [6.1, 9.3, 19.9, 26.3, 29.7, 47.7]; for (let j = 0; j < 6; j++) y += d.get(R[j] * k * ms) * (0.62 - j * 0.08) * (j & 1 ? -1 : 1); break; }
             case 9: { const an = L.sin(this.ph) * s, fr = L.sin(this.ph + 0.25), g = 0.62 + 0.38 * an - (1 - fr) * 0.08 * D; y = d.get((0.35 * (1 - an) + 0.05) * ms) * g * (1.1 - D * 0.3); this.lf += (y - this.lf) * (0.35 + 0.3 * an + 0.25 * (fr + 1) / 2); y = this.lf * 1.3; break; }
           }
-          this.l += (y - this.l) * tn; y = this.l; this.y = y; this.g += ((this.by ? 0 : 1) - this.g) * 0.004; const k = V.amt * this.g, sole = T === 7 || T === 9; let o = sole ? L.mix(u, y, k) : (u + y * k * W) * (1 - k * 0.25), side = o - u; this.t2 = (this.t2 || 0) + (side - (this.t2 || 0)) * lo; side -= this.t2; O.OUT[i] = L.clamp(u + side, -1.3, 1.3) * V.level * 1.2; O.SIDE[i] = side * V.level; 
+          this.l += (y - this.l) * tn; y = this.l; this.y = y; this.g += ((this.by ? 0 : 1) - this.g) * 0.004; const k = V.amt * this.g, sole = T === 7 || T === 9; let o = sole ? L.mix(u, y, k) : (u + y * k * W) * (1 - k * 0.25), side = o - u; this.t2 = (this.t2 || 0) + (side - (this.t2 || 0)) * lo; side -= this.t2; O.OUT[i] = L.clamp(u + side, -1.3, 1.3) * V.level * 1.4; O.SIDE[i] = side * V.level; 
         }
       }
     },

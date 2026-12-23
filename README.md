@@ -55,6 +55,8 @@ The app looks and works like a Eurorack case: reddish worn wood, metal rails, a 
   - A switch flips while a gate (or a signal above a quarter of full level) is high. A trigger, which has no length, flips it until the next one. Mixer mutes, solos and groups and the Duet buttons take gates too.
 - Carry a cable to the edge of the case and the rack scrolls that way.
 
+Twenty-four small modules (VCO, low-pass, high-pass, VCA, envelopes, wavetables and stranger things) are there to build a sound from nothing: see [docs/WORKSHOP.md](docs/WORKSHOP.md).
+
 The pictures are made by tools, so they can be made again: `node tools/make_faceplates.js` paints the faceplates from the table in `src/panels.js` (a new module needs a line there), `tools/make_hardware.py` renders the hardware in Blender, `tools/make_wood.py` makes the wood, and `node tools/make_heroes.js` works out which modules have room for large knobs. Turning a knob only moves its picture sheet, so nothing in 3D runs in the browser.
 
 ## Keep, play and shape your music (21 December 2026)
