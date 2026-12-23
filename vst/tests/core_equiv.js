@@ -44,6 +44,28 @@ class Param {
   clamp() { return this.v < this.min ? this.min : this.v > this.max ? this.max : this.v; }
 }
 
+// ---------------------------------------------------------------- the parameters' values, as the engine computes them
+// The JavaScript side is fed the very values the engine gives the C++ processor, so the test compares the processors
+// and not two models of Web Audio automation (which part by a hair when the page sends a glide late, and a sensitive
+// sound then drifts apart). Each parameter's automation goes to a ConstantSource's offset, rendered by wa_render.
+// OWN_PARAMS=1 uses the model above instead.
+function engineParams(descs, init, plan, F0, N) {
+  const out = {}, names = descs.map(d => d.name);
+  for (let g0 = 0; g0 < names.length; g0 += 32) {
+    const grp = names.slice(g0, g0 + 32), id = n => 100 + names.indexOf(n);
+    const ops = [['new', 3, 'merger', { numberOfInputs: grp.length }], ['chan', 0, grp.length, 2, 1], ['con', 3, 0, 0, 0]];
+    grp.forEach((n, j) => { ops.push(['new', id(n), 'const', {}], ['val', id(n), 'offset', init[n]], ['con', id(n), 0, 3, j], ['start', id(n), F0 / SR, 0, -1]); });
+    const batches = [{ at: F0, ops }];
+    for (const m of plan) { if (m.data != null || !grp.includes(m.op[2])) continue; const op = m.op.map((x, i) => i === 1 ? id(m.op[2]) : i === 2 ? 'offset' : x); const b = batches[batches.length - 1]; if (b.at === m.at) b.ops.push(op); else batches.push({ at: m.at, ops: [op] }); }
+    const sf = '/tmp/core_params.json', of = '/tmp/core_params.f32';
+    fs.writeFileSync(sf, JSON.stringify({ sampleRate: SR, frames: N, start: F0, channels: grp.length, batches }));
+    if (fs.existsSync(of)) fs.unlinkSync(of); execFileSync(RENDER, [sf, of], { stdio: ['ignore', 'ignore', 'pipe'] });
+    const raw = new Float32Array(fs.readFileSync(of).buffer.slice(0));
+    grp.forEach((n, j) => { const a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = raw[i * grp.length + j]; out[n] = a; });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- one node: JavaScript here, C++ in wa_render
 function runNode(node, msgs) {
   const cfg = node.config, name = cfg.name, src = cap.src[name];
@@ -60,6 +82,7 @@ function runNode(node, msgs) {
   const proc = new Proc(opts), descs = cfg.parameterDescriptors || [], params = {}; for (const d of descs) params[d.name] = new Param(d, opts.parameterData[d.name]);
   const outCh = cfg.outputChannelCount || [], nOut = cfg.numberOfOutputs ?? 1, chans = []; for (let k = 0; k < nOut; k++) for (let c = 0; c < (outCh[k] || 1); c++) chans.push([k, c]);
   const js = chans.map(() => new Float32Array(N)); let mi = 0, alive = true;
+  const pe = process.env.OWN_PARAMS ? null : engineParams(descs, Object.fromEntries(descs.map(d => [d.name, params[d.name].v])), plan, F0, N);
   const apply = m => {
     if (m.data != null) { proc.port.onmessage && proc.port.onmessage({ data: JSON.parse(m.data, (k, v) => v && v.__f32 != null ? new Float32Array(Buffer.from(v.__f32, 'base64').buffer.slice(0)) : v) }); return; }
     const o = m.op, p = params[o[2]]; if (!p) return;
@@ -70,7 +93,10 @@ function runNode(node, msgs) {
     G.__setT(frame / SR, frame);
     const ins = []; for (let k = 0; k < (cfg.numberOfInputs ?? 1); k++) ins.push(k === 0 ? [tL.slice(frame - F0, frame - F0 + Q), tR.slice(frame - F0, frame - F0 + Q)] : []);
     const outs = []; for (let k = 0; k < nOut; k++) outs.push(Array.from({ length: outCh[k] || 1 }, () => new Float32Array(Q)));
-    const pv = {}; for (const d of descs) { const a = new Float32Array(Q), p = params[d.name]; p.block(frame / SR, (frame + Q) / SR); for (let i = 0; i < Q; i++) a[i] = p.at((frame + i) / SR); pv[d.name] = a; }
+    const pv = {}; for (const d of descs) { const a = new Float32Array(Q), p = params[d.name];
+      if (pe) { const src = pe[d.name], o = frame - F0, k = d.automationRate === 'k-rate'; for (let i = 0; i < Q; i++) { const x = src[k ? o : o + i]; a[i] = x < p.min ? p.min : x > p.max ? p.max : x; } }
+      else { p.block(frame / SR, (frame + Q) / SR); for (let i = 0; i < Q; i++) a[i] = p.at((frame + i) / SR); }
+      pv[d.name] = a; }
     if (alive && proc.process(ins, outs, pv) === false) alive = false;
     if (process.env.DBG && frame === F0) console.log("dbg", F0, total, tL[F0], ins[0][0] && ins[0][0].slice(0, 3), outs[0][0].slice(0, 3));
     chans.forEach(([k, c], j) => js[j].set(outs[k][c] || new Float32Array(Q), frame - F0));
