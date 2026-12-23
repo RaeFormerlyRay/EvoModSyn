@@ -60,6 +60,12 @@ test('cables on knobs and switches', { skip: P.skip }, async t => {
       });
       assert.equal(r.pack[0].do, 'mod'); assert.ok(r.on); assert.equal(r.step.from, 'clock.BAR'); assert.equal(r.step.to, r.want);
     });
+    await t.test('the action can be typed in the panel or the display, and both are there again after a performance', async () => {
+      await page.evaluate(() => { Dock.side('L', true); Dock.open('ask'); document.querySelector('#task').value = 'set by code'; }); const val = id => page.evaluate(id => document.querySelector(id).value, id);
+      assert.equal(await val('#task2'), 'set by code'); await page.fill('#task2', 'Design an acid bass patch'); assert.equal(await val('#task'), 'Design an acid bass patch'); await page.fill('#task', 'Design a techno patch'); assert.equal(await val('#task2'), 'Design a techno patch');
+      await page.evaluate(() => { document.querySelector('#brain').value = 'local'; }); await page.click('#run2'); await page.waitForFunction(() => AI.busy); assert.equal(await page.isDisabled('#run2'), true); await page.click('#stop2'); await page.waitForFunction(() => !AI.busy, null, { timeout: 15000 });
+      assert.equal(await val('#task2'), 'Design a techno patch'); assert.equal(await page.isDisabled('#run2'), false); assert.ok(await page.isVisible('#task2')); assert.ok(await page.isVisible('#task'));
+    });
     await t.test('the panels around the case open, fold and remember, and nothing in them is missing', async () => {
       const r = await page.evaluate(async () => {
         const o = {}, names = [...document.querySelectorAll('.dp')].map(e => e.dataset.panel); o.empty = names.filter(n => { Dock.open(n); return !Dock.isOpen(n) || !Dock.body(n).childElementCount; }); Dock.side('R', false); o.shut = Dock.isOpen('patches'); Dock.open('patches'); o.open = Dock.isOpen('patches');
