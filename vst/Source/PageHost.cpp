@@ -123,8 +123,9 @@ juce::WebBrowserComponent::Options PageHost::makeOptions() {
         o->setProperty ("probe", juce::SystemStats::getEnvironmentVariable ("PM_PROBE", {}).isNotEmpty());
         done (juce::var (o));
     });
-    opts = opts.withNativeFunction ("pm_log", [] (const juce::Array<juce::var>& a, Done done) {
-        if (a.size()) { std::cerr << "[page] " << a[0].toString() << std::endl; }
+    opts = opts.withNativeFunction ("pm_log", [this] (const juce::Array<juce::var>& a, Done done) {
+        auto* c = proc.context();
+        if (a.size()) { std::cerr << "[page @" << juce::String (c ? c->now() : -1.0, 3) << "] " << a[0].toString() << std::endl; }
         done ({});
     });
     opts = opts.withNativeFunction ("pm_state", [this] (const juce::Array<juce::var>& a, Done done) {
