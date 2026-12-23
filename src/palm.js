@@ -19,7 +19,7 @@ const Palm = (() => {
   const START = [0.0, 0.3, 0.45, 0.3, 0.6, 0.45, 0.3, 0.15, 0.3, 0.45, 0.75, 0.6, 0.45, 0.3, 0.15, 0.3];
 
   function PalmMod(id) {
-    const m = new M(id, { name: 'Palm', sub: 'touch pads that hold voltages', width: 330, stripe: '#d89a6a', family: 'seq' });
+    const m = new M(id, { name: 'Palm', sub: 'touch pads that hold voltages', width: 354, stripe: '#d89a6a', family: 'seq' });
     m.vals = START.slice(); m.skip = Array(16).fill(false); m.k = -1; m.jump = -1; m.ctr = 0; m.pos = -1; m.cur = -1;
     const cv = ctx.createConstantSource(); cv.offset.value = 0; cv.start();
     m.p('mode', { label: 'Mode', steps: MODES, def: 0 });

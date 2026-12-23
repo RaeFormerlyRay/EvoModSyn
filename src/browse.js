@@ -13,10 +13,10 @@ const Browse = (() => {
   document.addEventListener('pointerdown', e => { const el = e.target.closest?.('.mod'); if (el) S.last = E.layers[+el.dataset.layer]?.mods[el.dataset.mod]?.kind || S.last; }, true);
 
   // ---------- the browser ----------
-  const back = h('div', 'browse'); back.hidden = true; document.body.append(back);
-  back.innerHTML = `<div class="bbox" role="dialog" aria-modal="true" aria-label="Add a module">
-    <div class="bhead"><input class="bsearch" type="search" placeholder="Search by name or sound: warm filter, random, dub" aria-label="Search modules"><button class="btn bclose" type="button">Close</button></div>
-    <div class="bmain"><nav class="bcats" aria-label="Categories"></nav><div class="bgrid" tabindex="-1"></div><aside class="binfo"></aside></div></div>`;
+  const back = h('div', 'browse');
+  back.innerHTML = `<div class="bbox">
+    <div class="bhead"><input class="bsearch" type="search" placeholder="Search by name or sound: warm filter, random, dub" aria-label="Search modules"></div>
+    <div class="bmain"><nav class="bcats" aria-label="Categories"></nav><aside class="binfo"></aside><div class="bgrid" tabindex="-1"></div></div></div>`;
   const inp = back.querySelector('.bsearch'), cats = back.querySelector('.bcats'), grid = back.querySelector('.bgrid'), info = back.querySelector('.binfo');
   const all = () => Object.keys(Catalog.KINDS).filter(k => Mods.TYPES[k] && k !== 'Tape');
   function list() {
@@ -61,30 +61,31 @@ const Browse = (() => {
     E.within(L, () => H.wrap('add ' + title(k), () => { id = UI.createModule(k); if (id && preset) Catalog.applyPreset(E.mods[id], Catalog.KINDS[k].presets[preset]); }));
     if (!id) { UI.flashMsg('That module could not be added.'); return null; }
     E.layers[L].mods[id].mine = true; // the performer's tidying leaves modules you added alone
-    recent = [k, ...recent.filter(x => x !== k)].slice(0, 8); close();
+    recent = [k, ...recent.filter(x => x !== k)].slice(0, 8); 
     const el = E.within(L, () => UI.modEls[id]); requestAnimationFrame(() => el?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
     AI.log('sys', `added ${E.layers[L].mods[id].name}${preset ? ` (${preset})` : ''}`); return id;
   }
-  function open(q = '') { S.q = inp.value = q; back.hidden = false; Session.closePanel(); draw(); inp.focus(); }
-  function close() { if (back.hidden) return; back.hidden = true; $('#browse').focus({ preventScroll: true }); }
+  // it lives in its own panel beside the case, and stays open while you add several
+  Session.PANELS.add = p => { p.append(back); draw(); };
+  function open(q = '', anchor) { S.q = inp.value = q; const was = Dock.isOpen('add'); Dock.open('add', anchor); if (!(was && anchor)) { draw(); inp.focus({ preventScroll: true }); } }
+  const close = () => {};
   let deb = 0;
   inp.oninput = () => { clearTimeout(deb); deb = setTimeout(() => { S.q = inp.value; draw(); const f = grid.querySelector('.bcard'); if (S.q && f) select(f.dataset.kind); }, 80); };
   back.addEventListener('keydown', e => {
     e.stopPropagation(); // typing here must not play notes or fire shortcuts
-    if (e.key === 'Escape') { close(); return; }
+    if (e.key === 'Escape') { S.q = inp.value = ''; draw(); return; }
     if (e.key === 'Enter' && e.target === inp && S.pick) { e.preventDefault(); add(S.pick); return; }
-    if (e.key === 'Tab') { const f = [...back.querySelectorAll('button, input')].filter(x => x.offsetParent), a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
   });
-  back.addEventListener('pointerdown', e => { if (e.target === back) close(); }); back.querySelector('.bclose').onclick = close;
-  $('#browse').onclick = () => open();
+  $('#browse').onclick = e => open('', e.currentTarget);
+  // the blank plate at the end of the rack asks for a module
+  document.addEventListener('click', e => { if (e.target.closest?.('.blank')) open(); });
 
   // ---------- presets on every module ----------
   const mine = async kind => (await Session.store.get('presets:' + kind)) || {};
   async function savePreset(m, name) { const all = await mine(m.kind); all[name] = { set: Catalog.read(m), extra: m.getData ? JSON.parse(JSON.stringify(m.getData())) : null }; await Session.store.set('presets:' + m.kind, all); }
-  let target = null;
-  Session.PANELS.presets = async p => {
-    const { m, L } = target, use = (name, fn) => () => { E.within(L, () => H.wrap(name + ' on ' + m.name, fn)); m._preset = name; mark(m); };
-    const t = h('h3'); t.textContent = m.name + ' presets'; p.append(t);
+  // ▾ on a module's header opens the Module panel, which lists them
+  async function presets(m, L, p) {
+    const use = (name, fn) => () => { E.within(L, () => H.wrap(name + ' on ' + m.name, fn)); m._preset = name; mark(m); };
     const fac = Catalog.get(m.kind)?.presets || {}, l = h('div', 'poplist');
     for (const [n, set] of Object.entries(fac)) l.append(rowFor(n, use(n, () => Catalog.applyPreset(m, set)), m._preset === n));
     p.append(l); const own = h('div', 'poplist'); p.append(own);
@@ -100,7 +101,7 @@ const Browse = (() => {
   UI.decorate.push((m, el, L) => {
     if (!m.paramOrder.length || ['clock', 'monitor'].includes(m.id)) return;
     const b = h('button', 'modb', '▾'); b.type = 'button'; b.dataset.pop = ''; b.setAttribute('aria-label', 'Presets for ' + m.name); m._pbtn = b; mark(m);
-    b.onclick = e => { target = { m, L }; Session.openPanel('presets', e.currentTarget); }; el.querySelector('.mod-h .nm').after(b);
+    b.onclick = () => { Dock.select(L, m.id); Dock.open('module'); }; el.querySelector('.mod-h .nm').after(b);
   });
-  return Object.assign(S, { open, close, add, title, thumb, savePreset, list, get favs() { return favs; } });
+  return Object.assign(S, { presets, open, close, add, title, thumb, savePreset, list, get favs() { return favs; } });
 })();

@@ -53,7 +53,7 @@ const Cubit = (() => {
   }
 
   function CubitMod(id) {
-    const m = new M(id, { name: 'Cubit', sub: '8-bit wave cube · voice or slow · bit taps', width: 400, stripe: '#c8d86a', family: 'voice' });
+    const m = new M(id, { name: 'Cubit', sub: '8-bit wave cube · voice or slow · bit taps', width: 440, stripe: '#c8d86a', family: 'voice' });
     const o = ctx.createOscillator(), sub = ctx.createOscillator(), subG = ctx.createGain(), tone = ctx.createBiquadFilter(), vca = ctx.createGain(), out = ctx.createGain(), tap = ctx.createAnalyser();
     const cv = ctx.createConstantSource(); cv.offset.value = 0; cv.start();
     sub.type = 'square'; subG.gain.value = 0; vca.gain.value = 0; out.gain.value = 0.5; tone.type = 'lowpass'; tone.Q.value = 0.5; tap.fftSize = 512;

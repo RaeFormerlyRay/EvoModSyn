@@ -164,8 +164,8 @@
         case 'mod': { // drop a modulation cable on a knob, then open up its depth
           const from = split(a.from), [tm, tk] = String(a.to).split('.'), m = E.mods[tm], p = m?.params[tk];
           if (!p || !E.mods[from.mod]?.outs[from.port]) { A.log('err', `skipped modulation ${esc(a.from)} → ${esc(a.to)} (no such knob or output)`); break; }
-          if (!p.canMod) { A.log('err', `skipped modulation: ${esc(m.name)} ${esc(p.label)} cannot be modulated`); break; }
-          const to = { mod: tm, port: '@' + tk }, d = clamp(a.depth ?? 0.25, -1, 1);
+          if (!p.modable) { A.log('err', `skipped modulation: ${esc(m.name)} ${esc(p.label)} cannot be modulated`); break; }
+          const to = { mod: tm, port: '@' + tk }, d = clamp(a.depth ?? (p.steps ? p.modDepth || 0.5 : 0.25), -1, 1);
           { const old = E.findCable(tm, to.port); remember({ kind: 'patch', to, prev: old && { from: { ...old.from }, to: { ...old.to } }, h }); }
           if (!E.findCable(tm, to.port)) E.setModDepth(tm, tk, 0);
           await HU.aiPatch(from, to, `modulate ${m.name} ${p.label}`);
@@ -296,7 +296,7 @@
   // turn a modulation depth with the hand on the knob, so the coloured ring visibly grows or shrinks
   async function modDepthTo(HU, mod, key, d, ms) {
     const el = UI.knobs[mod + '.' + key], p = E.mods[mod].params[key];
-    if (el) { const c = UI.elCenter(el.querySelector('.dial')); await HU.handTo(c.x, c.y, `${E.mods[mod].name} · ${p.label} mod depth`); el.classList.add('ai'); }
+    if (el) { const c = UI.elCenter(el.querySelector('.dial') || el); await HU.handTo(c.x, c.y, `${E.mods[mod].name} · ${p.label} mod depth`); el.classList.add('ai'); }
     const d0 = p.modDepth, prog = UI.clock(ms ?? 500 + Math.abs(d - d0) * 900);
     await new Promise(res => { const st = () => { const k = prog(); E.setModDepth(mod, key, d0 + (d - d0) * k); k < 1 ? UI.frame(st) : res(); }; st(); });
     E.setModDepth(mod, key, d);

@@ -75,6 +75,7 @@
     if (k0) Duet.band = { root: k0.root, scale: k0.scale, name: k0.name };
     { const f = Theory.unfart('sound design check: no farty synths'); if (f.length && !A.abort) await runAll(f); }
     if (!A.abort && rnd() < 0.8) await runAll(L.fxPack(p));
+    if (!A.abort && rnd() < 0.5) await runAll(L.gatePack());
     if (!A.abort) { const w = L.wildcards(p, 1); if (w.length) { A.stateName = 'Wildcard modules'; await runAll(w); } }
     if (!A.abort) { const fe = L.fxEvery(p); if (fe.length) { A.stateName = 'Effects on every sound'; await runAll(fe); } }
     { const g = Mix.ungrate(); if (g.length && !A.abort) await runAll(g); }
@@ -207,6 +208,7 @@
       if (!A.abort && !E.mods.sc808 && routed('drums') && E.order.length < 25 && A._want808) { A.stateName = 'Adding the SC-808'; await runAll(L.sc808(p)); }
       if (!A.abort && rnd() < 0.9) await runAll(L.fxPack(p));
       if (!A.abort && rnd() < 0.85) await runAll(L.modPack(p));
+      if (!A.abort && rnd() < 0.7) await runAll(L.gatePack()); // a gate on a switch, or stepping a selector
       if (!A.abort && p.mode === 'perform' && rnd() < 0.6) await runAll(L.macroPack());
       // wildcards: one or two modules this recipe would not normally use, rotating through the least-used (directive 1A)
       if (!A.abort && /\bdj\b|\bcdj|\bdecks?\b|serato|turntabl|crossfad|beat.?match|my tracks?|my songs?/i.test(task) && !E.mods.cdj) { A.stateName = 'DJ decks'; await runAll(L.cdjOn()); }

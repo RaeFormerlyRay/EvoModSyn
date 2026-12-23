@@ -335,7 +335,7 @@ const TL = (() => {
     // ruler
     const rw = ruler.clientWidth;
     ruler.width = rw * dpr(); ruler.height = 22 * dpr(); const r = ruler.getContext('2d'); r.setTransform(dpr(), 0, 0, dpr(), 0, 0);
-    r.clearRect(0, 0, rw, 22); r.fillStyle = '#121418'; r.fillRect(0, 0, rw, 22);
+    r.clearRect(0, 0, rw, 22); r.fillStyle = '#1b1613'; r.fillRect(0, 0, rw, 22);
     if (T.loopB > T.loopA) { r.fillStyle = T.loop ? '#ffb03b44' : '#ffffff14'; r.fillRect(xOf(T.loopA), 0, (T.loopB - T.loopA) * T.pps, 22); }
     const bar = beatLen() * 4, bpx = bar * T.pps, every = bpx < 30 ? Math.ceil(30 / bpx) : 1;
     r.font = '10px JetBrains Mono, monospace'; r.fillStyle = C.dim;
@@ -643,7 +643,11 @@ const TL = (() => {
   $('#tl-zout').onclick = () => { T.pps = Math.max(4, T.pps / 1.4); dirty(); };
   $('#tl-addact').onclick = () => pop.hidden ? openAdd() : (pop.hidden = true);
   $('#tl-clear').onclick = () => { if (!T.events.length && !T.clips.length) return; if (T._armClear && performance.now() - T._armClear < 2500) { T.events = []; T.clips = []; T.snapshot = null; T.sel.clear(); stop(); stop(); T._armClear = 0; $('#tl-clear').textContent = 'Clear'; dirty(); } else { T._armClear = performance.now(); $('#tl-clear').textContent = 'Sure? Click again'; setTimeout(() => { $('#tl-clear').textContent = 'Clear'; }, 2500); } };
-  $('#tl-fold').onclick = () => { root.classList.toggle('folded'); $('#tl-fold').textContent = root.classList.contains('folded') ? '▴' : '▾'; setTimeout(() => UI.layout(), 50); };
+  // folded or not is remembered; a short window starts folded so the rack has the room
+  const foldTl = on => { root.classList.toggle('folded', on); $('#tl-fold').textContent = on ? '▴' : '▾'; $('#tl-fold').setAttribute('aria-expanded', !on); setTimeout(() => UI.layout(), 50); };
+  let kept = null; try { kept = localStorage.getItem('patchmind.tlfold'); } catch (e) { /* no storage */ }
+  foldTl(kept === null ? innerHeight < 1050 : kept === '1');
+  $('#tl-fold').onclick = () => { const on = !root.classList.contains('folded'); foldTl(on); try { localStorage.setItem('patchmind.tlfold', on ? '1' : '0'); } catch (e) { /* no storage */ } };
   // a knob you touch while recording is yours, even while the AI is busy
   document.addEventListener('pointerdown', e => { if (e.target.closest('.dial,.jack,.step,.dc,.pb,.sc')) T.userTouch = performance.now(); }, true);
 

@@ -43,7 +43,7 @@ ${extra}`; };
 {"do":"unpatch","to":"id.PORT"}
 {"do":"route","mod":"id","level":0-1,"send":0-1}  plugs a module's OUT into a free mixer channel (after any effects already on it). Every sound needs this to be heard. send is the mixer's own reverb and echo. Level 0.4-0.75 is normal.
 {"do":"insert","type":"EffectType","id":"newId","into":"id","set":{"knob":0-1 or switch position}}  puts an effect after a module, before wherever it went
-{"do":"mod","from":"id.CVPORT","to":"id.knob","depth":-1..1}  a modulation cable onto any continuous knob; {"do":"moddepth","mod":"id","key":"knob","depth":0.3}  {"do":"unmod","mod":"id","key":"knob"}
+{"do":"mod","from":"id.CVPORT","to":"id.knob","depth":-1..1}  a modulation cable onto any knob or switch. Knobs take cv, audio or ev outputs. An ev output (gate, clock, note) flips a two-position switch while the gate is high, or once per trigger, and moves a stepped knob on by one position per trigger; {"do":"moddepth","mod":"id","key":"knob","depth":0.3}  {"do":"unmod","mod":"id","key":"knob"}
 {"do":"add","type":"ModuleType","id":"newId"}  ids are lower-case letters and digits; 32 modules at most  {"do":"remove","mod":"id"}`;
 
   // ---------- reading an action back ----------
@@ -68,7 +68,7 @@ ${extra}`; };
       case 'add': return !Mods.TYPES[a.type] ? `there is no module type "${a.type}" (${near(a.type || '-', Object.keys(Mods.TYPES)).join(', ') || 'see the list'})` : a.id && !/^[a-z][a-z0-9]*$/.test(a.id) ? `"${a.id}" cannot be an id: lower-case letters and digits only` : a.id && M(a.id) ? `"${a.id}" is already in the rack` : E.order.length >= 32 ? 'the rack is full (32 modules)' : null;
       case 'insert': return !Mods.TYPES[a.type] ? `there is no effect "${a.type}"` : !M(a.into) ? no(a.into) : a.id && M(a.id) ? `"${a.id}" is already in the rack` : !M(a.into).outs[a.port || 'OUT'] ? `${a.into} has no output to put an effect on` : null;
       case 'remove': return !M(a.mod) ? no(a.mod) : ['clock', 'mixer', 'monitor'].includes(a.mod) ? `${a.mod} has to stay` : null;
-      case 'mod': { const [id, k] = String(a.to).split('.'), e = jack(a.from, true) || knob(id, k); if (e) return e; return M(id).params[k].canMod ? null : `${id}.${k} cannot be modulated`; }
+      case 'mod': { const [id, k] = String(a.to).split('.'), e = jack(a.from, true) || knob(id, k); if (e) return e; return M(id).params[k].modable ? null : `${id}.${k} cannot be modulated`; }
       case 'moddepth': case 'unmod': return knob(a.mod, a.key) || (E.findCable(a.mod, '@' + a.key) ? null : `nothing modulates ${a.mod}.${a.key}`);
       case 'steps': case 'pattern': return !M(a.mod) ? no(a.mod) : M(a.mod).kind !== 'StepSeq' ? `${a.mod} is not a StepSeq` : !Array.isArray(a.notes) ? 'a pattern needs "notes"' : a.pat == null ? null : pat(a.pat);
       case 'copy': return !M(a.mod)?.pats ? `${a.mod} has no patterns to copy` : pat(a.from) || pat(a.to);

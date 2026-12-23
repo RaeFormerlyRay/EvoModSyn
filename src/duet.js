@@ -504,14 +504,14 @@ const Duet = (() => {
     const c = h('canvas', 'scr'); el.append(c);
     const tg = h('div', 'duet-togs'); el.append(tg);
     TOG.forEach(([k, lab]) => {
-      const p = m.params[k], t = h('div', 'tog'); t.dataset.mod = m.id; t.dataset.key = k;
+      const p = m.params[k], t = h('div', 'tog');
       t.innerHTML = `<button type="button" class="dial" aria-pressed="false"><span class="led"></span></button><span class="lab">${lab}</span><span class="val"></span>`;
       const b = t.querySelector('.dial'), val = t.querySelector('.val');
       const draw = () => { const on = p.value > 0; t.classList.toggle('on', on); b.setAttribute('aria-pressed', on); val.textContent = p.steps.length > 2 ? p.choice : on ? 'ON' : 'OFF'; b.title = `${lab}: ${p.choice}`; };
       p.listeners.push(draw); draw();
-      b.onclick = () => p.setNorm(p.value + 1 >= p.steps.length ? 0 : (p.value + 1) / (p.steps.length - 1));
+      b.onclick = () => { const at = Math.round(p.n * (p.steps.length - 1)); p.setNorm(at + 1 >= p.steps.length ? 0 : (at + 1) / (p.steps.length - 1)); };
       b.oncontextmenu = e => { e.preventDefault(); p.locked = !p.locked; t.classList.toggle('locked', p.locked); };
-      UI.knobs[m.id + '.' + k] = t; tg.append(t);
+      UI.modTarget(t, m, k); tg.append(t);
     });
     let cx = null, blipV = 0, beatV = 0, bar = false;
     const td = new Float32Array(256);

@@ -467,11 +467,52 @@
   // keep a modulated brightness knob from swinging into shrill territory
   const BRIGHT = new Set(['cutoff', 'cut', 'freq', 'tone', 'center']);
   function safeDepth(m, k, d) {
-    const p = E.mods[m]?.params[k]; if (!p) return d;
+    const p = E.mods[m]?.params[k]; if (!p || p.steps) return d;
     if (BRIGHT.has(k) && d > 0) d = Math.min(d, Math.max(0.05, 0.8 - p.n));
     if (d > 0 && p.n + d > 1) d = Math.max(0.05, 1 - p.n); if (d < 0 && p.n + d < 0) d = -Math.max(0.05, p.n);
     return Math.round(d * 100) / 100;
   }
+  // ----- gates on switches, and gates that step a selector -----
+  // which switches sound good when a gate flips them, and which selectors when a gate steps them, with the pace that suits
+  const GATED = {
+    Grains: [['freeze', 'bar', 'the grains hold one moment, then move on']], Echoes: [['freeze', 'bar', 'the echoes hold, then let go']], Horizon: [['freeze', 'bar', 'the cloud hangs still for part of the bar']],
+    Cipher: [['hold', 'bar', 'the vocoder holds its shape in turn']], Petri: [['hold', 'bar', 'the loop is held in time']], Dusk: [['lon', 'bar', 'the micro loop catches in time']], Sampler: [['rev', 'beat', 'some hits play backwards']],
+    Twin: [['poles', 'beat', 'the filter goes steep and gentle in time']], Strata: [['route', 'bar', 'the filters swap between side by side and in a row']], Kiln: [['body', 'beat', 'the weight comes and goes']], Treadle: [['type', 'bar', 'the pump changes filter']],
+    Knuckle: [['sync', 'beat', 'hard sync on and off'], ['mode', 'bar', 'the filter flips']], Murmur: [['vib', 'bar', 'the vibrato comes in turns'], ['link', 'bar', 'the two halves meet and part']], Smudge: [['gate', 'beat', 'the effects switch in rhythm']], Bounce: [['r1', 'bar', 'the tape turns round']]
+  };
+  const STEPPED = {
+    Phaser: [['stages', 'bar']], Ensemble: [['mode', 'bar']], Stutter: [['type', 'bar']], Petri: [['vari', 'bar']], Treadle: [['pat', 'bar']], Titan: [['t1', 'bar']], Facet: [['alg', 'bar']], Oddling: [['type', 'bar']],
+    Marrow: [['set', 'bar']], Satchel: [['eng', 'bar']], Chameleon: [['engine', 'bar']], Cubit: [['x', 'bar'], ['y', 'beat']], Vellum: [['engine', 'beat']], Helix: [['ratio', 'bar']]
+  };
+  const PACE = { bar: ['4BAR', '2BAR', 'BAR'], beat: ['1/2', '1/4'] };
+  // event outputs that run at that pace: the clock, a clock divider set to it, or something that fires by chance
+  function gateSources(pace) {
+    const out = [];
+    for (const id of E.order) {
+      const m = E.mods[id];
+      if (m.kind === 'Clock') out.push(`${id}.${pace === 'bar' ? 'BAR' : 'BEAT'}`);
+      if (m.kind === 'Workout') for (let i = 1; i <= 8; i++) { const p = m.params['r' + i]; if (p && PACE[pace].includes(p.display())) out.push(`${id}.O${i}`, `${id}.O${i}`); }
+      if (m.kind === 'Marbles' && E.cables.some(c => c.to.mod === id)) out.push(`${id}.T${ri(1, 3)}`);
+      if (m.kind === 'Prime' && E.cables.some(c => c.to.mod === id)) out.push(`${id}.A${ri(1, 4)}`);
+    }
+    return out;
+  }
+  function gateTargets() {
+    const out = [];
+    for (const id of E.order) {
+      const m = E.mods[id]; if (!heardBy(id)) continue;
+      const free = k => m.params[k]?.modable && !m.params[k].locked && !E.findCable(id, '@' + k);
+      for (const [k, pace, why] of GATED[m.kind] || []) if (free(k)) out.push({ id, k, pace, why });
+      for (const [k, pace] of STEPPED[m.kind] || []) if (free(k)) out.push({ id, k, pace, why: `${m.params[k].label.toLowerCase()} steps to its neighbour in time`, step: 1 });
+    }
+    return out.filter(t => gateSources(t.pace).length);
+  }
+  const gateCables = () => modCables().filter(c => E.mods[c.to.mod].params[c.to.port.slice(1)].steps && E.mods[c.from.mod]?.outs[c.from.port]?.kind === 'ev');
+  L.gatePack = () => {
+    const ts = gateTargets(); if (!ts.length) return [];
+    const t = pick(ts), p = E.mods[t.id].params[t.k], one = t.step ? 1 / (p.steps.length - 1) : 1;
+    return [{ do: 'mod', from: pick(gateSources(t.pace)), to: `${t.id}.${t.k}`, depth: t.step && p.n + one > 1 ? -one : one, why: t.why }];
+  };
   // words in a request that name an effect
   function fxWords(t) {
     const map = [[/reverb|hall|room|space|cathedral/i, 'Halls'], [/delay|echo/i, 'Echoes'], [/chorus|ensemble|flang|dimension/i, 'Ensemble'], [/phaser|phasing/i, 'Phaser'], [/distort|drive|fuzz|crush|bitcrush|saturat|fold/i, 'Heat'], [/frequency shift|bode|ring mod|barber/i, 'Bode'], [/resonat|sympathetic/i, 'Sympathy'], [/vowel|formant|talk|yoi/i, 'Vowel'], [/compress|sidechain|pump|ott|squash|glue/i, 'Pump'], [/stutter|glitch|beat repeat|tape stop|reverse/i, 'Stutter'], [/harmoni|pitch shift|shimmer|octaver/i, 'Prism'], [/cassette|lo-?fi|tape wobble|vhs/i, 'Cassette'], [/feedback network|chaos verb|black hole|drone/i, 'Horizon'], [/stereo filter|filter sweep|wah|twin filter/i, 'Twin']];
@@ -482,11 +523,12 @@
   }
   A.fxWords = fxWords; A.modTargets = modTargets;
   const modCables = () => E.cables.filter(c => c.to.port[0] === '@');
+  const smoothMods = () => modCables().filter(c => !E.mods[c.to.mod].params[c.to.port.slice(1)].steps); // depth means nothing on a switch
   const modsIn = kind => E.order.filter(id => E.mods[id].kind === kind && E.cablesFrom(id).length);
   const modsInFx = kind => E.order.filter(id => E.mods[id].kind === kind && routed(id));
   // change something about the modulation already patched: rates, shapes, performer curves, chaos
   function modVariation(drama) {
-    const o = modsIn('Orbit'), pf = modsIn('Performer'), at = modsIn('Attractor'), mc = modCables();
+    const o = modsIn('Orbit'), pf = modsIn('Performer'), at = modsIn('Attractor'), mc = smoothMods();
     const opts = [];
     if (o.length) { const id = pick(o), i = 1 + Math.floor(rnd() * 2); opts.push(() => [K(id, 'r' + i, drama ? pick([0.6, 0.67, 0.73, 0.8, 0.87]) : pick([0.07, 0.14, 0.2, 0.27]), drama ? 'LFO ' + i + ' snaps to a rhythmic rate' : 'LFO ' + i + ' slows to a long drift', 1200)], () => [K(id, 's' + i, rnd(), 'morph the LFO shape', 2500)]); if (drama) opts.push(() => [K(id, 'xmod', 0.3 + rnd() * 0.5, 'let the LFOs bend each other', 1500)]); }
     if (pf.length) { const id = pick(pf); opts.push(() => [{ do: 'performer', mod: id, lane: 1 + (rnd() < 0.4), preset: pick(drama ? ['WOB8', 'WOB16', 'WOB3', 'DUB', 'TALK', 'STUTTER', 'GATE'] : ['SWEEP', 'STAIRS', 'RISE', 'PUMP']), why: drama ? 'a new rhythm for the movement' : 'a calmer curve' }]); }
@@ -873,10 +915,12 @@
     'add modulation': { fx: { novelty: 1.2, motion: 1.2 }, ok: () => canAdd() && modTargets().length >= 2 && modsIn('Orbit').length + modsIn('Performer').length + modsIn('Attractor').length < 3, make: () => { A.lastAdd = performance.now(); return L.modPack(A.prof); } },
     'add effect': { fx: { novelty: 1.2, energy: 0.2 }, ok: () => canAdd() && E.order.filter(isFx).length < 6, make: () => { A.lastAdd = performance.now(); return L.fxPack(A.prof, 1); } },
     'add macro': { fx: { novelty: 0.9, motion: 0.6, energy: 0.3 }, ok: () => canAdd() && !modsIn('Macros').length && modTargets().length >= 2, make: () => { A.lastAdd = performance.now(); return L.macroPack(); } },
-    'mod deeper': { fx: { motion: 1, energy: 0.3, chaos: 0.3 }, ok: () => modCables().some(c => Math.abs(E.mods[c.to.mod].params[c.to.port.slice(1)].modDepth) < 0.5), make: () => { const c = pick(modCables()), k = c.to.port.slice(1), d = E.mods[c.to.mod].params[k].modDepth; return [{ do: 'moddepth', mod: c.to.mod, key: k, depth: safeDepth(c.to.mod, k, d * (1.6 + rnd() * 0.6) || 0.3), why: 'push the movement harder' }]; } },
-    'mod subtler': { fx: { motion: -0.8, energy: -0.2 }, ok: () => modCables().some(c => Math.abs(E.mods[c.to.mod].params[c.to.port.slice(1)].modDepth) > 0.08), make: () => { const c = pick(modCables()), k = c.to.port.slice(1); return [{ do: 'moddepth', mod: c.to.mod, key: k, depth: E.mods[c.to.mod].params[k].modDepth * 0.45, why: 'pull the movement back to a hint' }]; } },
+    'mod deeper': { fx: { motion: 1, energy: 0.3, chaos: 0.3 }, ok: () => smoothMods().some(c => Math.abs(E.mods[c.to.mod].params[c.to.port.slice(1)].modDepth) < 0.5), make: () => { const c = pick(smoothMods()), k = c.to.port.slice(1), d = E.mods[c.to.mod].params[k].modDepth; return [{ do: 'moddepth', mod: c.to.mod, key: k, depth: safeDepth(c.to.mod, k, d * (1.6 + rnd() * 0.6) || 0.3), why: 'push the movement harder' }]; } },
+    'mod subtler': { fx: { motion: -0.8, energy: -0.2 }, ok: () => smoothMods().some(c => Math.abs(E.mods[c.to.mod].params[c.to.port.slice(1)].modDepth) > 0.08), make: () => { const c = pick(smoothMods()), k = c.to.port.slice(1); return [{ do: 'moddepth', mod: c.to.mod, key: k, depth: E.mods[c.to.mod].params[k].modDepth * 0.45, why: 'pull the movement back to a hint' }]; } },
     'lfo variation': { fx: { novelty: 0.8, motion: 0.7 }, ok: () => modsIn('Orbit').length || modsIn('Performer').length || modsIn('Attractor').length, make: () => modVariation(rnd() < 0.5) },
-    'retarget modulation': { fx: { novelty: 0.9, motion: 0.5 }, ok: () => modCables().length && modTargets().length, make: () => { const c = pick(modCables()), [m, k, a, b] = pick(modTargets()); return [{ do: 'unmod', mod: c.to.mod, key: c.to.port.slice(1), why: 'that movement has had its turn' }, { do: 'mod', from: `${c.from.mod}.${c.from.port}`, to: `${m}.${k}`, depth: safeDepth(m, k, rnd() < 0.5 ? a : b), why: 'move something else instead' }]; } },
+    'gate a switch': { fx: { novelty: 1.1, motion: 0.8, chaos: 0.3 }, ok: () => gateCables().length < 3 && gateTargets().length, make: () => L.gatePack() },
+    'free a switch': { fx: { novelty: 0.5, chaos: -0.4 }, ok: () => gateCables().length, make: () => { const c = pick(gateCables()); return [{ do: 'unmod', mod: c.to.mod, key: c.to.port.slice(1), why: 'the gate has made its point, so the switch stays put' }]; } },
+    'retarget modulation': { fx: { novelty: 0.9, motion: 0.5 }, ok: () => smoothMods().length && modTargets().length, make: () => { const c = pick(smoothMods()), [m, k, a, b] = pick(modTargets()); return [{ do: 'unmod', mod: c.to.mod, key: c.to.port.slice(1), why: 'that movement has had its turn' }, { do: 'mod', from: `${c.from.mod}.${c.from.port}`, to: `${m}.${k}`, depth: safeDepth(m, k, rnd() < 0.5 ? a : b), why: 'move something else instead' }]; } },
     'macro sweep': { fx: { energy: 0.7, motion: 1, novelty: 0.6 }, ok: () => modsIn('Macros').length, make: () => { const id = pick(modsIn('Macros')); return [K(id, 'm1', 0.85, 'open everything on macro 1', 3500), { do: 'wait', sec: 3 }, K(id, 'm1', 0.05, null, 4000)]; } },
     'stutter fill': { fx: { energy: 0.5, novelty: 0.9, chaos: 0.6 }, ok: () => E.running && modsInFx('Stutter').length, make: () => [{ do: 'fire', mod: pick(modsInFx('Stutter')), type: pick(['REPEAT', 'REVERSE', 'STOP', 'SPIN']), why: 'a glitch fill' }] },
     'echo throw': { fx: { novelty: 0.7, motion: 0.5 }, ok: () => modsInFx('Echoes').length, make: () => { const id = pick(modsInFx('Echoes')), f = E.mods[id].params.fb.n; return [K(id, 'fb', 0.88, 'dub throw: let the echoes run', 800), K(id, 'mix', Math.max(E.mods[id].params.mix.n, 0.5)), { do: 'wait', sec: 2.5 }, K(id, 'fb', f, 'and reel them back in', 1500)]; } },
