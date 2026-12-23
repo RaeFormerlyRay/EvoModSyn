@@ -676,3 +676,11 @@ body[data-layer="B"] .rackrow::after{box-shadow:inset 0 0 0 2px #ffb347aa}
 .zoomer [aria-pressed=true]{background:linear-gradient(#ffc466,#e8962c);color:#231402}
 #aihand.flip span,#aihand2.flip span{left:auto;right:34px}
 .case,.stage{overflow:clip}
+
+/* variants.js: the drop-down that turns one machine into another */
+.vrow{display:flex;gap:3px;height:24px;flex:none}.vsel{flex:1;min-width:0;display:block;position:relative}
+.vsel select{width:100%;height:24px;padding:0 22px 0 9px;border:1px solid #000;border-radius:3px;background:linear-gradient(#1d1a18,#0f0d0c);color:#f3ead6;font:600 12px/1 var(--f-print);letter-spacing:.03em;box-shadow:inset 0 1px 3px #000,0 1px 0 #ffffff2e;appearance:none;cursor:pointer;text-overflow:ellipsis}
+.vsel select option{background:#1a1715;color:#f3ead6}.vsel::before{content:"";position:absolute;right:9px;top:10px;border:4px solid transparent;border-top:5px solid #f3ead6;pointer-events:none}
+.vstep{width:20px;padding:0;border:1px solid #000;border-radius:3px;background:linear-gradient(#34302c,#1b1816);color:#f3ead6;font:600 14px/1 var(--f-print);cursor:pointer;box-shadow:inset 0 1px 0 #ffffff1c}.vstep:hover{background:linear-gradient(#45403b,#26221f)}
+.vsel .mj{left:auto;right:22px;top:0}
+.mod .cap{filter:var(--capf,none)}

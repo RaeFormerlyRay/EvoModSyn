@@ -397,7 +397,7 @@ const UI = (() => {
   U.animated = [];
   U.decorate = []; // (module, panel element, layer) => add header buttons and the like (browse.js, rackview.js)
   U.customs = customs; U.fitCanvas = fitCanvas; U.h = h; // other files register panel displays here
-  U.modTarget = modTarget; U.sheet = sheet;
+  U.modTarget = modTarget; U.sheet = sheet; U.fitName = (m, el) => fitName(m, el);
   U.makeKnob = makeKnob; // custom panels that lay out their own knobs (cdj.js)
   let buildingId = null;
   U.anim = f => { f._mod = buildingId; f._layer = E.L; U.animated.push(f); };
@@ -405,7 +405,7 @@ const UI = (() => {
 
   // a faceplate's name is set in its own lettering, as large as the plate has room for
   const pen = document.createElement('canvas').getContext('2d');
-  function fitName(m, el) { const nm = el.querySelector('.mod-h .nm'), f = Panels.font(Panels.key(m)); if (!f) return; const px = +/(\d+)px/.exec(f)[1]; pen.font = f; const w = pen.measureText(nm.textContent).width || 1, room = m.width - 52; nm.style.fontSize = Math.min(px * 1.25, px * room / w).toFixed(1) + 'px'; }
+  function fitName(m, el) { const nm = el.querySelector('.mod-h .nm'), f = el.style.getPropertyValue('--pf') || Panels.font(Panels.key(m)); if (!f) return; const px = +/(\d+)px/.exec(f)[1]; pen.font = f; const w = pen.measureText(nm.textContent).width || 1, room = m.width - 52; nm.style.fontSize = Math.min(px * 1.25, px * room / w).toFixed(1) + 'px'; }
   document.fonts?.ready.then(() => { for (const L of [0, 1]) for (const id in LU[L].modEls) { const m = E.layers[L].mods[id]; if (m) fitName(m, LU[L].modEls[id]); } }).catch(() => {});
   document.fonts?.addEventListener?.('loadingdone', () => { for (const L of [0, 1]) for (const id in LU[L].modEls) { const m = E.layers[L].mods[id]; if (m) fitName(m, LU[L].modEls[id]); } });
   // ---------- build rack ----------

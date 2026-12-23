@@ -40,7 +40,7 @@ const Panels = (() => {
   const HERO = { Analog: ['cutoff'], Titan: ['cut'], Chip: ['decay'], Bodies: ['decay'], Geiger: ['level', 'burst'], Slope: ['rise', 'fall'], Fold: ['fold', 'sym'], VCFQ: ['freq', 'q'], Grains: ['size', 'pos', 'dens'], Halls: ['decay', 'size'], Echoes: ['time'], Ensemble: ['rate', 'depth', 'fb'], Phaser: ['rate'], Heat: ['drive', 'bias', 'bits'], Bode: ['shift', 'fb', 'dtime'], Vowel: ['vowel'], Pump: ['glue', 'ott', 'pump'], Stutter: ['decay'], Prism: ['time'], Cassette: ['age', 'wow', 'flutter'], Horizon: ['size', 'gravity', 'damp'], Attractor: ['speed'], Follower: ['gain', 'speed', 'thr'], Reel: ['age'], LPG: ['o1', 'd1'], Prime: ['prime', 'prob'], Edge: ['width'], Timing: ['time'], Sampler: ['drive'], SC808: ['bdtone', 'bddecay', 'sntone'], Cipher: ['shift', 'q'], Glacier: ['stretch', 'fade'], Mantle: ['color', 'beat', 'drift'], Chameleon: ['decay'], Flourish: ['ghost', 'vary'], Stride: ['gate'], Lens: ['gain'], Vellum: ['decay', 'pitch', 'timbre'], Bounce: ['t1', 't2'], Keys: ['bendr', 'glide'] };
   const SRC = {/*BUILD:PANELS*/}, HW = {/*BUILD:HW*/};
   const file = (dir, k) => new URL(`assets/${dir}/${k}.webp`, document.baseURI).href;
-  const key = m => { const k = BY_ID[m.id] || NAME[m.kind] || String(m.kind || '').toLowerCase(); return F[k] ? k : null; };
+  const key = m => { if (m.plate && F[m.plate]) return m.plate; const k = BY_ID[m.id] || NAME[m.kind] || String(m.kind || '').toLowerCase(); return F[k] ? k : null; };
   const url = k => SRC[k] || file('panels', k), hw = n => HW[n] || file('hw', n);
   return {
     F, FONTS, HERO, key, url, hw,
