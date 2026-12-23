@@ -98,10 +98,11 @@ const NextStep = (() => {
   // the knob a phrase means on one module. o.mod: it must take a modulation cable; o.cont: continuous only
   function knobOf(id, t, o = {}) {
     const m = mod(id); if (!m) return null;
-    const ok = k => { const p = m.params[k]; return p && !p.locked && (!o.mod || p.canMod) && (!o.cont || !p.steps); };
+    const ok = k => { const p = m.params[k]; return p && !p.locked && (!o.mod || p.canMod || (o.named && p.modable)) && (!o.cont || !p.steps); };
     // the knob's own label, said in full ("Pos A", "Env Mod", "Speed 1"), wins
-    const byLabel = m.paramOrder.filter(k => ok(k) && m.params[k].label.length > 2 && new RegExp(`\\b${m.params[k].label.replace(/[^\w ]/g, '.')}\\b`, 'i').test(t)).sort((a, b) => m.params[b].label.length - m.params[a].label.length);
+    o.named = true; const byLabel = m.paramOrder.filter(k => ok(k) && m.params[k].label.length > 2 && new RegExp(`\\b${m.params[k].label.replace(/[^\w ]/g, '.')}\\b`, 'i').test(t)).sort((a, b) => m.params[b].label.length - m.params[a].label.length);
     if (byLabel.length) return { key: byLabel[0], what: m.params[byLabel[0]].label.toLowerCase() };
+    o.named = false; if (o.label) return null;
     for (const [what, words, keys, labels] of PARAMS) {
       if (!words.test(t)) continue;
       const k = m.paramOrder.find(k => ok(k) && keys.test(k)) || m.paramOrder.find(k => ok(k) && labels.test(m.params[k].label));
@@ -139,9 +140,9 @@ const NextStep = (() => {
   const hzN = hz => clamp(Math.log(hz / 0.01) / Math.log(4000));
   const syncN = s => SYNC.indexOf(s) / (SYNC.length - 1);
   function modulate(t, p) {
-    const word = knobWord(t), tgt = subject(t, null, id => !word || !!knobOf(id, t, { mod: true, cont: true })?.key), m = mod(tgt);
+    const word = knobWord(t), tgt = subject(t, null, id => !!knobOf(id, t, { mod: true, label: true }) || !word || !!knobOf(id, t, { mod: true, cont: true })?.key), m = mod(tgt);
     if (!m) return { say: 'There is no sound on the rack to modulate yet. Try "Create a moog-like synth patch" first.' };
-    let k = knobOf(tgt, t, { mod: true, cont: true });
+    let k = knobOf(tgt, t, { mod: true, label: true }) || knobOf(tgt, t, { mod: true, cont: true });
     const said = knobWord(t), vib = /vibrato/i.test(t), trem = /tremolo/i.test(t);
     const acts = [], notes = [];
     if (!k?.key && (vib || said === 'pitch')) {
@@ -192,6 +193,25 @@ const NextStep = (() => {
     if (E.findCable(tgt, '@' + k.key)) acts.unshift({ do: 'unmod', mod: tgt, key: k.key, why: 'replace the old modulation' });
     acts.push({ do: 'mod', from, to: `${tgt}.${k.key}`, depth, why: `${src === 'lfo' ? 'LFO' : src} on ${what}` });
     return { acts, summary: `${notes.length ? notes[0] + '. ' : ''}Patching ${src === 'lfo' ? 'an LFO' : src === 'env' ? 'an envelope' : src === 'random' ? 'a random (sample and hold) LFO' : src === 'chaos' ? 'a chaotic attractor' : 'a drawn curve'} onto ${m.name} ${what}.` };
+  }
+
+  // ----- a gate on a switch ("flip Freeze on the echo every bar"), or a pulse that steps a selector -----
+  const GATE = /\b(gate|gated|gates|trigger(ed|s)?|flip|toggle|pulse)\b|\bevery (other )?(beat|bar|note|\d+ bars?)\b/i;
+  function gateStep(t) {
+    const named = id => { const k = knobOf(id, t, { mod: true, label: true }); return k && mod(id).params[k.key].steps ? k : null; };
+    const heard = E.order.filter(named); if (!heard.length) return null;
+    const tgt = heard.length === 1 ? heard[0] : subject(t, null, id => !!named(id)), m = mod(tgt), k = m && named(tgt); if (!k) return null;
+    const pr = m.params[k.key], clk = E.order.find(id => mod(id).kind === 'Clock'), drv = driver(tgt), acts = [];
+    let from, when;
+    if (/every note|each note/i.test(t) && drv) { from = `${drv}.${mod(drv).outs.GATE ? 'GATE' : 'NOTE'}`; when = 'on every note'; }
+    else if (/every other bar|\b2 bars?\b|\b4 bars?\b/i.test(t)) {
+      const long = /\b4 bars?\b/i.test(t), id = E.newId('work');
+      acts.push({ do: 'add', type: 'Workout', id, why: 'a clock divider for a slow gate' }, P(`${clk}.CLK`, `${id}.CLK`, 'follow the clock'), K(id, 'r1', long ? '4BAR' : '2BAR', `one gate every ${long ? 4 : 2} bars`)); from = `${id}.O1`; when = `every ${long ? 4 : 2} bars`;
+    } else { const beat = /beat|quarter/i.test(t); from = `${clk}.${beat ? 'BEAT' : 'BAR'}`; when = beat ? 'every beat' : 'every bar'; }
+    if (!clk && !drv) return { say: 'There is nothing on the rack that sends a gate yet.' };
+    if (E.findCable(tgt, '@' + k.key)) acts.unshift({ do: 'unmod', mod: tgt, key: k.key, why: 'replace the old modulation' });
+    const one = 1 / (pr.steps.length - 1); acts.push({ do: 'mod', from, to: `${tgt}.${k.key}`, depth: pr.isSwitch ? 1 : pr.n + one > 1 ? -one : one, why: `a gate ${when}` });
+    return { acts, summary: `Patching a gate onto ${m.name} ${pr.label}, so it ${pr.isSwitch ? 'flips' : 'steps'} ${when}.` };
   }
 
   // ----- effects on the named sound (or the one touched last) -----
@@ -398,6 +418,7 @@ const NextStep = (() => {
       if (b.acts) { const fx = RE.fx.test(t) && !/funk/i.test(t) ? effects(t.replace(RE.voiceNoun, '') + ` on ${b.focus}`) : null; if (fx?.acts && b.focus) b.acts.push(...fx.acts.map(a => ({ ...a, into: b.focus }))); }
       return b;
     }
+    if (GATE.test(t)) { const g = gateStep(t); if (g) return g; }
     if (RE.mod.test(t)) return modulate(t, p);
     if (RE.fx.test(t)) return effects(t);
     if (RE.notes.test(t) || RE.octave.test(t)) return notes(t, p);

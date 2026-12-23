@@ -19,6 +19,7 @@ const RackView = (() => {
 
   // ---------- map ----------
   const map = h('div', 'rmap'), cv = h('canvas'); map.append(cv); map.title = 'Map of the rack: drag to move'; map.hidden = true; $('#rackrow').append(map);
+  const mapBtn = btn('Map', () => { const on = map.classList.toggle('pin'); mapBtn.setAttribute('aria-pressed', on); drawMap(); }); mapBtn.title = 'Keep the map of the rack on screen'; mapBtn.setAttribute('aria-pressed', false); box.append(mapBtn);
   let sc = 1, queued = false;
   function drawMap() {
     if (queued) return; queued = true;
@@ -32,19 +33,21 @@ const RackView = (() => {
   }
   const go = e => { const r = cv.getBoundingClientRect(); wrap.scrollLeft = (e.clientX - r.left) / sc - wrap.clientWidth / 2; wrap.scrollTop = (e.clientY - r.top) / sc - wrap.clientHeight / 2; };
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); go(e); }); cv.addEventListener('pointermove', e => { if (cv.hasPointerCapture(e.pointerId)) go(e); });
-  wrap.addEventListener('scroll', drawMap, { passive: true }); E.on('modules', drawMap); E.on('view', drawMap); new ResizeObserver(drawMap).observe(rack); new ResizeObserver(drawMap).observe(wrap);
+  let mapT = 0; const peekMap = () => { map.classList.add('on'); clearTimeout(mapT); mapT = setTimeout(() => map.classList.remove('on'), 1400); }; // there while you move around, out of the way the rest of the time
+  wrap.addEventListener('scroll', () => { drawMap(); peekMap(); }, { passive: true }); E.on('modules', drawMap); E.on('view', drawMap); new ResizeObserver(drawMap).observe(rack); new ResizeObserver(drawMap).observe(wrap);
 
   // ---------- fold a module down to its name and jacks ----------
   S.fold = (L, id, on) => { const el = elOf(L, id); if (!el) return; on = on ?? !folded[L].has(id); on ? folded[L].add(id) : folded[L].delete(id); el.classList.toggle('folded', on); const b = el.querySelector('.modfold'); if (b) { b.textContent = on ? '+' : '–'; b.title = on ? 'Open this module' : 'Fold this module down to its jacks'; b.setAttribute('aria-expanded', !on); } UI.layout(); };
   S.isFolded = (L, id) => folded[L].has(id);
 
   // ---------- drag a module by its header ----------
+  const mods = lane => [...lane.children].map(c => c.dataset.mod).filter(Boolean);
   function drag(el, L, id) {
     const hd = el.querySelector('.mod-h');
     hd.addEventListener('pointerdown', e => {
       if (e.button || e.target.closest('button')) return; e.preventDefault(); const x0 = e.clientX, y0 = e.clientY, lane = el.parentNode; let on = false, before = null;
       const move = ev => {
-        if (!on) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 7) return; on = true; before = [...lane.children].map(c => c.dataset.mod); el.classList.add('dragging'); hd.setPointerCapture(ev.pointerId); }
+        if (!on) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 7) return; on = true; before = mods(lane); el.classList.add('dragging'); hd.setPointerCapture(ev.pointerId); }
         // scroll when the pointer nears the edge of the rack
         const w = wrap.getBoundingClientRect(); if (ev.clientY < w.top + 40) wrap.scrollTop -= 14; else if (ev.clientY > w.bottom - 40) wrap.scrollTop += 14;
         const t = document.elementsFromPoint(ev.clientX, ev.clientY).find(x => x.classList?.contains('mod') && x !== el && x.parentNode === lane); if (!t) return;
@@ -52,7 +55,7 @@ const RackView = (() => {
       };
       const up = () => {
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (!on) return; el.classList.remove('dragging');
-        const ids = [...lane.children].map(c => c.dataset.mod); if (ids.join() === before.join()) return;
+        const ids = mods(lane); if (ids.join() === before.join()) return;
         before.forEach(x => lane.append(elOf(L, x))); H.wrap('move ' + E.layers[L].mods[id].name, () => Layers.reorder(L, ids)); UI.layout(); drawMap();
       };
       window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);

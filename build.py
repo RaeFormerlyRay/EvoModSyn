@@ -12,6 +12,9 @@ body = re.sub(r'<script src="(src/[a-z0-9]+\.js)"></script>', js, body)
 import base64
 panels = ','.join(f"'{f.stem}':'data:image/webp;base64,{base64.b64encode(f.read_bytes()).decode()}'" for f in sorted((root / 'assets/panels').glob('*.webp')))
 body = body.replace('{/*BUILD:PANELS*/}', '{' + panels + '}')
+# the case and its hardware: knobs, jacks, plugs, switches, wood (tools/make_hardware.py, tools/make_wood.py)
+hw = {f.stem: f"data:image/webp;base64,{base64.b64encode(f.read_bytes()).decode()}" for f in sorted((root / 'assets/hw').glob('*.webp'))}
+body = body.replace('{/*BUILD:HW*/}', '{' + ','.join(f"'{k}':'{v}'" for k, v in hw.items()) + '}')
 # and the module browser's pictures (tools/make_thumbs.js)
 thumbs = ','.join(f"'{f.stem}':'data:image/webp;base64,{base64.b64encode(f.read_bytes()).decode()}'" for f in sorted((root / 'assets/thumbs').glob('*.webp')))
 body = body.replace('{/*BUILD:THUMBS*/}', '{' + thumbs + '}')

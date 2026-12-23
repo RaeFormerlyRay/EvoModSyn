@@ -84,7 +84,7 @@ const PatEdit = (() => {
   E.on('undo', () => { if (P.m) { const m = E.layers[P.L].mods[P.m.id]; if (m) { P.m = m; draw(); } else close(); } });
   UI.decorate.push((m, el, L) => {
     if (m.kind !== 'StepSeq' && m.kind !== 'Drums' && m.kind !== 'SC808') return;
-    const b = h('button', 'modb', 'Edit'); b.type = 'button'; b.title = isDrum(m) ? 'Open the big hit grid' : 'Open the piano roll'; b.onclick = () => (P.m === m && !box.hidden ? close() : open(m, L)); el.querySelector('.mod-h .modfold, .mod-h .modx, .mod-h .modlock').before(b);
+    const b = h('button', 'modb modedit', 'Edit'); b.type = 'button'; b.title = isDrum(m) ? 'Open the big hit grid' : 'Open the piano roll'; b.onclick = () => (P.m === m && !box.hidden ? close() : open(m, L)); el.querySelector('.mod-h .modfold, .mod-h .modx, .mod-h .modlock').before(b);
   });
   return Object.assign(P, { open, close, draw });
 })();

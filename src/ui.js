@@ -17,9 +17,11 @@ const UI = (() => {
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   U.sleep = sleep;
+  // the next frame of a hand movement. A tab in the background draws no frames, and the hands must not wait for it to come back
+  U.frame = f => { let done = false; const go = () => { if (!done) { done = true; f(); } }; if (!document.hidden) requestAnimationFrame(go); setTimeout(go, document.hidden ? 0 : 250); };
   // Progress of a move that lasts `base` ms at speed 1. It reads UI.speed every frame, so a move already under way
   // speeds up or slows down when the speed changes (Tutor Mode's Skip button relies on this).
-  U.clock = base => { let k = 0, last = performance.now(); return () => { const t = performance.now(); k += (t - last) / Math.max(1, base * U.speed); last = t; return Math.min(1, k); }; };
+  U.clock = base => { let k = 0, last = performance.now(); return () => { if (document.hidden) return 1; const t = performance.now(); k += (t - last) / Math.max(1, base * U.speed); last = t; return Math.min(1, k); }; };
   const dpr = () => Math.min(2, window.devicePixelRatio || 1);
   function fitCanvas(c, hgt) { const w = c.clientWidth || 200; c.width = w * dpr(); c.height = hgt * dpr(); c.style.height = hgt + 'px'; const g = c.getContext('2d'); g.setTransform(dpr(), 0, 0, dpr(), 0, 0); return { g, w, h: hgt }; }
 
@@ -29,19 +31,33 @@ const UI = (() => {
     const [x0, y0] = p(a0), [x1, y1] = p(a1); const large = (a1 - a0) > 180 ? 1 : 0;
     return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
   };
+  // The hardware is photographed, not drawn (tools/make_hardware.py): a knob is one sheet of 41 positions, and turning it
+  // moves the sheet behind a window. The last few degrees between two positions are a real turn, too small to see in the light.
+  const SEEN = {}; // sheet name → true once its picture is a CSS variable
+  const sheet = n => { if (!SEEN[n]) { SEEN[n] = true; document.documentElement.style.setProperty('--hw-' + n, `url("${Panels.hw(n)}")`); } };
+  ['knob_M', 'knob_SW', 'knob_SR', 'jack', 'toggle', 'button', 'big'].forEach(sheet);
+  const turnCap = (cap, n) => {
+    const x = n * 40, f = Math.round(x), off = Math.round((x - f) * 67.5) / 10; if (cap.__x === f + off / 10) return; cap.__x = f + off / 10;
+    if (cap.__f !== f) { cap.__f = f; cap.style.backgroundPosition = `${(f % 7) / 6 * 100}% ${Math.floor(f / 7) / 5 * 100}%`; }
+    cap.style.transform = off ? `rotate(${off}deg)` : '';
+  };
+  const ticks = n => { const N = Math.max(2, n), gap = 100 / (N - 1); return `pathLength="100" stroke-dasharray="1.1 ${(gap - 1.1).toFixed(3)}" stroke-dashoffset="0.55"`; };
   function makeKnob(mod, key) {
-    const p = mod.params[key];
-    const el = h('div', 'knob' + (p.small ? ' sm' : ''));
-    el.innerHTML = `<div class="dial" tabindex="0" role="slider" aria-label="${mod.name} ${p.label}"><svg class="ring" viewBox="0 0 100 100"><path class="bg" d="${arc(-135, 135)}"/><path class="fg"/><path class="mr"/><circle class="md" r="6" cx="50" cy="-99"/></svg><div class="ptr"></div></div><div class="lab">${p.label}</div><div class="val"></div>`;
+    const p = mod.params[key], sw = p.isSwitch, big = !p.small && !sw && Panels.HERO[mod.kind]?.includes(key), kind = sw ? 'T' : p.small ? (p.steps ? 'SR' : 'SW') : big ? (Panels.metal(mod) ? 'A' : 'L') : 'M';
+    if (big) sheet('knob_' + kind);
+    const el = h('div', `knob k-${kind}` + (p.small ? ' sm' : '') + (p.steps ? ' stepped' : '') + (sw ? ' switch' : ''));
+    el.innerHTML = `<div class="dial" tabindex="0" role="${sw ? 'switch' : 'slider'}" aria-label="${mod.name} ${p.label}"><svg class="ring" viewBox="0 0 100 100"><path class="bg" d="${sw ? '' : arc(-135, 135, 47)}" ${ticks(p.steps ? Math.min(17, p.steps.length) : 11)}/><path class="mr"/><circle class="md" r="6" cx="50" cy="-99"/></svg><i class="cap"></i></div><div class="lab">${p.label}</div><div class="val"></div>`;
     el.style.setProperty('--kc', mod.stripe); el.dataset.mod = mod.id; el.dataset.key = key;
-    const dial = $('.dial', el), ptr = $('.ptr', el), fg = $('.fg', el), val = $('.val', el);
+    if (p.modable) el.append(makeModJack(mod, key));
+    const dial = $('.dial', el), cap = $('.cap', el), val = $('.val', el); let shown = null;
     const draw = () => {
-      const a = -135 + p.n * 270; ptr.style.transform = `rotate(${a}deg)`;
-      fg.setAttribute('d', p.n > 0.003 ? arc(-135, a) : ''); val.textContent = p.display();
-      dial.setAttribute('aria-valuetext', p.display());
+      if (sw) { // the lever passes through the middle on its way
+        const on = p.value > 0; if (shown !== on) { const first = shown == null; shown = on; if (!first) { cap.classList.add('mid'); setTimeout(() => cap.classList.remove('mid'), 45); } cap.classList.toggle('up', on); } dial.setAttribute('aria-checked', on);
+      } else turnCap(cap, p.n);
+      const t = p.display(); val.textContent = t; if (sw) dial.title = `${p.label}: ${t}`; else dial.setAttribute('aria-valuetext', t);
     };
     p.listeners.push(draw); draw();
-    let sy = 0, sn = 0, drag = false;
+    let sy = 0, sn = 0, drag = false, moved = false;
     const linkOf = () => E.within(+el.closest('.mod').dataset.layer, () => E.findCable(mod.id, '@' + key));
     let depthDrag = false, sd = 0;
     // right-click: pulls a modulation cable off the knob if it has one, otherwise locks the knob so the AI leaves it alone
@@ -49,16 +65,33 @@ const UI = (() => {
     p.setLock = on => { lock(on); mod.syncLock?.(); }; if (p.locked) lock(true);
     dial.addEventListener('contextmenu', e => { e.preventDefault(); const c = linkOf(); if (c) { E.within(+el.closest('.mod').dataset.layer, () => E.disconnect(c)); return; } p.setLock(!p.locked); });
     dial.addEventListener('keydown', e => { if (e.key === 'l' || e.key === 'L') p.setLock(!p.locked); });
-    dial.addEventListener('pointerdown', e => { if ((e.altKey || e.ctrlKey || e.metaKey) && linkOf()) { depthDrag = true; sy = e.clientY; sd = p.modDepth; dial.setPointerCapture(e.pointerId); e.preventDefault(); showDepth(e, p); return; } drag = true; sy = e.clientY; sn = p.n; dial.setPointerCapture(e.pointerId); showReadout(e, p); e.preventDefault(); });
-    dial.addEventListener('pointermove', e => { if (depthDrag) { E.within(+el.closest('.mod').dataset.layer, () => E.setModDepth(mod.id, key, sd + (sy - e.clientY) / 170)); showDepth(e, p); return; } if (!drag) return; const k = e.shiftKey ? 0.15 : 1; p.setNorm(sn + (sy - e.clientY) / 170 * k * (p.steps ? Math.max(1, 8 / p.steps.length) : 1)); showReadout(e, p); });
-    const up = () => { drag = false; depthDrag = false; readout.style.display = 'none'; };
+    dial.addEventListener('pointerdown', e => { if (e.button === 2) return; if ((e.altKey || e.ctrlKey || e.metaKey) && linkOf()) { depthDrag = true; sy = e.clientY; sd = p.modDepth; dial.setPointerCapture(e.pointerId); e.preventDefault(); showDepth(e, p); return; } drag = true; moved = false; sy = e.clientY; sn = p.n; el.classList.add('turning'); dial.setPointerCapture(e.pointerId); showReadout(e, p); e.preventDefault(); });
+    dial.addEventListener('pointermove', e => {
+      if (depthDrag) { E.within(+el.closest('.mod').dataset.layer, () => E.setModDepth(mod.id, key, sd + (sy - e.clientY) / 170)); showDepth(e, p); return; } if (!drag) return;
+      if (Math.abs(e.clientY - sy) > 4) moved = true;
+      if (sw) { if (Math.abs(e.clientY - sy) > 12) { p.setNorm(e.clientY < sy ? 1 : 0); sy = e.clientY; } showReadout(e, p); return; }
+      const k = e.shiftKey ? 0.15 : 1; p.setNorm(sn + (sy - e.clientY) / 170 * k * (p.steps ? Math.max(1, 8 / p.steps.length) : 1)); showReadout(e, p);
+    });
+    const up = e => { if (sw && drag && !moved && e.type === 'pointerup') p.setNorm(p.n > 0.5 ? 0 : 1); drag = false; depthDrag = false; el.classList.remove('turning'); readout.style.display = 'none'; };
     dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', up);
-    dial.addEventListener('dblclick', () => p.setNorm(p.defN));
+    if (!sw) dial.addEventListener('dblclick', () => p.setNorm(p.defN));
     dial.addEventListener('wheel', e => { e.preventDefault(); if ((e.altKey || e.ctrlKey || e.metaKey) && linkOf()) { E.within(+el.closest('.mod').dataset.layer, () => E.setModDepth(mod.id, key, p.modDepth + (e.deltaY < 0 ? 0.03 : -0.03))); showDepth(e, p); return; } const st = p.steps ? 1 / (p.steps.length - 1) : 0.02; p.setNorm(p.n + (e.deltaY < 0 ? st : -st)); }, { passive: false });
-    dial.addEventListener('keydown', e => { const st = p.steps ? 1 / (p.steps.length - 1) : 0.02; if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { p.setNorm(p.n + st); e.preventDefault(); } if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { p.setNorm(p.n - st); e.preventDefault(); } });
+    dial.addEventListener('keydown', e => { const st = p.steps ? 1 / (p.steps.length - 1) : 0.02; if (sw && (e.key === ' ' || e.key === 'Enter')) { p.setNorm(p.n > 0.5 ? 0 : 1); e.preventDefault(); e.stopPropagation(); } if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { p.setNorm(p.n + st); e.preventDefault(); } if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { p.setNorm(p.n - st); e.preventDefault(); } });
     U.knobs[mod.id + '.' + key] = el;
     return el;
   }
+  // The input every knob and switch has. It stays out of sight until a cable is being carried or one is plugged in.
+  function makeModJack(mod, key) {
+    const j = h('i', 'mj'), p = mod.params[key]; j.dataset.mod = mod.id; j.dataset.port = '@' + key; j.dataset.dir = 'in';
+    j.title = `${mod.name} ${p.label}: ${p.isSwitch ? 'a gate here flips the switch' : 'a cable here turns the knob'}. Drag to move the cable, double-click to pull it out.`;
+    j.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.button !== 2) startDrag(e); });
+    const off = e => { e.preventDefault(); e.stopPropagation(); E.within(+j.closest('.mod').dataset.layer, () => { const c = E.findCable(mod.id, '@' + key); if (c) E.disconnect(c); }); };
+    j.addEventListener('dblclick', off); j.addEventListener('contextmenu', off);
+    return j;
+  }
+  // panels with their own switches (Duet, the Mix Desk's mute and solo) make them cable targets with this
+  function modTarget(el, mod, key) { el.dataset.mod = mod.id; el.dataset.key = key; el.classList.add('modtarget'); el.append(makeModJack(mod, key)); U.knobs[mod.id + '.' + key] = el; return el; }
+  const TARGET = '.knob, .modtarget', dialOf = el => el.querySelector('.dial') || el;
   function showDepth(e, p) { readout.style.display = 'block'; readout.textContent = `${p.mod.name} ${p.label}: modulation depth ${p.modDepth >= 0 ? '+' : ''}${Math.round(p.modDepth * 100)}%`; readout.style.left = (e.clientX + 14) + 'px'; readout.style.top = (e.clientY - 26) + 'px'; }
   // the coloured band around a modulated knob: how far the cable can push it, and where it is right now
   const ringed = new Set();
@@ -72,14 +105,15 @@ const UI = (() => {
         if (c.to.port[0] !== '@') continue;
         const key = c.to.port.slice(1), el = LU[L].knobs[c.to.mod + '.' + key], p = E.layers[L].mods[c.to.mod]?.params[key]; if (!el || !p) continue;
         seen.add(el); ringed.add(el);
+        if (!el.classList.contains('modded')) el.classList.add('modded');
+        if (p.isSwitch || !el.classList.contains('knob')) continue; // a switch shows what the gate does by flipping
         const mr = el.querySelector('.mr'), md = el.querySelector('.md');
         const a0 = -135 + p.n * 270, a1 = -135 + Math.max(0, Math.min(1, p.n + p.modDepth)) * 270;
-        setA(mr, 'd', Math.abs(a1 - a0) > 0.5 ? arc(Math.min(a0, a1), Math.max(a0, a1), 47) : ''); setA(mr, 'stroke', c.color);
-        const an = (-135 + p.nm * 270) * Math.PI / 180; setA(md, 'cx', (50 + 44 * Math.sin(an)).toFixed(1)); setA(md, 'cy', (50 - 44 * Math.cos(an)).toFixed(1)); setA(md, 'fill', c.color);
-        if (!el.classList.contains('modded')) el.classList.add('modded');
+        setA(mr, 'd', Math.abs(a1 - a0) > 0.5 ? arc(Math.min(a0, a1), Math.max(a0, a1), 46) : ''); setA(mr, 'stroke', c.color);
+        const an = (-135 + p.nm * 270) * Math.PI / 180; setA(md, 'cx', (50 + 46 * Math.sin(an)).toFixed(1)); setA(md, 'cy', (50 - 46 * Math.cos(an)).toFixed(1)); setA(md, 'fill', c.color);
       }
     }
-    for (const el of ringed) if (!seen.has(el)) { setA(el.querySelector('.mr'), 'd', ''); setA(el.querySelector('.md'), 'cy', -99); el.classList.remove('modded'); ringed.delete(el); }
+    for (const el of ringed) if (!seen.has(el)) { const mr = el.querySelector('.mr'); if (mr) { setA(mr, 'd', ''); setA(el.querySelector('.md'), 'cy', -99); } el.classList.remove('modded'); ringed.delete(el); }
   }
   // short message at the bottom of the rack
   const toast = h('div', 'toast'); document.body.append(toast); let toastT = 0;
@@ -282,13 +316,13 @@ const UI = (() => {
     mixstrip(m, el) {
       const L = E.L, g = h('div', 'mixstrip'), cells = [];
       for (let i = 1; i <= 8; i++) {
-        const c = h('div', 'msc'), nm = h('span', 'msn', '–'), sw = (k, t, name) => { const b = h('button', 'msb ms' + k, t); b.type = 'button'; b.setAttribute('aria-label', `${name} channel ${i}`); b.title = name; const p = m.params[k + i]; b.onclick = () => p.setNorm(p.value === p.steps.length - 1 ? 0 : (p.value + 1) / (p.steps.length - 1)); p.listeners.push(() => paint()); return b; };
+        const c = h('div', 'msc'), nm = h('span', 'msn', '–'), sw = (k, t, name) => { const b = h('button', 'msb ms' + k, t); b.type = 'button'; b.setAttribute('aria-label', `${name} channel ${i}`); b.title = name; const p = m.params[k + i]; b.onclick = () => { const at = Math.round(p.n * (p.steps.length - 1)); p.setNorm(at === p.steps.length - 1 ? 0 : (at + 1) / (p.steps.length - 1)); }; p.listeners.push(() => paint()); return modTarget(b, m, k + i); };
         const mu = sw('m', 'M', 'Mute'), so = sw('o', 'S', 'Solo'), gr = sw('g', '·', 'Sub-group'); c.append(nm, mu, so, gr); g.append(c); cells.push({ nm, mu, so, gr });
       }
       const pg = h('button', 'modb mspage', 'Show EQ'); pg.type = 'button'; let eq = false;
       const show = on => { eq = on; const box = el.closest('.mod'); box?.classList.toggle('mixeq', eq); pg.textContent = eq ? 'Show levels' : 'Show EQ'; pg.setAttribute('aria-pressed', eq); if (box) U.layout(); };
       pg.onclick = () => show(!eq); el.append(g); requestAnimationFrame(() => el.closest('.mod')?.querySelector('.sub')?.after(pg));
-      const paint = () => cells.forEach((c, k) => { const i = k + 1, v = m.v('g' + i); c.mu.classList.toggle('on', !!m.v('m' + i)); c.so.classList.toggle('on', !!m.v('o' + i)); c.gr.textContent = v ? 'AB'[v - 1] : '·'; c.gr.classList.toggle('on', !!v); c.mu.setAttribute('aria-pressed', !!m.v('m' + i)); c.so.setAttribute('aria-pressed', !!m.v('o' + i)); });
+      const paint = () => cells.forEach((c, k) => { const i = k + 1, v = m.v('g' + i); c.mu.classList.toggle('on', !!m.v('m' + i)); c.so.classList.toggle('on', !!m.v('o' + i)); c.gr.firstChild.data = v ? 'AB'[v - 1] : '·'; c.gr.classList.toggle('on', !!v); c.mu.setAttribute('aria-pressed', !!m.v('m' + i)); c.so.setAttribute('aria-pressed', !!m.v('o' + i)); });
       const names = () => { for (let k = 0; k < 8; k++) { const cb = E.layers[L].cables.find(x => x.to.mod === m.id && x.to.port === 'IN' + (k + 1)), s = cb ? E.layers[L].mods[cb.from.mod]?.name || '–' : '–'; if (cells[k].nm.textContent !== s) { cells[k].nm.textContent = s; cells[k].nm.title = s; } } };
       const later = () => requestAnimationFrame(names); E.on('change', later); E.on('modules', later); later(); paint();
       m.ui = { ...(m.ui || {}), paint }; m.reveal = key => { if (/^[heb]\d$/.test(key)) show(true); else if (/^[lsp]\d$/.test(key)) show(false); };
@@ -363,16 +397,23 @@ const UI = (() => {
   U.animated = [];
   U.decorate = []; // (module, panel element, layer) => add header buttons and the like (browse.js, rackview.js)
   U.customs = customs; U.fitCanvas = fitCanvas; U.h = h; // other files register panel displays here
+  U.modTarget = modTarget; U.sheet = sheet;
   U.makeKnob = makeKnob; // custom panels that lay out their own knobs (cdj.js)
   let buildingId = null;
   U.anim = f => { f._mod = buildingId; f._layer = E.L; U.animated.push(f); };
-  const FIXED = new Set(['clock', 'mixer', 'monitor']);
+  const FIXED = new Set(['clock', 'mixer', 'monitor']), DENSE = new Set(['Mixer', 'Weave', 'Ricochet', 'Dial', 'Helix', 'Drums', 'Palm', 'Terrain', 'Lattice', 'Cubit']); // panels with no room to spare
 
+  // a faceplate's name is set in its own lettering, as large as the plate has room for
+  const pen = document.createElement('canvas').getContext('2d');
+  function fitName(m, el) { const nm = el.querySelector('.mod-h .nm'), f = Panels.font(Panels.key(m)); if (!f) return; const px = +/(\d+)px/.exec(f)[1]; pen.font = f; const w = pen.measureText(nm.textContent).width || 1, room = m.width - 52; nm.style.fontSize = Math.min(px * 1.25, px * room / w).toFixed(1) + 'px'; }
+  document.fonts?.ready.then(() => { for (const L of [0, 1]) for (const id in LU[L].modEls) { const m = E.layers[L].mods[id]; if (m) fitName(m, LU[L].modEls[id]); } }).catch(() => {});
+  document.fonts?.addEventListener?.('loadingdone', () => { for (const L of [0, 1]) for (const id in LU[L].modEls) { const m = E.layers[L].mods[id]; if (m) fitName(m, LU[L].modEls[id]); } });
   // ---------- build rack ----------
   function renderModule(m, isNew) {
     const id = m.id; buildingId = id;
     const el = h('div', 'mod' + (isNew ? ' mod-new' : '')); el.style.width = m.width + 'px'; el.style.setProperty('--stripe', m.stripe); el.dataset.mod = id; el.dataset.layer = E.L;
-    const pk = Panels.key(m); if (pk) { el.style.setProperty('--panel-img', `url("${Panels.url(pk)}")`); el.classList.add('worn'); if (Panels.light(pk)) el.classList.add('light'); }
+    const pk = Panels.key(m); if (pk) { Panels.dress(el, pk); el.classList.add('worn'); if (Panels.light(pk)) el.classList.add('light'); }
+    if (DENSE.has(m.kind)) el.classList.add('dense');
     el.innerHTML = `<div class="mod-h"><span class="nm">${m.name}</span><span class="sub">${m.sub}</span></div>`;
     if (!FIXED.has(id)) { const x = h('button', 'modx', '×'); x.type = 'button'; x.title = `Remove ${m.name} from the rack`; const LL = E.L; x.onclick = () => E.within(LL, () => U.removeModule(id)); el.querySelector('.mod-h').append(x); }
     // lock every knob on the module at once, so the AI leaves the whole sound alone
@@ -386,17 +427,21 @@ const UI = (() => {
       else { const g = h('div', sec.cls || 'kgrid'); if (sec.c) g.classList.add('c'); sec.k.forEach(k => g.append(makeKnob(m, k))); body.append(g); }
     }
     const jr = h('div', 'jacks'), gi = h('div', 'grp in'), go = h('div', 'grp out');
-    Object.keys(m.ins).forEach(n => gi.append(makeJack(m, n, 'in')));
+    Object.keys(m.ins).filter(n => n[0] !== '@').forEach(n => gi.append(makeJack(m, n, 'in')));
     Object.keys(m.outs).forEach(n => go.append(makeJack(m, n, 'out')));
     if (gi.children.length) jr.append(gi); jr.append(go); el.append(jr);
     for (const mg of el.querySelectorAll('.mixgrid')) { mg.style.display = 'grid'; mg.style.gridTemplateColumns = 'repeat(8,1fr)'; mg.style.justifyItems = 'center'; }
     lanes[E.L].append(el);
     U.modEls[id] = el; U.watchModule(el);
     for (const f of U.decorate) f(m, el, E.L);
+    // the header's buttons wait in one group that shows when you point at the module; the Module panel has them all the time
+    { const hd = el.querySelector('.mod-h'), t = h('span', 'mtools'); t.append(...hd.querySelectorAll('button')); hd.append(t); fitName(m, el); }
     buildingId = null;
     if (isNew) setTimeout(() => el.classList.remove('mod-new'), 2200);
     return el;
   }
+  // the row ends in a blank plate, which asks for a module
+  lanes.forEach(ln => { const b = h('button', 'blank', '<span>+ Add module</span>'); b.type = 'button'; ln.append(b); });
   U.build = function () {
     for (const id of E.order) renderModule(E.mods[id]);
     new ResizeObserver(() => U.layout()).observe(rack);
@@ -444,25 +489,32 @@ const UI = (() => {
   // a folded module hides its knobs: cables and hands aim at the module's header instead
   const shown = (el, inside) => { const r = el.getBoundingClientRect(); return r.width ? r : (inside.closest('.mod')?.querySelector('.mod-h') || el).getBoundingClientRect(); };
   U.layout = function () {
-    const rr = rack.getBoundingClientRect();
+    const rr = rack.getBoundingClientRect(); U.rz = (parseFloat(rack.style.getPropertyValue('--rz')) || 1) * (U.split ? 0.75 : 1); svg.style.setProperty('--cz', U.rz);
+    for (const L of [0, 1]) if (vis(L)) for (const c of E.layers[L].cables) if (c.to.port[0] === '@') LU[L].knobs[c.to.mod + '.' + c.to.port.slice(1)]?.classList.add('modded'); // its jack has to be out before it can be measured
     for (const L of [0, 1]) {
       if (!vis(L)) continue;
       const J = LU[L];
       for (const k in J.jacks) { const r = shown(J.jacks[k].querySelector('.hole'), J.jacks[k]); J.jpos[k] = { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; }
       // knobs that take a modulation cable are cable ends too
-      for (const c of E.layers[L].cables) if (c.to.port[0] === '@') { const el = J.knobs[c.to.mod + '.' + c.to.port.slice(1)]; if (!el) continue; const r = shown(el.querySelector('.dial'), el); J.jpos[`${c.to.mod}.in.${c.to.port}`] = { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; }
+      for (const c of E.layers[L].cables) if (c.to.port[0] === '@') { const el = J.knobs[c.to.mod + '.' + c.to.port.slice(1)]; if (!el) continue; const r = shown(el.querySelector('.mj') || dialOf(el), el); J.jpos[`${c.to.mod}.in.${c.to.port}`] = { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; }
     }
     svg.style.width = svg.style.height = '0'; // so a rack that got smaller can shrink
     const w = rack.scrollWidth, ht = rack.scrollHeight; svg.setAttribute('width', w); svg.setAttribute('height', ht); svg.style.width = w + 'px'; svg.style.height = ht + 'px';
   };
-  U.jackXY = (mod, dir, port) => U.jpos[`${mod}.${dir}.${port}`] || (port && port[0] === '@' ? knobCenter(mod, port.slice(1)) : undefined);
+  U.jackXY = (mod, dir, port) => (port && port[0] === '@' && !E.findCable(mod, port) ? knobCenter(mod, port.slice(1)) : U.jpos[`${mod}.${dir}.${port}`]) || undefined;
   U.status = () => { const Ly = E.layers[E.V]; $('#cpu').textContent = `${E.layerName(E.V)} · ${Ly.order.length} modules · ${Ly.cables.length} cables`; };
 
   // ---------- cables ----------
   const cabEls = new Map();
+  // engine.js colour → the plastic of that cable. The plugs were photographed in the same colours, in this order.
+  const PLASTIC = { '#e8453c': '#c22d1c', '#f2b632': '#e5a51c', '#3e8ef0': '#1f63b8', '#45c46a': '#2f8f52', '#ef7d2e': '#dc6a1c', '#a46ff0': '#7d4bb0', '#e9e6dc': '#d9d0b8', '#ff5fa2': '#dd4a86', '#2fd0c0': '#1fa596', '#52f2ff': '#35cfe0', '#ffb03b': '#f0a030' }, HUES = Object.keys(PLASTIC);
+  U.plastic = c => PLASTIC[c] || c;
+  const PLUG = 51, defs = document.createElementNS(SVGNS, 'defs'); defs.innerHTML = HUES.map((_, i) => `<image id="plug${i}" x="${-PLUG / 2}" y="${-PLUG / 2}" width="${PLUG}" height="${PLUG}"/>`).join(''); svg.append(defs);
+  Panels.slice('plug', HUES.length).then(us => us.forEach((u, i) => defs.children[i].setAttribute('href', u))).catch(() => {});
+  Panels.slice('screw', 3).then(us => us.forEach((u, i) => document.documentElement.style.setProperty('--screw' + i, `url("${u}")`))).catch(() => {});
   function mkCableEl(color) {
-    const g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'cab');
-    g.innerHTML = `<path class="shadow"/><path class="main" stroke="${color}"/><path class="shine"/><path class="pulse"/><circle class="plug" r="7" fill="${color}"/><circle class="plug" r="7" fill="${color}"/>`;
+    const g = document.createElementNS(SVGNS, 'g'), k = Math.max(0, HUES.indexOf(color)), c = U.plastic(color); g.setAttribute('class', 'cab');
+    g.innerHTML = `<use class="plug" href="#plug${k}"/><use class="plug" href="#plug${k}"/><path class="shadow"/><path class="main" stroke="${c}"/><path class="shine"/><path class="pulse"/>`;
     svg.append(g); return g;
   }
   U.syncCables = function () {
@@ -471,17 +523,21 @@ const UI = (() => {
     for (const [id, g] of cabEls) if (!want.has(id)) { g.remove(); cabEls.delete(id); }
     for (const c of want.values()) if (!cabEls.has(c.id)) { const g = mkCableEl(c.color); if (c.to.port[0] === '@') g.classList.add('modlink'); cabEls.set(c.id, g); }
   };
-  function cablePath(a, b, born) {
-    const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
+  // the cable leaves the end of the plug, which stands out of the panel towards you and so sits a little lower than the jack
+  const TIP = 10;
+  U.cablePath = cablePath;
+  function cablePath(a, b, born, ka = 1, kb = 1) {
+    const z = U.rz || 1, ax = a.x, ay = a.y + TIP * z * ka, bx = b.x, by = b.y + TIP * z * kb, dx = bx - ax, dy = by - ay, dist = Math.hypot(dx, dy) + 0.01;
     let sag = Math.min(240, 30 + dist * 0.3) * (0.6 + 0.4 * Math.abs(dx) / (dist + 1));
+    const bow = (1 - Math.min(1, Math.abs(dx) / dist)) * Math.min(46, dist * 0.2) * (Math.round(ax) % 2 ? 1 : -1); // a cable that runs straight down hangs to one side
     if (born) { const t = (performance.now() - born) / 1000; if (t < 2) sag *= 1 + 0.32 * Math.sin(t * 13) * Math.exp(-t * 3.2); }
-    return `M${a.x.toFixed(1)} ${a.y.toFixed(1)} C${(a.x + dx * 0.15).toFixed(1)} ${(a.y + sag).toFixed(1)} ${(b.x - dx * 0.15).toFixed(1)} ${(b.y + sag).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+    return `M${ax.toFixed(1)} ${ay.toFixed(1)} C${(ax + dx * 0.15 + bow).toFixed(1)} ${(ay + sag).toFixed(1)} ${(bx - dx * 0.15 + bow).toFixed(1)} ${(by + sag).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
   }
-  function drawCable(g, a, b, born, ai) {
-    const d = cablePath(a, b, born);
+  function drawCable(g, a, b, born, ai, kb = 1) {
+    const d = cablePath(a, b, born, 1, kb);
     if (g.__d !== d) { // only touch the SVG when the cable actually moved
       g.__d = d; const ps = g.__ps || (g.__ps = g.querySelectorAll('path')); ps.forEach(p => p.setAttribute('d', d));
-      const cs = g.__cs || (g.__cs = g.querySelectorAll('circle')); cs[0].setAttribute('cx', a.x); cs[0].setAttribute('cy', a.y); cs[1].setAttribute('cx', b.x); cs[1].setAttribute('cy', b.y);
+      const cs = g.__cs || (g.__cs = g.querySelectorAll('.plug')), z = U.rz || 1; cs[0].setAttribute('transform', `translate(${a.x} ${a.y}) scale(${z})`); cs[1].setAttribute('transform', `translate(${b.x} ${b.y}) scale(${z * kb})`);
     }
     if (g.__ai !== !!ai) { g.__ai = !!ai; g.classList.toggle('ai', !!ai); }
   }
@@ -495,7 +551,7 @@ const UI = (() => {
         const g = cabEls.get(c.id); if (!g) continue;
         const a = J[`${c.from.mod}.out.${c.from.port}`], b = J[`${c.to.mod}.in.${c.to.port}`]; if (!a || !b) continue;
         const glowing = (c.ai && t - c.ai < 1800) || c.glowUntil > t;
-        drawCable(g, a, b, c.born, glowing);
+        drawCable(g, a, b, c.born, glowing, c.to.port[0] === '@' ? 0.7 : 1);
       }
     }
     [U.temp, U.hands?.[0].temp, U.hands?.[1].temp].forEach((tp, k) => {
@@ -515,33 +571,54 @@ const UI = (() => {
       if (dir === 'in') { const c = E.findCable(mod, port); if (c) { E.disconnect(c); anchor = { mod: c.from.mod, port: c.from.port, dir: 'out' }; } }
       return LU[L].jpos[`${anchor.mod}.${anchor.dir}.${anchor.port}`];
     });
+    if (!a) return; // an empty mod input has nothing to pull out
     drag = { anchor, L };
     U.temp = { a, b: { ...a }, color: '#e9e6dc' };
-    window.addEventListener('pointermove', onDrag); window.addEventListener('pointerup', endDrag, { once: true });
+    showFits(anchor, L);
+    window.addEventListener('pointermove', onDrag); window.addEventListener('pointerup', endDrag, { once: true }); drag.at = e; requestAnimationFrame(reach);
+  }
+  // carry a cable to the edge of the case and the rack scrolls towards it
+  function reach() {
+    if (!drag) return; requestAnimationFrame(reach);
+    const e = drag.at, w = wrap.getBoundingClientRect(), pull = (v, a, b) => v < a + 46 ? -Math.min(14, (a + 46 - v) / 3) : v > b - 46 ? Math.min(14, (v - b + 46) / 3) : 0;
+    const dx = pull(e.clientX, w.left, w.right), dy = pull(e.clientY, w.top, w.bottom); if (!drag.moved || (!dx && !dy)) return;
+    const x = wrap.scrollLeft, y = wrap.scrollTop; wrap.scrollLeft += dx; wrap.scrollTop += dy; if (wrap.scrollLeft !== x || wrap.scrollTop !== y) onDrag(e);
+  }
+  // while a cable is in the hand: jacks it does not fit go dark, and every knob and switch shows its input
+  function showFits(A, L) {
+    if (!A) { rack.classList.remove('patching', 'fromout'); rack.querySelectorAll('.nofit').forEach(x => x.classList.remove('nofit')); return; }
+    rack.classList.add('patching'); rack.classList.toggle('fromout', A.dir === 'out');
+    const mine = A.dir === 'out' ? E.layers[L].mods[A.mod]?.outs[A.port] : E.layers[L].mods[A.mod]?.ins[A.port];
+    for (const j of rack.querySelectorAll('.jack')) { const l = +j.closest('.mod').dataset.layer, m = E.layers[l].mods[j.dataset.mod], d = j.dataset.dir === 'in' ? m?.ins[j.dataset.port] : m?.outs[j.dataset.port]; j.classList.toggle('nofit', l !== L || j.dataset.dir === A.dir || !d || (d.kind === 'ev') !== (mine?.kind === 'ev')); }
+    if (A.dir === 'out') for (const k of rack.querySelectorAll(TARGET)) { const el = k.closest('.mod'); k.classList.toggle('nofit', !el || +el.dataset.layer !== L || el.dataset.mod === A.mod); }
   }
   let hoverEl = null;
+  const under = e => { const x = document.elementFromPoint(e.clientX, e.clientY), j = x?.closest('.jack'); return j || (drag?.anchor.dir === 'out' ? x?.closest(TARGET) : null); };
   function onDrag(e) {
     if (!drag) return;
-    const rr = rack.getBoundingClientRect(); U.temp.b = { x: e.clientX - rr.left, y: e.clientY - rr.top };
-    const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.jack');
-    if (hoverEl && hoverEl !== t) hoverEl.classList.remove('hover');
-    hoverEl = t && t.dataset.dir !== drag.anchor.dir ? t : null; hoverEl?.classList.add('hover');
+    if (Math.hypot(e.clientX - drag.at.clientX, e.clientY - drag.at.clientY) > 3) drag.moved = true; drag.at = e;
+    const rr = rack.getBoundingClientRect(); U.temp.b = { x: e.clientX - rr.left, y: e.clientY - rr.top - TIP * (U.rz || 1) };
+    const t = under(e), ok = t && !t.classList.contains('nofit') ? t : null;
+    if (hoverEl && hoverEl !== ok) hoverEl.classList.remove('hover');
+    hoverEl = ok; if (!ok) return; ok.classList.add('hover');
+    U.temp.b = elCenter(ok.querySelector('.hole, .mj') || ok); // the plug snaps into the jack it is over
   }
   function endDrag(e) {
     window.removeEventListener('pointermove', onDrag);
-    const under = document.elementFromPoint(e.clientX, e.clientY), t = under?.closest('.jack'), kn = !t && under?.closest('.knob');
-    hoverEl?.classList.remove('hover'); hoverEl = null;
-    // a cable dropped on a knob modulates that knob
-    if (kn && drag && drag.anchor.dir === 'out' && +kn.closest('.mod').dataset.layer === drag.L) {
-      const ok = E.within(drag.L, () => E.connect({ mod: drag.anchor.mod, port: drag.anchor.port }, { mod: kn.dataset.mod, port: '@' + kn.dataset.key }));
-      if (!ok) U.flashMsg?.('That knob cannot be modulated (stepped switches and the tempo cannot), or the jack is a clock/gate jack.');
-      else { const km = E.layers[drag.L].mods[kn.dataset.mod]; U.flashMsg?.(`Modulating ${km.name} ${km.params[kn.dataset.key].label}. Alt + drag the knob sets the depth, right-click removes the cable.`); }
+    const x = under(e), t = x?.classList.contains('jack') ? x : null, kn = !t && x;
+    hoverEl?.classList.remove('hover'); hoverEl = null; showFits(null);
+    // a cable dropped on a knob or a switch, or on the input beside it, modulates it
+    if (kn && drag && +kn.closest('.mod').dataset.layer === drag.L) {
+      const A = drag.anchor, p = E.layers[drag.L].mods[kn.dataset.mod]?.params[kn.dataset.key], ev = E.layers[drag.L].mods[A.mod]?.outs[A.port]?.kind === 'ev', who = p && `${p.mod.name} ${p.label}`;
+      const ok = E.within(drag.L, () => E.connect({ mod: A.mod, port: A.port }, { mod: kn.dataset.mod, port: '@' + kn.dataset.key }));
+      if (!ok) U.flashMsg?.(A.mod === kn.dataset.mod ? 'A module cannot modulate its own knobs. Send the cable to another module.' : 'That control does not take a cable.');
+      else U.flashMsg?.(p.isSwitch ? `${who} now flips while ${ev ? 'the gate is high' : 'the signal is high'}. ${ev ? 'A trigger, which has no length, flips it once.' : ''}` : p.steps && ev ? `Each trigger moves ${who} on by one position. A held note pushes it by the depth instead.` : `Modulating ${who}. Alt + drag the knob sets the depth, right-click removes the cable.`);
     }
     if (t && drag && t.dataset.dir !== drag.anchor.dir && +t.closest('.mod').dataset.layer === drag.L) {
       const A = drag.anchor, B = { mod: t.dataset.mod, port: t.dataset.port, dir: t.dataset.dir };
       const from = A.dir === 'out' ? A : B, to = A.dir === 'out' ? B : A;
       const ok = E.within(drag.L, () => E.connect({ mod: from.mod, port: from.port }, { mod: to.mod, port: to.port }));
-      if (!ok) U.flashMsg?.('Those two jacks do not fit: clock/gate jacks (green) only connect to green jacks.');
+      if (!ok) U.flashMsg?.('Those two jacks do not fit: clock/gate jacks (green) only connect to green jacks, or to any knob or switch.');
     }
     drag = null; U.temp = null;
   }
@@ -581,12 +658,12 @@ const UI = (() => {
         H.pos.x = sx + (x - sx) * e; H.pos.y = sy + (y - sy) * e - Math.sin(k * Math.PI) * Math.min(60, dist * 0.12);
         H.el.style.transform = `translate(${H.pos.x}px,${H.pos.y}px)`;
         if (H.temp && H.temp.followHand) H.temp.b = { x: H.pos.x, y: H.pos.y };
-        k < 1 ? requestAnimationFrame(step) : res();
+        k < 1 ? U.frame(step) : res();
       };
       step();
     });
   }
-  const knobCenter = (id, key) => { const el = U.knobs[id + '.' + key]; if (!el) return null; const rr = rack.getBoundingClientRect(), r = shown(el.querySelector('.dial'), el); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; };
+  const knobCenter = (id, key) => { const el = U.knobs[id + '.' + key]; if (!el) return null; const rr = rack.getBoundingClientRect(), r = shown(dialOf(el), el); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; };
   const elCenter = el => { const rr = rack.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; };
   U.elCenter = elCenter;
 
@@ -604,7 +681,7 @@ const UI = (() => {
       await H.handTo(c.x, c.y, label || `${m.name} · ${p.label}`);
       el.classList.add(hi ? 'ai2' : 'ai');
       const n0 = p.n, prog = U.clock(ms ?? 500 + Math.abs(n - n0) * 900);
-      await new Promise(res => { const st = () => { const k = prog(); p.setNorm(n0 + (n - n0) * ease(k)); k < 1 ? requestAnimationFrame(st) : res(); }; st(); });
+      await new Promise(res => { const st = () => { const k = prog(); p.setNorm(n0 + (n - n0) * ease(k)); k < 1 ? U.frame(st) : res(); }; st(); });
       p.setNorm(n);
       setTimeout(() => el.classList.remove(hi ? 'ai2' : 'ai'), 1400);
       return true;
@@ -618,14 +695,14 @@ const UI = (() => {
       if (existing) await H.aiUnpatch(existing);
       H.focus(from.mod);
       await H.handTo(a.x, a.y, label || `patch ${E.mods[from.mod].name} ${from.port} → ${E.mods[to.mod].name} ${to.port}`);
-      ja.classList.add('ai'); await sleep(140 * U.speed);
+      ja.classList.add('ai'); jb.classList.add('ready'); await sleep(140 * U.speed);
       hands[hi].temp = { a, b: { ...a }, color: hi ? '#ffb03b' : '#52f2ff', ai: true, followHand: true };
       H.focus(to.mod);
       await H.handTo(b.x, b.y, null, Math.min(1300, 450 + Math.hypot(b.x - a.x, b.y - a.y) * 0.7));
       jb.classList.add('ai');
       hands[hi].temp = null;
       E.connect(from, to, { ai: true });
-      setTimeout(() => { ja.classList.remove('ai'); jb.classList.remove('ai'); }, 1200);
+      setTimeout(() => { ja.classList.remove('ai'); jb.classList.remove('ai', 'ready'); }, 1200);
       await sleep(180 * U.speed);
       return true;
     };
@@ -689,7 +766,7 @@ const UI = (() => {
   // while the pointer is on a module, other modules' cables fade so labels and knobs stay readable
   let peekMod = null, peekT = 0;
   const peek = el => { peekMod = el; rack.classList.toggle('peek', !!el); if (!el) return; const L = +el.dataset.layer, id = el.dataset.mod, near = new Set(E.layers[L].cables.filter(c => c.from.mod === id || c.to.mod === id).map(c => c.id)); for (const [k, g] of cabEls) g.classList.toggle('near', near.has(k)); };
-  rack.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const el = drag ? null : e.target.closest?.('.mod'); rack.classList.toggle('onknob', !!e.target.closest?.('.knob')); if (el === peekMod) return; clearTimeout(peekT); peekT = setTimeout(() => peek(el), el ? 130 : 0); });
+  rack.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const el = drag ? null : e.target.closest?.('.mod'); rack.classList.toggle('onknob', !!e.target.closest?.(TARGET)); if (el === peekMod) return; clearTimeout(peekT); peekT = setTimeout(() => peek(el), el ? 130 : 0); });
   rack.addEventListener('pointerleave', () => { clearTimeout(peekT); peek(null); });
   E.on('change', () => { if (peekMod) setTimeout(() => peek(peekMod?.isConnected ? peekMod : null), 0); });
 

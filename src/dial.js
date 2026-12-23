@@ -15,7 +15,7 @@ const Dial = (() => {
   const HANDS = ['#ffb46a', '#7fd3c4', '#c9a2ff', '#f3e38a'];
 
   function DialMod(id) {
-    const m = new M(id, { name: 'Dial', sub: 'chord clock · four voices · progression', width: 400, stripe: '#e0b07a', family: 'seq' });
+    const m = new M(id, { name: 'Dial', sub: 'chord clock · four voices · progression', width: 440, stripe: '#e0b07a', family: 'seq' });
     m.prog = [{ deg: 0, shape: 'TRIAD' }, { deg: 5, shape: 'TRIAD' }, { deg: 3, shape: 'TRIAD' }, { deg: 4, shape: 'SUS4' }, { deg: 0, shape: '7TH' }, { deg: 3, shape: 'ADD9' }, { deg: 4, shape: 'TRIAD' }, { deg: 0, shape: 'TRIAD' }];
     m.cur = 0; m.dirSign = 1; m.notes = []; m.prev = null; m.pos = -1; m.lastStep = 0;
     const len = () => m.params.len.choice;
@@ -81,7 +81,7 @@ const Dial = (() => {
     m.outEvent('ROOT', 'the chord\'s lowest note an octave down (for a bass)');
     m.outEvent('STEP', 'a trigger on every chord change');
     m.chordLabel = i => { const c = m.prog[i]; return Theory.chordName(m.params.scale.choice, c.deg) + (c.shape === 'TRIAD' ? '' : ' ' + c.shape.toLowerCase()); };
-    m.layout = [{ custom: 'dial' }, { k: ['len', 'every', 'dir', 'root', 'scale', 'oct', 'trans', 'mode', 'lead', 'gate', 'slot', 'deg', 'shape'], cls: 'kgrid six' }];
+    m.layout = [{ custom: 'dial' }, { k: ['len', 'every', 'dir', 'root', 'scale', 'oct', 'trans', 'mode', 'lead', 'gate', 'slot', 'deg', 'shape'], cls: 'kgrid seven' }];
     return m;
   }
   Mods.TYPES.Dial = { label: 'Dial chord clock', desc: 'a chord sequencer drawn as a clock: up to eight chords (Chords), each a scale Degree and a Shape (TRIAD, 7TH, SUS2, SUS4, ADD9, 6TH) in Root and Scale, voiced on four voices and voice-led (Voice lead). Steps Every 1, 2 or 4 bars, or on ADV; Direction FWD, REV, PING or RANDOM. Transpose shifts the whole progression by -7 to +7 scale degrees (patch an LFO, Climb or Stride into @trans to modulate the harmony). Harmony LEAD sets the rack\'s chords so sequencers and Comper follow Dial (when no AI song is running). Edit slot + Degree + Shape change one chord. Outs: NOTE (all four notes), N1-N4 (one voice each), ROOT (bass note), STEP. Ins: CLK, ADV, RST', prefix: 'dial', make: id => DialMod(id) };

@@ -158,7 +158,7 @@ const Session = (() => {
     function paint() { const u = $('#undo'), r = $('#redo'); if (!u) return; const p = H.past[H.past.length - 1], f = H.future[H.future.length - 1]; u.disabled = !p; r.disabled = !f; u.title = p ? `Undo ${p.name} (Ctrl+Z)` : 'Nothing to undo'; r.title = f ? `Redo ${f.name} (Ctrl+Shift+Z)` : 'Nothing to redo'; }
     Object.assign(H, { paint, shot, diff, play });
     // gestures: anything you press, turn or type in the rack, the layer bar or the top bar's patch buttons
-    let open = null, t = 0; const zone = e => e.target?.closest?.('#rackrow, .layerbar, #clearpatch, #resetpatch') && !e.target.closest('#undo, #redo');
+    let open = null, t = 0; const zone = e => e.target?.closest?.('#rackrow, .layerbar, .pop-module, #clearpatch, #resetpatch') && !e.target.closest('#undo, #redo');
     const begin = e => { if (H.busy || depth || !zone(e)) return; clearTimeout(t); if (!open) open = shot(); };
     const end = () => { if (!open) return; clearTimeout(t); t = setTimeout(() => { const b = open; open = null; if (!depth) H.push(b); }, 140); };
     document.addEventListener('pointerdown', begin, true); document.addEventListener('pointerup', end, true); document.addEventListener('pointercancel', end, true);
@@ -213,6 +213,7 @@ const Session = (() => {
   const closePanel = () => { pop.hidden = true; which = null; };
   const btn = (txt, fn, cls = '') => { const b = h('button', 'btn ' + cls); b.type = 'button'; b.textContent = txt; b.onclick = fn; return b; };
   function openPanel(name, anchor) {
+    if (Dock.has(name)) { closePanel(); return Dock.open(name, anchor); } // most panels live beside the case (dock.js); the rest open where you pressed
     if (which === name && !pop.hidden && anchor) { closePanel(); return; }
     which = name; pop.innerHTML = ''; pop.hidden = false; const el = anchor || $({ patches: '#patches', rec: '#rec', scenes: '#scenesbtn', keys: '#keysbtn' }[name] || '#patches'), r = el.getBoundingClientRect();
     pop.className = 'pop pop-' + name; PANELS[name](pop); const w = pop.offsetWidth; pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; pop.style.top = (r.bottom + 6) + 'px'; pop.style.maxHeight = (innerHeight - r.bottom - 20) + 'px';
@@ -221,12 +222,12 @@ const Session = (() => {
   document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.pop, [data-pop]')) closePanel(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) closePanel(); });
   const when = iso => { const d = new Date(iso), t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + t; };
-  async function quickSave() { if (!S.name) { openPanel('patches'); pop.querySelector('input')?.focus(); return; } try { await L.save(S.name); UI.flashMsg(`Saved ${S.name}`); } catch (e) { UI.flashMsg('Could not save: ' + e.message); } }
+  async function quickSave() { if (!S.name) { openPanel('patches')?.querySelector('input')?.focus(); return; } try { await L.save(S.name); UI.flashMsg(`Saved ${S.name}`); } catch (e) { UI.flashMsg('Could not save: ' + e.message); } }
   const PANELS = {
     async patches(p) {
       const head = h('div', 'poprow'), inp = h('input', 'txt'); inp.placeholder = 'Name this patch'; inp.value = S.name; inp.setAttribute('aria-label', 'Patch name');
       const go = async () => { try { await L.save(inp.value); UI.flashMsg(`Saved ${S.name}`); draw(); } catch (e) { UI.flashMsg('Could not save: ' + e.message); } };
-      inp.onkeydown = e => { if (e.key === 'Enter') go(); }; head.append(inp, btn('Save', go, 'primary')); p.append(h('h3', '', 'Patches'), head);
+      inp.onkeydown = e => { if (e.key === 'Enter') go(); }; head.append(inp, btn('Save', go, 'primary')); p.append(head);
       const list = h('div', 'poplist'); p.append(list);
       const draw = async () => {
         const items = await L.list(), auto = await store.get('auto'); list.innerHTML = '';
@@ -244,13 +245,13 @@ const Session = (() => {
       p.append(h('h3', '', 'Share'), share, code, file, h('p', 'hint', 'A file keeps the timeline too. Audio clips on the timeline are not saved.'));
     },
     rec(p) {
-      p.append(h('h3', '', 'Record')); const row = h('div', 'poprow');
+      const row = h('div', 'poprow');
       if (S.rec) row.append(btn('Stop', recStop, 'stop')); else row.append(btn('Record master', () => { closePanel(); recStart('master'); }, 'primary'), btn('Record each channel', () => { closePanel(); recStart('stems'); }));
       p.append(row, h('div', '', '')); p.lastChild.id = 'take'; showTake(); p.append(h('p', 'hint', 'Master: one stereo WAV, up to 60 minutes. Each channel: a ZIP with the master and every patched mixer channel, up to 15 minutes.'));
     }
   };
   function showTake() { const el = $('#take'), t = S.lastTake; if (!el || !t) return; el.innerHTML = ''; const l = h('p'); l.textContent = `Last take: ${mmss(t.sec)}, ${(t.blob.size / 1048576).toFixed(1)} MB`; el.append(l); if (t.blob.type === 'audio/wav') { const a = h('audio'); a.controls = true; a.src = t.url || (t.url = URL.createObjectURL(t.blob)); el.append(a); } el.append(btn('Download ' + t.name, () => download(t.name, t.blob), 'primary')); }
-  function label() { const b = $('#patches'); if (b) { b.textContent = S.name ? S.name : 'Patches'; b.title = 'Save, open and share patches (Ctrl+S saves)'; } }
+  function label() { const b = $('#patches'); if (b) { b.textContent = S.name ? 'Patches: ' + S.name : 'Patches'; b.title = 'Save, open and share patches (Ctrl+S saves)'; } }
 
   $('#patches').onclick = e => openPanel('patches', e.currentTarget);
   $('#undo').onclick = History.undo; $('#redo').onclick = History.redo; History.paint();

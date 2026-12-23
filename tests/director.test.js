@@ -15,7 +15,8 @@ const LINES = [
   { do: 'program', mod: 'fathom2', call: 'write', args: [0, 0, { len: 32, steps: steps(9) }] }, { do: 'knob', mod: 'fathom2', key: 'bright', val: 0.3 }, { do: 'knob', mod: 'fathom2', key: 'nosuchknob', val: 0.3 },
   { do: 'route', mod: 'fathom', level: 0.7 }, { do: 'route', mod: 'fathom2', level: 0.5 }, { do: 'insert', type: 'Phaser', id: 'ph', into: 'fathom' },
   { section: 'In', bars: 4, energy: 0.3, do: [{ at: 0, do: 'program', mod: 'fathom2', call: 'mute', args: [0, true] }] }, { section: 'Middle', bars: 8, energy: 0.8, chords: [0, 3], barsPer: 2, do: [{ at: 0, do: 'select', mod: 'fathom', pat: 'B' }, { at: 2, do: 'knob', mod: 'fathom2', key: 'bright', val: 0.8, bars: 4 }] }, { section: 'End', bars: 5, energy: 0.2, do: [] }];
-const nd = a => a.map(x => JSON.stringify(x)).join('\n');
+const nd = a => a.map(x => JSON.stringify(x)).join('\n'), of = id => LINES.filter(l => l.mod === id || l.to?.startsWith(id + '.'));
+const WHOLE = [nd([LINES[0], ...of('fathom')]), nd(of('fathom2')), nd(LINES.filter(l => l.section || l.do === 'insert'))]; // a part each, then the form
 
 // answers in turn: a string is streamed in pieces, {code} is an error
 const claude = (page, answers, search = true) => page.evaluate(([answers, search]) => {
@@ -29,7 +30,7 @@ test('the performer does what is typed', { skip, timeout: 120000 }, async t => {
   try {
     await instant(page);
     await t.test('the request that was read as "noise": two Fathoms, the album it means, and the form as written', async () => {
-      await claude(page, [JSON.stringify(READ), nd(LINES), '{"do":"insert","type":"Halls","id":"h2","into":"fathom2"}\n{"do":"remove","mod":"halls"}']);
+      await claude(page, [JSON.stringify(READ), ...WHOLE, '{"do":"insert","type":"Halls","id":"h2","into":"fathom2"}\n{"do":"remove","mod":"halls"}']);
       const r = await page.evaluate(async ([task, who]) => {
         const steps = [], real = Engine.start; Engine.start = () => { Engine.running = true; }; const p = Director.perform(task, who); const t0 = Date.now(); while (!Director.playing && Date.now() - t0 < 25000 && AI.busy) await new Promise(r => setTimeout(r, 10));
         const at = {}, f = Engine.mods.fathom, g = Engine.mods.fathom2, look = () => ({ sec: Director.now?.name, pat: f.next ?? f.cur, muted: g.tr[0].mute, bright: g.params.bright.n });
@@ -40,7 +41,7 @@ test('the performer does what is typed', { skip, timeout: 120000 }, async t => {
       }, [TASK, NOISE]);
       assert.ok(r.playing, r.log); assert.deepStrictEqual(r.checks, [true, true, true, null], r.log);
       assert.match(r.asked[0].prompt, /use Fathom 2 to make a song like it's from Druqs/); assert.ok(r.asked[0].web, 'it may search the web'); assert.match(r.asked[1].prompt, /MEASURED BY LISTENING[\s\S]*Drukqs/); assert.ok(!r.asked[1].web);
-      assert.match(r.asked[2].prompt, /fathom2 goes straight into the mixer/); assert.match(r.asked[2].prompt, /nosuchknob/);
+      assert.match(r.asked[1].prompt, /drums on Fathom/); assert.match(r.asked[2].prompt, /WRITTEN ALREADY[\s\S]*"id":"fathom"/); assert.match(r.asked[4].prompt, /fathom2 goes straight into the mixer/); assert.match(r.asked[4].prompt, /nosuchknob/);
       assert.strictEqual(r.kinds.filter(k => k === 'Fathom').length, 2); assert.ok(Math.abs(r.bpm - 138) < 0.6); assert.deepStrictEqual(r.roots, ['D', 'D']); assert.strictEqual(r.len, 48);
       assert.match(r.brief, /two of them[\s\S]*made with trackers[\s\S]*Listened to: Drukqs/); assert.strictEqual(r.bad, 0); assert.ok(!/genre/i.test(r.log), r.log);
       assert.ok(r.at[2].muted); assert.strictEqual(r.at[64].pat, 1, 'pattern B from the first beat of Middle'); assert.ok(r.at[97].bright > 0.3 && r.at[97].bright < r.at[128].bright && Math.abs(r.at[170].bright - 0.8) < 0.02, JSON.stringify(r.at));
@@ -52,9 +53,9 @@ test('the performer does what is typed', { skip, timeout: 120000 }, async t => {
     });
     await t.test('checks can fail, and the person is told', async () => {
       const read = { ...READ, asks: [{ ask: 'no drums', how: 'none', check: { type: 'without', kinds: ['drums'] } }, { ask: 'at 90', how: '90', check: { type: 'tempo', min: 90, max: 90 } }, { ask: 'in F#', how: 'F#', check: { type: 'key', root: 'F#', scale: 'MAJOR' } }] };
-      await claude(page, [JSON.stringify(read), nd(LINES), '', '']);
+      await claude(page, [JSON.stringify(read), ...WHOLE, '', '']);
       const r = await page.evaluate(async () => { Engine.start = () => {}; const p = Director.perform('no drums', ''); const t0 = Date.now(); while (!Director.playing && Date.now() - t0 < 25000 && AI.busy) await new Promise(r => setTimeout(r, 10)); const o = { c: Director.checks, log: lines(), n: asked.length }; AI.stop(); await p; return o; });
-      assert.deepStrictEqual(r.c, [false, false, false], r.log); assert.match(r.log, /not managed: no drums/); assert.ok(r.n <= 4, 'it does not keep asking');
+      assert.deepStrictEqual(r.c, [false, false, false], r.log); assert.match(r.log, /not managed: no drums/); assert.ok(r.n <= 6, 'it does not keep asking');
     });
     await t.test('when Claude cannot be reached nothing is changed, and it says why', async () => {
       for (const [code, say] of [['rate_limited', /usage limit/], ['not_granted', /permission/], ['zzz', /could not be reached/]]) {
@@ -62,6 +63,21 @@ test('the performer does what is typed', { skip, timeout: 120000 }, async t => {
         assert.ok(r.same && !r.busy); assert.match(r.said, say); assert.strictEqual(r.n, 1);
       }
       await claude(page, ['I would rather chat.']); assert.match(await page.evaluate(async () => { await Director.perform('anything', ''); return document.querySelector('#thought').textContent; }), /could not be read/);
+    });
+    await t.test('it breaks off after the first part: that part is playing, it says so, and Carry on finishes the piece', async () => {
+      await claude(page, [JSON.stringify(READ), WHOLE[0], { code: 'rate_limited' }, WHOLE[1], { code: 'upstream_error' }, { code: 'upstream_error' }]);
+      const r = await page.evaluate(async () => {
+        const real = Engine.start; Engine.running = false; let starts = 0; Engine.start = () => { starts++; Engine.running = true; };
+        await Director.perform('two Fathoms', ''); const a = { starts, running: Engine.running, routed: AI.routed('fathom'), n: asked.length, busy: AI.busy, said: document.querySelector('#brief .stuck')?.textContent, state: document.querySelector('#aistate').textContent };
+        document.querySelector('#brief button').click(); const t0 = Date.now(); while (!Director.playing && Date.now() - t0 < 15000) await new Promise(r => setTimeout(r, 10));
+        const b = { playing: Director.playing, secs: Director.secs.map(s => s.name), n: asked.length, kept: Engine.mods.fathom.has(0) && Engine.mods.fathom2.has(0), stuck: !!document.querySelector('#brief .stuck'), log: lines() }; AI.stop(); await new Promise(r => setTimeout(r, 300)); Engine.running = false; Engine.start = real; return { a, b };
+      });
+      assert.deepStrictEqual([r.a.starts, r.a.running, r.a.routed, r.a.n, r.a.busy, r.a.state], [1, true, true, 3, false, 'Not finished']); assert.match(r.a.said, /usage limit/);
+      assert.ok(r.b.playing && r.b.kept && !r.b.stuck, r.b.log); assert.deepStrictEqual(r.b.secs, ['In'], 'the form that was planned, since the last answer never came'); assert.strictEqual(r.b.n, 6, 'asked twice at most');
+    });
+    await t.test('in a tab that draws no frames the hands still finish', async () => {
+      const ms = await page.evaluate(async () => { const raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; const t = performance.now(); try { await AI.runAll([{ do: 'knob', mod: 'clock', key: 'bpm', to: 0.4 }, { do: 'knob', mod: 'mixer', key: 'l1', to: 0.4 }]); } finally { window.requestAnimationFrame = raf; } return performance.now() - t; });
+      assert.ok(ms < 8000, `${ms} ms`);
     });
     await t.test('objects are read out of text that is still arriving', async () => {
       const r = await page.evaluate(() => { const f = Director.objects(), out = []; const s = '```\n{"a":"}{\\"","b":{"c":1}}\n{"d":+2,}\n{oops}\n{"e":'; for (let i = 1; i <= s.length; i++) out.push(...f(s.slice(0, i))); return out; });

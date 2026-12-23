@@ -10,7 +10,7 @@ const TYPE = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1500, height: 900 } });
   try {
     await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => typeof Catalog !== 'undefined' && Engine.cables.length > 0);
-    await p.addStyleTag({ content: '#cables,.powerhint,.rmap,.toast,.modb,.modx,.modlock{display:none!important}' });
+    await p.addStyleTag({ content: '#cables,.powerhint,.rmap,.toast,.mtools,.unit,.tl{display:none!important}' });
     const kinds = await p.evaluate(() => Object.keys(Mods.TYPES));
     for (const k of kinds.filter(k => !only.length || only.includes(k))) {
       const id = await p.evaluate(k => { const id = UI.createModule(k); UI.modEls[id].classList.remove('mod-new'); return id; }, k);

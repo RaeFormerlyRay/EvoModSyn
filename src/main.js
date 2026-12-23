@@ -99,8 +99,6 @@
   Object.entries(Mods.TYPES).forEach(([k, t]) => { const o = document.createElement('option'); o.value = k; o.textContent = t.label; addSel.append(o); });
   addSel.onchange = () => { const t = addSel.value; addSel.value = ''; if (!t) return; E.within(E.V, () => { const id = UI.createModule(t); const el = UI.modEls[id]; el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); AI.log('sys', `you added ${E.mods[id].name} to ${E.layerName(E.V)}`); }); };
   $('#clearpatch').onclick = () => { const n = E.cables.length; E.clearCables(); if (n) setTimeout(() => UI.flashMsg(`Removed ${n} cable${n > 1 ? 's' : ''}`, 'Undo', Session.History.undo), 200); };
-  $('#moremenu').addEventListener('click', e => { if (e.target.closest('.morebox .btn') && e.target.id !== 'cabview') $('#moremenu').open = false; });
-  document.addEventListener('pointerdown', e => { if (!e.target.closest('#moremenu')) $('#moremenu').open = false; });
   // Reset: stop the AI, empty Layer B, remove every added module, clear every pattern and cable, turn every knob down
   $('#resetknobs').onclick = async () => {
     if (AI.busy) { AI.stop(); for (let i = 0; i < 40 && AI.busy; i++) await new Promise(r => setTimeout(r, 100)); } // let the AI put its hands down first

@@ -165,7 +165,7 @@ const LogicMods = (() => {
   // ======================= FLIP (Phase 2) =======================
   // two channels of one-bit memory: toggles, D / T / JK flip-flops and set-reset latches
   function Flip(id) {
-    const m = new M(id, { name: 'Flip', sub: 'flip-flops · latches · ×2', width: 260, stripe: STRIPE, family: 'logic' });
+    const m = new M(id, { name: 'Flip', sub: 'flip-flops · latches · ×2', width: 300, stripe: STRIPE, family: 'logic' });
     base(m);
     for (const c of [1, 2]) m.p('mode' + c, { label: 'Mode ' + c, steps: C.FLIP_MODES, def: 0 });
     const node = C.flipNode(ioFor(m, { mode: c => m.params['mode' + c].choice }));

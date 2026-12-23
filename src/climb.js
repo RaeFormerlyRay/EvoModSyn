@@ -8,7 +8,7 @@ const Climb = (() => {
   const now = () => ctx.currentTime;
   const EVERY = ['1', '2', '4', '8'];
   function ClimbMod(id) {
-    const m = new M(id, { name: 'Climb', sub: 'slow staircase CV', width: 280, stripe: '#e8c45a', family: 'mod' });
+    const m = new M(id, { name: 'Climb', sub: 'slow staircase CV', width: 296, stripe: '#e8c45a', family: 'mod' });
     const cv = ctx.createConstantSource(); cv.offset.value = 0; cv.start();
     m.k = 0; m.dir = 1; m.pos = -1; m.val = 0;
     m.p('every', { label: 'Every', steps: EVERY, def: 1 / 3 });

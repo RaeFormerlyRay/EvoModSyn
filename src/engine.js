@@ -5,7 +5,7 @@ const Engine = (() => {
   const ctx = new AC({ latencyHint: 'interactive' });
   const E = {
     ctx, bpm: 126, swing: 0, running: false,
-    noise: null, uiq: [], listeners: { change: [] }, step: 0, nextTime: 0, post: [], onStep: []
+    noise: null, uiq: [], listeners: { change: [] }, step: 0, nextTime: 0, evT: null, post: [], onStep: []
   };
   // ---------- Layers ----------
   // Two independent modular systems (Layer A and Layer B), each with its own modules, cables, chords and master
@@ -67,7 +67,11 @@ const Engine = (() => {
         steps: o.steps || null, unit: o.unit || '', fmt: o.fmt || null, apply: o.apply || null, ar: o.ar || null, color: o.color || null, small: !!o.small });
       this.n = 0; this.listeners = [];
       // modulation (a cable dropped on the knob): an offset in knob units added on top of where the knob sits
-      this.mv = 0; this.modDepth = 0.3; this.canMod = o.mod ?? (!o.nomod && !this.steps);
+      // canMod: a knob the AI may pick for modulation by itself. modable: a knob that takes a cable at all, which is every
+      // one of them: stepped knobs and switches too (see "Knob modulation" below)
+      this.canMod = o.mod ?? (!o.nomod && !this.steps); this.modable = o.mod !== false; this.slow = !!o.nomod;
+      this.isSwitch = !!this.steps && this.steps.length === 2;
+      this.mv = 0; this.modDepth = this.isSwitch ? 1 : this.steps ? 0.5 : 0.3;
       let n = DSP.clamp(o.def != null ? o.def : 0.5);
       if (this.steps) n = Math.round(n * (this.steps.length - 1)) / Math.max(1, this.steps.length - 1);
       this.n = this.defN = n;
@@ -76,7 +80,10 @@ const Engine = (() => {
       if (this.ar && !this.apply) this.apply = v => { for (const [prm, x, tc] of this.ar(v)) { const t = ctx.currentTime; prm.cancelScheduledValues(t); prm.setTargetAtTime(x, t, tc || 0.02); } };
     }
     at(n) { return this.curve === 'exp' ? this.min * Math.pow(this.max / this.min, n) : this.min + (this.max - this.min) * n; }
-    get nm() { return this.mv ? DSP.clamp(this.n + this.mv) : this.n; } // where the knob is, with modulation
+    get nm() { // where the knob is, with modulation. While a note or a clock is being handled, that is where it will be when the event sounds
+      if (this.gates && E.evT != null) return DSP.clamp(this.n + gateShift(this, E.evT));
+      return this.mv ? DSP.clamp(this.n + this.mv) : this.n;
+    }
     get value() {
       const n = this.nm;
       if (this.steps) return Math.round(n * (this.steps.length - 1));
@@ -128,7 +135,8 @@ const Engine = (() => {
     // nothing may sound late, so notes and triggers from the past are dropped (the audio thread already played its share).
     inEvent(name, handler, desc) {
       const m = this, clock = name.startsWith('CLK') || name.startsWith('RST');
-      const h = ev => {
+      const h = ev => { const was = E.evT; E.evT = ev.time; try { take(ev); } finally { E.evT = was; } };
+      const take = ev => {
         if (E.replaying && !clock && ev.time < ctx.currentTime - 0.04) return;
         // a chord travels down one cable as ev.midis; modules that can play several notes at once get each of them
         if (ev.midis && m.polyNotes) { const n = ev.midis.length; for (const midi of ev.midis) handler.call(m, { ...ev, midi, midis: null, vel: (ev.vel ?? 0.8) / Math.sqrt(1 + (n - 1) * 0.5) }); return; }
@@ -168,18 +176,49 @@ const Engine = (() => {
   const COLORS = ['#e8453c', '#f2b632', '#3e8ef0', '#45c46a', '#ef7d2e', '#a46ff0', '#e9e6dc', '#ff5fa2', '#2fd0c0'];
   let colorIx = 0;
   // ---------- Knob modulation ----------
-  // Any continuous knob can take a cable on its own (Massive-style): the cable lands on input "@key", whose gain is
-  // the modulation depth. The signal is read ~40 times a second and added on top of where the knob sits.
+  // Every knob and switch can take a cable (Massive-style): the cable lands on input "@key", whose gain is the
+  // modulation depth. It takes any kind of cable:
+  //  * a signal (audio or CV) is read 40 times a second and added on top of where the knob sits. A stepped knob moves
+  //    to the nearest position; a switch flips while the signal is above a quarter of full level.
+  //  * a gate, note or clock pulse pushes the knob by its depth while it is high. On a switch it flips it for as long
+  //    as the gate lasts. A trigger has no length: it flips a switch, and moves a stepped knob on by one position.
+  // Gates are kept as a list with their exact times (p.gates), because notes are handled 0.3 s before they sound.
+  const HIGH = 0.25;
   E.modIn = (id, key) => {
-    const m = E.mods[id], p = m?.params[key]; if (!p || !p.canMod) return null;
+    const m = E.mods[id], p = m?.params[key]; if (!p || !p.modable) return null;
     const name = '@' + key;
     if (!m.ins[name]) {
       const g = ctx.createGain(), an = ctx.createAnalyser(); g.gain.value = p.modDepth; an.fftSize = 32;
       g.connect(an); an.connect(E.layers[E.L].sink); // reaches the speakers through its layer's sink
-      m.ins[name] = { kind: 'sig', jt: 'cv', node: g, an, buf: new Float32Array(32), key, knob: true, desc: `modulates ${p.label}` };
+      m.ins[name] = { kind: 'any', jt: 'cv', node: g, an, buf: new Float32Array(32), key, knob: true, mod: m, port: name, handler: ev => gateIn(p, m.ins[name], ev), desc: p.isSwitch ? `a gate flips ${p.label}` : `modulates ${p.label}` };
     }
     return m.ins[name];
   };
+  function gateIn(p, i, ev) {
+    const t = ev.time ?? ctx.currentTime, G = p.gates; if (!G || (E.replaying && t < ctx.currentTime - 0.04)) return;
+    const dur = ev.dur > 0 ? (ev.kind === 'tick' ? ev.dur / 2 : ev.dur) : 0, last = G[G.length - 1];
+    while (G.length > 1 && G[G.length - 1].t >= t) G.pop(); // a new gate cuts off the rest of the old one
+    const at = G[G.length - 1] || last;
+    if (!dur && p.steps) { G.push({ t, on: 0, add: at.add + 1 }); return; }
+    const end = t + (dur || E.sixteenth()); G.push({ t, on: 1, add: at.add }, { t: end, on: 0, add: at.add });
+    if (i.src) { const o = i.src.offset; o.cancelScheduledValues(t); o.setValueAtTime(1, Math.max(t, ctx.currentTime)); o.setValueAtTime(0, Math.max(end, ctx.currentTime + 0.001)); }
+  }
+  function gateShift(p, t) {
+    const G = p.gates; let g = G[0]; for (const x of G) if (x.t <= t) g = x; else break;
+    if (p.isSwitch) return ((g.on ? 1 : 0) + g.add) % 2 ? 1 - 2 * p.n : 0;
+    if (!p.steps) return g.on * p.modDepth;
+    const N = p.steps.length, at = Math.round(p.n * (N - 1)), top = Math.round(DSP.clamp(p.n + g.on * p.modDepth) * (N - 1)) - at;
+    return ((at + top + g.add) % N) / (N - 1) - p.n;
+  }
+  function plugKnob(m, i, gate) { // a cable has just landed on a knob
+    const p = m.params[i.key]; E.arOn(p); if (!gate) return;
+    p.gates = [{ t: -1, on: 0, add: 0 }]; if (p.steps) return;
+    const col = E._collect; E._collect = null; i.src = ctx.createConstantSource(); i.src.offset.value = 0; i.src.start(); i.src.connect(i.node); E._collect = col;
+  }
+  function unplugKnob(m, i) {
+    const p = m.params[i.key]; p._ar?.off(); if (i.src) { try { i.src.stop(); i.src.disconnect(); } catch (e) { /* gone */ } i.src = null; }
+    p.gates = null; p.mv = 0; p._am = 0; try { p.apply?.(p.value, p); } catch (e) { /* ignore */ } p.listeners.forEach(f => f(p));
+  }
   E.setModDepth = (id, key, d) => {
     const m = E.mods[id], p = m?.params[key]; if (!p) return;
     p.modDepth = DSP.clamp(d, -1, 1); const i = m.ins['@' + key]; if (i) i.node.gain.setTargetAtTime(p.modDepth, ctx.currentTime, 0.03);
@@ -187,14 +226,26 @@ const Engine = (() => {
   };
   E.isModPort = port => port && port[0] === '@';
   function modPass() {
+    const now = ctx.currentTime;
     for (const Ly of E.layers) for (const c of Ly.cables) {
       if (c.to.port[0] !== '@') continue;
       const m = Ly.mods[c.to.mod], i = m?.ins[c.to.port]; if (!i) continue;
-      i.an.getFloatTimeDomainData(i.buf);
-      let v = i.buf[31]; if (!(v === v)) v = 0; v = Math.max(-1.5, Math.min(1.5, v));
-      const p = m.params[i.key]; p.mv = v;
-      if (p._ar) continue; // already running at audio rate; the reading above only moves the ring on the knob
-      if (Math.abs(v - (p._am ?? 0)) > 0.0015 && p.apply) { p._am = v; E.within(Ly.i, () => { try { p.apply(p.value, p); } catch (e) { /* ignore */ } }); }
+      const p = m.params[i.key]; let v;
+      if (p.gates) { const G = p.gates; while (G.length > 1 && G[1].t <= now) G.shift(); v = gateShift(p, now); }
+      else {
+        i.an.getFloatTimeDomainData(i.buf); v = i.buf[31]; if (!(v === v)) v = 0; v = Math.max(-1.5, Math.min(1.5, v));
+        if (p.isSwitch) { const was = p.mv !== 0; v = v > (was ? HIGH * 0.8 : HIGH) ? 1 - 2 * p.n : 0; } // a little slack, so a noisy signal does not chatter
+        else if (p.steps) { const N = p.steps.length - 1, x = DSP.clamp(p.n + v) * N, cur = DSP.clamp(p.n + p.mv) * N; v = (Math.abs(x - cur) > 0.62 ? Math.round(x) : Math.round(cur)) / N - p.n; }
+      }
+      if (p._ar) { p.mv = v; continue; } // already running at audio rate; the reading above only moves the ring on the knob
+      // Knobs that take a while to act on (a new reverb room, another model) are turned less often, so that turning them
+      // never takes more than a few percent of the time
+      if (Math.abs(v - (p._am ?? 0)) > (p.slow ? 0.02 : 0.0015)) {
+        if (p._next > now) continue;
+        p.mv = p._am = v; const t0 = performance.now();
+        E.within(Ly.i, () => { try { p.apply?.(p.value, p); } catch (e) { /* ignore */ } if (p.steps) p.listeners.forEach(f => f(p)); });
+        const ms = performance.now() - t0; p._next = ms > 1.5 ? now + ms * 0.02 : 0;
+      }
     }
   }
   // Audio-rate modulation. Knob position + cable are summed as signals and pass through a curve that turns "where the
@@ -218,7 +269,7 @@ const Engine = (() => {
     const o = E.mods[from.mod]?.outs[from.port], i = E.mods[to.mod]?.ins[to.port] || (E.isModPort(to.port) && E.modIn(to.mod, to.port.slice(1)));
     if (!o || !i) return false;
     if (i.knob && from.mod === to.mod) return false;
-    return (o.kind === 'ev') === (i.kind === 'ev');
+    return i.knob || (o.kind === 'ev') === (i.kind === 'ev');
   };
   E.connect = (from, to, opt = {}) => {
     if (!E.canConnect(from, to)) return null;
@@ -226,7 +277,7 @@ const Engine = (() => {
     const o = E.mods[from.mod].outs[from.port], i = E.mods[to.mod].ins[to.port];
     if (o.kind === 'ev') o.targets.push(i); else o.node.connect(i.node);
     const c = { id: 'c' + Math.random().toString(36).slice(2, 8), from: { ...from }, to: { ...to }, color: opt.color || COLORS[colorIx++ % COLORS.length], born: performance.now() };
-    if (i.knob) E.arOn(E.mods[to.mod].params[i.key]);
+    if (i.knob) plugKnob(E.mods[to.mod], i, o.kind === 'ev');
     E.cables.push(c);
     E.fire('change', { type: 'connect', cable: c, ai: opt.ai });
     return c;
@@ -235,7 +286,7 @@ const Engine = (() => {
     const o = E.mods[c.from.mod].outs[c.from.port], i = E.mods[c.to.mod].ins[c.to.port];
     if (o.kind === 'ev') o.targets = o.targets.filter(t => t !== i);
     else { try { o.node.disconnect(i.node); } catch (e) { /* already gone */ } }
-    if (i.knob) { const p = E.mods[c.to.mod].params[i.key]; p._ar?.off(); p.mv = 0; p._am = 0; try { p.apply?.(p.value, p); } catch (e) { /* ignore */ } p.listeners.forEach(f => f(p)); }
+    if (i.knob) unplugKnob(E.mods[c.to.mod], i);
     E.cables = E.cables.filter(x => x !== c);
     E.fire('change', { type: 'disconnect', cable: c, ai: opt.ai });
   };
