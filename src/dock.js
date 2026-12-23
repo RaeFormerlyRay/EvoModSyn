@@ -12,7 +12,7 @@ const Dock = (() => {
 
   for (const [side, d] of Object.entries(docks)) for (const el of d.querySelectorAll('.dp')) {
     const name = el.dataset.panel, head = el.querySelector('.dph'), body = el.querySelector('.dpb'), title = head.textContent; secs[name] = { name, side, el, head, body, title }; head.dataset.pop = '';
-    const t = h('button', 'dtab', el.dataset.tab || title); t.type = 'button'; t.onclick = () => open(name); d.querySelector('.dtabs').append(t);
+    const t = h('button', 'dtab', el.dataset.tab || title); t.type = 'button'; t.onclick = () => name === 'add' ? Browse.open() : open(name); d.querySelector('.dtabs').append(t);
     if (!head.id) head.onclick = () => toggle(name);
   }
   const isOpen = n => secs[n].el.classList.contains('open') && !st.off[secs[n].side];

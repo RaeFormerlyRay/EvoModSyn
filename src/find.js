@@ -1,0 +1,70 @@
+// find.js: what the search box in Add a module looks through. It knows the words people use for things (VCO, low-pass,
+// 909), accepts small typing mistakes, and says which word matched when the card itself does not show it. The performer
+// uses Catalog.match instead, so nothing here changes what the AI picks.
+'use strict';
+const Find = (() => {
+  // Other words for what a module does, or the gear it is modelled on or inspired by. Separate them with commas.
+  // A new module is found by its name, description, category, tags and presets without a line here.
+  const ALSO = {
+    StepSeq: 'acid sequencer, 303 slides and accents, song mode, pattern', Entropy: 'random sequencer, generative', Marbles: 'random voltage, sample and hold, quantizer, Mutable Instruments Marbles', Workout: "clock divider, clock multiplier, Euclidean, Pamela's Workout",
+    Comper: 'chord generator, strum, voicing', Weave: 'arpeggiator, arp', Terrain: 'Mutable Instruments Grids, drum sequencer', Prime: 'Euclidean, Numeric Repetitor, trigger sequencer', Tumbler: 'binary sequencer', Scribe: 'XY pad, gesture, automation', Ricochet: 'bouncing ball, ratchet', Flourish: 'drum roll, flam',
+    Stride: 'step sequencer, eight stages', Scrawl: 'Euclidean, text sequencer, live coding', Dial: 'chord progression', Palm: 'touch keyboard, pads, controller', Keys: 'MIDI keyboard, computer keyboard, controller, note input',
+    Brick: 'Elektron Digitakt, sampler, breakbeat', Drums: 'TR-808, TR-909, Roland, kick, snare, clap, hi-hat, tom, cymbal, acoustic kit', SC808: 'TR-808, Roland, kick, snare, clap, hi-hat, tom, conga, maracas', Vellum: 'snare, clap, rimshot, physical modelling',
+    Analog: 'VCO, oscillator, subtractive, analogue synth, Moog ladder, MS-20, TB-303, Jupiter-8, Prophet-5, Oberheim SEM, ARP Odyssey, Roland, Korg, polysynth, mono synth', Titan: 'NI Massive, wavetable, oscillator, wobble, growl, reese, supersaw', Chip: 'chiptune, 8-bit, pulse wave, noise, NES, Game Boy', Bodies: 'physical modelling, string, marimba, membrane, tube, resonator',
+    Reel: 'Mellotron, strings, flute, choir, cello', Sampler: 'piano, electric piano, organ, sax, flute, harp, guitar, drum breaks', Helix: 'VCO, oscillator, Buchla, FM, wavefolder, west coast', Facet: 'FM synthesis, 4-operator, electric piano', Fathom: 'Elektron Digitone, FM synthesis', Knuckle: 'Moog DFAM, VCO, analogue drum', Undertow: 'Moog Subharmonicon, VCO, polyrhythm',
+    Murmur: 'SOMA Lyra-8, drone synth', Oddling: 'Arturia MicroFreak, oscillator, wavetable, supersaw, Karplus, speech, FM', Marrow: 'ASM Hydrasynth, wavetable, oscillator sync, polysynth', Satchel: 'Teenage Engineering OP-1, tape, portable', Mantle: 'drone synth, oscillator, chord', Chameleon: 'Mutable Instruments, macro oscillator, VCO, FM, supersaw, formant, noise', Cubit: 'oscillator, bytebeat, bitcrushed, wavetable', Tangle: 'Benjolin, rungler, Rob Hordijk, oscillator', Geiger: 'radiation, random triggers, clicks',
+    VCFQ: 'VCF, low-pass, high-pass, band-pass, notch, resonance, Serge, cutoff', Twin: 'VCF, low-pass, high-pass, band-pass, notch, cutoff', Molt: 'VCF, low-pass, auto-wah, envelope filter, Mutronics Mutator, cutoff', Kiln: 'VCF, low-pass, band-pass, ladder, saturation, cutoff', Strata: 'VCF, low-pass, high-pass, band-pass, cutoff', Treadle: 'VCF, low-pass, trance gate, cutoff', Vowel: 'formant, talk box, wah',
+    Petri: 'Hologram Microcosm, granular, delay, looper', Dusk: 'Chase Bliss MOOD, reverb, delay, looper', Smudge: 'SP-404, vinyl simulator, isolator, DJ looper, chorus, reverb, delay, bitcrusher', Halls: 'plate, spring, hall, room, cathedral, gated reverb, shimmer', Echoes: 'tape echo, ping-pong delay, multi-head', Ensemble: 'chorus, flanger, vibrato, string ensemble, dimension', Phaser: 'phase shifter, sweep', Heat: 'tube, valve, tape saturation, fuzz, overdrive, distortion, bitcrusher, rectifier',
+    Fold: 'Serge, wave multiplier, distortion, west coast', Bode: 'ring modulator, Moog Bode, detune', Sympathy: 'resonator, sitar, strings', Pump: 'compressor, OTT, multiband, sidechain, limiter, ducking', Stutter: 'beat repeat, reverse, tape stop', Prism: 'pitch shifter, harmony, octave', Cassette: 'wow and flutter, hiss, vinyl, lo-fi', Horizon: 'feedback, drone', Grains: 'granular, freeze, Mutable Instruments Clouds', Glacier: 'Paulstretch, freeze, slow down', Spools: 'tape loop, looper, Disintegration Loops', Cipher: 'talk box, robot voice',
+    CDJ: 'turntable, Pioneer, DJ deck, three-band EQ, crossfader, load MP3', Duet: 'microphone, guitar input, audio interface, line in, accompaniment', Bounce: 'four-track, Portastudio, looper, overdub',
+    Slope: 'Serge, ADSR, attack decay, slew, function generator', Contour: 'Make Noise Maths, ADSR, attack decay, slew, function generator', Swarm: 'low-frequency oscillator, vibrato, tremolo', Orbit: 'low-frequency oscillator, vibrato, tremolo', Performer: 'NI Massive performer, step LFO, drawn curve', Attractor: 'random modulation, Lorenz', Macros: 'macro knob, riser, drop', Follower: 'ducking, trigger, audio to CV', LPG: 'VCA, vactrol, Buchla, amplifier', Climb: 'staircase, step CV, riser',
+    Logic: 'boolean, gate combiner', Compare: 'comparator, threshold, window', Edge: 'pulse width, trigger, gate converter', Flip: 'T flip-flop, latch, clock divider', Count: 'clock divider, counter', Timing: 'gate delay, one-shot, ratchet',
+    Mixer: 'VCA, channel strip, sends, volume, pan, mixing console', Lattice: 'matrix, routing, VCA', Toolbox: 'VCA, attenuator, attenuverter, offset, sample and hold, S&H, slew limiter, crossfader', Lens: 'oscilloscope, spectrum analyser, tuner, meter'
+  };
+
+  // the same thing written different ways becomes one word, in the index and in what is typed
+  const SAME = [[/\bhi(gh)?[\s-]*pass\b|\bhpf?\b/g, 'highpass'], [/\blow?[\s-]*pass\b|\blpf?\b/g, 'lowpass'], [/\bband[\s-]*pass\b|\bbpf?\b/g, 'bandpass'], [/\b(tr|tb|ms|sh|op|sp|dx)[\s-]?(\d+)/g, '$1$2 $2'], [/\b(jupiter|prophet|lyra)[\s-]?(\d+)/g, '$1 $2'], [/\bhi[\s-]?hats?\b/g, 'hihat'], [/\blo[\s-]?fi\b/g, 'lofi'],
+    [/\bre?verbs?\b/g, 'reverb'], [/\bequali[sz]ers?\b/g, 'eq'], [/\banalogue\b/g, 'analog'], [/\bmodelling\b/g, 'modeling'], [/\banalyser\b/g, 'analyzer'], [/\bs\s?&\s?h\b/g, 'sample hold'], [/\blow[\s-]frequency[\s-]oscillator/g, 'lfo'], [/\b(\d+)[\s-]?bit\b/g, '$1bit']];
+  const SKIP = new Set('a an and the of for to with in on or that it some my module synthesizer'.split(' '));
+  const canon = s => { s = String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, ''); for (const [a, b] of SAME) s = s.replace(a, b); return s; };
+  const every = s => (canon(s).match(/[a-z0-9]+/g) || []).map(w => w.length > 3 ? w.replace(/([^s])s$/, '$1') : w);
+  const words = s => { const w = every(s), x = w.filter(v => !SKIP.has(v)); return x.length ? x : w; };
+
+  // where a word can be found, and how much each place counts
+  let index = null, size = -1;
+  function build() {
+    const kinds = Object.keys(Catalog.KINDS).filter(k => Mods.TYPES[k] && k !== 'Tape'); if (index && size === kinds.length) return index; size = kinds.length;
+    return index = kinds.map(k => {
+      const d = Catalog.KINDS[k], f = []; let seen = ''; const put = (text, w, say) => { const ws = words(text); f.push({ ws, w, say: say && !seen.includes(` ${ws.join(' ')} `) ? say : null }); };
+      const name = Mods.TYPES[k].label || k; seen = ' ' + words(name + ' ' + d.desc).join(' ') + ' '; put(k + ' ' + name, 10); put(k, 3); put(d.cat, 4); d.tags.forEach(t => put(t, 4, t)); (ALSO[k] || '').split(/,\s*/).filter(Boolean).forEach(t => put(t, 6, t)); put(d.desc, 2); Object.keys(d.presets).forEach(n => put(n, 2, `preset ${n}`));
+      return { k, f }; // `say` is what a result shows as its reason, unless its name or description says it already
+    });
+  }
+  // typing mistakes: letters added, dropped, changed or swapped
+  function slips(a, b) {
+    const m = []; for (let i = 0; i <= a.length; i++) { m[i] = [i]; for (let j = 1; j <= b.length; j++) { m[i][j] = !i ? j : Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] !== b[j - 1])); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) m[i][j] = Math.min(m[i][j], m[i - 2][j - 2] + 1); } }
+    return m[a.length][b.length];
+  }
+  const near = (q, w) => q.length >= 4 && w.length >= 4 && slips(q, w) <= (q.length >= 8 ? 2 : 1);
+  const fit = (q, w) => w === q ? 1.5 : w.startsWith(q) ? 1 : q.length >= 4 && w.includes(q) ? 0.5 : 0;
+
+  // → { hits: [{ k, why }], close }: best first. `close` means no module matches every word, so these match some of them
+  function search(text) {
+    const qs = [...new Set(words(text))], ix = build(); if (!qs.length) return { hits: [], close: false };
+    // a word nothing contains is taken as a typing mistake
+    const test = qs.map(q => ix.some(m => m.f.some(f => f.ws.some(w => fit(q, w)))) ? fit : (a, w) => near(a, w) ? 0.8 : 0);
+    const out = [];
+    ix.forEach((m, i) => {
+      let s = 0, n = 0; const why = new Set();
+      qs.forEach((q, j) => {
+        let best = 0, sum = 0, say = null;
+        for (const f of m.f) { const x = f.w * Math.max(0, ...f.ws.map(w => test[j](q, w))); sum += x; if (x > best) { best = x; say = f.say; } }
+        if (best) { n++; s += best + sum / 10; if (say) why.add(say); }
+      });
+      if (n) out.push({ k: m.k, n, s, i, why: [...why].join(', ') });
+    });
+    const full = out.filter(x => x.n === qs.length), top = Math.max(0, ...out.map(x => x.n)), r = full.length ? full : out.filter(x => x.n === top);
+    return { hits: r.sort((a, b) => b.s - a.s || a.i - b.i), close: !full.length && r.length > 0 };
+  }
+  return { search, words, ALSO };
+})();
