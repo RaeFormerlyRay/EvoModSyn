@@ -10,7 +10,9 @@ test('sound', { skip: P.skip }, async t => {
     for (const g of ['Techno', 'Lo-fi hip hop', 'Ambient', 'Drum and bass']) await t.test(g, async () => {
       check(await page.evaluate(async g => {
         const sp = UI.speed, sl = UI.sleep; UI.speed = 0.0001; UI.sleep = () => new Promise(r => setTimeout(r, 0)); document.body.style.display = 'none'; Engine.stop?.(); const st = Engine.start; Engine.start = () => {}; Mix.on = false;
-        try { await AI.perform(`Design a ${g} patch`, '', 'local'); } finally { UI.speed = sp; UI.sleep = sl; Engine.start = st; } Song.stop(); await wait(300); Engine.start(); await wait(1200); return hear(4000);
+        try { await AI.perform(`Design a ${g} patch`, '', 'local'); } finally { UI.speed = sp; UI.sleep = sl; Engine.start = st; } Song.stop(); await wait(300);
+        for (const m of Object.values(Engine.mods)) if (m.INST && m.pats) { const hits = m.pats.map(p => p.flat().filter(Boolean).length); m.cur = hits.indexOf(Math.max(...hits)); m.next = null; } // with the beat in: an intro may be a few hats on their own
+        Engine.start(); await wait(1200); return hear(4000);
       }, g), g);
     });
     assert.deepEqual(errors, []);

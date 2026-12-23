@@ -139,7 +139,8 @@ const Copilot = (() => {
     if (!F.on) return; const m = E.layers[F.L].mods[F.seq]; if (!m) { foursOff(true); return; } if (!E.running) return;
     const step = E.step - F.start * 16; if (step < 0) { F.turn = 'wait'; paintFours(1 - step / 16); return; } const k = Math.floor(step / 16) % 8, round = Math.floor(step / 128), left = 64 - step % 64;
     // the scheduler works a little ahead, so the answer is written and lined up during the last beat of your turn
-    if (step % 128 >= 61 && step % 128 < 64 && F.wrote !== round) { F.wrote = round; writeAnswer((F.start + round * 8) * 16); }
+    // (or as soon as possible after it, when the browser was too busy just then)
+    if (step % 128 >= 61 && step % 128 < 112 && F.wrote !== round) { F.wrote = round; writeAnswer((F.start + round * 8) * 16); }
     if (step % 16 >= 8) { const next = (k + 1) % 8, want = next >= 4 ? next - 4 : 7; if (m.next !== want && m.cur !== want) m.queue(want); }
     F.turn = k < 4 ? 'you' : 'ai'; paintFours(Math.ceil(left / 16));
   }, 40);
