@@ -215,7 +215,7 @@
   // The sound itself comes from the C++ port of the same processor (vst/engine/proc).
   async function addModule(url) {
     const text = await (await fetch(url)).text();
-    const reg = (name, cls) => { descriptors[name] = (cls && cls.parameterDescriptors) ? Array.from(cls.parameterDescriptors).map(d => Object.assign({}, d)) : []; };
+    const reg = (name, cls) => { if (window.__waKeepSrc) window.__waKeepSrc[name] = text; descriptors[name] = (cls && cls.parameterDescriptors) ? Array.from(cls.parameterDescriptors).map(d => Object.assign({}, d)) : []; };
     class AudioWorkletProcessor { constructor() { this.port = { postMessage() {}, onmessage: null }; } }
     try { new Function('registerProcessor', 'AudioWorkletProcessor', 'sampleRate', 'currentTime', 'currentFrame', text)(reg, AudioWorkletProcessor, B().sampleRate, 0, 0); }
     catch (e) { console.warn('webaudio: worklet module could not be read', e); }
