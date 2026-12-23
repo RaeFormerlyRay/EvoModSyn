@@ -303,8 +303,8 @@
     if (el) setTimeout(() => el.classList.remove('ai'), 1200);
   }
   const FXK = new Set(Object.keys(FX.TYPES)), MODK = new Set(Object.keys(LFO.TYPES)), LOGK = new Set(['Logic', 'Edge', 'Compare', 'Flip', 'Count', 'Timing']);
-  const PARTFX = ['LowPass', 'HighPass', 'MultiFilter', 'Comb', 'FilterBank', 'VCA', 'Shaper', 'RingMod', 'Dimension', 'Feedback', 'Vector']; // the workshop's parts that a sound goes through
-  const isFx = id => FXK.has(E.mods[id]?.kind) || ['Strata', 'Treadle', 'Kiln', 'Molt', 'Petri', 'Dusk', 'Smudge', ...PARTFX].includes(E.mods[id]?.kind);
+  const INLINE = new Set(['Strata', 'Treadle', 'Kiln', 'Molt', 'Petri', 'Dusk', 'Smudge']); // sound goes in and comes out: other files add their effects here
+  const isFx = id => FXK.has(E.mods[id]?.kind) || INLINE.has(E.mods[id]?.kind);
   function freeChannel() { for (let i = 1; i <= 8; i++) if (!E.findCable('mixer', 'IN' + i)) return i; return 8; }
   const patIx = v => typeof v === 'number' ? (v >= 0 && v < 8 ? v | 0 : -1) : 'ABCDEFGH'.indexOf(String(v || '').toUpperCase().trim());
   const kindIs = (id, ...k) => k.includes(E.mods[id]?.kind);
@@ -441,6 +441,6 @@
   }
 
   Object.assign(ai, {
-    MIXCH, CORE_MODS, run, FXK, MODK, LOGK, isFx, kindIs, runAll, viewTarget, toLayer, buildLayerB
+    MIXCH, CORE_MODS, run, FXK, MODK, LOGK, INLINE, isFx, kindIs, runAll, viewTarget, toLayer, buildLayerB
   });
 })();

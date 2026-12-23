@@ -4,8 +4,8 @@
 // Preset values are knob positions from 0 to 1, or the name of a switch position.
 'use strict';
 const Catalog = (() => {
-  const CATS = ['Sequencers & clocks', 'Drums', 'Voices', 'Filters', 'Effects', 'Modulation', 'Logic', 'Mixing & utility', 'Building blocks'];
-  const [SEQ, DRUM, VOICE, FILT, FX_, MODU, LOGIC, MIX, PART] = CATS;
+  const CATS = ['Sequencers & clocks', 'Drums', 'Voices', 'Building blocks', 'Filters', 'Effects', 'Studio gear', 'Modulation', 'Logic', 'Mixing & utility'];
+  const [SEQ, DRUM, VOICE, PART, FILT, FX_, STUDIO, MODU, LOGIC, MIX] = CATS;
   const D = (cat, desc, cost, goes, tags = '', presets = {}) => ({ cat, desc, cost, goes, tags: tags.split(' ').filter(Boolean), presets });
   const KINDS = {
     // ---- sequencers and clocks
@@ -127,6 +127,33 @@ const Catalog = (() => {
     CDJ: D(FX_, 'Two DJ decks for your own tracks, with sync, scratching, hot cues and effects', 2.5, ['Duet', 'Heat'], 'dj sampler tracks'),
     Duet: D(FX_, 'Listens to your instrument and plays along in your key and tempo', 2, ['Analog', 'Drums'], 'live guitar input'),
     Bounce: D(FX_, 'Four-track loop recorder: record a part, then free the modules that played it', 0.8, ['Mixer', 'Cassette'], 'loop record cpu'),
+    // ---- studio gear: each one is a family of machines behind one drop-down (Type)
+    Leveler: D(STUDIO, 'Compressor in seven designs: valve opto, FET, vari-mu, diode bridge, bus glue, over-easy and all buttons in', 0.7, ['Preamp', 'Drums', 'ProgramEQ'], 'warm loud compression studio', {
+      'Gentle bass': { type: 'Opto cell 2A', thr: 0.5, ratio: 0.4, atk: 0.5, rel: 0.55, warm: 0.5 }, 'Drum room smash': { type: 'All buttons in', thr: 0.3, ratio: 0.9, atk: 0.2, rel: 0.15, warm: 0.6, mix: 0.4 }, 'Mix glue': { type: 'Glue bus G', thr: 0.62, ratio: 0.3, atk: 0.75, rel: 0.3, warm: 0.2 }, 'Slow gold': { type: 'Vari-mu 670', thr: 0.5, ratio: 0.5, atk: 0.4, rel: 0.7, warm: 0.6 } }),
+    ProgramEQ: D(STUDIO, 'Tone shaping EQ after seven classic units, with real transformer and valve colour', 0.4, ['Leveler', 'Preamp', 'Titan'], 'warm eq studio', {
+      'Bigger bottom': { type: 'Valve program EQ 1A', lf: 0.45, lb: 0.6, lc: 0.35, hb: 0.2 }, 'Lift the middle': { type: 'Valve midrange EQ 5', mf: 0.5, mg: 0.68, mq: 0.4 }, 'Air on top': { type: 'Wide shelves B', hf: 0.85, hb: 0.4 }, 'Darker with the level': { type: 'Class A 73', hc: 0.35, touch: 0.3 } }),
+    Preamp: D(STUDIO, 'Input stage in seven designs, from broadcast valves to germanium: warmth, then grit', 0.5, ['Leveler', 'Multitrack', 'Titan'], 'warm drive tube studio', {
+      'Just warm': { type: 'Broadcast valve 72', gain: 0.3, iron: 0.5 }, 'Beat group': { type: 'Beat group valve 47', gain: 0.55, iron: 0.5, air: 0.55 }, 'Dying battery': { type: 'Germanium 69', gain: 0.55, starve: 0.75, bias: 0.65 }, 'Cheap recorder': { type: 'Field recorder', gain: 0.6, starve: 0.5, hum: 0.25 } }),
+    Transient: D(STUDIO, 'Changes the attack and the tail of a sound: transient designer, gates, expander, de-esser', 0.6, ['Drums', 'Vellum', 'Leveler'], 'punch drums gate studio', {
+      'More snap': { type: 'Transient designer', pa: 0.8, ps: 0.4 }, 'All body': { type: 'Transient designer', pa: 0.3, ps: 0.75 }, 'Tight and dry': { type: 'Noise gate 201', thr: 0.55, range: 0.8, hold: 0.4, rel: 0.35 }, 'Tame the top': { type: 'De-esser 902', thr: 0.45, range: 0.45 } }),
+    Multitrack: D(STUDIO, 'Tape machine in six designs, from a two-inch master to a cassette four-track and a wire recorder', 0.7, ['Preamp', 'Drums', 'Mixer'], 'warm tape lofi studio', {
+      'Two-inch drums': { type: 'Swiss two-inch 800', drive: 0.6, speed: '15', bump: 0.65 }, 'Bedroom demo': { type: 'Four-track cassette', drive: 0.55, wow: 0.35, flut: 0.3, hiss: 0.25 }, 'Mastered to half-inch': { type: 'Mastering half-inch 102', drive: 0.35, speed: '30' }, 'Found recording': { type: 'Wire recorder 48', drive: 0.6, wow: 0.45, flut: 0.45, hiss: 0.35 } }),
+    EchoRoom: D(STUDIO, 'Studio reverbs: steel plate, springs, gold foil, a tiled chamber and the first digital one', 1.3, ['Mixer', 'Vellum', 'Reel'], 'reverb space ambient studio', {
+      'Vocal plate': { type: 'Steel plate 140', decay: 0.5, pre: 0.2, lowcut: 0.6, mix: 0.3 }, 'Surf drip': { type: 'Surf tank', decay: 0.5, drip: 0.75, mix: 0.4 }, 'Stairwell': { type: 'Tiled chamber', decay: 0.6, damp: 0.5, mix: 0.4 }, 'Long blue night': { type: 'Electronic 250', decay: 0.85, damp: 0.55, mix: 0.5 } }),
+    EchoMachine: D(STUDIO, 'Echo units with moving parts: tape loop, magnetic drum, sliding head, oil can, bucket brigade', 0.7, ['Mixer', 'Reel', 'EchoRoom'], 'delay dub tape space studio', {
+      'Dub throw': { type: 'Space tape 201', sync: '1/8.', reps: 0.62, bass: 0.35, treb: 0.3, mix: 0.45 }, 'Slapback': { type: 'Sliding head 3', sync: 'FREE', time: 0.12, reps: 0.12, mix: 0.35 }, 'Drum heads': { type: 'Magnetic drum', sync: '1/4', reps: 0.35, mix: 0.4 }, 'Murky oil': { type: 'Oil can', sync: '1/8', reps: 0.5, wow: 0.55, mix: 0.45 } }),
+    Rotary: D(STUDIO, 'Rotating speakers: horn and drum with real spin-up, guitar drum, lamp vibe, sirens, fairground', 0.9, ['Reel', 'Comper', 'ValveAmp'], 'chorus vibrato organ soul studio', {
+      'Slow chorale': { type: 'Walnut cabinet 122', fast: 'SLOW', drive: 0.35 }, 'Full tremolo': { type: 'Walnut cabinet 122', fast: 'FAST', drive: 0.45 }, 'Lamp swirl': { type: 'Lamp vibe', slow: 0.6, mix: 0.7 }, 'Broken carousel': { type: 'Fairground', slow: 0.4, wide: 0.9 } }),
+    ValveAmp: D(STUDIO, 'Guitar and bass amplifiers with speaker, microphone, sag, tremolo and a howl you can tune', 0.7, ['Analog', 'EchoMachine', 'Rotary'], 'distortion guitar rock studio', {
+      'Edge of breakup': { type: 'Tweed 59', gain: 0.42, sag: 0.5 }, 'Clean with tremolo': { type: 'Blackface twin', gain: 0.25, trem: 0.55, rate: 0.7, room: 0.35 }, 'Stacked': { type: 'Plexi hundred', gain: 0.65, master: 0.6, treb: 0.42 }, 'Kitchen at night': { type: 'Kitchen radio', gain: 0.4, mix: 0.8 } }),
+    Exciter: D(STUDIO, 'Adds harmonics that were not there: shine on top, weight below', 0.7, ['Reel', 'Titan', 'Multitrack'], 'bright bass presence studio', {
+      'Quiet shine': { type: 'Aural exciter', amt: 0.25, tune: 0.6 }, 'Weight below': { type: 'Underworld', amt: 0.1, low: 0.55, lowf: 0.45 }, 'Wide air': { type: 'Air lifter', amt: 0.3, wide: 0.4 } }),
+    Harmonizer: D(STUDIO, 'Pitch shifters of the seventies and eighties: splicing, widening, crystals and octaves', 0.5, ['Analog', 'EchoRoom', 'Vellum'], 'pitch wide harmony studio', {
+      'Wide double': { type: 'Micro pitch', fine: 0.3, mix: 0.45, width: 1 }, 'Snare that falls': { type: 'Splicer 910', semi: 0.44, fb: 0.35, dly: 0.35, mix: 0.4 }, 'Climbing crystals': { type: 'Crystals', semi: 0.75, fb: 0.5, dly: 0.8, tone: 0.5, mix: 0.4 }, 'Octave under': { type: 'Tape octaver', semi: 0.25, mix: 0.4 } }),
+    Parametric: D(STUDIO, 'Eight-band parametric EQ you draw on the screen; bands can react to level, follow notes and spin', 0.3, ['Mixer', 'Titan', 'Drums'], 'eq precise studio', {
+      'Clear the mud': { type: 'Clean digital', t1: 'LOW CUT', f1: 0.09, t3: 'BELL', f3: 0.38, g3: 0.42, q3: 0.3 }, 'Smile': { type: 'Proportional', t1: 'LOW SHELF', f1: 0.23, g1: 0.58, t5: 'BELL', f5: 0.5, g5: 0.45, t8: 'HIGH SHELF', f8: 0.85, g8: 0.56 }, 'Whirlpool': { type: 'Swarm', t4: 'SWIRL', f4: 0.5, spin: 0.62 } }),
+    MeterBridge: D(STUDIO, 'Meters in six designs that also ride the level and turn loudness, bass and treble into voltages', 0.4, ['Mixer', 'Leveler', 'Strata'], 'meter level studio', {
+      'Watch the mix': { type: 'Twin needles', ride: 0 }, 'Hold the loudness': { type: 'Loudness nixies', ride: 0.6, goal: 0.6, speed: 0.3 } }),
     // ---- modulation
     Slope: D(MODU, 'One rise and fall: an envelope, a slow wave or a slew', 0.3, ['VCFQ', 'Fold'], 'envelope lfo', { 'Slow wave': { rise: 0.7, fall: 0.7, cycle: 'ON' }, 'Snappy envelope': { rise: 0.02, fall: 0.35, cycle: 'OFF' } }),
     Contour: D(MODU, 'Two rise and fall generators with sums and end-of-stage triggers', 0.4, ['Kiln', 'Helix'], 'envelope lfo', { 'Two slow waves': { cy1: 'ON', cy2: 'ON', r1: 0.75, f1: 0.7, r2: 0.8, f2: 0.72 }, 'Quick envelopes': { cy1: 'OFF', cy2: 'OFF', r1: 0.05, f1: 0.45, r2: 0.1, f2: 0.55 } }),
@@ -146,7 +173,8 @@ const Catalog = (() => {
     Count: D(LOGIC, 'Counts hits: do this every third time', 0.1, ['Flip', 'Drums'], 'logic rhythm'),
     Timing: D(LOGIC, 'Delays, stretches, ratchets or masks a stream of hits', 0.1, ['Drums', 'Workout'], 'logic rhythm'),
     // ---- mixing and utility
-    Mixer: D(MIX, 'Eight channels with pan, EQ, mute, solo, groups, echo and reverb', 1, ['Pump', 'Monitor'], 'mix core'),
+    Mixer: D(MIX, 'Eight channels with EQ, compression, pan, mute, solo, groups, aux, echo and plate, in six consoles with two stored mixes', 1, ['Leveler', 'Parametric', 'Monitor'], 'mix core', {
+      'Glued and wide': { glue: 0.3, wide: 0.58, drive: 0.15 }, 'Warm valve mix': { type: 'Valve desk 51', drive: 0.35, glue: 0.2, tilt: 0.44 }, 'Dub night': { type: 'Dub desk', dtime: '3/8', dfb: 0.65, dly: 0.6, drive: 0.4 } }),
     Lattice: D(MIX, 'Four in, four out, every crossing has a level: blends and feedback', 1.2, ['Echoes', 'Heat', 'Grains'], 'matrix feedback'),
     Toolbox: D(MIX, 'Attenuators, sample and hold, logic and a crossfader in one strip', 0.4, ['Orbit', 'Marbles'], 'utility'),
     Lens: D(MIX, 'A scope: waveform, stereo picture or spectrum', 0.4, ['Fold', 'Tangle'], 'scope'),

@@ -20,6 +20,8 @@ const SoundRules = (() => {
     Satchel: m => c(m, 'eng') === 'STRING' && n(m, 'c1') > 0.8 && m.params.oct.value >= 3 ? ['c1', 0.45, 'softer: a bright, high string rings like a bell'] : null,
     Marrow: m => n(m, 'ring') > 0.5 && n(m, 'sus') < 0.4 ? ['ring', 0.2, 'less ring modulation: struck, it rings like a bell'] : null,
     Smudge: m => (c(m, 'a') === 'RESONATOR' && n(m, 'a2') > 0.75) ? ['a2', 0.5, 'a shorter resonance, so it does not ring like a bell'] : (c(m, 'b') === 'RESONATOR' && n(m, 'b2') > 0.75) ? ['b2', 0.5, 'a shorter resonance, so it does not ring like a bell'] : null,
+    ValveAmp: m => n(m, 'howl') > 0.55 && n(m, 'note') > 0.6 ? ['note', 0.4, 'feedback that high screams'] : null,
+    Parametric: m => { if (c(m, 'type') !== 'Ringing') return null; for (let i = 1; i <= 8; i++) if (/BELL|BAND/.test(c(m, 't' + i)) && n(m, 'g' + i) > 0.85 && n(m, 'f' + i) > 0.6) return ['g' + i, 0.65, 'a ringing band that high whistles']; return null; },
     VCFQ: m => n(m, 'q') > 0.88 && n(m, 'freq') > 0.55 ? ['q', 0.6, 'a resonance that high whistles'] : null,
     Analog: m => n(m, 'res') > 0.85 && n(m, 'cutoff') > 0.7 ? ['res', 0.5, 'a resonant peak this high screams'] : null,
     Operator: m => /^(PAIR|STACK|RING FM)/.test(c(m, 'type')) && c(m, 'lock') === 'FREE' && n(m, 'idx') > 0.35 && m.params.oct.value >= 3 ? ['lock', 'WHOLE', 'whole ratios: high FM at odd ones rings like a bell'] : null,

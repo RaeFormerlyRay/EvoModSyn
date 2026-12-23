@@ -74,7 +74,7 @@
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
-  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Glacier', 'Cipher', 'Strata', 'Treadle', 'Kiln', 'Molt', 'CDJ', 'HighPass', 'Comb', 'FilterBank', 'Shaper', 'RingMod', 'Dimension', 'Feedback']);
+  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Glacier', 'Cipher', 'Strata', 'Treadle', 'Kiln', 'Molt', 'CDJ']);
   // a "fullness" effect for one source, picked for its role, weighted by the genre and away from types the rack already has
   // Scrawl: four typed drum lanes. A back beat or clave up front, ghost notes, and one Euclidean lane of another length
   // that drifts against the bar. No hats by default (the drum machine has its own, and Rae keeps the highs down).
@@ -139,6 +139,7 @@
         ['Kiln', { slope: pick(['18dB', '24dB']), cut: 0.55, res: 0.18, heat: 0.15, body: 'ON', mix: 1 }, 0.7],
         ['Molt', { cut: 0.5, res: 0.22, sweep: 0.7, sens: 0.5, att: 0.15, rel: 0.4, mode: 'ENV', sync: 'ON', lrate: pick([0.2, 0.3, 0.4]), lshape: pick(['TRI', 'RAMP']), ldepth: 0.2, ldest: 'VCF', stereo: 'INVERT', mix: 1 }, 0.6],
         ...(E.order.some(x => ['Petri', 'Dusk', 'Smudge'].includes(E.mods[x].kind)) ? [] : [['Petri', ai.petriSet(), 0.45], ['Dusk', ai.duskSet(), 0.6], ['Smudge', ai.smudgeSet(), 0.45]])];
+    opts.push(...(ai.studioFx?.(drums ? 'drums' : bass ? 'bass' : tex ? 'texture' : 'voice') || []));
     const fw = Genres.get(p?.genre)?.fxw || {}, inRack = t => E.order.filter(x => E.mods[x].kind === t).length + (tally[t] || 0);
     const [type, set] = wpick(opts.map(o => [o, o[2] * (fw[o[0]] ?? 1) * Chance.unused(o[0]) / (1 + inRack(o[0]) * 0.8)]));
     tally[type] = (tally[type] || 0) + 1;
@@ -567,7 +568,7 @@
       const drama = ['chorus', 'drop', 'post'].includes(s.role) ? true : ['verse', 'intro', 'outro', 'break', 'bridge'].includes(s.role) ? false : null;
       if (drama == null) return;
       { const dj = djSection(s.role); if (dj.length) A.fixQueue.push(...dj); }
-      { const hw = ai.hwShift(s.role); if (hw.length) A.fixQueue.push(...hw); }
+      { const hw = [...ai.hwShift(s.role), ...(ai.studioShift?.(s.role) || [])]; if (hw.length) A.fixQueue.push(...hw); }
       const acts = modVariation(drama); if (acts.length) { A.fixQueue.push({ do: 'say', text: drama ? `${s.name}: bigger movement.` : `${s.name}: movement pulled back to a hint.` }, ...acts); A.lastModVar = performance.now(); }
     });
   };
@@ -1020,7 +1021,7 @@
     routed, voiceCut, activeSeqs, CORE_IDS, variation, songify, WILD, PROC, fullFx, withFx, bodyModel, newLayer,
     helixPatch, chamPatch, facetPatch, weaveLayer, tumblerLayer, scribeLayer, nudge, drumsOn, canAdd, freeIn, envTargets,
     freeCV, cvSources, grainSources, idleVoices, mixEnd, vocoderMods, vocoderNotes, duetId, routedSeq, leadOf, chanOf,
-    djKeyMatch, MODT, modTargets, safeDepth, fxWords, MOVES, shapeOnce
+    djKeyMatch, MODT, GATED, STEPPED, modTargets, safeDepth, fxWords, MOVES, shapeOnce
   });
   Object.defineProperty(ai, 'wildUse', { get: () => wildUse, set: v => { wildUse = v; } });
 })();

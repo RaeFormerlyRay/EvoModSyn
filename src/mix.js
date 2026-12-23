@@ -112,14 +112,15 @@ const Mix = (() => {
 
   // ---------- balancing ----------
   // a place for every part: the low end stays centred, the lead sits a touch to one side, supporting parts spread out, and
-  // everything that is not bass or drums loses its rumble. Only channels still at their starting setting are moved.
+  // everything that is not bass or drums gets a low cut, and chords dip a little where the lead sits. Only channels still at their starting setting are moved.
   const WIDE = { arp: 0.24, other: 0.18, texture: 0.32, fx: 0.38, perc: 0.14, lead: 0.05 };
   function place(meas) {
-    const acts = [], mid = (c, k) => { const p = E.mods[c.mix]?.params[k + c.ch]; return p && Math.abs(p.n - p.defN) < 0.01 ? p : null; }; let side = 1;
+    const acts = [], mid = (c, k) => { const p = E.mods[c.mix]?.params[k + c.ch]; return p && Math.abs(p.n - p.defN) < 0.01 ? p : null; }; let side = 1; const lead = meas.chs.find(c => c.active && c.role === 'lead');
     for (const c of meas.chs) {
       if (!c.active) continue; const w = WIDE[c.role];
       if (w && mid(c, 'p')) { acts.push({ do: 'knob', mod: c.mix, key: 'p' + c.ch, to: 0.5 + side * w, why: `${c.name} a little to the ${side > 0 ? 'right' : 'left'}, so the parts have room` }); side = -side; }
-      if (w && c.role !== 'perc' && mid(c, 'b')) acts.push({ do: 'knob', mod: c.mix, key: 'b' + c.ch, to: 0.42, why: `less low end in ${c.name}, to leave it to the kick and bass` });
+      if (w && c.role !== 'perc' && mid(c, 'c') && mid(c, 'b')) acts.push({ do: 'knob', mod: c.mix, key: 'c' + c.ch, to: c.role === 'fx' ? 0.52 : 0.42, why: `a low cut on ${c.name}, to leave the bottom to the kick and bass` });
+      if (lead && c.role === 'other' && mid(c, 'e')) acts.push({ do: 'knob', mod: c.mix, key: 'e' + c.ch, to: 0.52, why: `a small dip in the middle of ${c.name}, where ${lead.name} sits` });
     }
     return acts.slice(0, 6);
   }

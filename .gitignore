@@ -3,3 +3,5 @@ node_modules/
 __pycache__/
 tools/.cache/
 dist/samples/
+dist/assets/
+dist/index.html

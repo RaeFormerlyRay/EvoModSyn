@@ -9,6 +9,9 @@
   const say = text => ({ do: 'say', text }), nm = id => E.mods[id]?.name || id, first = s => String(s).split(' · ')[0];
   const has = kind => E.order.some(id => E.mods[id].kind === kind), all = kind => E.order.filter(id => E.mods[id].kind === kind && routed(id));
 
+  for (const k of ['LowPass', 'HighPass', 'MultiFilter', 'Comb', 'FilterBank', 'VCA', 'Shaper', 'RingMod', 'Dimension', 'Feedback', 'Vector']) ai.INLINE.add(k); // a sound goes in and comes out
+  for (const k of ['HighPass', 'Comb', 'FilterBank', 'Shaper', 'RingMod', 'Dimension', 'Feedback']) ai.PROC.add(k); // enough of an effect by itself: a filter or an amplifier is not
+
   // ---------- voices ----------
   // Each drawing is a small patch: parts [kind, short name, knobs], cables between the short names, modulation cables
   // [from, to, depth], who gets the notes, and which part goes to the mixer. Everything opens below the shrill range and
@@ -56,13 +59,13 @@
       const type = pick(low(role) ? ['WOUND STRING', 'SKIN', 'STRING'] : ['STRING', 'TWELVE', 'TUBE', 'WOOD']);
       return { say: `a ${type === 'WOOD' ? 'wooden bar' : type === 'TUBE' ? 'closed pipe' : type === 'SKIN' ? 'drum skin' : 'string'} that is struck softly, with a tape loop behind it`,
         parts: [['Resonator', 'body', { type, decay: soft() ? 0.62 : 0.5, damp: r(0.45, 0.6), mallet: r(0.1, 0.35), pos: r(0.15, 0.4), noise: rnd() < 0.3 ? 0.2 : 0, oct: low(role) ? '-1' : '0' }], ['Feedback', 'loop', { type: pick(['TAPE', 'CRUMBLE', 'TUBE']), sync: pick(['3/16', '1/8', '1/4']), amt: r(0.3, 0.45), hi: 0.5, mix: 0.25 }]],
-        cables: ['body.OUT>loop.IN'], notes: ['body'], out: 'loop', level: 0.5, send: 0.25 };
+        cables: ['body.OUT>loop.IN'], notes: ['body'], out: 'loop', level: 0.7, send: 0.25 };
     } },
     'build noise texture': { kind: 'Noise', roles: ['texture'], draw() {
       const type = pick(soft() ? ['VINYL', 'WIND', 'RAIN', 'BROWN', 'BREATH'] : ['RADIO', 'CRACKLE', 'PINK', 'REGISTER', 'WIND']);
       return { say: `${type.toLowerCase()} through twelve bands that a drifting voltage walks across`,
-        parts: [['Noise', 'air', { type, dens: r(0.3, 0.5), move: r(0.4, 0.7), color: 0.4, level: 0.6 }], ['FilterBank', 'bank', { type: pick(['SPECTRAL', 'VOCAL', 'BARK', 'SEVENTHS']), focus: r(0.45, 0.7), tilt: 0.35 }], ['SampleHold', 'chance', { type: pick(['FLUCTUATING', 'WALK']), rate: 0.35, slew: 0.6 }]],
-        cables: ['air.OUT>bank.IN', 'chance.A>bank.SCAN', 'chance.B>air.COLOR'], notes: [], out: 'bank', level: 0.3, send: 0.35 };
+        parts: [['Noise', 'air', { type, dens: r(0.3, 0.5), move: r(0.4, 0.7), color: 0.45, level: 0.95 }], ['FilterBank', 'bank', { type: pick(['SPECTRAL', 'VOCAL', 'BARK', 'SEVENTHS']), focus: r(0.45, 0.7), tilt: 0.4, level: 1 }], ['SampleHold', 'chance', { type: pick(['FLUCTUATING', 'WALK']), rate: 0.35, slew: 0.6 }]],
+        cables: ['air.OUT>bank.IN', 'chance.A>bank.SCAN', 'chance.B>air.COLOR'], notes: [], out: 'bank', level: 0.55, send: 0.35 };
     } }
   };
   // a drawing as actions, with a line written for it. The modules' names on the rack are the short names, made unique
