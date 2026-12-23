@@ -764,7 +764,7 @@ const Mods = (() => {
     Entropy: { label: 'Entropy noise sequencer', prefix: 'ent', make: id => Entropy(id) },
     Drums: { label: 'Rhythm Composer drums', prefix: 'drums', make: id => Drums(id) },
     Analog: { label: 'Analog voice (7 models)', prefix: 'voice', make: (id, o) => Analog(id, o.name || 'Voice ' + (o.model || 'LADDER'), o.stripe || '#e9e6dc', o.model || 'LADDER') },
-    Titan: { label: 'Titan wavetable bass', prefix: 'titan', make: id => Titan(id) },
+    Titan: { label: 'Titan wavetable bass (NI Massive style)', prefix: 'titan', make: id => Titan(id) },
     Chip: { label: 'Bitbox chip voice', prefix: 'chip', make: id => Chip(id) },
     Bodies: { label: 'Bodies physical model', prefix: 'bodies', make: id => Bodies(id) },
     Geiger: { label: 'Geiger counter', prefix: 'geiger', make: id => Geiger(id) },

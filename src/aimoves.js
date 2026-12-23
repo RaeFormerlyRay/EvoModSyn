@@ -11,7 +11,7 @@
   // heard: patched into a mixer, directly or through a chain of effects
   const reachesMix = (id, d = 0) => d < 7 && E.cables.some(c => c.from.mod === id && c.to.port[0] !== '@' && (E.mods[c.to.mod]?.kind === 'Mixer' || (isFx(c.to.mod) && reachesMix(c.to.mod, d + 1))));
   const routed = id => reachesMix(id);
-  const CUTKEY = { Analog: 'cutoff', Titan: 'cut', VCFQ: 'freq', Oddling: 'cut', Marrow: 'cut', Undertow: 'cut' };
+  const CUTKEY = { Analog: 'cutoff', Titan: 'cut', VCFQ: 'freq', Oddling: 'cut', Marrow: 'cut', Undertow: 'cut', LowPass: 'cut', MultiFilter: 'cut' };
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon', 'Oddling', 'Marrow', 'Satchel'];
@@ -499,11 +499,12 @@
     Grains: [['freeze', 'bar', 'the grains hold one moment, then move on']], Echoes: [['freeze', 'bar', 'the echoes hold, then let go']], Horizon: [['freeze', 'bar', 'the cloud hangs still for part of the bar']],
     Cipher: [['hold', 'bar', 'the vocoder holds its shape in turn']], Petri: [['hold', 'bar', 'the loop is held in time']], Dusk: [['lon', 'bar', 'the micro loop catches in time']], Sampler: [['rev', 'beat', 'some hits play backwards']],
     Twin: [['poles', 'beat', 'the filter goes steep and gentle in time']], Strata: [['route', 'bar', 'the filters swap between side by side and in a row']], Kiln: [['body', 'beat', 'the weight comes and goes']], Molt: [['mode', 'bar', 'the filter starts chopping, then just follows'], ['stereo', 'bar', 'the two sides sweep together, then apart']], Treadle: [['type', 'bar', 'the pump changes filter']],
-    Totentanz: [['short', 'bar', 'the power fails and comes back']], Knuckle: [['sync', 'beat', 'hard sync on and off'], ['mode', 'bar', 'the filter flips']], Murmur: [['vib', 'bar', 'the vibrato comes in turns'], ['link', 'bar', 'the two halves meet and part']], Smudge: [['gate', 'beat', 'the effects switch in rhythm']], Bounce: [['r1', 'bar', 'the tape turns round']]
+    Totentanz: [['short', 'bar', 'the power fails and comes back']], Knuckle: [['sync', 'beat', 'hard sync on and off'], ['mode', 'bar', 'the filter flips']], Murmur: [['vib', 'bar', 'the vibrato comes in turns'], ['link', 'bar', 'the two halves meet and part']], Smudge: [['gate', 'beat', 'the effects switch in rhythm']], Bounce: [['r1', 'bar', 'the tape turns round']], Envelope: [['loop', 'bar', 'the envelope runs round and round for part of the bar']], Operator: [['lock', 'bar', 'the ratios slip out of tune with each other, then lock']]
   };
   const STEPPED = {
     Phaser: [['stages', 'bar']], Ensemble: [['mode', 'bar']], Stutter: [['type', 'bar']], Petri: [['vari', 'bar']], Treadle: [['pat', 'bar']], Titan: [['t1', 'bar']], Facet: [['alg', 'bar']], Oddling: [['type', 'bar']],
-    Totentanz: [['chord', 'bar']], Marrow: [['set', 'bar']], Satchel: [['eng', 'bar']], Chameleon: [['engine', 'bar']], Cubit: [['x', 'bar'], ['y', 'beat']], Vellum: [['engine', 'beat']], Molt: [['lshape', 'bar']], Helix: [['ratio', 'bar']]
+    Totentanz: [['chord', 'bar']], Marrow: [['set', 'bar']], Satchel: [['eng', 'bar']], Chameleon: [['engine', 'bar']], Cubit: [['x', 'bar'], ['y', 'beat']], Vellum: [['engine', 'beat']], Molt: [['lshape', 'bar']], Helix: [['ratio', 'bar']],
+    Wavetable: [['table', 'bar']], Undertone: [['d2', 'bar'], ['d3', 'bar']], Dimension: [['mode', 'bar']], StepMod: [['len', 'bar']]
   };
   const PACE = { bar: ['4BAR', '2BAR', 'BAR'], beat: ['1/2', '1/4'] };
   // event outputs that run at that pace: the clock, a clock divider set to it, or something that fires by chance

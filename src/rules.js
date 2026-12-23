@@ -24,6 +24,10 @@ const SoundRules = (() => {
     Parametric: m => { if (c(m, 'type') !== 'Ringing') return null; for (let i = 1; i <= 8; i++) if (/BELL|BAND/.test(c(m, 't' + i)) && n(m, 'g' + i) > 0.85 && n(m, 'f' + i) > 0.6) return ['g' + i, 0.65, 'a ringing band that high whistles']; return null; },
     VCFQ: m => n(m, 'q') > 0.88 && n(m, 'freq') > 0.55 ? ['q', 0.6, 'a resonance that high whistles'] : null,
     Analog: m => n(m, 'res') > 0.85 && n(m, 'cutoff') > 0.7 ? ['res', 0.5, 'a resonant peak this high screams'] : null,
+    Operator: m => /^(PAIR|STACK|RING FM)/.test(c(m, 'type')) && c(m, 'lock') === 'FREE' && n(m, 'idx') > 0.35 && m.params.oct.value >= 3 ? ['lock', 'WHOLE', 'whole ratios: high FM at odd ones rings like a bell'] : null,
+    Resonator: m => /^(IRON|IMPOSSIBLE|WOOD|TUBE)/.test(c(m, 'type')) && n(m, 'damp') < 0.3 && n(m, 'decay') > 0.6 && m.params.oct.value >= 3 ? ['damp', 0.55, 'more damping, so it is wood and not a bell'] : null,
+    RingMod: m => /^(RING|DIODES|TRANSFORMER)/.test(c(m, 'type')) && n(m, 'mix') > 0.5 && n(m, 'ratio') > 0.6 ? ['mix', 0.3, 'ring modulation this strong turns notes into bells'] : null,
+    LowPass: m => n(m, 'res') > 0.88 && n(m, 'cut') > 0.62 ? ['res', 0.55, 'a resonant peak this high screams'] : null,
     Bode: m => c(m, 'mode') === 'RING' && n(m, 'mix') > 0.5 && Math.abs(n(m, 'shift') - 0.5) > 0.2 ? ['mix', 0.3, 'ring modulation this strong turns notes into bells'] : null
   };
   // drum rolls made by logic (Rae, 22 Dec 2026: "always pretty bad"): a drum a logic module plays never ratchets, and its
@@ -58,8 +62,11 @@ const SoundRules = (() => {
     return out;
   }
   // sources that reach a mixer without passing through any effect
-  const SOURCES = new Set(['Analog', 'Titan', 'Chip', 'Bodies', 'Reel', 'Sampler', 'Helix', 'Facet', 'Mantle', 'Chameleon', 'Cubit', 'Tangle', 'Drums', 'SC808', 'Vellum', 'Fathom', 'Brick', 'Knuckle', 'Undertow', 'Murmur', 'Oddling', 'Marrow', 'Satchel', 'Totentanz']);
-  const dry = E => E.cables.filter(x => E.mods[x.to.mod]?.kind === 'Mixer' && SOURCES.has(E.mods[x.from.mod]?.kind)).map(x => x.from.mod);
+  const SOURCES = new Set(['Analog', 'Titan', 'Chip', 'Bodies', 'Reel', 'Sampler', 'Helix', 'Facet', 'Mantle', 'Chameleon', 'Cubit', 'Tangle', 'Drums', 'SC808', 'Vellum', 'Fathom', 'Brick', 'Knuckle', 'Undertow', 'Murmur', 'Oddling', 'Marrow', 'Satchel', 'Totentanz', 'VCO', 'Wavetable', 'Additive', 'Operator', 'StrangeOsc', 'Noise', 'Undertone', 'Resonator']);
+  // a filter and an amplifier belong to a voice built from parts: behind them the sound is still without an effect
+  const VOICEPART = new Set(['LowPass', 'MultiFilter', 'VCA', 'Vector']);
+  const bare = (E, id, d = 0) => { const k = E.mods[id]?.kind; return SOURCES.has(k) || (d < 6 && VOICEPART.has(k) && E.cables.some(c => c.to.mod === id && /^(IN|[ABCD])$/.test(c.to.port) && bare(E, c.from.mod, d + 1))); };
+  const dry = E => E.cables.filter(x => E.mods[x.to.mod]?.kind === 'Mixer' && bare(E, x.from.mod)).map(x => x.from.mod);
   return { NEVER, LOGIC, logicDrums, cowbell, banned, instead, check, dry, SOURCES };
 })();
 if (typeof module !== 'undefined') module.exports = SoundRules;

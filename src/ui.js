@@ -369,7 +369,7 @@ const UI = (() => {
     const id = m.id; buildingId = id;
     const el = h('div', 'mod' + (isNew ? ' mod-new' : '')); el.style.width = m.width + 'px'; el.style.setProperty('--stripe', m.stripe); el.dataset.mod = id; el.dataset.layer = E.L;
     const pk = Panels.key(m); if (pk) { Panels.dress(el, pk); el.classList.add('worn'); if (Panels.light(pk)) el.classList.add('light'); }
-    if (DENSE.has(m.kind)) el.classList.add('dense');
+    if (DENSE.has(m.kind) || m.part) el.classList.add('dense');
     el.innerHTML = `<div class="mod-h"><span class="nm">${m.name}</span><span class="sub">${m.sub}</span></div>`;
     if (!FIXED.has(id)) { const x = h('button', 'modx', '×'); x.type = 'button'; x.title = `Remove ${m.name} from the rack`; const LL = E.L; x.onclick = () => E.within(LL, () => U.removeModule(id)); el.querySelector('.mod-h').append(x); }
     // lock every knob on the module at once, so the AI leaves the whole sound alone
@@ -545,7 +545,7 @@ const UI = (() => {
     if (!A) { rack.classList.remove('patching', 'fromout'); rack.querySelectorAll('.nofit').forEach(x => x.classList.remove('nofit')); return; }
     rack.classList.add('patching'); rack.classList.toggle('fromout', A.dir === 'out');
     const mine = A.dir === 'out' ? E.layers[L].mods[A.mod]?.outs[A.port] : E.layers[L].mods[A.mod]?.ins[A.port];
-    for (const j of rack.querySelectorAll('.jack')) { const l = +j.closest('.mod').dataset.layer, m = E.layers[l].mods[j.dataset.mod], d = j.dataset.dir === 'in' ? m?.ins[j.dataset.port] : m?.outs[j.dataset.port]; j.classList.toggle('nofit', l !== L || j.dataset.dir === A.dir || !d || (d.kind === 'ev') !== (mine?.kind === 'ev')); }
+    for (const j of rack.querySelectorAll('.jack')) { const l = +j.closest('.mod').dataset.layer, m = E.layers[l].mods[j.dataset.mod], d = j.dataset.dir === 'in' ? m?.ins[j.dataset.port] : m?.outs[j.dataset.port]; j.classList.toggle('nofit', l !== L || j.dataset.dir === A.dir || !d || (!d.gateIn && !mine?.gateIn && (d.kind === 'ev') !== (mine?.kind === 'ev'))); }
     if (A.dir === 'out') for (const k of rack.querySelectorAll(TARGET)) { const el = k.closest('.mod'); k.classList.toggle('nofit', !el || +el.dataset.layer !== L || el.dataset.mod === A.mod); }
   }
   let hoverEl = null;

@@ -101,7 +101,7 @@
         case 'add': {
           if (a.id && E.mods[a.id]) break;
           if (!Mods.TYPES[a.type]) { A.log('err', `skipped adding unknown module type "${esc(a.type)}"`); break; }
-          if (E.order.length >= (a.over ? 33 : 32)) { A.log('err', 'the rack is full (32 modules), skipped adding'); break; } // a.over: Bounce may take one slot more, since it frees slots
+          if (E.order.length >= E.RACK + (a.over ? 1 : 0)) { A.log('err', `the rack is full (${E.RACK} modules), skipped adding`); break; } // a.over: Bounce may take one slot more, since it frees slots
           const id = UI.createModule(a.type, { id: a.id, model: a.model, name: a.name, stripe: a.stripe });
           const el = UI.modEls[id]; U_scroll(el);
           await UI.sleep(350 * UI.speed);
@@ -183,7 +183,7 @@
         case 'unmod': { const c = E.findCable(a.mod, '@' + a.key); if (c) { await HU.aiUnpatch(c, `stop modulating ${E.mods[a.mod].params[a.key].label}`); A.log('act', `<b>unmodulate</b> ${esc(E.mods[a.mod].name)} ${esc(E.mods[a.mod].params[a.key].label)}${a.why ? ' · ' + esc(a.why) : ''}`); } break; }
         case 'insert': { // put an effect after a module's output, before wherever that output went
           if (!Mods.TYPES[a.type] || !E.mods[a.into]) { A.log('err', `skipped insert ${esc(a.type)} after ${esc(a.into)}`); break; }
-          if (E.order.length >= 32) { A.log('err', 'the rack is full (32 modules), skipped the effect'); break; }
+          if (E.order.length >= E.RACK) { A.log('err', `the rack is full (${E.RACK} modules), skipped the effect`); break; }
           if (a.ifBare) { // only if this output still goes straight into the mixer (directive 1B: every sound through an effect)
             if (ai.PROC.has(E.mods[a.into].kind)) break;
             const c0 = E.cables.find(c => c.from.mod === a.into && c.from.port === (a.port || 'OUT') && c.to.port[0] !== '@');

@@ -694,6 +694,9 @@ body[data-layer="B"] .rackrow::after{box-shadow:inset 0 0 0 2px #ffb347aa}
 .vstep{width:20px;padding:0;border:1px solid #000;border-radius:3px;background:linear-gradient(#34302c,#1b1816);color:#f3ead6;font:600 14px/1 var(--f-print);cursor:pointer;box-shadow:inset 0 1px 0 #ffffff1c}.vstep:hover{background:linear-gradient(#45403b,#26221f)}
 .vsel .mj{left:auto;right:22px;top:0}
 .mod .cap{filter:var(--capf,none)}
+/* the workshop's parts (parts.js) */
+.kgrid.parts{display:grid;justify-items:center;gap:2px 0}.kgrid.parts.c6{grid-template-columns:repeat(6,1fr)}.kgrid.parts.c7{grid-template-columns:repeat(7,1fr)}.kgrid.parts.c8{grid-template-columns:repeat(8,1fr)}
+.kgrid.parts .knob{width:52px}.kgrid.parts .knob .lab{white-space:nowrap}.knob.idle{opacity:.34}
 
 /* studio gear: the parametric EQ and the mix desk */
 .knob.switch .cap{filter:none}

@@ -4,8 +4,8 @@
 // Preset values are knob positions from 0 to 1, or the name of a switch position.
 'use strict';
 const Catalog = (() => {
-  const CATS = ['Sequencers & clocks', 'Drums', 'Voices', 'Filters', 'Effects', 'Studio gear', 'Modulation', 'Logic', 'Mixing & utility'];
-  const [SEQ, DRUM, VOICE, FILT, FX_, STUDIO, MODU, LOGIC, MIX] = CATS;
+  const CATS = ['Sequencers & clocks', 'Drums', 'Voices', 'Building blocks', 'Filters', 'Effects', 'Studio gear', 'Modulation', 'Logic', 'Mixing & utility'];
+  const [SEQ, DRUM, VOICE, PART, FILT, FX_, STUDIO, MODU, LOGIC, MIX] = CATS;
   const D = (cat, desc, cost, goes, tags = '', presets = {}) => ({ cat, desc, cost, goes, tags: tags.split(' ').filter(Boolean), presets });
   const KINDS = {
     // ---- sequencers and clocks
@@ -178,6 +178,55 @@ const Catalog = (() => {
     Lattice: D(MIX, 'Four in, four out, every crossing has a level: blends and feedback', 1.2, ['Echoes', 'Heat', 'Grains'], 'matrix feedback'),
     Toolbox: D(MIX, 'Attenuators, sample and hold, logic and a crossfader in one strip', 0.4, ['Orbit', 'Marbles'], 'utility'),
     Lens: D(MIX, 'A scope: waveform, stereo picture or spectrum', 0.4, ['Fold', 'Tangle'], 'scope'),
+    // ---- the workshop's parts, to build a sound from nothing (parts.js). Every one has a drop-down of types
+    VCO: D(PART, 'A plain oscillator, the start of any sound: Moog, MS-20, Jupiter, Prophet, 303, Buchla and six more', 0.5, ['LowPass', 'VCA', 'Envelope'], 'oscillator analog bass lead scratch', {
+      'Fat bass': { type: 'LADDER 70 · after Moog', wave: 0.6667, oct: '-1', sub: 0.5, color: 0.4 }, 'Seven saws': { type: 'SWARM 96 · after JP-8000', wave: 0.6667, color: 0.45, voices: '4' }, 'Moving pulse': { type: 'DCO 82 · after Juno-106', wave: 1, color: 0.6, sub: 0.35, voices: '4' } }),
+    Wavetable: D(PART, 'Scans 24 wavetables and bends them the way NI Massive does: Spectrum, Bend, Formant and nine more', 0.7, ['MultiFilter', 'Envelope', 'StepMod'], 'oscillator digital bass scratch', {
+      'Growl': { table: 'GROWL', type: 'BEND +/- · both ways', pos: 0.4, amt: 0.6, uni: '3', det: 0.2 }, 'Talking': { table: 'VOWELS', type: 'FORMANT · tone moves, pitch stays', pos: 0.3, amt: 0.3 }, 'Wide saws': { table: 'SAW→SQUARE', type: 'SPECTRUM · harmonics off the top', pos: 0, amt: 1, uni: '7', det: 0.35, width: 1 } }),
+    Additive: D(PART, 'Thirty-two sine partials: organ, choir, endless climb, clouds', 0.9, ['VCA', 'Dimension', 'Halls'], 'oscillator pad ambient organ scratch', {
+      'Drawbars': { type: 'DRAWBAR · tonewheel organ', center: 0.25, spread: 0.5, voices: '4' }, 'Choir': { type: 'VOICE · moving formants', center: 0.3, spread: 0.4, drift: 0.5, voices: '4' }, 'Endless climb': { type: 'ENDLESS · Shepard climb', center: 0.4, stretch: 0.7 } }),
+    Operator: D(PART, 'FM and bent phases: DX pairs and stacks, Casio CZ, VOSIM, formants', 0.5, ['Envelope', 'VCA', 'Dimension'], 'oscillator fm digital scratch', {
+      'Hollow wood': { type: 'PAIR · two operators', idx: 0.35, ratio: 0.2 }, 'Resonant sweep': { type: 'CZ RESONANT · a filter that is not', idx: 0.5, warp: 0.5 }, 'Little voice': { type: 'VOSIM · vocal pulses', idx: 0.4, warp: 0.6 } }),
+    StrangeOsc: D(PART, 'Oscillators nobody designed: planets, weather, a slow string, living cells, one line of code', 0.6, ['LowPass', 'VCA', 'Comb'], 'oscillator chaos noise experimental scratch', {
+      'Slow string': { type: 'SCANNED · a slow string', order: 0.3, speed: 0.4 }, 'Xenakis': { type: 'GENDY · after Xenakis', order: 0.5, bend: 0.4 }, 'Broken code': { type: 'BYTEBEAT · one line of code', order: 0.45, bend: 0.3 } }),
+    Noise: D(PART, 'Twelve noises: colours, vinyl, wind, rain, radio, a console\'s shift register', 0.5, ['LowPass', 'VCA', 'Resonator'], 'noise texture ambient percussion scratch', {
+      'Vinyl': { type: 'VINYL · dust and hum', dens: 0.4, move: 0.3 }, 'Wind outside': { type: 'WIND · round the house', dens: 0.4, move: 0.7 }, 'Snare wash': { type: 'PINK · equal octaves', decay: 0.4, color: 0.65 } }),
+    Undertone: D(PART, 'Divides a note into four lower ones, like the Trautonium', 0.7, ['LowPass', 'VCA', 'Envelope'], 'oscillator drone bass dark scratch', {
+      'Dark chord': { type: 'TRAUTONIUM · four saws', d1: '÷2', d2: '÷3', d3: '÷4', d4: '÷5', tone: 0.6 }, 'The Birds': { type: 'MIXTUR · sharp pulses', d1: '÷3', d2: '÷5', d3: '÷7', d4: '÷9', shape: 0.6 } }),
+    Resonator: D(PART, 'Strings, tubes, skins, wood and sheets that answer when struck, or when a sound is sent in', 0.8, ['Noise', 'Halls', 'Dimension'], 'physical string percussion pluck scratch', {
+      'Nylon': { type: 'STRING · nylon', decay: 0.6, mallet: 0.3, damp: 0.45 }, 'Log drum': { type: 'WOOD · a bar', oct: '-1', mallet: 0.2, decay: 0.5 }, 'Deep skin': { type: 'SKIN · a drum', oct: '-2', struct: 0.5, decay: 0.5 } }),
+    LowPass: D(PART, 'Low-pass filter in thirteen circuits: Moog, 303, MS-20, Jupiter, Prophet, Polivoks, vactrol', 0.6, ['VCO', 'Envelope', 'VCA'], 'filter analog acid scratch', {
+      'Squelch': { type: 'SILVER 82 · after TB-303', cut: 0.35, res: 0.8, env: 0.85, chr: 0.6 }, 'Scream': { type: 'PATCH 78 · after Korg MS-20', cut: 0.5, res: 0.8, drive: 0.5, chr: 0.6 }, 'Warm': { type: 'LADDER 70 · after Moog 904A', cut: 0.45, res: 0.2, drive: 0.35, chr: 0.6 } }),
+    HighPass: D(PART, 'High-pass filter in ten circuits, with a follower that makes room for the kick', 0.5, ['Mixer', 'Noise', 'Feedback'], 'filter dub scratch', {
+      'Dub throw': { type: 'BIG KNOB · dub desk', cut: 0.5, chr: 0.6 }, 'Under the kick': { type: 'JOVE 81 · after Jupiter-8', cut: 0.15, duck: 0.8 }, 'Thin air': { type: 'CLIFF · 48 dB', cut: 0.6 } }),
+    MultiFilter: D(PART, 'Sixteen shapes: every NI Massive filter, the Xpander\'s fifteen modes, vowels, twin peaks', 0.6, ['Wavetable', 'StepMod', 'Envelope'], 'filter scratch', {
+      'Scream': { type: 'SCREAM · feedback inside', cut: 0.45, res: 0.6, wid: 0.5 }, 'Mouth': { type: 'VOWEL · a mouth', wid: 0.3, res: 0.4 }, 'Double notch sweep': { type: 'DOUBLE NOTCH · two holes', cut: 0.5, wid: 0.5 } }),
+    Comb: D(PART, 'Echoes so short they make a pitch: combs, plucked string, flanger, barber pole', 0.7, ['Noise', 'VCO', 'Halls'], 'filter comb flanger string scratch', {
+      'Plucked': { type: 'STRING · after Karplus', fb: 0.97, damp: 0.4, mix: 1 }, 'For ever up': { type: 'BARBER · for ever', chr: 0.1, fb: 0.85 }, 'Tape flange': { type: 'FLANGE · two reels', rate: 0.2, depth: 0.6, fb: 0.7 } }),
+    FilterBank: D(PART, 'Twelve bands whose levels you draw, placed after Moog, Buchla, Serge or a throat', 1, ['Noise', 'VCO', 'LFO'], 'filter bank vocal formant scratch', {
+      'Telephone': { type: 'FIXED 914 · after Moog', b0: 0, b1: 0, b2: 0, b3: 0.3, b4: 0.9, b5: 1, b6: 1, b7: 0.8, b8: 0.4, b9: 0, b10: 0, b11: 0 }, 'Walking window': { type: 'SPECTRAL · after Buchla 296', focus: 0.7, motion: 0.4 } }),
+    VCA: D(PART, 'Turns the volume with a voltage: Moog, Curtis, vactrol, tube, and stranger amplifiers', 0.4, ['Envelope', 'LowPass', 'VCO'], 'amplifier dynamics scratch', {
+      'Plucky gate': { type: 'VACTROL · low-pass gate', att: 0, rel: 0.45, chr: 0.5 }, 'Slow bow': { type: 'SWELL · a slow bow', chr: 0.5 }, 'Tremolo': { trem: 0.6, rate: 0.65 } }),
+    Shaper: D(PART, 'Bends the wave: Buchla and Serge folders, tubes, fuzz, and Massive\'s insert effects', 0.6, ['VCO', 'VCA', 'LFO'], 'distortion fold bitcrush scratch', {
+      'West coast': { type: 'EASEL 259 · after Buchla', fold: 0.5, lean: 0.6 }, 'Old sampler': { type: 'SAMPLE HOLD · Massive insert', fold: 0.45 }, 'Warm push': { type: 'SOFT · tape and tubes', fold: 0.3, chr: 0.3, tone: 0.8 } }),
+    RingMod: D(PART, 'Two sounds make a third: ring, diodes, xor, frequency shift', 0.6, ['VCO', 'Operator', 'Halls'], 'ring shifter metallic scratch', {
+      'Slow shift': { type: 'SHIFT · after Bode 1630', hz: 0.56, fb: 0.4, mix: 0.6 }, 'Robot': { type: 'DIODES · after the BBC', ratio: 0.3, amt: 0.8 } }),
+    Dimension: D(PART, 'Makes a plain sound wide: Dimension D, Massive\'s expander, Juno chorus, string ensemble', 0.7, ['VCO', 'Additive', 'Mixer'], 'chorus stereo wide scratch', {
+      'Button 3': { type: 'DIMENSION 79 · after Roland', mode: '3', amt: 0.8 }, 'String machine': { type: 'ENSEMBLE 75 · string machine', amt: 0.8, depth: 0.5 }, 'Double wall': { type: 'EXPANDER · after NI Massive', amt: 0.6 } }),
+    Feedback: D(PART, 'A feedback loop that cannot run away: put your own effects inside it', 0.6, ['LowPass', 'Shaper', 'Halls'], 'feedback delay dub scratch', {
+      'Dub tape': { type: 'TAPE · darker each time', sync: '3/16', amt: 0.65, hi: 0.5 }, 'Singing wire': { type: 'OSC · sings', time: 0.3, amt: 0.8 }, 'Hold it': { type: 'FREEZE · for ever', time: 0.8, chr: 0.5 } }),
+    Envelope: D(PART, 'A shape for every note, from a Moog contour to a bouncing ball', 0.3, ['VCA', 'LowPass', 'Shaper'], 'envelope modulation scratch', {
+      'Pluck': { type: 'CONTOUR 911 · after Moog', a: 0, d: 0.42, s: 0, r: 0.4 }, 'Slow pad': { type: 'SWELL · slow at both ends', a: 0.7, d: 0.6, s: 0.8, r: 0.75 }, 'Bouncing': { type: 'BOUNCE · a falling ball', d: 0.65, chr: 0.7 } }),
+    LFO: D(PART, 'Moves things slowly: classic waves, chaos, a real pendulum, a heartbeat, a breath', 0.2, ['LowPass', 'Wavetable', 'Dimension'], 'lfo modulation scratch', {
+      'Half-bar wobble': { type: 'WOBBLE · for basses', sync: '1/2' }, 'Weather': { type: 'CHAOS · weather', rate: 0.4 }, 'Asleep': { type: 'BREATH · in, hold, out, wait', rate: 0.35 } }),
+    StepMod: D(PART, 'Sixteen steps of movement to draw, like Massive\'s Stepper and Performer', 0.2, ['MultiFilter', 'Wavetable', 'VCA'], 'sequencer modulation rhythm scratch', {
+      'Pumping eighths': { type: 'PLUCKS · each falls away', rate: '1/8', chr: 0.4 }, 'Sliding': { type: 'GLIDE · one line', rate: '1/4' }, 'Three against four': { len: '3', rate: '1/16', glide: 0.2 } }),
+    SampleHold: D(PART, 'Catches a voltage at every clock: random, canons, a memory that forgets', 0.2, ['PitchCV', 'LowPass', 'Noise'], 'random modulation generative scratch', {
+      'Computer room': { type: 'CLASSIC · catch and keep', rate: 0.65, range: 0.7 }, 'Loop that forgets': { type: 'MEMORY · slowly forgets', chr: 0.3, scale: 'PENTATONIC' }, 'Slow cloud': { type: 'FLUCTUATING · after Buchla 266', rate: 0.35 } }),
+    PitchCV: D(PART, 'Turns notes into voltages with glide, vibrato, spring or a drunken hand', 0.2, ['VCO', 'Resonator', 'Undertone'], 'glide portamento utility scratch', {
+      'Slide': { type: 'SLIDE · after TB-303', glide: 0.4 }, 'Springy': { type: 'SPRING · swings past', glide: 0.45, chr: 0.7 }, 'Falling in': { type: 'DIVE · into place', glide: 0.4, chr: 0.8 } }),
+    Vector: D(PART, 'Mixes four sounds with one dot you can drag, or let orbit', 0.7, ['VCO', 'Wavetable', 'Additive'], 'mixer crossfade vector scratch', {
+      'Slow orbit': { type: 'JOYSTICK · after Prophet VS', orbit: 0.7, rate: 0.25 }, 'Taking turns': { type: 'SWITCH · with every clock', chr: 0.6 } }),
     Tape: D(MIX, 'The timeline’s audio clips come out here', 0.3, ['Mixer'], 'clips')
   };
   const CORE = { Clock: D(SEQ, 'The master tempo', 0.1, ['StepSeq'], 'core'), Monitor: D(MIX, 'The speakers, with a scope and a spectrum', 0.3, ['Mixer'], 'core') };
