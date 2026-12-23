@@ -7,7 +7,7 @@
 <body>
 <!--BODY-START-->
 <title>PatchMind Modular</title>
-<meta name="claude:search" content="PatchMind Modular is a browser modular synthesizer: a rack of about eighty modules joined by patch cables, with sequencers, drum machines, synth voices, effects, samplers and a mixer. An AI performer designs patches in many genres, writes songs, listens to the result and trades phrases with you. Dark studio look with worn metal panels. Also known as a virtual Eurorack, groovebox or AI music maker.">
+<meta name="claude:search" content="PatchMind Modular is a browser modular synthesizer: a rack of about eighty modules joined by patch cables, with sequencers, drum machines, synth voices, effects, samplers and a mixer. An AI performer does what a typed request says: it looks up the music it names, builds the patch, writes the song and plays it. MP3s dropped on its library teach it new music. Dark studio look with worn metal panels. Also known as a virtual Eurorack, groovebox or AI music maker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Pixelify+Sans:wght@400;500&display=swap">
@@ -39,7 +39,7 @@
   <aside class="console" aria-label="AI performer">
     <div class="field">
       <label for="task">Action</label>
-      <textarea id="task" rows="2">Design an acid bass patch</textarea>
+      <textarea id="task" rows="3">Use Fathom to make a song like it's from Drukqs</textarea>
       <div class="chips" id="taskchips"></div>
     </div>
     <div class="field nextfield" id="nextfield">
@@ -54,8 +54,8 @@
     </div>
     <div class="row">
       <select id="brain" class="grow" aria-label="AI brain">
-        <option value="local">Brain: built-in learning performer</option>
-        <option value="claude">Brain: Claude plans, built-in performer listens</option>
+        <option value="claude">Brain: Claude, does what you type</option>
+        <option value="local">Brain: built-in, only knows genres</option>
       </select>
     </div>
     <div class="row">
@@ -79,6 +79,18 @@
     <div class="row">
       <button class="btn primary grow" id="run">Perform</button>
       <button class="btn stop" id="stop" disabled>Stop AI</button>
+    </div>
+    <div class="brief" id="brief" aria-live="polite" hidden></div>
+    <div class="lib" id="library">
+      <h2>Reference library</h2>
+      <label class="libdrop" id="libdrop"><input type="file" id="libfile" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg,.json" multiple><b>Drop MP3s here</b><span>The AI listens to each one and learns from it. Only its measurements are kept, in this browser.</span></label>
+      <input type="text" id="libtag" maxlength="60" placeholder="File them under a genre or name (optional)" aria-label="File the recordings under">
+      <p class="hint" id="libsay" role="status"></p>
+      <details><summary>What it has heard <span class="hint" id="libcount"></span></summary>
+        <input type="search" id="libfind" placeholder="Find an artist, album or song" aria-label="Search the library">
+        <div class="liblist" id="liblist"></div>
+        <button class="btn" type="button" id="libsave" title="Save the recordings you added as a file. Drop that file here to load them in another browser." hidden>Save my additions to a file</button>
+      </details>
     </div>
     <div class="duo">
       <h2>Work on it together</h2>
@@ -104,7 +116,7 @@
       <button class="btn grow" type="button" id="tutorskip" disabled title="Speed up to the next step (N key)">Skip to next step ⏭</button>
     </div>
 
-    <div class="thought" id="thought"><span class="state" id="aistate">Idle</span><span id="aitext">Type an action, set a personality, then press Perform. The AI will patch, tweak, listen and keep playing.</span></div>
+    <div class="thought" id="thought"><span class="state" id="aistate">Idle</span><span id="aitext">Type what you want in your own words, then press Perform. Name instruments, artists, albums, tempo, length: the AI does what it says.</span></div>
 
     <div class="critpanel">
       <h2>Listening back</h2>
@@ -263,6 +275,11 @@
 <script src="src/rackview.js"></script>
 <script src="src/patedit.js"></script>
 <script src="src/tutor.js"></script>
+<script src="src/shelf.js"></script>
+<script src="src/listen.js"></script>
+<script src="src/library.js"></script>
+<script src="src/manual.js"></script>
+<script src="src/director.js"></script>
 <script src="src/nextstep.js"></script>
 <script src="src/main.js"></script>
 <!--BODY-END-->

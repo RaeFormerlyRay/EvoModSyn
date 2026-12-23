@@ -72,12 +72,13 @@ test('in the app', { skip: P.skip }, async t => {
             E.order.forEach(id => { const m = E.mods[id]; if (m.kind === 'Timing') modes.add(m.params.mode.choice); }); Song.sections.forEach(s => ['fill', 'rise', 'pull'].forEach(k => s[k] && names.add(s[k])));
           }
           E.at = real; E.running = false;
-          out.push({ g, bad, modes: [...modes], logic: SoundRules.logicDrums(E).length, gap: d.params.gap.choice, rules: SoundRules.check(E).map(x => x.why), names: names.size, form: Song.sections.map(s => s.name).join(', '), last: Song.sections.at(-1).name === Song.sections[Song.cur]?.name });
+          out.push({ g, bad, modes: [...modes], logic: SoundRules.logicDrums(E).length, gap: d.params.gap.choice, rules: SoundRules.check(E).map(x => x.why), names: [...names], form: Song.sections.map(s => s.name).join(', '), last: Song.sections.at(-1).name === Song.sections[Song.cur]?.name });
           Song.stop();
         }
         return out;
       });
-      for (const x of r) { assert.deepEqual(x.bad, [], x.form); assert.ok(!x.modes.includes('RATCHET')); assert.deepEqual(x.rules, []); assert.ok(x.names >= 3, `${x.names} ways into the next section`); assert.ok(x.last, `the song reached its end: ${x.form}`); if (x.logic) assert.ok(['1/8', '1/4'].includes(x.gap), 'the drum rests between logic hits'); }
+      for (const x of r) { assert.deepEqual(x.bad, [], x.form); assert.ok(!x.modes.includes('RATCHET')); assert.deepEqual(x.rules, []); assert.ok(x.names.length >= 2, `${x.names} into the next section`); assert.ok(x.last, `the song reached its end: ${x.form}`); if (x.logic) assert.ok(['1/8', '1/4'].includes(x.gap), 'the drum rests between logic hits'); }
+      const ways = new Set(r.flatMap(x => x.names)); assert.ok(ways.size >= 4, `only ${[...ways]} into the next section in three songs`); // one short song can draw as few as two
       assert.ok(r.some(x => x.logic), 'logic still plays the drums');
       assert.equal(await page.evaluate(() => Object.keys(AI.moves).filter(n => n === 'drum roll').length), 0);
     });
