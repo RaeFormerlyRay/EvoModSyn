@@ -87,51 +87,54 @@ const HW = (() => {
   }
 
   // ---------- running a core ----------
-  const runner = (sr, make, lib) => { // splits every block at the note times, so notes start on their exact sample
-    const c = make(sr, lib(sr)), q = []; let run = 1;
+  const runner = (sr, make, lib, more) => { // splits every block at the note times, so notes start on their exact sample
+    const c = make(sr, more ? more(sr, lib(sr)) : lib(sr)), q = []; let run = 1;
     return {
       c, get run() { return run; },
       take(d) { if (d.run != null) run = d.run; if (d.set) c.set(d.set); if (d.ev) { q.push(d.ev); q.sort((a, b) => a.t - b.t); } if (d.data) c.data?.(d.data); },
-      process(oL, oR, iL, iR, n, t0) {
-        if (!run) { oL.fill(0); oR.fill(0); while (q.length && q[0].t < t0) q.shift(); return; }
+      process(oL, oR, iL, iR, n, t0, kL, cv) {
+        if (!run) { oL.fill(0); oR.fill(0); if (cv) for (const c of cv) c.fill(0); while (q.length && q[0].t < t0) q.shift(); return; }
         let a = 0;
-        while (q.length) { const f = Math.round((q[0].t - t0) * sr); if (f >= n) break; const b = Math.max(a, f); if (b > a) c.render(oL, oR, a, b, iL, iR); a = b; c.on(q.shift()); }
-        if (a < n) c.render(oL, oR, a, n, iL, iR);
+        while (q.length) { const f = Math.round((q[0].t - t0) * sr); if (f >= n) break; const b = Math.max(a, f); if (b > a) c.render(oL, oR, a, b, iL, iR, kL, cv); a = b; c.on(q.shift()); }
+        if (a < n) c.render(oL, oR, a, n, iL, iR, kL, cv);
         for (let i = 0; i < n; i++) { if (!(oL[i] < 8 && oL[i] > -8)) oL[i] = 0; if (!(oR[i] < 8 && oR[i] > -8)) oR[i] = 0; }
       }
     };
   };
   const loads = {};
-  function load(name, core) {
+  function load(name, core, more) {
     return loads[name] || (loads[name] = (async () => {
       if (!ctx.audioWorklet) return false;
-      const src = `const run=${runner}, lib=${Lib}, make=${core};
+      const src = `const run=${runner}, lib=${Lib}, make=${core}, more=${more || 'null'};
         class P extends AudioWorkletProcessor {
-          constructor(){super();this.r=run(sampleRate,make,lib);this.n=0;this.z=new Float32Array(128);this.port.onmessage=e=>{if(e.data.end)this.end=1;else this.r.take(e.data);};}
-          process(i,o){if(this.end)return false;const a=i[0]&&i[0][0]||this.z,b=i[0]&&i[0][1]||a;this.r.process(o[0][0],o[0][1],a,b,o[0][0].length,currentTime);
+          constructor(){super();this.r=run(sampleRate,make,lib,more);this.n=0;this.z=new Float32Array(128);this.port.onmessage=e=>{if(e.data.end)this.end=1;else this.r.take(e.data);};}
+          process(i,o){if(this.end)return false;const a=i[0]&&i[0][0]||this.z,b=i[0]&&i[0][1]||a;this.r.process(o[0][0],o[0][1],a,b,o[0][0].length,currentTime,i[1]&&i[1][0]||this.z,o[1]);
             if(++this.n%16===0&&this.r.run&&this.r.c.msg){const m=this.r.c.msg();if(m)this.port.postMessage(m);}return true;}
         } registerProcessor('hw-${name}',P);`;
       try { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: 'application/javascript' }))); return true; }
       catch (e) { console.warn(name + ': no worklet here, using a ScriptProcessor', e); return false; }
     })());
   }
-  function host(m, name, core, { input = false, always = false } = {}) {
+  function host(m, name, core, { input = false, always = false, key = null, cvs = null, more = null } = {}) {
     const inp = ctx.createGain(), out = ctx.createGain(), tap = ctx.createAnalyser(); tap.fftSize = 1024; out.connect(tap);
     inp.channelCount = 2; inp.channelCountMode = 'explicit';
     m.tap = tap; m.seen = {};
-    let node = null, sp = null, fall = null, dead = false, wait = [], pend = null, run = -1, bpm = 0;
+    let node = null, sp = null, fall = null, dead = false, wait = [], pend = null, run = -1, bpm = 0, keyed = -1;
     const post = d => { if (dead) return; if (node) node.port.postMessage(d); else if (fall) fall.take(d); else wait.push(d); };
     const flush = () => { if (pend) { const p = pend; pend = null; post({ set: p }); } };
-    load(name, core).then(ok => {
+    // key: a second, mono input (a side-chain). cvs: names and descriptions of control outputs the core fills. more: extra building blocks
+    const kin = key ? ctx.createGain() : null, split = cvs ? ctx.createChannelSplitter(cvs.length) : null, ports = cvs ? cvs.map((_, i) => { const g = ctx.createGain(); split.connect(g, i); return g; }) : [];
+    if (kin) { kin.channelCount = 1; kin.channelCountMode = 'explicit'; }
+    load(name, core, more).then(ok => {
       if (dead || m.disposed) return;
       if (ok) {
-        node = new AudioWorkletNode(ctx, 'hw-' + name, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+        node = new AudioWorkletNode(ctx, 'hw-' + name, { numberOfInputs: key ? 2 : 1, numberOfOutputs: cvs ? 2 : 1, outputChannelCount: cvs ? [2, cvs.length] : [2] });
         node.port.onmessage = e => { Object.assign(m.seen, e.data); m.heard?.(e.data); }; node.onprocessorerror = () => { console.error(name + ': the sound engine stopped'); };
-        inp.connect(node); node.connect(out);
+        inp.connect(node); node.connect(out, 0); if (kin) kin.connect(node, 0, 1); if (split) node.connect(split, 1);
       } else {
-        fall = runner(ctx.sampleRate, core, Lib); sp = ctx.createScriptProcessor(1024, 2, 2);
-        sp.onaudioprocess = e => { const I = e.inputBuffer, O = e.outputBuffer; fall.process(O.getChannelData(0), O.getChannelData(1), I.getChannelData(0), I.getChannelData(1), 1024, e.playbackTime); const x = fall.c.msg?.(); if (x) { Object.assign(m.seen, x); m.heard?.(x); } };
-        inp.connect(sp); sp.connect(out);
+        fall = runner(ctx.sampleRate, core, Lib, more); const nc = cvs ? cvs.length : 0, sum = ctx.createChannelMerger(3), i2 = ctx.createChannelSplitter(2), o2 = ctx.createChannelSplitter(2 + nc), om = ctx.createChannelMerger(2); sp = ctx.createScriptProcessor(1024, 3, 2 + nc);
+        sp.onaudioprocess = e => { const I = e.inputBuffer, O = e.outputBuffer; fall.process(O.getChannelData(0), O.getChannelData(1), I.getChannelData(0), I.getChannelData(1), 1024, e.playbackTime, I.getChannelData(2), Array.from({ length: nc }, (_, k) => O.getChannelData(2 + k))); const x = fall.c.msg?.(); if (x) { Object.assign(m.seen, x); m.heard?.(x); } };
+        inp.connect(i2); i2.connect(sum, 0, 0); i2.connect(sum, 1, 1); if (kin) kin.connect(sum, 0, 2); sum.connect(sp); sp.connect(o2); o2.connect(om, 0, 0); o2.connect(om, 1, 1); om.connect(out); ports.forEach((g, k) => { split.disconnect(g); o2.connect(g, 2 + k); });
       }
       const w = wait; wait = []; w.forEach(post);
     });
@@ -145,10 +148,13 @@ const HW = (() => {
       tick() {
         const on = always || E.cablesFrom(m.id).length > 0 ? 1 : 0; if (on !== run) { run = on; post({ run: on }); }
         if (E.bpm !== bpm) { bpm = E.bpm; h.send({ bpm }); }
+        if (kin) { const k = E.findCable(m.id, 'KEY') ? 1 : 0; if (k !== keyed) { keyed = k; m.keyed = !!k; h.send({ keyed }); } }
       }
     };
     m.host = h; m.tick = () => h.tick();
     if (input) m.inAudio('IN', inp, 'audio in');
+    if (kin) m.inAudio('KEY', kin, key);
+    h.cv = () => cvs?.forEach(([n, d], i) => m.outAudio(n, ports[i], d, true)); // the control outputs, listed after the module's own OUT
     return h;
   }
 
