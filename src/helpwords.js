@@ -625,6 +625,14 @@ type: A low-pass or a band-pass filter.
 base: Where the filter rests between hits.
 depth: How far each hit opens it, in octaves.
 floor: How loud the sound is between hits.
+## Almanac | Patch A into a knob you want to change over minutes, D into another, and leave it running for the whole set.
+> Four rings: the slow cycles A, B and C with a hand each, the weather in the middle, the season of A and the time to its next turn.
+unit: Seconds, minutes or hours: what Length counts in.
+len: How many units one cycle of A takes.
+shape: How a cycle rises and falls: smooth, straight, a slow rise with a quick drop, or a quick rise with a slow fall.
+phase: Where in the cycle it starts.
+depth: How far all four outputs reach.
+hold: ON stops time, so everything stays where it is.
 ## Climb | Patch CLK in and drop CV on a cutoff or a reverb, so that something slowly builds over a phrase.
 > The staircase, with the step it stands on.
 every: How many bars it stays on each step.
