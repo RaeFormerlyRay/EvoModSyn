@@ -10,7 +10,7 @@
 const HelpWords = (() => {
   // knobs whose meaning changes with another knob of the same module
   const FOLLOWS = { Smudge: { a1: 'a', a2: 'a', a3: 'a', b1: 'b', b2: 'b', b3: 'b' }, Satchel: { c1: 'eng', c2: 'eng', c3: 'eng', c4: 'eng', f1: 'fx', f2: 'fx' }, Oddling: { wave: 'type', timb: 'type', shap: 'type' }, Chameleon: { harm: 'engine', timbre: 'engine', morph: 'engine' }, Vellum: { timbre: 'engine', color: 'engine' }, Dusk: { wtime: 'wmode', wmod: 'wmode', lmod: 'lmode' }, Petri: { act: 'algo', rep: 'algo' } };
-  const TEXT = String.raw`
+  const TEXT = `
 ## *
 type: Chooses which machine this module models. The faceplate, the display and some of the knobs change with it, and so does the sound.
 tempo: The speed of the whole rack in beats per minute. Every sequencer, drum machine and synced effect follows it.
