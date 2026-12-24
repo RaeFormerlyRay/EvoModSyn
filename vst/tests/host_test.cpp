@@ -170,7 +170,7 @@ int main (int argc, char** argv) {
         std::unique_ptr<juce::AudioProcessorEditor> ed (p->createEditorIfNeeded());
         if (! ed) return fail ("no editor");
         juce::DocumentWindow w ("PatchMind", juce::Colours::black, 0); w.setUsingNativeTitleBar (true);
-        w.setContentNonOwned (ed.get(), true); w.setTopLeftPosition (0, 0); w.setVisible (true);
+        w.setContentNonOwned (ed.get(), true); w.setTopLeftPosition (0, 0); w.setAlwaysOnTop (true); w.setVisible (true); w.toFront (true);
         std::cout << "window open " << ed->getWidth() << "x" << ed->getHeight() << " for " << secs << " s" << std::endl << std::flush;
         pump (secs);
         const double r = pl.take (pk); std::cout << "with the window open: rms " << r << std::endl;
