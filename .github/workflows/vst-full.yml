@@ -77,7 +77,7 @@ jobs:
           inst=$(find build -type d -name "PatchMind.vst3" | head -1)
           fx=$(find build -type d -name "PatchMind FX.vst3" | head -1)
           run() { if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1600x1000x24" "$@"; else "$@"; fi; }
-          run "$host" "$inst"
+          run "$host" "$inst" 12
           run "$host" "$fx"
       - name: Validate the Audio Units (macOS)
         if: runner.os == 'macOS'
