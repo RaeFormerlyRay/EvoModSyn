@@ -68,7 +68,7 @@ jobs:
             fi
             echo "$k: $(tail -1 /tmp/cores/$k.txt)"
           done
-          if [ -n "$bad" ]; then echo "C++ differs from the page:$bad"; exit 1; fi
+          if [ -n "$bad" ]; then echo "C++ differs from the page:$bad"; for k in $bad; do cp "/tmp/cores/$k.json" "capture-$k.json"; done; exit 1; fi
       - name: Load, play, take MIDI, save and restore the VST3s
         shell: bash
         env: { PM_PROBE: '1' }
@@ -79,6 +79,15 @@ jobs:
           run() { if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1600x1000x24" "$@"; else "$@"; fi; }
           run "$host" "$inst" 12
           run "$host" "$fx"
+      - name: Keep the plugin window picture and failing captures (vst-debug pre-release)
+        if: always() && (runner.os == 'Windows' || failure())
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          files=$(ls pm_window.png capture-*.json 2>/dev/null || true); [ -n "$files" ] || exit 0
+          for f in $files; do mv "$f" "${{ matrix.name }}-$f"; done
+          gh release view vst-debug > /dev/null 2>&1 || gh release create vst-debug --prerelease --title "PatchMind VST debug files" --notes "Pictures and captures from the latest CI runs, for fixing the plugin. Not a download."
+          gh release upload vst-debug ${{ matrix.name }}-* --clobber
       - name: Validate the Audio Units (macOS)
         if: runner.os == 'macOS'
         run: |

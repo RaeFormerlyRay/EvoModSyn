@@ -35,6 +35,12 @@ double whiteShare (juce::Rectangle<int> r) {
     SelectObject (mem, old); DeleteObject (bmp); DeleteDC (mem); ReleaseDC (nullptr, scr);
     if (got <= 0) return -1;
     size_t white = 0; for (auto v : px) if ((v & 0xf0f0f0) == 0xf0f0f0) white++;
+    { // and keep a picture of it, for CI to publish
+        juce::Image img (juce::Image::RGB, r.getWidth(), r.getHeight(), false); juce::Image::BitmapData bd (img, juce::Image::BitmapData::writeOnly);
+        for (int y = 0; y < r.getHeight(); y++) for (int x = 0; x < r.getWidth(); x++) { const auto v = px[(size_t) y * (size_t) r.getWidth() + (size_t) x]; bd.setPixelColour (x, y, juce::Colour ((juce::uint8) (v >> 16), (juce::uint8) (v >> 8), (juce::uint8) v)); }
+        juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile ("pm_window.png"); f.deleteFile();
+        juce::FileOutputStream os (f); juce::PNGImageFormat png; png.writeImageToStream (img, os);
+    }
     return (double) white / (double) px.size();
    #else
     juce::ignoreUnused (r); return -1;
