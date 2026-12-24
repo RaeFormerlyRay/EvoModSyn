@@ -12,7 +12,7 @@ const Dock = (() => {
 
   for (const [side, d] of Object.entries(docks)) for (const el of d.querySelectorAll('.dp')) {
     const name = el.dataset.panel, head = el.querySelector('.dph'), body = el.querySelector('.dpb'), title = head.textContent; secs[name] = { name, side, el, head, body, title }; head.dataset.pop = '';
-    const t = h('button', 'dtab', el.dataset.tab || title); t.type = 'button'; t.onclick = () => name === 'add' ? Browse.open() : open(name); d.querySelector('.dtabs').append(t);
+    const t = h('button', 'dtab', el.dataset.tab || title); t.type = 'button'; t.dataset.full = title; t.onclick = () => name === 'add' ? Browse.open() : open(name); d.querySelector('.dtabs').append(t);
     if (!head.id) head.onclick = () => toggle(name);
   }
   const isOpen = n => secs[n].el.classList.contains('open') && !st.off[secs[n].side];
@@ -49,7 +49,7 @@ const Dock = (() => {
     if (p.isSwitch) { c = h('input'); c.type = 'checkbox'; c.onchange = () => within(() => p.setNorm(c.checked ? 1 : 0)); v = h('output'); }
     else if (p.steps) { c = h('select'); p.steps.forEach((s, i) => { const o = h('option'); o.value = i; o.textContent = s; c.append(o); }); c.onchange = () => within(() => p.setNorm(+c.value / (p.steps.length - 1))); }
     else { c = h('input'); c.type = 'range'; c.min = 0; c.max = 1000; c.oninput = () => { within(() => p.setNorm(+c.value / 1000)); paint(); }; c.ondblclick = () => within(() => p.setNorm(p.defN)); v = h('output'); }
-    l.append(n, c); if (v) l.append(v); rows.push({ p, c, v }); return l;
+    l.append(n, c); if (v) l.append(v); l._p = p; rows.push({ p, c, v }); return l;
   }
   function paint() {
     for (const { p, c, v } of rows) {
@@ -79,5 +79,5 @@ const Dock = (() => {
   // every script has run: put the panels the way they were left
   const start = () => { for (const k of ['L', 'R']) side(k, !st.off[k]); for (const n in secs) toggle(n, st.open[n] ?? secs[n].el.classList.contains('open')); };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
-  return { open, toggle, side, select, has: n => !!secs[n], isOpen, body: n => secs[n].body, redraw: () => isOpen('module') && draw() };
+  return { open, toggle, side, select, has: n => !!secs[n], isOpen, body: n => secs[n].body, title: n => secs[n].title, redraw: () => isOpen('module') && draw() };
 })();
