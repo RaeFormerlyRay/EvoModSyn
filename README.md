@@ -518,3 +518,9 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - The performer adds all of this, uses the aux bus as a studio would, stops the tape, winds up the rotary speaker for choruses, starves valves and throws single moments into the echo (`src/aistudio.js`). Its mix engineer now uses the low cuts, and dips the chords where the lead sits.
 - `src/studio.js` holds what the modules share: valves solved from the triode equations, tape hysteresis, transformers and oversampling. The cores also run without a browser, so `tests/studio.test.js` measures their curves, pitch and loudness.
 - `python3 build.py` puts the first faceplate of each module in the page. The other 72 go to `dist/assets/panels` and load when a design is picked: publish them next to the page.
+
+## Almanac slow modulator (daily run, 24 December 2026)
+
+- **Almanac**, inspired by Olivia Artz Modular's Patience, is modulation that takes minutes or hours. Output **A** turns once per Length × Unit (seconds, minutes or hours). **B** and **C** turn slower by the golden ratio, so the three never line up the same way twice. **D** is the weather, a smooth random drift.
+- **TURN** fires at each new cycle. Patch it onto a stepped knob and that knob moves on one place every season.
+- The AI adds Almanac with cycles of a few minutes on one part and the weather on another, so a set keeps changing over minutes instead of repeating every few bars.
