@@ -24,6 +24,28 @@ else ()
     FetchContent_MakeAvailable (JUCE)
 endif ()
 
+# Windows: the page's web view starts in the hidden window and moves into the plugin window when it opens. JUCE
+# leaves WebView2 drawing into the window it was made in, so the plugin window stayed white while the page played.
+# Patched so the view follows its component to a new window.
+set (_pm_jw "${PM_JUCE_DIR}")
+if (NOT _pm_jw)
+    set (_pm_jw "${juce_SOURCE_DIR}")
+endif ()
+set (_pm_wv2 "${_pm_jw}/modules/juce_gui_extra/native/juce_WebBrowserComponent_windows.cpp")
+if (EXISTS "${_pm_wv2}")
+    file (READ "${_pm_wv2}" _pm_src)
+    if (NOT _pm_src MATCHES "PatchMind: follow the window")
+        set (_pm_anchor "    void componentPeerChanged() override\n    {\n        componentMovedOrResized (true, true);\n    }")
+        set (_pm_add "    void componentPeerChanged() override\n    {\n        // PatchMind: follow the window when the component moves to another one\n        if (webViewController != nullptr)\n            if (auto* peer = getPeer())\n            {\n                webViewController->put_ParentWindow ((HWND) peer->getNativeHandle());\n                webViewController->NotifyParentWindowPositionChanged();\n                setControlVisible (owner.isShowing());\n            }\n        componentMovedOrResized (true, true);\n    }")
+        string (REPLACE "${_pm_anchor}" "${_pm_add}" _pm_new "${_pm_src}")
+        if (_pm_new STREQUAL _pm_src)
+            message (WARNING "PatchMind: could not patch ${_pm_wv2}; the plugin window may stay white on Windows")
+        else ()
+            file (WRITE "${_pm_wv2}" "${_pm_new}")
+        endif ()
+    endif ()
+endif ()
+
 # macOS: WebKit slows a web view that is not on screen (the plugin window closed, or a host that never opens it) to
 # about one call a second, so the page's notes and changes reach the engine a second late and short notes vanish.
 # The page is the instrument here, so its web view is told never to slow down. (JUCE has no option for it.)
