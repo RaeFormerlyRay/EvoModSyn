@@ -31,6 +31,8 @@ const Catalog = (() => {
       'Every eight bars': { when: 'BARS', every: '8', len: '1 BAR' }, 'With the song': { when: 'SONG', len: '1 BAR' }, 'Small nudges': { when: 'BARS', every: '4', len: '1 BEAT', ghost: 0.6 } }),
     Stride: D(SEQ, 'A melody built from stages that repeat, hold or rest, with a second line in canon', 0.2, ['Analog', 'Helix', 'Kiln'], 'melody bass techno'),
     Scrawl: D(SEQ, 'Type a rhythm as text and it plays, four lines of it', 0.2, ['Drums', 'SC808', 'LPG'], 'rhythm text drums'),
+    Augur: D(SEQ, 'A loop of chords that keeps its shape but now and then draws a new one; Colour sets how far they stray', 0.1, ['Sampler', 'Mantle', 'Comper'], 'chords harmony generative', {
+      'Settled': { lock: 0.95, colour: 0.15, every: '2 BARS' }, 'Wandering jazz': { lock: 0.75, colour: 0.55, every: '1 BAR' }, 'Strange dream': { lock: 0.7, colour: 0.85, every: '2 BARS' } }),
     Dial: D(SEQ, 'A clock face of up to eight chords that leads the harmony of the whole rack', 0.2, ['Mantle', 'Comper', 'Weave'], 'chords harmony'),
     Palm: D(SEQ, 'Sixteen touch pads: their heights are a melody the clock walks, or notes and voltages you press', 0.1, ['Facet', 'Ensemble', 'Kiln'], 'melody performance cv', {
       'Snake melody': { mode: 'SEQ', path: 'SNAKE', len: '16', div: '1/8' }, 'Spiral sixteenths': { mode: 'SEQ', path: 'SPIRAL', div: '1/16', gate: 0.35 }, 'Pressed voltages': { mode: 'CV', slew: 0.4 } }),
