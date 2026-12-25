@@ -148,7 +148,7 @@
         }
         case 'route': { // send a module's output into a free mixer channel (adds a mixer if every channel is taken)
           let port = a.port || 'OUT', srcMod = a.mod;
-          for (let k = 0; k < 6; k++) { const c = E.cables.find(c => c.from.mod === srcMod && c.from.port === port && isFx(c.to.mod)); if (!c) break; srcMod = c.to.mod; port = 'OUT'; }
+          for (let k = 0; k < 6; k++) { const c = E.cables.find(c => c.from.mod === srcMod && c.from.port === port && isFx(c.to.mod) && !isTap(c)); if (!c) break; srcMod = c.to.mod; port = 'OUT'; }
           const ex = E.cables.find(c => c.from.mod === srcMod && c.from.port === port && E.mods[c.to.mod]?.kind === 'Mixer');
           let mix, ch;
           if (ex) { mix = ex.to.mod; ch = +ex.to.port.slice(2); }
@@ -186,13 +186,13 @@
           if (E.order.length >= E.RACK) { A.log('err', `the rack is full (${E.RACK} modules), skipped the effect`); break; }
           if (a.ifBare) { // only if this output still goes straight into the mixer (directive 1B: every sound through an effect)
             if (ai.PROC.has(E.mods[a.into].kind)) break;
-            const c0 = E.cables.find(c => c.from.mod === a.into && c.from.port === (a.port || 'OUT') && c.to.port[0] !== '@');
+            const c0 = E.cables.find(c => c.from.mod === a.into && c.from.port === (a.port || 'OUT') && c.to.port[0] !== '@' && !isTap(c));
             if (!c0 || E.mods[c0.to.mod]?.kind !== 'Mixer') break;
             if (a.lazy) { const f = ai.fullFx(a.into, A.prof, a.port); a = { ...a, type: f.type, set: f.set, why: f.why }; }
           }
           let cur = { mod: a.into, port: a.port || 'OUT' };
-          for (let k = 0; k < 6; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && isFx(c.to.mod)); if (!c) break; cur = { mod: c.to.mod, port: 'OUT' }; }
-          const dest = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && c.to.port[0] !== '@');
+          for (let k = 0; k < 6; k++) { const c = E.cables.find(c => c.from.mod === cur.mod && c.from.port === cur.port && isFx(c.to.mod) && !isTap(c)); if (!c) break; cur = { mod: c.to.mod, port: 'OUT' }; }
+          const outs = E.cables.filter(c => c.from.mod === cur.mod && c.from.port === cur.port && c.to.port[0] !== '@'), dest = outs.find(c => !isTap(c)) || outs[0];
           const id = a.id && !E.mods[a.id] ? a.id : E.newId(Mods.TYPES[a.type].prefix);
           await run({ do: 'add', type: a.type, id, why: a.why || `${Mods.TYPES[a.type].label} on ${E.mods[a.into].name}` }, h);
           if (!E.mods[id]) break;
@@ -305,6 +305,8 @@
   const FXK = new Set(Object.keys(FX.TYPES)), MODK = new Set(Object.keys(LFO.TYPES)), LOGK = new Set(['Logic', 'Edge', 'Compare', 'Flip', 'Count', 'Timing']);
   const INLINE = new Set(['Strata', 'Treadle', 'Kiln', 'Molt', 'Petri', 'Dusk', 'Smudge']); // sound goes in and comes out: other files add their effects here
   const isFx = id => FXK.has(E.mods[id]?.kind) || INLINE.has(E.mods[id]?.kind);
+  // a cable into a Meter Bridge that only listens (beside the drums, its OUT unpatched) is not the way to the mixer
+  const isTap = c => E.mods[c.to.mod]?.kind === 'MeterBridge' && !E.cables.some(x => x.from.mod === c.to.mod && x.from.port === 'OUT');
   function freeChannel() { for (let i = 1; i <= 8; i++) if (!E.findCable('mixer', 'IN' + i)) return i; return 8; }
   const patIx = v => typeof v === 'number' ? (v >= 0 && v < 8 ? v | 0 : -1) : 'ABCDEFGH'.indexOf(String(v || '').toUpperCase().trim());
   const kindIs = (id, ...k) => k.includes(E.mods[id]?.kind);

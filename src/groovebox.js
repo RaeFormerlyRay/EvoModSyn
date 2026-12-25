@@ -158,7 +158,9 @@ const Groovebox = (() => {
       const T = m.banks[m.cur][m.act], i = E.running && m.shown != null ? m.shown % T.len : -1; if (i === at) return; at = i;
       keys.forEach((b, k) => b.classList.toggle('now', U.bar * 16 + k === i));
     }
-    m.ui = Object.assign(m.ui || {}, { redraw: paint }); paint();
+    // what the dial at x, y of the screen is, for the Help panel
+    const helpAt = (x, y) => { const q = cell.find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); return q && { page: cur().name, p: q.p, value: B.show(q.p, read(q.p)) }; };
+    m.ui = Object.assign(m.ui || {}, { redraw: paint, helpAt, helpPage: n => pages().find(p => p.name === n)?.p }); paint();
   }
   // pictures the two boxes share: envelopes, the filter's shape, an LFO wave
   const pics = {

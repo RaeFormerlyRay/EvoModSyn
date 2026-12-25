@@ -59,6 +59,12 @@ Twenty-four small modules (VCO, low-pass, high-pass, VCA, envelopes, wavetables 
 
 The pictures are made by tools, so they can be made again: `node tools/make_faceplates.js` paints the faceplates from the table in `src/panels.js` (a new module needs a line there), `tools/make_hardware.py` renders the hardware in Blender, `tools/make_wood.py` makes the wood, and `node tools/make_heroes.js` works out which modules have room for large knobs. Turning a knob only moves its picture sheet, so nothing in 3D runs in the browser.
 
+## Help on anything you point at (24 December 2026)
+
+- **Help** sits at the foot of the left side. Click its title, or press `?`, to open it, and again to fold it. While it is open, pointing at anything explains it: what a module is for and how to patch it, what each of its knobs, switches, jacks and displays does, what every button, field and panel is for. A knob also shows its value, its range or positions, and the cable that moves it.
+- Point at a module's title or an empty part of it for the whole module on one page. Hold Shift to keep a page while you move over to scroll it. On a touch screen, tap. The keyboard focus works too.
+- The words are in `src/helpwords.js` (modules, knobs, types, the dials of Fathom and Brick) and in the tables at the top of `src/help.js` (everything around the rack). `tests/help.test.js` fails when a new knob, type, display, button or panel has no words, so add them together. Folded, Help does nothing at all.
+
 ## Keep, play and shape your music (21 December 2026)
 
 - **Patches** (right-hand panel): save, open, autosave with restore, a patch code to share, and recording to WAV, whole mix or one file per part. Undo and redo cover everything you do, not only the AI's moves (Ctrl+Z, Ctrl+Shift+Z).
@@ -512,3 +518,9 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - The performer adds all of this, uses the aux bus as a studio would, stops the tape, winds up the rotary speaker for choruses, starves valves and throws single moments into the echo (`src/aistudio.js`). Its mix engineer now uses the low cuts, and dips the chords where the lead sits.
 - `src/studio.js` holds what the modules share: valves solved from the triode equations, tape hysteresis, transformers and oversampling. The cores also run without a browser, so `tests/studio.test.js` measures their curves, pitch and loudness.
 - `python3 build.py` puts the first faceplate of each module in the page. The other 72 go to `dist/assets/panels` and load when a design is picked: publish them next to the page.
+
+## Almanac slow modulator (daily run, 24 December 2026)
+
+- **Almanac**, inspired by Olivia Artz Modular's Patience, is modulation that takes minutes or hours. Output **A** turns once per Length × Unit (seconds, minutes or hours). **B** and **C** turn slower by the golden ratio, so the three never line up the same way twice. **D** is the weather, a smooth random drift.
+- **TURN** fires at each new cycle. Patch it onto a stepped knob and that knob moves on one place every season.
+- The AI adds Almanac with cycles of a few minutes on one part and the weather on another, so a set keeps changing over minutes instead of repeating every few bars.
