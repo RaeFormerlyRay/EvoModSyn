@@ -36,9 +36,15 @@ PageHost::PageHost (PatchMindProcessor& p) : proc (p) {
     zipStream = std::make_unique<juce::MemoryInputStream> (BinaryData::web_zip, (size_t) BinaryData::web_zipSize, false);
     zip = std::make_unique<juce::ZipFile> (zipStream.get(), false);
    #if JUCE_WINDOWS
-    // WebView2 counts a window off the screen as covered and slows its page down; this page is the instrument
-    if (juce::SystemStats::getEnvironmentVariable ("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", {}).isEmpty())
-        _wputenv_s (L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", L"--disable-features=CalculateNativeWinOcclusion");
+    // WebView2 counts a window off the screen as covered and slows its page down; this page is the instrument.
+    // And it draws without the graphics card: the page's view is made in one window and moved into the plugin
+    // window, and on real graphics cards it then showed only white (on machines without one it draws fine).
+    // PM_WEBVIEW2_GPU=1 keeps the graphics card.
+    if (juce::SystemStats::getEnvironmentVariable ("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", {}).isEmpty()) {
+        const bool gpu = juce::SystemStats::getEnvironmentVariable ("PM_WEBVIEW2_GPU", {}).isNotEmpty();
+        _wputenv_s (L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", gpu ? L"--disable-features=CalculateNativeWinOcclusion"
+                                                                  : L"--disable-features=CalculateNativeWinOcclusion --disable-gpu --disable-gpu-compositing");
+    }
    #endif
     web = std::make_unique<juce::WebBrowserComponent> (makeOptions());
     addAndMakeVisible (*web);
