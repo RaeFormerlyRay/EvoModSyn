@@ -3,7 +3,8 @@
 //   1. the page loads and the starter rack plays with the host's transport running,
 //   2. DAW MIDI on channel 1 reaches the page,
 //   3. the state is saved and restored into a second instance, which plays again,
-//   4. the plugin window opens (screenshot it with an X tool while it is up).
+//   4. the plugin window opens (screenshot it with an X tool while it is up); on Windows the test reads the screen
+//      and fails if the window is blank white.
 // Prints the level of each stage and writes the first instance's output to pm_host_test.wav.
 //   pm_host_test <path/to/PatchMind.vst3> [seconds the window stays open]
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -13,8 +14,39 @@
 #include <iostream>
 #include <mutex>
 #include <thread>
+#if JUCE_WINDOWS
+ #define NOMINMAX
+ #include <windows.h>
+#endif
 
 namespace {
+// Windows: how much of a screen area is plain white (a web view that lost its window shows nothing but white).
+// Returns -1 where the screen can't be read.
+double whiteShare (juce::Rectangle<int> r) {
+   #if JUCE_WINDOWS
+    const int W = GetSystemMetrics (SM_CXSCREEN), H = GetSystemMetrics (SM_CYSCREEN);
+    r = r.getIntersection ({ 0, 0, W, H }); if (r.isEmpty()) return -1;
+    HDC scr = GetDC (nullptr), mem = CreateCompatibleDC (scr); HBITMAP bmp = CreateCompatibleBitmap (scr, r.getWidth(), r.getHeight());
+    auto old = SelectObject (mem, bmp); BitBlt (mem, 0, 0, r.getWidth(), r.getHeight(), scr, r.getX(), r.getY(), SRCCOPY);
+    BITMAPINFO bi {}; bi.bmiHeader.biSize = sizeof (bi.bmiHeader); bi.bmiHeader.biWidth = r.getWidth(); bi.bmiHeader.biHeight = -r.getHeight();
+    bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
+    std::vector<uint32_t> px ((size_t) r.getWidth() * (size_t) r.getHeight());
+    const int got = GetDIBits (mem, bmp, 0, (UINT) r.getHeight(), px.data(), &bi, DIB_RGB_COLORS);
+    SelectObject (mem, old); DeleteObject (bmp); DeleteDC (mem); ReleaseDC (nullptr, scr);
+    if (got <= 0) return -1;
+    size_t white = 0; for (auto v : px) if ((v & 0xf0f0f0) == 0xf0f0f0) white++;
+    { // and keep a picture of it, for CI to publish
+        juce::Image img (juce::Image::RGB, r.getWidth(), r.getHeight(), false); juce::Image::BitmapData bd (img, juce::Image::BitmapData::writeOnly);
+        for (int y = 0; y < r.getHeight(); y++) for (int x = 0; x < r.getWidth(); x++) { const auto v = px[(size_t) y * (size_t) r.getWidth() + (size_t) x]; bd.setPixelColour (x, y, juce::Colour ((juce::uint8) (v >> 16), (juce::uint8) (v >> 8), (juce::uint8) v)); }
+        juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile ("pm_window.png"); f.deleteFile();
+        juce::FileOutputStream os (f); juce::PNGImageFormat png; png.writeImageToStream (img, os);
+    }
+    return (double) white / (double) px.size();
+   #else
+    juce::ignoreUnused (r); return -1;
+   #endif
+}
+
 struct Transport : juce::AudioPlayHead {
     std::atomic<double> ppq { 0 }, bpm { 120 };
     std::atomic<bool> playing { true };
@@ -138,10 +170,13 @@ int main (int argc, char** argv) {
         std::unique_ptr<juce::AudioProcessorEditor> ed (p->createEditorIfNeeded());
         if (! ed) return fail ("no editor");
         juce::DocumentWindow w ("PatchMind", juce::Colours::black, 0); w.setUsingNativeTitleBar (true);
-        w.setContentNonOwned (ed.get(), true); w.setTopLeftPosition (0, 0); w.setVisible (true);
+        w.setContentNonOwned (ed.get(), true); w.setTopLeftPosition (0, 0); w.setAlwaysOnTop (true); w.setVisible (true); w.toFront (true);
         std::cout << "window open " << ed->getWidth() << "x" << ed->getHeight() << " for " << secs << " s" << std::endl << std::flush;
         pump (secs);
         const double r = pl.take (pk); std::cout << "with the window open: rms " << r << std::endl;
+        const double ws = whiteShare (ed->getScreenBounds().reduced (40));
+        if (ws >= 0) std::cout << "plugin window: " << juce::roundToInt (ws * 100) << "% plain white" << std::endl;
+        if (ws > 0.9) return fail ("the plugin window shows nothing (the page is not drawn in it)");
         w.clearContentComponent(); ed.reset();
     }
     p.reset();
