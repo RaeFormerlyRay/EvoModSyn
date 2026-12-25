@@ -15,7 +15,7 @@
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon', 'Oddling', 'Marrow', 'Satchel'];
-  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'palm', 'fathom', 'brick', 'knuckle', 'undertow', 'murmur', 'oddling', 'marrow', 'satchel', 'petri', 'dusk', 'smudge', 'totentanz', 'molt', 'alm', 'cdj'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'palm', 'fathom', 'brick', 'knuckle', 'undertow', 'murmur', 'oddling', 'marrow', 'satchel', 'petri', 'dusk', 'smudge', 'totentanz', 'molt', 'alm', 'augur', 'cdj'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -70,7 +70,7 @@
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum'], ['bounce a part', 'Bounce'], ['add touch pads', 'Palm'], ['add animated filter', 'Molt'], ['add slow almanac', 'Almanac'], ['add cdj decks', 'CDJ']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum'], ['bounce a part', 'Bounce'], ['add touch pads', 'Palm'], ['add animated filter', 'Molt'], ['add slow almanac', 'Almanac'], ['add chord oracle', 'Augur'], ['add cdj decks', 'CDJ']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -94,6 +94,24 @@
   // Dial: a chord clock that leads the rack's harmony. A progression in the key, shapes that suit the genre; if nothing
   // plays chords yet, an electric piano or organ (through an effect) plays Dial's chords; Comper and sequencers that
   // follow the song follow Dial.
+  // Augur: a chord loop that sometimes draws a new chord. Lock and Colour come from the mood: calm sets lock it tight and
+  // plain, restless or jazzy ones let it wander and borrow. It leads the harmony like Dial, plays a keys sound, and its
+  // CHANGE trigger can flick the comp's style so a new chord also sounds new.
+  function augurOn(p) {
+    const g = p.genre || '', calm = p.tr?.calm ?? 0.4, chaos = p.tr?.chaos ?? 0.3, jazzy = /jazz|lofi|hiphop|soul|neo|house|boc/.test(g), airy = /ambient|saw2|hecker|drone/.test(g);
+    const lock = clamp(0.92 - chaos * 0.25 - (jazzy ? 0.05 : 0) + calm * 0.05, 0.6, 0.97), colour = clamp((jazzy ? 0.5 : airy ? 0.3 : 0.2) + chaos * 0.25 + (rnd() - 0.5) * 0.15, 0.05, 0.85);
+    const len = pick(['4', '4', '6', '8', '8', '12']), word = colour < 0.2 ? 'plain' : colour < 0.45 ? 'rich' : colour < 0.8 ? 'borrowed' : 'strange';
+    const acts = [{ do: 'say', text: `Adding Augur, a chord oracle: a loop of ${len} ${word} chords that holds about ${Math.round(lock * 100)}% of the time, and draws a new chord for a slot the rest. It leads the harmony while no song is running.` },
+      { do: 'add', type: 'Augur', id: 'augur', why: 'chords that keep their shape but change their mind now and then' },
+      K('augur', 'root', keyRoot(p)), K('augur', 'scale', keyScale(p)), K('augur', 'oct', '3'), K('augur', 'len', len), K('augur', 'every', calm > 0.55 || airy ? '2 BARS' : pick(['1 BAR', '2 BARS'])),
+      K('augur', 'lock', lock, 'how often a chord stays'), K('augur', 'colour', colour, `${word} chords`), K('augur', 'mode', 'LEAD'), P('clock.CLK', 'augur.CLK', 'a chord on the bar')];
+    const taken = new Set([...CORE_IDS, ...E.order]), id = E.newId('akeys', taken), bank = airy ? pick(['ORGAN', 'EPIANO']) : jazzy ? 'EPIANO' : pick(['EPIANO', 'PIANO', 'ORGAN']);
+    acts.push({ do: 'add', type: 'Sampler', id, model: bank, why: 'something to play the chords' }, K(id, 'bank', bank), K(id, 'hold', 'GATE'), K(id, 'att', airy ? 0.2 : 0.03), K(id, 'rel', 0.5), K(id, 'tone', 0.68, 'kept warm'),
+      P('augur.NOTE', id + '.NOTE', 'Augur plays its chords'), { do: 'route', mod: id, level: 0.34, send: 0.3 },
+      { do: 'insert', into: id, type: 'Ensemble', set: { mode: 'ENSEMBLE', depth: 0.45, mix: 0.4 }, why: 'a little width on the chords' });
+    return acts;
+  }
+  A.augurOn = augurOn;
   function dialOn(p) {
     const g = p.genre || '', calm = (p.tr?.calm ?? 0.4) > 0.55, sc = keyScale(p), degs = Theory.progressionFor('verse', sc).slice(0, 8);
     const jazzy = /jazz|lofi|hiphop|soul|neo|house|boc/.test(g), airy = /ambient|saw2|hecker|drone/.test(g) || calm;
@@ -798,6 +816,13 @@
       const w = pick(['patchmind', 'Tangle', 'oscillator', 'a boa constrictor', 'Ouagadougou', 'Kiln and Dial', 'sixteen', 'Eurorack', 'polymeter', 'the quiet hours', 'Aurora', 'rhythm', 'Analogue', 'idea']);
       return [{ do: 'type', mod: 'scrawl', lane: pick([2, 3]), text: `"${w}"`, why: `the word "${w}" as a rhythm: its vowels are the hits` }]; } },
     'scrawl drums': { fx: { novelty: 0.5 }, ok: () => E.mods.scrawl && E.cablesFrom('scrawl').length, make: () => { const i = 1 + Math.floor(rnd() * 4), cur = E.mods.scrawl.params['d' + i].choice; return [K('scrawl', 'd' + i, pick(['SD', 'CP', 'RS', 'LT', 'HT'].filter(d => d !== cur)), 'the same typed rhythm on another drum')]; } },
+    'add chord oracle': { fx: { novelty: 1, motion: 0.4, chaos: 0.2 }, ok: () => canAdd() && !E.mods.augur && !E.mods.dial && E.mods.clock && !(typeof Song !== 'undefined' && Song.on), make: () => { A.lastAdd = performance.now(); return augurOn(A.prof || {}); } },
+    'oracle shifts a part': { fx: { novelty: 0.6, motion: 0.3 }, ok: () => E.mods.augur && E.cablesFrom('augur').length && !E.cablesFrom('augur').some(c => c.from.port === 'CHANGE') && gateTargets().some(t => t.step), make: () => {
+      const t = pick(gateTargets().filter(t => t.step)), p = E.mods[t.id].params[t.k], one = 1 / (p.steps.length - 1);
+      return [{ do: 'mod', from: 'augur.CHANGE', to: `${t.id}.${t.k}`, depth: p.n + one > 1 ? -one : one, why: `whenever the oracle draws a new chord, ${E.mods[t.id].name} ${p.label.toLowerCase()} moves on one place too` }]; } },
+    'loosen the oracle': { fx: { novelty: 0.7, chaos: 0.3 }, ok: () => E.mods.augur && E.cablesFrom('augur').length && E.mods.augur.v('lock') > 0.55, make: () => [nudge('augur', 'lock', -0.1 - rnd() * 0.1, 'the chord loop lets go a little: more new chords', 2000)] },
+    'freeze the oracle': { fx: { novelty: -0.3, energy: 0.1 }, ok: () => E.mods.augur && E.cablesFrom('augur').length && E.mods.augur.v('lock') < 0.99, make: () => [K('augur', 'lock', 1, 'the loop is good: keep it exactly as it is')] },
+    'colour the oracle': { fx: { novelty: 0.6, bright: 0.1 }, ok: () => E.mods.augur && E.cablesFrom('augur').length, make: () => [nudge('augur', 'colour', (rnd() - 0.4) * 0.25, 'the new chords stray further from the key, or come back to it', 1500)] },
     'add chord clock': { fx: { novelty: 1, motion: 0.4, energy: 0.1 }, ok: () => canAdd() && !E.mods.dial && E.mods.clock && !(typeof Song !== 'undefined' && Song.on), make: () => {
       A.lastAdd = performance.now(); return dialOn(A.prof || {}); } },
     'rewrite a chord': { fx: { novelty: 0.6 }, ok: () => E.mods.dial && E.cablesFrom('dial').length + (E.mods.dial.params.mode.choice === 'LEAD' ? 1 : 0) > 0, make: () => {

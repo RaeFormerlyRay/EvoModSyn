@@ -669,6 +669,17 @@ aux: How loud the AUX input is, which goes past the filter.
 d#: The drum that line {n} plays on the ALL output.
 ghost: How loud the soft o hits are.
 mute: Silences one of the four lines.
+## Augur | Patch CLK in and NOTE into a keys sound. Turn Lock down to let new chords in, right up to keep the loop exactly as it is.
+> The loop as a ring of chord names: the one playing glows, newly drawn ones are marked in gold, and the inner arc is the lock.
+len: How many chords the loop holds.
+every: How long each chord lasts, or ADV to step on a trigger.
+lock: The chance that a chord stays when it comes round. Fully right the loop is frozen.
+colour: How far new chords stray: plain chords of the key, richer sevenths, chords borrowed from the minor or major, then strange ones.
+root: The key the chords are drawn in.
+scale: The scale the chords are drawn from.
+oct: How high the chords sit.
+mode: LEAD makes every part that follows the song follow these chords, while no AI song is running.
+gate: How long each chord is held, as a share of its length.
 ## Dial | Patch CLK in. While no AI song is running, every module that follows the song follows these chords. Pick a chord with Edit slot, then set its Degree and Shape.
 > The clock face with the chord that is playing, and the row of chords.
 len: How many of the eight chords are used.

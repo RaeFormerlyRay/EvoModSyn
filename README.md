@@ -524,3 +524,9 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - **Almanac**, inspired by Olivia Artz Modular's Patience, is modulation that takes minutes or hours. Output **A** turns once per Length × Unit (seconds, minutes or hours). **B** and **C** turn slower by the golden ratio, so the three never line up the same way twice. **D** is the weather, a smooth random drift.
 - **TURN** fires at each new cycle. Patch it onto a stepped knob and that knob moves on one place every season.
 - The AI adds Almanac with cycles of a few minutes on one part and the weather on another, so a set keeps changing over minutes instead of repeating every few bars.
+
+## Augur chord oracle (daily run, 25 December 2026)
+
+- **Augur**, inspired by Amalgamated Harmonics' Bombe, is a loop of 2 to 16 chords played every 1, 2 or 4 bars. Each time a slot comes round, **Lock** is the chance it keeps its chord; otherwise a new chord is drawn and **CHANGE** fires. Fully right the loop is frozen.
+- **Colour** sets how far new chords stray: plain triads of the key, then sevenths, sus and add9, then chords borrowed from the parallel key and secondary dominants, then diminished, augmented and chromatic mediants. The four voices are voice-led; **ROOT** gives the bass note. With Harmony on LEAD it sets the rack's harmony while no AI song is running.
+- The AI adds Augur with a keys sound through an Ensemble, loosens, freezes or colours it during a set, and can patch CHANGE into a stepped knob so a new chord also shifts another part.
