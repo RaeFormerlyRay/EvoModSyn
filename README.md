@@ -530,3 +530,9 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - **Augur**, inspired by Amalgamated Harmonics' Bombe, is a loop of 2 to 16 chords played every 1, 2 or 4 bars. Each time a slot comes round, **Lock** is the chance it keeps its chord; otherwise a new chord is drawn and **CHANGE** fires. Fully right the loop is frozen.
 - **Colour** sets how far new chords stray: plain triads of the key, then sevenths, sus and add9, then chords borrowed from the parallel key and secondary dominants, then diminished, augmented and chromatic mediants. The four voices are voice-led; **ROOT** gives the bass note. With Harmony on LEAD it sets the rack's harmony while no AI song is running.
 - The AI adds Augur with a keys sound through an Ensemble, loosens, freezes or colours it during a set, and can patch CHANGE into a stepped knob so a new chord also shifts another part.
+
+## Nerve random voltages (daily run, 26 December 2026)
+
+- **Nerve**, inspired by EXVOTO's Écorché, gives four related random values (A to D) on the clock, every 1/16 to 2 bars. **Spread** sets whether they move as a family or as strangers, **Morph** goes from stepped to gliding, and **Drift** lets the centre wander.
+- **Spasm** is the chance each bar of a twitch: for **Burst** beats the values come fast and wide, then settle. **SPASM** fires when one starts, and a trigger into **TWITCH** starts one.
+- The AI patches two to four outputs onto different knobs, settles or frays Nerve during a set, and can patch SPASM into a stepped knob so a twitch also changes another part.

@@ -669,6 +669,15 @@ aux: How loud the AUX input is, which goes past the filter.
 d#: The drum that line {n} plays on the ALL output.
 ghost: How loud the soft o hits are.
 mute: Silences one of the four lines.
+## Nerve | Patch CLK in and A to D into knobs' modulation inputs. Spread decides whether they move as a family or as strangers.
+> Four traces of the recent values; twitches are shaded and the dashed line is the drifting centre.
+rate: How often a new value is drawn, on the clock.
+spread: How far each output strays from the shared value: together on the left, apart on the right.
+morph: Stepped jumps on the left, slow glides on the right.
+drift: How far the centre the values gather around may wander.
+spasm: The chance each bar of a twitch: a short burst of fast, wide values.
+burst: How many beats a twitch lasts.
+depth: How far the outputs swing.
 ## Augur | Patch CLK in and NOTE into a keys sound. Turn Lock down to let new chords in, right up to keep the loop exactly as it is.
 > The loop as a ring of chord names: the one playing glows, newly drawn ones are marked in gold, and the inner arc is the lock.
 len: How many chords the loop holds.
