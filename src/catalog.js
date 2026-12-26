@@ -166,6 +166,8 @@ const Catalog = (() => {
     Macros: D(MODU, 'Four big knobs that each turn many others, plus a riser button', 0.2, ['Scribe', 'Mixer'], 'performance build'),
     Follower: D(MODU, 'Turns loudness into a control signal: let the drums open a filter', 0.3, ['Drums', 'Kiln', 'Duet'], 'envelope sidechain', { 'Quick': { speed: 0.8, gain: 0.5 }, 'Smooth': { speed: 0.2, gain: 0.5 } }),
     LPG: D(MODU, 'Two low-pass gates: sounds that bloom and die like struck wood', 0.5, ['Marbles', 'Helix', 'Bodies'], 'pluck west coast', { 'Short and woody': { d1: 0.25, d2: 0.25, m1: 'COMBO', m2: 'COMBO' }, 'Long tails': { d1: 0.75, d2: 0.75, m1: 'LP', m2: 'LP' } }),
+    Nerve: D(MODU, 'Four related random values with a nervous streak: they move together or apart, and now and then twitch', 0.1, ['Strata', 'Kiln', 'Petri'], 'random movement generative', {
+      'Loose family': { spread: 0.3, morph: 0.6, spasm: 0.08 }, 'Four strangers': { spread: 0.9, morph: 0.2, spasm: 0.15 }, 'On edge': { rate: '1/8', spread: 0.5, morph: 0.1, spasm: 0.3 } }),
     Almanac: D(MODU, 'Modulation that takes minutes or hours: slow cycles and a drifting weather, so a set never repeats', 0.05, ['Halls', 'Strata', 'Mantle'], 'slow lfo ambient evolve', {
       'A few minutes': { unit: 'MIN', len: 0.05, shape: 'SINE' }, 'Half an hour': { unit: 'MIN', len: 0.49, shape: 'TRI' }, 'Breathing seconds': { unit: 'SEC', len: 0.25, shape: 'SINE' } }),
     Climb: D(MODU, 'A staircase that takes a step every few bars: a slow build', 0.1, ['Strata', 'Kiln', 'Pump'], 'build slow song'),
