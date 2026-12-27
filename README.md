@@ -536,3 +536,9 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - **Nerve**, inspired by EXVOTO's Écorché, gives four related random values (A to D) on the clock, every 1/16 to 2 bars. **Spread** sets whether they move as a family or as strangers, **Morph** goes from stepped to gliding, and **Drift** lets the centre wander.
 - **Spasm** is the chance each bar of a twitch: for **Burst** beats the values come fast and wide, then settle. **SPASM** fires when one starts, and a trigger into **TWITCH** starts one.
 - The AI patches two to four outputs onto different knobs, settles or frays Nerve during a set, and can patch SPASM into a stepped knob so a twitch also changes another part.
+
+## Bittern reed duet (daily run, 27 December 2026)
+
+- **Bittern**, inspired by Konstantine's CROAK, has two reed voices that play short phrases to each other on the clock. **Answer** sets how the second responds: **ECHO** repeats the phrase a few notes away, **HARMONY** plays along, **ARGUE** cuts in. **Busy** sets how often they play.
+- Woodwind colour: **Flutter** (flutter-tongue), **Swell** (breath and slow bloom), **Bite** (scoop and chiff), **Emphasis**, **Rattle** (a split multiphonic tone) and **Growl**. **Bind** fuses both voices into one thick reed. A **NOTE** in plays the first voice, and the second answers when you pause.
+- The AI adds it through a reverb or ensemble, sets its colour from the mood, changes how the reeds answer during a set, and can patch PULSE into a stepped knob so each phrase moves another part.
