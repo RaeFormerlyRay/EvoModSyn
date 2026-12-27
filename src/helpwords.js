@@ -669,6 +669,22 @@ aux: How loud the AUX input is, which goes past the filter.
 d#: The drum that line {n} plays on the ALL output.
 ghost: How loud the soft o hits are.
 mute: Silences one of the four lines.
+## Bittern | Patch CLK in and OUT through a reverb. The two reeds play phrases to each other; patch NOTE in to play the first yourself.
+> Two reeds as trembling lines, and the last notes each one played as dots at their pitch.
+busy: How often the reeds play, and how long they rest between phrases.
+answer: How the second reed answers: ECHO repeats the phrase a few notes away, HARMONY plays along, ARGUE cuts in.
+bind: Fuse both reeds into one thick reed.
+flutter: Flutter-tongue tremble.
+swell: More breath, and notes that bloom slowly.
+bite: A scoop up into each note, with a puff of breath.
+emph: How bright the reeds are; it stays soft at the top.
+rattle: Splits the tone into a buzzing multiphonic.
+growl: A soft buzz from pushing the reed harder.
+level: Volume.
+root: The key the phrases are in.
+scale: The scale the phrases use.
+oct: How high the reeds sit.
+follow: SONG follows the rack's chords; OWN stays on the root.
 ## Nerve | Patch CLK in and A to D into knobs' modulation inputs. Spread decides whether they move as a family or as strangers.
 > Four traces of the recent values; twitches are shaded and the dashed line is the drifting centre.
 rate: How often a new value is drawn, on the clock.

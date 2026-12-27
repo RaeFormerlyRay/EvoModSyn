@@ -84,6 +84,8 @@ const Catalog = (() => {
       'Voices in fog': { set: 'VOX', atk: 0.6, sus: 0.8, rel: 0.65, cut: 0.5, rev: 0.4 }, 'Reed organ': { set: 'REEDS', mt1: 'WAVESTACK', cut: 0.6, sus: 0.9 }, 'Hard bass': { set: 'GRIT', mt1: 'OSC SYNC', oct: '-1', cut: 0.45, warm: 0.5 } }),
     Satchel: D(VOICE, 'Pocket studio: eight synth engines, toys that play themselves and a four-track tape', 1.1, ['Cassette', 'Dusk', 'Drums'], 'lofi melody toy tape pop', {
       'Tumbling strings': { eng: 'STRING', toy: 'TOMBOLA', spin: 0.3, fx: 'SPRING', mix: 0.35 }, 'Little tune': { eng: 'PULSE', toy: 'ENDLESS', trate: '1/8', fx: 'DELAY' }, 'Half-speed tape': { eng: 'SWARM', tape: '×0.5', fx: 'PHONE', mix: 0.3 } }),
+    Bittern: D(VOICE, 'Two reed voices that play phrases to each other: breath, flutter, rattle and growl', 0.9, ['Halls', 'Dusk', 'Ensemble'], 'woodwind melody ambient experimental', {
+      'Quiet marsh': { busy: 0.3, swell: 0.7, bite: 0.15, rattle: 0.05, answer: 'ECHO' }, 'Two arguing': { busy: 0.7, bite: 0.6, rattle: 0.3, growl: 0.35, answer: 'ARGUE' }, 'One thick reed': { bind: 'ON', growl: 0.3, swell: 0.4 } }),
     Mantle: D(VOICE, 'A slow drone of several detuned voices that follows the chords', 1.2, ['Dial', 'Halls', 'Kiln'], 'drone ambient pad', {
       'Low bed': { voicing: 'OPEN', oct: '2', color: 0.3, beat: 0.35, tone: 0.3, air: 0.1, sub: 0.5 }, 'Breathing chord': { voicing: 'NINTH', oct: '3', breath: 0.7, drift: 0.4, tone: 0.5, spread: 0.8 } }),
     Chameleon: D(VOICE, 'Eight synth engines in one voice, all shaped by the same three knobs', 1.1, ['StepSeq', 'Weave', 'Phaser'], 'lead chord versatile', {
