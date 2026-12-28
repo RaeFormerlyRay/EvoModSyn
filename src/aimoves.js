@@ -15,7 +15,7 @@
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon', 'Oddling', 'Marrow', 'Satchel'];
-  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'palm', 'fathom', 'brick', 'knuckle', 'undertow', 'murmur', 'oddling', 'marrow', 'satchel', 'petri', 'dusk', 'smudge', 'totentanz', 'molt', 'alm', 'augur', 'nerve', 'bittern', 'cdj'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'palm', 'fathom', 'brick', 'knuckle', 'undertow', 'murmur', 'oddling', 'marrow', 'satchel', 'petri', 'dusk', 'smudge', 'totentanz', 'molt', 'alm', 'augur', 'nerve', 'bittern', 'tide', 'cdj'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -70,7 +70,7 @@
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum'], ['bounce a part', 'Bounce'], ['add touch pads', 'Palm'], ['add animated filter', 'Molt'], ['add slow almanac', 'Almanac'], ['add chord oracle', 'Augur'], ['add nervous randoms', 'Nerve'], ['add reed duet', 'Bittern'], ['add cdj decks', 'CDJ']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum'], ['bounce a part', 'Bounce'], ['add touch pads', 'Palm'], ['add animated filter', 'Molt'], ['add slow almanac', 'Almanac'], ['add chord oracle', 'Augur'], ['add nervous randoms', 'Nerve'], ['add reed duet', 'Bittern'], ['add gesture reader', 'Tidemark'], ['add cdj decks', 'CDJ']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
@@ -820,6 +820,30 @@
     // and a small chance of a twitch each bar so the movement has moments of nerves rather than constant jitter.
     // Bittern: two reed voices playing phrases to each other, always through a reverb or a dusky delay so they sit in a room.
     // Colour from the mood: calm and airy sets are breathy and slow to bloom, restless ones bite, rattle and argue.
+    // Tidemark: reads a slow modulator already in the rack (Almanac's weather, Nerve, an Orbit or Swarm LFO) and turns it
+    // into a melody on a voice and a rhythm on a stepped knob, so the rack's slow movement becomes something you hear.
+    'add gesture reader': { fx: { novelty: 1, motion: 0.5 }, ok: () => canAdd() && !E.mods.tide && E.mods.clock, make: () => {
+      A.lastAdd = performance.now(); const p = A.prof || {}, calm = p.tr?.calm ?? 0.4;
+      const SRC = [['alm', 'D'], ['alm', 'A'], ['nerve', 'A'], ['nerve', 'B'], ['orbit', 'O1'], ['swarm', 'OUT1'], ['chaos', 'X']].filter(([mm, o]) => E.mods[mm]?.outs?.[o]);
+      const src = SRC.length ? pick(SRC) : null, nm = src ? E.mods[src[0]].name : null;
+      const marks = String(pick(calm > 0.55 ? [3, 4, 5] : [4, 5, 6, 8]));
+      const acts = [{ do: 'say', text: `Adding Tidemark: it reads ${src ? nm + "'s slow movement" : 'a wandering line of its own'} and cuts it into ${marks} zones. Each zone it enters plays a note, so the movement becomes a melody, and the faster it moves the more pulses it sends.` },
+        { do: 'add', type: 'Tidemark', id: 'tide', why: 'slow movement turned into notes and rhythm' }, K('tide', 'root', keyRoot(p)), K('tide', 'scale', keyScale(p)), K('tide', 'oct', pick(['3', '4'])), K('tide', 'zones', marks),
+        K('tide', 'space', 0.2 + rnd() * 0.2), K('tide', 'pace', 0.3 + rnd() * 0.3), K('tide', 'snap', calm > 0.55 ? '1/8' : pick(['1/16', '1/8'])), K('tide', 'wander', 0.25 + rnd() * 0.3), P('clock.CLK', 'tide.CLK', 'notes on the grid')];
+      if (src) acts.push(P(`${src[0]}.${src[1]}`, 'tide.IN', `Tidemark reads ${nm}`));
+      const voice = idleVoices().filter(v => routed(v))[0];
+      if (voice) acts.push(P('tide.NOTE', voice + '.NOTE', `${E.mods[voice].name} plays the zones`));
+      else { const taken = new Set([...CORE_IDS, ...E.order]), id = E.newId('tkeys', taken), bank = pick(['EPIANO', 'MARIMBA', 'PIANO']);
+        acts.push({ do: 'add', type: 'Sampler', id, model: bank, why: 'something to play the zones' }, K(id, 'bank', bank), K(id, 'tone', 0.6, 'kept warm'), P('tide.NOTE', id + '.NOTE', 'Tidemark plays it'), { do: 'route', mod: id, level: 0.3, send: 0.35 },
+          { do: 'insert', into: id, type: 'Halls', id: E.newId('halls', taken), set: { type: pick(['ROOM', 'HALL', 'BLOOM']), decay: 0.55, shim: 0, mix: 0.3 }, why: 'a room for the notes' }); }
+      return acts; } },
+    'tidemark more marks': { fx: { novelty: 0.4, energy: 0.2 }, ok: () => E.mods.tide && E.cablesFrom('tide').length && E.mods.tide.params.zones.choice < 8, make: () => [nudge('tide', 'zones', 1 / 6, 'more zones: a wider melody', 0)] },
+    'tidemark fewer marks': { fx: { novelty: 0.3, energy: -0.2 }, ok: () => E.mods.tide && E.cablesFrom('tide').length && E.mods.tide.params.zones.choice > 3, make: () => [nudge('tide', 'zones', -1 / 6, 'fewer zones: a simpler line', 0)] },
+    'tidemark pace': { fx: { motion: 0.4, energy: 0.1 }, ok: () => E.mods.tide && E.cablesFrom('tide').length, make: () => [nudge('tide', 'pace', (rnd() - 0.45) * 0.3, 'more or fewer movement pulses', 1500)] },
+    // the small feature: MOVE steps a stepped knob, so the faster the rack's slow movement, the more often a part changes
+    'tidemark moves a part': { fx: { novelty: 0.6, motion: 0.4 }, ok: () => E.mods.tide && E.cablesFrom('tide').length && !E.cablesFrom('tide').some(c => c.from.port === 'MOVE') && gateTargets().some(t => t.step), make: () => {
+      const t = pick(gateTargets().filter(t => t.step)), p = E.mods[t.id].params[t.k], one = 1 / (p.steps.length - 1);
+      return [K('tide', 'pace', 0.15, 'only bigger movements count'), { do: 'mod', from: 'tide.MOVE', to: `${t.id}.${t.k}`, depth: p.n + one > 1 ? -one : one, why: `each big movement moves ${E.mods[t.id].name} ${p.label.toLowerCase()} on one place` }]; } },
     'add reed duet': { fx: { novelty: 1, motion: 0.5 }, ok: () => canAdd() && !E.mods.bittern && E.mods.clock, make: () => {
       A.lastAdd = performance.now(); const p = A.prof || {}, g = p.genre || '', calm = p.tr?.calm ?? 0.4, chaos = p.tr?.chaos ?? 0.3, airy = /ambient|saw2|hecker|drone|boc|dub/.test(g);
       const ans = chaos > 0.55 ? pick(['ARGUE', 'ECHO']) : calm > 0.55 ? pick(['HARMONY', 'ECHO']) : pick(Bittern.ANSWERS), fx = E.newId('halls', new Set(E.order));

@@ -669,6 +669,17 @@ aux: How loud the AUX input is, which goes past the filter.
 d#: The drum that line {n} plays on the ALL output.
 ghost: How loud the soft o hits are.
 mute: Silences one of the four lines.
+## Tidemark | Patch a slow signal into IN (or leave it empty), NOTE into a voice, and CLK in. The signal's zones become notes, its speed becomes pulses.
+> The signal's recent path, with the marks as dashed tide lines; the zone it sits in is lit and the shaded bands are the dead band.
+zones: How many zones the range is cut into. Each one plays its own note.
+space: A dead band at each mark, so a wobbling signal doesn't chatter across it.
+pace: How far the signal must travel for each MOVE pulse. OFF turns MOVE off.
+snap: FREE fires at once; 1/16 or 1/8 waits for the next clock step.
+learn: How quickly the learned range shrinks back after the signal has been wide.
+wander: How fast its own line moves when nothing is patched into IN.
+root: The key the notes are in.
+scale: The scale the notes use.
+oct: How high the notes sit.
 ## Bittern | Patch CLK in and OUT through a reverb. The two reeds play phrases to each other; patch NOTE in to play the first yourself.
 > Two reeds as trembling lines, and the last notes each one played as dots at their pitch.
 busy: How often the reeds play, and how long they rest between phrases.

@@ -168,6 +168,8 @@ const Catalog = (() => {
     Macros: D(MODU, 'Four big knobs that each turn many others, plus a riser button', 0.2, ['Scribe', 'Mixer'], 'performance build'),
     Follower: D(MODU, 'Turns loudness into a control signal: let the drums open a filter', 0.3, ['Drums', 'Kiln', 'Duet'], 'envelope sidechain', { 'Quick': { speed: 0.8, gain: 0.5 }, 'Smooth': { speed: 0.2, gain: 0.5 } }),
     LPG: D(MODU, 'Two low-pass gates: sounds that bloom and die like struck wood', 0.5, ['Marbles', 'Helix', 'Bodies'], 'pluck west coast', { 'Short and woody': { d1: 0.25, d2: 0.25, m1: 'COMBO', m2: 'COMBO' }, 'Long tails': { d1: 0.75, d2: 0.75, m1: 'LP', m2: 'LP' } }),
+    Tidemark: D(MODU, 'Reads notes and rhythms off any moving signal: each zone it enters plays a note, fast movement sends pulses', 0.1, ['Almanac', 'Nerve', 'Sampler'], 'gesture rhythm melody generative', {
+      'Slow climbing line': { zones: '5', snap: '1/8', pace: 0.2 }, 'Busy reader': { zones: '8', snap: '1/16', pace: 0.7 }, 'Two-mark switch': { zones: '2', space: 0.5, pace: 0 } }),
     Nerve: D(MODU, 'Four related random values with a nervous streak: they move together or apart, and now and then twitch', 0.1, ['Strata', 'Kiln', 'Petri'], 'random movement generative', {
       'Loose family': { spread: 0.3, morph: 0.6, spasm: 0.08 }, 'Four strangers': { spread: 0.9, morph: 0.2, spasm: 0.15 }, 'On edge': { rate: '1/8', spread: 0.5, morph: 0.1, spasm: 0.3 } }),
     Almanac: D(MODU, 'Modulation that takes minutes or hours: slow cycles and a drifting weather, so a set never repeats', 0.05, ['Halls', 'Strata', 'Mantle'], 'slow lfo ambient evolve', {
