@@ -542,3 +542,9 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - **Bittern**, inspired by Konstantine's CROAK, has two reed voices that play short phrases to each other on the clock. **Answer** sets how the second responds: **ECHO** repeats the phrase a few notes away, **HARMONY** plays along, **ARGUE** cuts in. **Busy** sets how often they play.
 - Woodwind colour: **Flutter** (flutter-tongue), **Swell** (breath and slow bloom), **Bite** (scoop and chiff), **Emphasis**, **Rattle** (a split multiphonic tone) and **Growl**. **Bind** fuses both voices into one thick reed. A **NOTE** in plays the first voice, and the second answers when you pause.
 - The AI adds it through a reverb or ensemble, sets its colour from the mood, changes how the reeds answer during a set, and can patch PULSE into a stepped knob so each phrase moves another part.
+
+## Tidemark gesture reader (daily run, 28 December 2026)
+
+- **Tidemark**, inspired by Make Noise's GTE, reads rhythms and notes off any moving signal at **IN**: a slow LFO, Almanac, Nerve, a follower, even audio. It learns the range as it plays. With nothing patched, it reads a wandering line of its own.
+- **Marks** cut the range into 2 to 8 zones. Entering one fires its **Z** trigger, **ODD** or **EVEN**, and a **NOTE** on that scale degree, so a slow wave becomes a melody. **Space** is a dead band against chatter. **MOVE** pulses each time the signal travels **Pace**'s distance. **Snap** puts everything on the clock.
+- The AI patches a slow modulator already in the rack into it, plays a voice with its notes, and can patch MOVE into a stepped knob.
