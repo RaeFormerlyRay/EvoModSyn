@@ -548,3 +548,9 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - **Tidemark**, inspired by Make Noise's GTE, reads rhythms and notes off any moving signal at **IN**: a slow LFO, Almanac, Nerve, a follower, even audio. It learns the range as it plays. With nothing patched, it reads a wandering line of its own.
 - **Marks** cut the range into 2 to 8 zones. Entering one fires its **Z** trigger, **ODD** or **EVEN**, and a **NOTE** on that scale degree, so a slow wave becomes a melody. **Space** is a dead band against chatter. **MOVE** pulses each time the signal travels **Pace**'s distance. **Snap** puts everything on the clock.
 - The AI patches a slow modulator already in the rack into it, plays a voice with its notes, and can patch MOVE into a stepped knob.
+
+## Holdfast hold-and-play echo (daily run, 29 December 2026)
+
+- **Holdfast**, inspired by Pulsar Modular's R93 Big Time (after the Lexicon Prime Time), is a two-tap echo: **Time A** and **Time B** on the clock grid, their own **Repeats**, and a **Route** (PARALLEL, SERIES, CROSS where the repeats bounce between taps, TANGLE). Every repeat goes through **Rolloff** and **Low Cut**; **HARDWARE** roughens and darkens each pass, **MODERN** stays clean, and **Wow** adds tape wobble.
+- **Hold** (switch or trigger) freezes the last **Loop** (a beat to two bars) of what it heard. **Pitch** and **Reverse** change the loop, and while it is held, **NOTE** plays it as pitched one-shots, so a phrase the band just played becomes an instrument.
+- The AI inserts it on a part, holds and lets go during a set, bends the held loop, and can have the melody's sequencer play the held loop.
