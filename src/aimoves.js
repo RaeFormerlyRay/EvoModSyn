@@ -15,7 +15,7 @@
   const voiceCut = () => E.order.filter(id => CUTKEY[E.mods[id].kind] && routed(id)).map(id => [id, CUTKEY[E.mods[id].kind]]);
   const activeSeqs = () => E.order.filter(id => kindIs(id, 'StepSeq') && E.cablesFrom(id, 'NOTE').length);
   const VOICE_KINDS = ['Analog', 'Titan', 'Chip', 'Bodies', 'VCFQ', 'Reel', 'Helix', 'Facet', 'Chameleon', 'Oddling', 'Marrow', 'Satchel'];
-  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'palm', 'fathom', 'brick', 'knuckle', 'undertow', 'murmur', 'oddling', 'marrow', 'satchel', 'petri', 'dusk', 'smudge', 'totentanz', 'molt', 'alm', 'augur', 'nerve', 'bittern', 'tide', 'cdj'];
+  const CORE_IDS = ['duet', 'seq1', 'seq2', 'ent', 'drums', 'acid', 'lead', 'geiger', 'titan', 'chip', 'bodies', 'slope', 'fold', 'vcfq', 'contour', 'swarm', 'work', 'grains', 'marbles', 'tools', 'reel', 'lpg', 'crate', 'keys', 'comp', 'horn', 'brk', 'tex', 'tex2', 'fxs', 'reel2', 'helix', 'weave', 'arpv', 'arpv2', 'terrain', 'facet', 'sc808', 'lattice', 'spools', 'cipher', 'glacier', 'tumbler', 'scribe', 'mantle', 'cham', 'cubit', 'strata', 'rico', 'flo', 'stride', 'treadle', 'climb', 'lens', 'tangle', 'kiln', 'scrawl', 'dial', 'vellum', 'bounce', 'palm', 'fathom', 'brick', 'knuckle', 'undertow', 'murmur', 'oddling', 'marrow', 'satchel', 'petri', 'dusk', 'smudge', 'totentanz', 'molt', 'alm', 'augur', 'nerve', 'bittern', 'tide', 'hfast', 'cdj'];
 
   // ----- pattern variations and songs -----
   // B: a development of A, C: a stripped-back version, D: a fill. Each picks one of several ways to do it.
@@ -70,11 +70,11 @@
   // ----- wildcards and every-source effects (Rae 2026-11-28, directives 1A and 1B) -----
   // [performer move that adds it, module kind]: the pool L.wildcards rotates through, least-used first
   const WILD = [['add envelope', 'Contour'], ['add lfo swarm', 'Swarm'], ['add grains', 'Grains'], ['add clock brain', 'Workout'], ['add random melody', 'Marbles'], ['add sample and hold', 'Toolbox'],
-    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum'], ['bounce a part', 'Bounce'], ['add touch pads', 'Palm'], ['add animated filter', 'Molt'], ['add slow almanac', 'Almanac'], ['add chord oracle', 'Augur'], ['add nervous randoms', 'Nerve'], ['add reed duet', 'Bittern'], ['add gesture reader', 'Tidemark'], ['add cdj decks', 'CDJ']];
+    ['add rhythm generator', 'Prime'], ['add complex oscillator', 'Helix'], ['add dual arpeggiator', 'Weave'], ['add tape keyboard', 'Reel'], ['add low-pass gate', 'LPG'], ['add 808 percussion', 'SC808'], ['add FM voice', 'Facet'], ['add matrix mixer', 'Lattice'], ['add tape loops', 'Spools'], ['add vocoder', 'Cipher'], ['add listener', 'Duet'], ['add time-stretch', 'Glacier'], ['add bit sequencer', 'Tumbler'], ['add gesture recorder', 'Scribe'], ['add drone', 'Mantle'], ['add macro oscillator', 'Chameleon'], ['add wave cube', 'Cubit'], ['add filter bank', 'Strata'], ['add bouncing ball', 'Ricochet'], ['add drummer', 'Flourish'], ['add stage sequencer', 'Stride'], ['add pattern filter', 'Treadle'], ['add slow climb', 'Climb'], ['add scope', 'Lens'], ['add chaos synth', 'Tangle'], ['add warm filter', 'Kiln'], ['add typed rhythm', 'Scrawl'], ['add chord clock', 'Dial'], ['add snare voice', 'Vellum'], ['bounce a part', 'Bounce'], ['add touch pads', 'Palm'], ['add animated filter', 'Molt'], ['add slow almanac', 'Almanac'], ['add chord oracle', 'Augur'], ['add nervous randoms', 'Nerve'], ['add reed duet', 'Bittern'], ['add gesture reader', 'Tidemark'], ['add hold echo', 'Holdfast'], ['add cdj decks', 'CDJ']];
   let wildUse = {}; try { wildUse = JSON.parse(localStorage.getItem('patchmind.wild') || '{}'); } catch (e) { /* no storage */ }
   A.wildUse = () => wildUse;
   // modules whose output is already processing: they do not need an effect of their own on the way to the mixer
-  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Glacier', 'Cipher', 'Strata', 'Treadle', 'Kiln', 'Molt', 'CDJ']);
+  const PROC = new Set([...FXK, 'Twin', 'Grains', 'Mixer', 'Monitor', 'Lattice', 'Spools', 'Glacier', 'Cipher', 'Strata', 'Treadle', 'Kiln', 'Molt', 'CDJ', 'Holdfast']);
   // a "fullness" effect for one source, picked for its role, weighted by the genre and away from types the rack already has
   // Scrawl: four typed drum lanes. A back beat or clave up front, ghost notes, and one Euclidean lane of another length
   // that drifts against the bar. No hats by default (the drum machine has its own, and Rae keeps the highs down).
@@ -457,6 +457,7 @@
     return acts;
   }
   A.moltOn = moltOn;
+  const hfastSources = () => spoolsSources().filter(id => { let cur = id; for (let i = 0; i < 6; i++) { const c = E.cablesFrom(cur).find(c => E.mods[c.to.mod] && isFx(c.to.mod)); if (!c) return true; if (E.mods[c.to.mod].kind === 'Holdfast') return false; cur = c.to.mod; } return true; });
   const kilnSources = () => spoolsSources().filter(id => { let cur = id; for (let i = 0; i < 6; i++) { const c = E.cablesFrom(cur).find(c => E.mods[c.to.mod] && isFx(c.to.mod)); if (!c) return true; if (E.mods[c.to.mod].kind === 'Kiln') return false; cur = c.to.mod; } return true; });
   // CDJ helpers: the module when it is in the mix, its decks, and DJ moves on them
   const cdjM = () => (E.mods.cdj?.djOp && routed('cdj') ? E.mods.cdj : null);
@@ -822,6 +823,22 @@
     // Colour from the mood: calm and airy sets are breathy and slow to bloom, restless ones bite, rattle and argue.
     // Tidemark: reads a slow modulator already in the rack (Almanac's weather, Nerve, an Orbit or Swarm LFO) and turns it
     // into a melody on a voice and a rhythm on a stepped knob, so the rack's slow movement becomes something you hear.
+    // Holdfast: a two-tap echo on a part. Later in the set the AI holds what it just heard as a loop, and can let the
+    // part's own sequencer play that loop as pitched one-shots, then lets go again.
+    'add hold echo': { fx: { novelty: 0.9, motion: 0.4 }, ok: () => canAdd() && !E.mods.hfast && hfastSources().length, make: () => {
+      A.lastAdd = performance.now(); const p = A.prof || {}, src = pick(hfastSources()), calm = p.tr?.calm ?? 0.4, chaos = p.tr?.chaos ?? 0.3, dub = /dub|ambient|boc|lofi|hiphop|saw2/.test(p.genre || '');
+      const route = chaos > 0.55 ? pick(['CROSS', 'TANGLE']) : dub ? pick(['SERIES', 'CROSS']) : pick(Holdfast.ROUTES);
+      const set = { ta: pick(['1/8', '3/16', '1/4']), tb: pick(['3/8', '1/2', '3/4']), fa: 0.3 + rnd() * 0.2 + (dub ? 0.1 : 0), fb: 0.25 + rnd() * 0.2, route, mode: rnd() < 0.65 ? 'HARDWARE' : 'MODERN',
+        roll: 0.35 + rnd() * 0.25 - (dub ? 0.1 : 0), cut: 0.2 + rnd() * 0.15, wow: 0.1 + calm * 0.25, mix: 0.3 + rnd() * 0.12, root: keyRoot(p), loop: pick(['2 BEATS', '1 BAR', '1 BAR']) };
+      return [{ do: 'say', text: `Adding Holdfast on ${E.mods[src]?.name}: a two-tap echo (${route.toLowerCase()}), ${set.mode === 'HARDWARE' ? 'each repeat a little darker and rougher' : 'clean repeats'}. Later it can hold what it heard as a loop and play it.` },
+        { do: 'insert', into: src, type: 'Holdfast', id: 'hfast', set, why: 'echoes with a memory that can be held' }]; } },
+    'holdfast holds': { fx: { novelty: 0.7, energy: -0.1 }, ok: () => routed('hfast') && E.mods.hfast.params.hold.choice === 'OFF', make: () => [K('hfast', 'hold', 'ON', 'the echo holds the last bar it heard and loops it')] },
+    'holdfast lets go': { fx: { novelty: 0.3, energy: 0.1 }, ok: () => routed('hfast') && E.mods.hfast.params.hold.choice === 'ON', make: () => [K('hfast', 'pitch', 0.5), K('hfast', 'rev', 'OFF'), K('hfast', 'hold', 'OFF', 'the loop lets go and the echo listens again')] },
+    'holdfast bends the loop': { fx: { novelty: 0.6, chaos: 0.2 }, ok: () => routed('hfast') && E.mods.hfast.params.hold.choice === 'ON', make: () => rnd() < 0.5 ? [K('hfast', 'pitch', pick([-12, -5, -7, 5, 7]) / 24 + 0.5, 'the held loop drops or climbs')] : [K('hfast', 'rev', E.mods.hfast.params.rev.choice === 'ON' ? 'OFF' : 'ON', 'the held loop turns around')] },
+    'holdfast reroutes': { fx: { novelty: 0.4 }, ok: () => routed('hfast'), make: () => [K('hfast', 'route', pick(Holdfast.ROUTES.filter(r => r !== E.mods.hfast.params.route.choice)), 'the two taps feed each other differently')] },
+    // the small feature: a melody's sequencer also plays the held loop, so the loop is chopped and pitched along with the tune
+    'held loop follows the tune': { fx: { novelty: 0.8, motion: 0.3 }, ok: () => routed('hfast') && E.mods.hfast.params.hold.choice === 'ON' && !E.findCable('hfast', 'NOTE') && activeSeqs().length, make: () => {
+      const sq = pick(activeSeqs()); return [P(sq + '.NOTE', 'hfast.NOTE', 'the melody also plays the held loop, pitched to each note'), K('hfast', 'pads', 0.6)]; } },
     'add gesture reader': { fx: { novelty: 1, motion: 0.5 }, ok: () => canAdd() && !E.mods.tide && E.mods.clock, make: () => {
       A.lastAdd = performance.now(); const p = A.prof || {}, calm = p.tr?.calm ?? 0.4;
       const SRC = [['alm', 'D'], ['alm', 'A'], ['nerve', 'A'], ['nerve', 'B'], ['orbit', 'O1'], ['swarm', 'OUT1'], ['chaos', 'X']].filter(([mm, o]) => E.mods[mm]?.outs?.[o]);

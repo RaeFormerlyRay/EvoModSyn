@@ -669,6 +669,25 @@ aux: How loud the AUX input is, which goes past the filter.
 d#: The drum that line {n} plays on the ALL output.
 ghost: How loud the soft o hits are.
 mute: Silences one of the four lines.
+## Holdfast | Put it after a sound. Flip Hold to loop the last bar it heard, then send notes to play that loop like an instrument.
+> Two tap meters and, while held, the loop as a ring with its playhead.
+ta: How long tap A (left) waits, on the clock grid.
+tb: How long tap B (right) waits, on the clock grid.
+fa: How many times tap A repeats.
+fb: How many times tap B repeats.
+route: PARALLEL taps side by side, SERIES B echoes A's repeats, CROSS the repeats bounce between taps, TANGLE both feed both.
+mode: HARDWARE darkens and roughens each repeat; MODERN stays clean.
+roll: How dark each repeat gets (kept under 7 kHz).
+cut: Takes the low end off the repeats.
+wow: A slow tape-like wobble in the repeat times.
+mix: How much echo against the dry sound.
+hold: Loops the last stretch of what the echo heard, and stops listening.
+loop: How long a stretch Hold keeps.
+pitch: Moves the held loop up or down in semitones.
+rev: Plays the held loop backwards.
+pads: How loud the notes that play the loop are.
+root: The note that plays the loop at its own pitch.
+level: Output level.
 ## Tidemark | Patch a slow signal into IN (or leave it empty), NOTE into a voice, and CLK in. The signal's zones become notes, its speed becomes pulses.
 > The signal's recent path, with the marks as dashed tide lines; the zone it sits in is lit and the shaded bands are the dead band.
 zones: How many zones the range is cut into. Each one plays its own note.
