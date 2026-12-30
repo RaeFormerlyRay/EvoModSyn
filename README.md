@@ -554,3 +554,9 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - **Holdfast**, inspired by Pulsar Modular's R93 Big Time (after the Lexicon Prime Time), is a two-tap echo: **Time A** and **Time B** on the clock grid, their own **Repeats**, and a **Route** (PARALLEL, SERIES, CROSS where the repeats bounce between taps, TANGLE). Every repeat goes through **Rolloff** and **Low Cut**; **HARDWARE** roughens and darkens each pass, **MODERN** stays clean, and **Wow** adds tape wobble.
 - **Hold** (switch or trigger) freezes the last **Loop** (a beat to two bars) of what it heard. **Pitch** and **Reverse** change the loop, and while it is held, **NOTE** plays it as pitched one-shots, so a phrase the band just played becomes an instrument.
 - The AI inserts it on a part, holds and lets go during a set, bends the held loop, and can have the melody's sequencer play the held loop.
+
+## Switchyard router (daily run, 30 December 2026)
+
+- **Switchyard**, inspired by Endling Audio's Pathing, has four inputs, four outputs and four stored routings (**Scene** A to D). Each scene is a 4×4 grid on the screen; click a crossing to connect or disconnect it. Changing scene glides over **Glide**.
+- **NEXT** and **A**-**D** triggers change scene, and **Follow SONG** picks the scene from the song section (verse A, break B, chorus C, others D).
+- The AI puts a part through it with a second path into an echo, reverb or phaser, so verses stay dry, breaks go wet and choruses get both, and it can step the scene every few bars.
