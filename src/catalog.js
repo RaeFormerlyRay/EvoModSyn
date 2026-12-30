@@ -187,6 +187,8 @@ const Catalog = (() => {
     // ---- mixing and utility
     Mixer: D(MIX, 'Eight channels with EQ, compression, pan, mute, solo, groups, aux, echo and plate, in six consoles with two stored mixes', 1, ['Leveler', 'Parametric', 'Monitor'], 'mix core', {
       'Glued and wide': { glue: 0.3, wide: 0.58, drive: 0.15 }, 'Warm valve mix': { type: 'Valve desk 51', drive: 0.35, glue: 0.2, tilt: 0.44 }, 'Dub night': { type: 'Dub desk', dtime: '3/8', dfb: 0.65, dly: 0.6, drive: 0.4 } }),
+    Switchyard: D(MIX, 'Four inputs, four outputs and four stored routings: a part can change its path, and its effects, by scene or by song section', 0.2, ['Echoes', 'Halls', 'Phaser'], 'routing performance song', {
+      'Dry, wet, both': { follow: 'SONG', glide: 0.25 }, 'Quick cuts': { glide: 0.01 }, 'Slow morphs': { glide: 1.5 } }),
     Lattice: D(MIX, 'Four in, four out, every crossing has a level: blends and feedback', 1.2, ['Echoes', 'Heat', 'Grains'], 'matrix feedback'),
     Toolbox: D(MIX, 'Attenuators, sample and hold, logic and a crossfader in one strip', 0.4, ['Orbit', 'Marbles'], 'utility'),
     Lens: D(MIX, 'A scope: waveform, stereo picture or spectrum', 0.4, ['Fold', 'Tangle'], 'scope'),

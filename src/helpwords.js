@@ -669,6 +669,11 @@ aux: How loud the AUX input is, which goes past the filter.
 d#: The drum that line {n} plays on the ALL output.
 ghost: How loud the soft o hits are.
 mute: Silences one of the four lines.
+## Switchyard | Patch a sound into IN and the outputs to different places. Each scene is a different set of paths; change scene with the knob, a trigger, or let it follow the song.
+> The grid of the scene you are looking at: inputs down, outputs across. Click a crossing to connect it, or a letter to look at that scene.
+scene: Which stored routing is playing.
+glide: How long a change of scene takes, from a cut to a slow morph.
+follow: SONG picks the scene from the song section: verse A, break B, chorus C, others D.
 ## Holdfast | Put it after a sound. Flip Hold to loop the last bar it heard, then send notes to play that loop like an instrument.
 > Two tap meters and, while held, the loop as a ring with its playhead.
 ta: How long tap A (left) waits, on the clock grid.
