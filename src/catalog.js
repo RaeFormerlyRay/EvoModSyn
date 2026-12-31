@@ -64,6 +64,8 @@ const Catalog = (() => {
       'Worn strings': { tape: 'STRINGS', wow: 0.45, flut: 0.35, age: 0.6, tone: 0.45 }, 'Close cello': { tape: 'CELLO', wow: 0.2, age: 0.25, oct: '-1' }, 'Far choir': { tape: 'CHOIR', wow: 0.35, age: 0.5, tone: 0.3, att: 0.7 } }),
     Sampler: D(VOICE, 'Plays recorded instruments, breaks, vocals and textures across the keys', 1, ['Comper', 'StepSeq', 'Cassette'], 'samples keys breaks', {
       'Clean': { drive: 0, dust: 0, tone: 0.9, att: 0 }, 'Old sampler': { drive: 0.35, dust: 0.5, tone: 0.5 }, 'Backwards and soft': { rev: 'ON', att: 0.6, rel: 0.7, tone: 0.45 } }),
+    Tableau: D(VOICE, 'A small West Coast instrument that plays itself: a pulser steps five stages of pitch and timbre through FM, a wavefolder and a low-pass gate', 0.9, ['Halls', 'Echoes', 'Dusk'], 'west coast buchla generative pluck', {
+      'Slow wood': { pulser: 'CLOCK', rate: '1/2', index: 0.15, timbre: 0.2, dec: 0.6 }, 'Busy pluck': { pulser: 'CLOCK', rate: '1/8', index: 0.3, timbre: 0.35, dec: 0.25 }, 'Played from keys': { pulser: 'ONCE', mutate: 0 } }),
     Helix: D(VOICE, 'West Coast voice: one oscillator bends another, then a wavefolder', 1.2, ['StepSeq', 'LPG', 'Echoes'], 'lead pluck experimental', {
       'Woody pluck': { env: 'PLUCK', fm: 0.2, timbre: 0.25, tone: 0.45, decay: 0.3 }, 'Slow drone': { env: 'DRONE', fm: 0.3, timbre: 0.35, tone: 0.3, oct: '-1' }, 'Snarl': { env: 'GATE', fm: 0.6, timbre: 0.6, sym: 0.7, tone: 0.55, oct: '-1' } }),
     Facet: D(VOICE, 'Four-operator FM kept to whole-number ratios, so it is warm rather than metallic', 1.5, ['StepSeq', 'Comper', 'Ensemble'], 'bass pluck brass keys', {
