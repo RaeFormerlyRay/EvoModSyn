@@ -669,6 +669,25 @@ aux: How loud the AUX input is, which goes past the filter.
 d#: The drum that line {n} plays on the ALL output.
 ghost: How loud the soft o hits are.
 mute: Silences one of the four lines.
+## Tableau | Patch CLK in and OUT through an effect: it plays its own little pattern. Patch NOTE in to play it from a keyboard or sequencer instead.
+> The five stages as columns: height is pitch, colour is timbre; the one playing glows.
+pulser: ONCE pulses only on TRIG or NOTE, CLOCK pulses every Rate, FREE runs at its own speed.
+rate: How often it pulses on the clock.
+free: How fast it pulses when free-running.
+stages: How many stages the pattern walks through.
+mutate: How often a stage is redrawn, so the pattern drifts.
+ratio: The modulation oscillator's speed against the main one.
+index: How hard the modulation oscillator bends the main one.
+timbre: How much the wavefolder folds the sound.
+depth: How much each stage's own timbre adds to Timbre.
+gate: COMBO opens filter and volume together, VCA only volume, LOWPASS only the filter.
+att: How quickly each note opens.
+dec: How slowly each note closes.
+bright: How far the gate opens (kept soft at the top).
+root: The key of the pattern.
+scale: The scale of the pattern.
+oct: How high it plays.
+level: Volume.
 ## Switchyard | Patch a sound into IN and the outputs to different places. Each scene is a different set of paths; change scene with the knob, a trigger, or let it follow the song.
 > The grid of the scene you are looking at: inputs down, outputs across. Click a crossing to connect it, or a letter to look at that scene.
 scene: Which stored routing is playing.

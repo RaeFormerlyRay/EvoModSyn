@@ -560,3 +560,9 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - **Switchyard**, inspired by Endling Audio's Pathing, has four inputs, four outputs and four stored routings (**Scene** A to D). Each scene is a 4×4 grid on the screen; click a crossing to connect or disconnect it. Changing scene glides over **Glide**.
 - **NEXT** and **A**-**D** triggers change scene, and **Follow SONG** picks the scene from the song section (verse A, break B, chorus C, others D).
 - The AI puts a part through it with a second path into an echo, reverb or phaser, so verses stay dry, breaks go wet and choruses get both, and it can step the scene every few bars.
+
+## Tableau West Coast instrument (daily run, 31 December 2026)
+
+- **Tableau**, inspired by the Buchla Music Easel's way of working (Behringer's Enigma went into production this month), is a small instrument that plays itself. A **Pulser** (ONCE on a trigger or note, CLOCK every Rate, or FREE) steps a 3-5 stage pattern of pitch and timbre, and **Mutate** redraws stages now and then.
+- The voice is a complex oscillator (**Ratio**, **Index**) into a wavefolder (**Timbre**), through a low-pass gate (**COMBO**, **VCA** or **LOWPASS**) with a vactrol-like envelope, so notes bloom and die like struck wood. The top end is kept soft.
+- The AI adds it through a room or tape echo, mutates or settles its pattern during a set, and can have it play the melody's notes instead of its own.
