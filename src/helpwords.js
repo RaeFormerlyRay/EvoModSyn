@@ -693,6 +693,24 @@ level: Volume.
 scene: Which stored routing is playing.
 glide: How long a change of scene takes, from a cut to a slow morph.
 follow: SONG picks the scene from the song section: verse A, break B, chorus C, others D.
+## Whetstone | Put it after a sound, drums especially: it rings at the pitch you set. Turn Morph between the two combs and add Grit for a rougher ring.
+> The stone: comb A at the left, comb B at the right, and the glow where Morph sits, brighter the louder it rings.
+ca: The first comb: PLAIN rings, STRING plucks, TUBE is hollow, CHORD rings a root, fifth and octave, GLASS smears.
+cb: The second comb, the one Morph turns towards.
+morph: Crossfades from comb A to comb B.
+root: The note the combs ring at.
+oct: The octave the combs ring in.
+fb: How long the ringing lasts.
+damp: How dark each pass around the loop gets (kept under 6 kHz).
+grit: How the sound is roughened: WARM saturates, FOLD folds, CRUSH lowers bits and rate, BLOCKS smears it into short blocks.
+gamt: How much grit.
+place: BEFORE roughens what comes in, INSIDE each pass, AFTER what comes out.
+leech: Moves Morph, Damp and pitch by itself: left drifts slowly, right jolts now and then.
+mix: How much ringing against the dry sound.
+spread: Detunes the right side for width.
+frz: Stops listening and lets what is ringing sustain.
+follow: BREAKS freezes the ringing through the song's breaks and bridges.
+level: Volume.
 ## Holdfast | Put it after a sound. Flip Hold to loop the last bar it heard, then send notes to play that loop like an instrument.
 > Two tap meters and, while held, the loop as a ring with its playhead.
 ta: How long tap A (left) waits, on the clock grid.

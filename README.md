@@ -566,3 +566,10 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - **Tableau**, inspired by the Buchla Music Easel's way of working (Behringer's Enigma went into production this month), is a small instrument that plays itself. A **Pulser** (ONCE on a trigger or note, CLOCK every Rate, or FREE) steps a 3-5 stage pattern of pitch and timbre, and **Mutate** redraws stages now and then.
 - The voice is a complex oscillator (**Ratio**, **Index**) into a wavefolder (**Timbre**), through a low-pass gate (**COMBO**, **VCA** or **LOWPASS**) with a vactrol-like envelope, so notes bloom and die like struck wood. The top end is kept soft.
 - The AI adds it through a room or tape echo, mutates or settles its pattern during a set, and can have it play the melody's notes instead of its own.
+
+## Whetstone tuned combs with grit (daily run, 1 January 2027)
+
+- **Whetstone**, inspired by Isobar Industries' Serratus, is a tuned comb resonator. **Comb A** and **Comb B** (PLAIN, STRING, TUBE, CHORD, GLASS) ring at **Root** and **Octave**, or at each note on **NOTE**, and **Morph** turns from one to the other. **Ring** sets how long they sustain, **Damp** darkens each pass (at most 6 kHz) and **Spread** detunes the right side.
+- **Grit** roughens the sound (WARM, FOLD, CRUSH, BLOCKS) **BEFORE**, **INSIDE** or **AFTER** the loop. **Leech** moves Morph, Damp and pitch by itself: it drifts slowly to the left and jolts now and then to the right.
+- **Freeze** (switch or trigger) lets what is ringing sustain, and **Follow BREAKS** freezes it through the song's breaks and bridges.
+- The AI puts it on a part in the song's key, choosing the combs and grit from the mood, then morphs, changes the grit, freezes, or has it hold the breaks.
