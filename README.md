@@ -573,3 +573,10 @@ Thirteen modules after the equipment of recording studios, most of it from the s
 - **Grit** roughens the sound (WARM, FOLD, CRUSH, BLOCKS) **BEFORE**, **INSIDE** or **AFTER** the loop. **Leech** moves Morph, Damp and pitch by itself: it drifts slowly to the left and jolts now and then to the right.
 - **Freeze** (switch or trigger) lets what is ringing sustain, and **Follow BREAKS** freezes it through the song's breaks and bridges.
 - The AI puts it on a part in the song's key, choosing the combs and grit from the mood, then morphs, changes the grit, freezes, or has it hold the breaks.
+
+## Sieve stereo wavetable filter (daily run, 2 January 2027)
+
+- **Sieve**, inspired by EAR's Model 11 Evil Twin MKII, is a filter whose whole shape is a frame in a table. **Table** VOICE (vowels), HARMONIC (peaks on the harmonics of **Root** or the notes on **NOTE**) or WOOD (hollow bodies), eight frames each; **Position** scans them and the frames blend smoothly.
+- **Shift** moves every peak, **Focus** narrows them (capped, so they never ring like bells), **Body** keeps the lows. **Scan** sweeps Position at **Rate** over **Depth**, **Twin** puts the right side further along the table, **React** lets loudness push it, **KEY** moves it from a cable and **NEXT** glides to the next frame.
+- **Follow SONG** gives each song section its own frame. No peak goes above 5 kHz, and the output rolls off above 7 kHz.
+- The AI puts it on a part: drums get vowels pushed along by the hits, melodies get harmonics in the song's key or hollow bodies, and calm sets scan slowly. Later it steps frames, changes tables or the scan, or follows the song.
