@@ -7,7 +7,12 @@ namespace {
 // the hidden window the page waits in while the plugin window is closed. It is shown (a hidden web view's page is
 // slowed right down) but placed off the screen and made see-through.
 struct Keeper : juce::Component {
-    Keeper() { setOpaque (true); setAlpha (0.0f); setInterceptsMouseClicks (false, false); }
+    Keeper() {
+        setOpaque (true); setInterceptsMouseClicks (false, false);
+       #if ! JUCE_WINDOWS
+        setAlpha (0.0f);   // on Windows this makes a layered window, and WebView2 made in one draws nothing but white
+       #endif
+    }
     void paint (juce::Graphics& g) override { g.fillAll (juce::Colours::black); }
 };
 const char* mimeOf (const juce::String& p) {
@@ -30,6 +35,17 @@ const char* mimeOf (const juce::String& p) {
 PageHost::PageHost (PatchMindProcessor& p) : proc (p) {
     zipStream = std::make_unique<juce::MemoryInputStream> (BinaryData::web_zip, (size_t) BinaryData::web_zipSize, false);
     zip = std::make_unique<juce::ZipFile> (zipStream.get(), false);
+   #if JUCE_WINDOWS
+    // WebView2 counts a window off the screen as covered and slows its page down; this page is the instrument.
+    // And it draws without the graphics card: the page's view is made in one window and moved into the plugin
+    // window, and on real graphics cards it then showed only white (on machines without one it draws fine).
+    // PM_WEBVIEW2_GPU=1 keeps the graphics card.
+    if (juce::SystemStats::getEnvironmentVariable ("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", {}).isEmpty()) {
+        const bool gpu = juce::SystemStats::getEnvironmentVariable ("PM_WEBVIEW2_GPU", {}).isNotEmpty();
+        _wputenv_s (L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", gpu ? L"--disable-features=CalculateNativeWinOcclusion"
+                                                                  : L"--disable-features=CalculateNativeWinOcclusion --disable-gpu --disable-gpu-compositing");
+    }
+   #endif
     web = std::make_unique<juce::WebBrowserComponent> (makeOptions());
     addAndMakeVisible (*web);
     setSize (pageW, pageH);
@@ -47,7 +63,12 @@ void PageHost::attachTo (juce::Component* editor) {
     if (editor) { editor->addAndMakeVisible (this); setBounds (editor->getLocalBounds()); if (keeper) keeper->setVisible (false); return; }
     if (! keeper) { keeper = std::make_unique<Keeper>(); keeper->setSize (pageW, pageH); }
     keeper->addAndMakeVisible (this); setBounds (0, 0, pageW, pageH);
+   #if JUCE_WINDOWS
+    // a plain window off the screen: no layered or click-through styles, which WebView2 can't draw into
+    if (! keeper->isOnDesktop()) keeper->addToDesktop (juce::ComponentPeer::windowIsTemporary);
+   #else
     if (! keeper->isOnDesktop()) keeper->addToDesktop (juce::ComponentPeer::windowIsTemporary | juce::ComponentPeer::windowIgnoresMouseClicks | juce::ComponentPeer::windowIgnoresKeyPresses);
+   #endif
     keeper->setTopLeftPosition (-30000, -30000);
     keeper->setVisible (true);
 }
