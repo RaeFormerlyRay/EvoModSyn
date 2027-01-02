@@ -693,6 +693,24 @@ level: Volume.
 scene: Which stored routing is playing.
 glide: How long a change of scene takes, from a cut to a slow morph.
 follow: SONG picks the scene from the song section: verse A, break B, chorus C, others D.
+## Sieve | Put it after a sound and turn Position: the filter changes shape from one frame of the table to the next. Turn on Scan to let it move by itself.
+> The eight frames of the table, and where the left (L) and right (R) sides are reading. The bar at the bottom shows how loud the input is.
+table: Which table of shapes: VOICE vowels, HARMONIC peaks on the harmonics of a note, WOOD hollow bodies.
+pos: Where in the table the filter is, from the first frame to the last.
+shift: Moves every peak up or down together.
+focus: How narrow the peaks are (never narrow enough to ring like a bell).
+body: Keeps some of the low end under the peaks.
+scan: Sweeps Position by itself.
+rate: How fast Scan sweeps.
+depth: How far Scan sweeps.
+twin: Puts the right side further along the table than the left, so they speak different frames.
+react: Lets the input's loudness push Position along: drums start to talk.
+drive: Saturates the peaks.
+mix: How much filtered sound against the dry sound.
+root: The note the HARMONIC table's peaks sit on (when nothing is patched into NOTE).
+oct: The octave of that note.
+follow: SONG gives each song section its own frame and glides there when the section changes.
+level: Volume.
 ## Whetstone | Put it after a sound, drums especially: it rings at the pitch you set. Turn Morph between the two combs and add Grit for a rougher ring.
 > The stone: comb A at the left, comb B at the right, and the glow where Morph sits, brighter the louder it rings.
 ca: The first comb: PLAIN rings, STRING plucks, TUBE is hollow, CHORD rings a root, fifth and octave, GLASS smears.

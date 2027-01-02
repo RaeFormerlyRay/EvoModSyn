@@ -303,7 +303,7 @@
     if (el) setTimeout(() => el.classList.remove('ai'), 1200);
   }
   const FXK = new Set(Object.keys(FX.TYPES)), MODK = new Set(Object.keys(LFO.TYPES)), LOGK = new Set(['Logic', 'Edge', 'Compare', 'Flip', 'Count', 'Timing']);
-  const INLINE = new Set(['Strata', 'Treadle', 'Kiln', 'Molt', 'Petri', 'Dusk', 'Smudge', 'Holdfast', 'Switchyard', 'Whetstone']); // sound goes in and comes out: other files add their effects here
+  const INLINE = new Set(['Strata', 'Treadle', 'Kiln', 'Molt', 'Petri', 'Dusk', 'Smudge', 'Holdfast', 'Switchyard', 'Whetstone', 'Sieve']); // sound goes in and comes out: other files add their effects here
   const isFx = id => FXK.has(E.mods[id]?.kind) || INLINE.has(E.mods[id]?.kind);
   // a cable into a Meter Bridge that only listens (beside the drums, its OUT unpatched) is not the way to the mixer
   const isTap = c => E.mods[c.to.mod]?.kind === 'MeterBridge' && !E.cables.some(x => x.from.mod === c.to.mod && x.from.port === 'OUT');
